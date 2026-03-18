@@ -27,7 +27,7 @@
 #include "../../op_kernel/arch35/atan_dag.h"
 #include "../../op_kernel/arch35/atan_struct.h"
 #include "atan_tiling_arch35.h"
- 
+
 using namespace ge;
 using namespace AtanOp;
 using namespace Ops::Math::OpTiling;
@@ -35,7 +35,7 @@ using namespace Ops::Math::OpTiling;
 namespace optiling {
 constexpr int64_t ASCEND_API_BUFFER = 122880;
 const int64_t ASCEND_WORKSPACE = 16 * 1024 * 1024;
- 
+
 ge::graphStatus AtanTiling::CalcInputDtype()
 {
     auto inputDesc = tilingContext->GetInputDesc(0);
@@ -43,12 +43,14 @@ ge::graphStatus AtanTiling::CalcInputDtype()
     this->inputDtype = inputDesc->GetDataType();
     OP_CHECK_IF(
         this->inputDtype != ge::DT_FLOAT16 && this->inputDtype != ge::DT_BF16 && this->inputDtype != ge::DT_FLOAT,
-        OP_LOGE(tilingContext->GetNodeName(), "input x dtype [%s] not supported, only support [DT_FLOAT16, DT_BF16, DT_FLOAT]",
-        ge::TypeUtils::DataTypeToSerialString(this->inputDtype).c_str()),
+        OP_LOGE(
+            tilingContext->GetNodeName(),
+            "input x dtype [%s] not supported, only support [DT_FLOAT16, DT_BF16, DT_FLOAT]",
+            ge::TypeUtils::DataTypeToSerialString(this->inputDtype).c_str()),
         return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
- 
+
 ge::graphStatus AtanTiling::CalcOutputDtype()
 {
     auto outputDesc = tilingContext->GetOutputDesc(0);
@@ -56,18 +58,21 @@ ge::graphStatus AtanTiling::CalcOutputDtype()
     this->outputDtype = outputDesc->GetDataType();
     OP_CHECK_IF(
         this->outputDtype != ge::DT_FLOAT16 && this->outputDtype != ge::DT_BF16 && this->outputDtype != ge::DT_FLOAT,
-        OP_LOGE(tilingContext->GetNodeName(), "output y dtype [%s] not supported, only support [DT_FLOAT16, DT_BF16, DT_FLOAT]",
-        ge::TypeUtils::DataTypeToSerialString(this->outputDtype).c_str()),
+        OP_LOGE(
+            tilingContext->GetNodeName(),
+            "output y dtype [%s] not supported, only support [DT_FLOAT16, DT_BF16, DT_FLOAT]",
+            ge::TypeUtils::DataTypeToSerialString(this->outputDtype).c_str()),
         return ge::GRAPH_FAILED);
     OP_CHECK_IF(
         this->outputDtype != this->inputDtype,
-        OP_LOGE(tilingContext->GetNodeName(), "input x dtype [%s] should be the same as output y dtype [%s]",
-        ge::TypeUtils::DataTypeToSerialString(this->inputDtype).c_str(),
-        ge::TypeUtils::DataTypeToSerialString(this->outputDtype).c_str()),
+        OP_LOGE(
+            tilingContext->GetNodeName(), "input x dtype [%s] should be the same as output y dtype [%s]",
+            ge::TypeUtils::DataTypeToSerialString(this->inputDtype).c_str(),
+            ge::TypeUtils::DataTypeToSerialString(this->outputDtype).c_str()),
         return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
- 
+
 ge::graphStatus AtanTiling::CheckShape()
 {
     auto inputStorageShape = tilingContext->GetInputShape(0);
@@ -78,27 +83,29 @@ ge::graphStatus AtanTiling::CheckShape()
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, outputStorageShape);
     const gert::Shape& outputYShape = EnsureNotScalar(outputStorageShape->GetStorageShape());
 
-    OP_CHECK_IF(inputXShape != outputYShape,
-               OP_LOGE(tilingContext->GetNodeName(), "input x and output y shape not same"),
-               return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        inputXShape != outputYShape, OP_LOGE(tilingContext->GetNodeName(), "input x and output y shape not same"),
+        return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
- 
+
 ge::graphStatus AtanTiling::RunTiling()
 {
     OP_LOGD(tilingContext->GetNodeName(), "Enter TilingForAtan");
     ElewiseBaseTiling elewiseBaseTiling(tilingContext);
-    OP_CHECK_IF(CalcInputDtype() == ge::GRAPH_FAILED,
-               OP_LOGE(tilingContext, "get input dtype failed"), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(CalcOutputDtype() == ge::GRAPH_FAILED,
-               OP_LOGE(tilingContext, "get output dtype failed"), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(CheckShape() == ge::GRAPH_FAILED,
-               OP_LOGE(tilingContext, "check shape failed"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        CalcInputDtype() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "get input dtype failed"),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        CalcOutputDtype() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "get output dtype failed"),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        CheckShape() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "check shape failed"), return ge::GRAPH_FAILED);
 
     auto tiling = tilingContext->GetTilingData<EleBaseTilingDataV2>();
-    OP_CHECK_IF((tiling == nullptr),
-                    OP_LOGE(tilingContext->GetNodeName(), "Get AtanTiling from GE context failed"),
-                    return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        (tiling == nullptr), OP_LOGE(tilingContext->GetNodeName(), "Get AtanTiling from GE context failed"),
+        return ge::GRAPH_FAILED);
 
     ge::graphStatus ret = ge::GRAPH_SUCCESS;
 
@@ -132,7 +139,7 @@ ge::graphStatus AtanTiling::RunTiling()
 
     return ret;
 }
- 
+
 ge::graphStatus TilingForAtan(gert::TilingContext* context)
 {
     OP_LOGD(context->GetNodeName(), "Tiling4Atan rt2.0 is running.");
@@ -147,8 +154,6 @@ static ge::graphStatus TilingPrepareForAtan([[maybe_unused]] gert::TilingParseCo
     return ge::GRAPH_SUCCESS;
 }
 
-IMPL_OP_OPTILING(Atan)
-    .Tiling(TilingForAtan)
-    .TilingParse<ElewiseCompileInfo>(TilingPrepareForAtan);
+IMPL_OP_OPTILING(Atan).Tiling(TilingForAtan).TilingParse<ElewiseCompileInfo>(TilingPrepareForAtan);
 
 } // namespace optiling

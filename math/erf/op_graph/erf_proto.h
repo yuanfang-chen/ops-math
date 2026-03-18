@@ -42,4 +42,3 @@ REG_OP(Erf)
 } // namespace ge
 
 #endif // OPS_OP_PROTO_INC_ERF_H_
-

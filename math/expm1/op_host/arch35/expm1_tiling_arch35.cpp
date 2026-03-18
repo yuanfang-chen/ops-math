@@ -28,10 +28,9 @@
 
 using namespace Ops::Math::OpTiling;
 
-namespace optiling
-{
+namespace optiling {
 const int64_t ASCEND_WORKSPACE = 16777216; // 16M
-const int64_t ASCEND_API_BUFFER = 122880; //120K
+const int64_t ASCEND_API_BUFFER = 122880;  // 120K
 const int64_t DCACHE_SIZE = 32768;
 
 ge::graphStatus Expm1Tiling::SetTilingData()
@@ -50,8 +49,7 @@ ge::graphStatus Expm1Tiling::SetTilingData()
     auto platformInfo = tilingContext->GetPlatformInfo();
     if (platformInfo == nullptr) {
         auto compileInfoPtr = reinterpret_cast<const ElewiseCompileInfo*>(tilingContext->GetCompileInfo());
-        OP_CHECK_IF(compileInfoPtr == nullptr, OP_LOGE(tilingContext, "compile info is null"),
-                    return ge::GRAPH_FAILED);
+        OP_CHECK_IF(compileInfoPtr == nullptr, OP_LOGE(tilingContext, "compile info is null"), return ge::GRAPH_FAILED);
         ubSize = compileInfoPtr->ubSize;
     } else {
         auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
@@ -70,11 +68,12 @@ ge::graphStatus Expm1Tiling::CalcInputDtype()
     auto inputDesc = tilingContext->GetInputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, inputDesc);
     this->inputDtype = inputDesc->GetDataType();
-    OP_CHECK_IF(this->inputDtype != ge::DT_FLOAT16 && this->inputDtype != ge::DT_BF16 &&
-                     this->inputDtype != ge::DT_FLOAT,
-                 OP_LOGE(tilingContext->GetNodeName(), "input x dtype[%s] dtype not support",
-                         ge::TypeUtils::DataTypeToSerialString(this->inputDtype).c_str()),
-                 return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        this->inputDtype != ge::DT_FLOAT16 && this->inputDtype != ge::DT_BF16 && this->inputDtype != ge::DT_FLOAT,
+        OP_LOGE(
+            tilingContext->GetNodeName(), "input x dtype[%s] dtype not support",
+            ge::TypeUtils::DataTypeToSerialString(this->inputDtype).c_str()),
+        return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -89,9 +88,9 @@ ge::graphStatus Expm1Tiling::CheckShape()
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, outputStorageShape);
     const gert::Shape& outputYShape = EnsureNotScalar(outputStorageShape->GetStorageShape());
 
-    OP_CHECK_IF(inputXShape != outputYShape,
-               OP_LOGE(tilingContext->GetNodeName(), "input x and output y shape not same"),
-               return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        inputXShape != outputYShape, OP_LOGE(tilingContext->GetNodeName(), "input x and output y shape not same"),
+        return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -101,9 +100,9 @@ ge::graphStatus Expm1Tiling::CalcOutputDtype()
     auto outputDesc = tilingContext->GetOutputDesc(0);
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, outputDesc);
     this->outputDtype = outputDesc->GetDataType();
-    OP_CHECK_IF(this->outputDtype != this->inputDtype,
-               OP_LOGE(tilingContext->GetNodeName(), "output y dtype not same as input x"),
-               return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        this->outputDtype != this->inputDtype,
+        OP_LOGE(tilingContext->GetNodeName(), "output y dtype not same as input x"), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -111,30 +110,36 @@ ge::graphStatus Expm1Tiling::RunTiling()
 {
     OP_LOGD(tilingContext->GetNodeName(), "Expm1Tiling RunTiling enter.");
     ElewiseBaseTiling elewiseBaseTiling(tilingContext);
-    OP_CHECK_IF(CalcInputDtype() == ge::GRAPH_FAILED,
-               OP_LOGE(tilingContext, "get input dtype failed"), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(CalcOutputDtype() == ge::GRAPH_FAILED,
-               OP_LOGE(tilingContext, "get output dtype failed"), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(CheckShape() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "check shape failed"),
-               return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        CalcInputDtype() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "get input dtype failed"),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        CalcOutputDtype() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "get output dtype failed"),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        CheckShape() == ge::GRAPH_FAILED, OP_LOGE(tilingContext, "check shape failed"), return ge::GRAPH_FAILED);
 
     tiling_ = tilingContext->GetTilingData<EleBaseTilingDataV2>();
     ge::graphStatus baseTilingResult = ge::GRAPH_FAILED;
     if (this->outputDtype == ge::DT_FLOAT16) {
         dType = TPL_FP16;
-        baseTilingResult = elewiseBaseTiling.DoTiling<Expm1Op::Expm1DAG<half>::OpDag>(*tiling_, ASCEND_API_BUFFER + DCACHE_SIZE);
+        baseTilingResult =
+            elewiseBaseTiling.DoTiling<Expm1Op::Expm1DAG<half>::OpDag>(*tiling_, ASCEND_API_BUFFER + DCACHE_SIZE);
     } else if (this->outputDtype == ge::DT_BF16) {
         dType = TPL_BF16;
-        baseTilingResult = elewiseBaseTiling.DoTiling<Expm1Op::Expm1DAG<bfloat16_t>::OpDag>(*tiling_, ASCEND_API_BUFFER + DCACHE_SIZE);
+        baseTilingResult =
+            elewiseBaseTiling.DoTiling<Expm1Op::Expm1DAG<bfloat16_t>::OpDag>(*tiling_, ASCEND_API_BUFFER + DCACHE_SIZE);
     } else if (this->outputDtype == ge::DT_FLOAT) {
         dType = TPL_FP32;
-        baseTilingResult = elewiseBaseTiling.DoTiling<Expm1Op::Expm1DAG<float>::OpDag>(*tiling_, ASCEND_API_BUFFER + DCACHE_SIZE);
+        baseTilingResult =
+            elewiseBaseTiling.DoTiling<Expm1Op::Expm1DAG<float>::OpDag>(*tiling_, ASCEND_API_BUFFER + DCACHE_SIZE);
     } else {
         OP_LOGE(tilingContext->GetNodeName(), "output dtype not support");
         return ge::GRAPH_FAILED;
     }
-    OP_CHECK_IF(baseTilingResult != ge::GRAPH_SUCCESS,
-               OP_LOGE(tilingContext, "elewiseBaseTiling failed"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        baseTilingResult != ge::GRAPH_SUCCESS, OP_LOGE(tilingContext, "elewiseBaseTiling failed"),
+        return ge::GRAPH_FAILED);
 
     return SetTilingData();
 }
@@ -154,4 +159,4 @@ static ge::graphStatus TilingPrepareForExpm1([[maybe_unused]] gert::TilingParseC
 }
 
 IMPL_OP_OPTILING(Expm1).Tiling(Tiling4Expm1).TilingParse<ElewiseCompileInfo>(TilingPrepareForExpm1);
-}  // namespace optiling
+} // namespace optiling

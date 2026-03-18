@@ -14,14 +14,16 @@
 #include "infershape_case_executor.h"
 
 class AtanInferShape : public testing::Test {
- protected:
-  static void SetUpTestCase() {
-    std::cout << "Atan InferShape SetUp" << std::endl;
-  }
+protected:
+    static void SetUpTestCase()
+    {
+        std::cout << "Atan InferShape SetUp" << std::endl;
+    }
 
-  static void TearDownTestCase() {
-    std::cout << "Atan InferShape TearDown" << std::endl;
-  }
+    static void TearDownTestCase()
+    {
+        std::cout << "Atan InferShape TearDown" << std::endl;
+    }
 };
 
 TEST_F(AtanInferShape, atan_infershape_diff_test)

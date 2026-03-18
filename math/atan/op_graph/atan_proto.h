@@ -17,8 +17,7 @@
 
 #include "graph/operator_reg.h"
 
-namespace ge
-{
+namespace ge {
 /**
 *@brief Computes the trignometric inverse tangent of x element-wise.
 * The atan operation returns the inverse of tan, such that if y = tan(x) then, x = atan(y).
@@ -37,9 +36,6 @@ namespace ge
 *Compatible with the TensorFlow operator Atan.
 *
 */
-REG_OP(Atan)
-    .INPUT(x, TensorType::UnaryDataType())
-    .OUTPUT(y, TensorType::UnaryDataType())
-    .OP_END_FACTORY_REG(Atan)
+REG_OP(Atan).INPUT(x, TensorType::UnaryDataType()).OUTPUT(y, TensorType::UnaryDataType()).OP_END_FACTORY_REG(Atan)
 } // namespace ge
 #endif // ATAN_PROTO_H_

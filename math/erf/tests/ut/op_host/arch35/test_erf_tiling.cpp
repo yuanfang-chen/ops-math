@@ -18,14 +18,16 @@
 using namespace std;
 
 class ErfTilingTest : public testing::Test {
- protected:
-  static void SetUpTestCase() {
-    std::cout << "ErfTilingTest SetUp" << std::endl;
-  }
+protected:
+    static void SetUpTestCase()
+    {
+        std::cout << "ErfTilingTest SetUp" << std::endl;
+    }
 
-  static void TearDownTestCase() {
-    std::cout << "ErfTilingTest TearDown" << std::endl;
-  }
+    static void TearDownTestCase()
+    {
+        std::cout << "ErfTilingTest TearDown" << std::endl;
+    }
 };
 
 TEST_F(ErfTilingTest, erf_test_tiling_fp16_input)
@@ -39,13 +41,13 @@ TEST_F(ErfTilingTest, erf_test_tiling_fp16_input)
         {
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},
         },
-        {},
-        &compileInfo);
+        {}, &compileInfo);
 
     uint64_t expectTilingKey = 3;
     string expectTilingData = "8192 4 17408 2048 4 1 1 2048 2048 17408 1 ";
     std::vector<size_t> expectWorkspaces = {16777216};
-    ExecuteTestCaseForEle(tilingContextPara, ge::GRAPH_SUCCESS, true, expectTilingKey, true, expectTilingData, expectWorkspaces);
+    ExecuteTestCaseForEle(
+        tilingContextPara, ge::GRAPH_SUCCESS, true, expectTilingKey, true, expectTilingData, expectWorkspaces);
 }
 
 TEST_F(ErfTilingTest, erf_test_tiling_bf16_input)
@@ -59,13 +61,13 @@ TEST_F(ErfTilingTest, erf_test_tiling_bf16_input)
         {
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_BF16, ge::FORMAT_ND},
         },
-        {},
-        &compileInfo);
+        {}, &compileInfo);
 
     uint64_t expectTilingKey = 5;
     string expectTilingData = "8192 4 5760 2048 4 1 1 2048 2048 5760 1 ";
     std::vector<size_t> expectWorkspaces = {16777216};
-    ExecuteTestCaseForEle(tilingContextPara, ge::GRAPH_SUCCESS, true, expectTilingKey, true, expectTilingData, expectWorkspaces);
+    ExecuteTestCaseForEle(
+        tilingContextPara, ge::GRAPH_SUCCESS, true, expectTilingKey, true, expectTilingData, expectWorkspaces);
 }
 
 TEST_F(ErfTilingTest, erf_test_tiling_fp32_input)
@@ -79,13 +81,13 @@ TEST_F(ErfTilingTest, erf_test_tiling_fp32_input)
         {
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
-        {},
-        &compileInfo);
+        {}, &compileInfo);
 
     uint64_t expectTilingKey = 7;
     string expectTilingData = "8192 8 8704 1024 8 1 1 1024 1024 8704 1 ";
     std::vector<size_t> expectWorkspaces = {16777216};
-    ExecuteTestCaseForEle(tilingContextPara, ge::GRAPH_SUCCESS, true, expectTilingKey, true, expectTilingData, expectWorkspaces);
+    ExecuteTestCaseForEle(
+        tilingContextPara, ge::GRAPH_SUCCESS, true, expectTilingKey, true, expectTilingData, expectWorkspaces);
 }
 
 TEST_F(ErfTilingTest, erf_test_tiling_invalid_input_dtype)
@@ -99,13 +101,13 @@ TEST_F(ErfTilingTest, erf_test_tiling_invalid_input_dtype)
         {
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
-        {},
-        &compileInfo);
+        {}, &compileInfo);
 
     uint64_t expectTilingKey = 7;
     string expectTilingData = "";
     std::vector<size_t> expectWorkspaces = {16777216};
-    ExecuteTestCaseForEle(tilingContextPara, ge::GRAPH_FAILED, true, expectTilingKey, false, expectTilingData, expectWorkspaces);
+    ExecuteTestCaseForEle(
+        tilingContextPara, ge::GRAPH_FAILED, true, expectTilingKey, false, expectTilingData, expectWorkspaces);
 }
 
 TEST_F(ErfTilingTest, erf_test_tiling_invalid_output_dtype)
@@ -119,13 +121,13 @@ TEST_F(ErfTilingTest, erf_test_tiling_invalid_output_dtype)
         {
             {{{1, 64, 2, 64}, {1, 64, 2, 64}}, ge::DT_BF16, ge::FORMAT_ND},
         },
-        {},
-        &compileInfo);
+        {}, &compileInfo);
 
     uint64_t expectTilingKey = 7;
     string expectTilingData = "";
     std::vector<size_t> expectWorkspaces = {16777216};
-    ExecuteTestCaseForEle(tilingContextPara, ge::GRAPH_FAILED, true, expectTilingKey, false, expectTilingData, expectWorkspaces);
+    ExecuteTestCaseForEle(
+        tilingContextPara, ge::GRAPH_FAILED, true, expectTilingKey, false, expectTilingData, expectWorkspaces);
 }
 
 TEST_F(ErfTilingTest, erf_test_tiling_invalid_shape)
@@ -139,11 +141,11 @@ TEST_F(ErfTilingTest, erf_test_tiling_invalid_shape)
         {
             {{{1, 64, 2, 6}, {1, 64, 2, 6}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
-        {},
-        &compileInfo);
+        {}, &compileInfo);
 
     uint64_t expectTilingKey = 7;
     string expectTilingData = "";
     std::vector<size_t> expectWorkspaces = {16777216};
-    ExecuteTestCaseForEle(tilingContextPara, ge::GRAPH_FAILED, true, expectTilingKey, false, expectTilingData, expectWorkspaces);
+    ExecuteTestCaseForEle(
+        tilingContextPara, ge::GRAPH_FAILED, true, expectTilingKey, false, expectTilingData, expectWorkspaces);
 }

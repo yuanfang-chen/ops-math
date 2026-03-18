@@ -22,8 +22,7 @@
 namespace optiling {
 using namespace Ops::Base;
 
-class Expm1Tiling
-{
+class Expm1Tiling {
 public:
     explicit Expm1Tiling(gert::TilingContext* context) : tilingContext(context) {};
     ge::graphStatus RunTiling();
@@ -41,5 +40,5 @@ private:
     ge::DataType inputDtype;
     uint64_t dType = 0;
 };
-}  // namespace optiling
-#endif  // OPS_MATH_EXPM1_TILING_ARCH35_H
+} // namespace optiling
+#endif // OPS_MATH_EXPM1_TILING_ARCH35_H

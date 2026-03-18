@@ -22,8 +22,7 @@
 namespace optiling {
 using namespace Ops::Base;
 
-class ErfTiling
-{
+class ErfTiling {
 public:
     explicit ErfTiling(gert::TilingContext* context) : tilingContext(context) {};
     ge::graphStatus RunTiling();
@@ -39,5 +38,5 @@ private:
     ge::DataType inputDtype;
     uint64_t dType = 0;
 };
-}  // namespace optiling
-#endif  // OPS_MATH_ERF_TILING_ARCH35_H
+} // namespace optiling
+#endif // OPS_MATH_ERF_TILING_ARCH35_H

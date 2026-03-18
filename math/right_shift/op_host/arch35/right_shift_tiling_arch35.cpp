@@ -81,8 +81,7 @@ ge::graphStatus RightShiftTiling::DoOpTiling()
 
     ge::graphStatus baseTilingResult = ge::GRAPH_FAILED;
 
-    OP_LOGD(context_->GetNodeName(), "Current data type is %s.",
-            ge::TypeUtils::DataTypeToSerialString(xDType).c_str());
+    OP_LOGD(context_->GetNodeName(), "Current data type is %s.", ge::TypeUtils::DataTypeToSerialString(xDType).c_str());
     if (xDType == ge::DT_INT8) {
         BroadcastBaseTiling<RightShiftDag8<int8_t>::OpDag> brcBaseTiling(context_);
         baseTilingResult = brcBaseTiling.DoTiling();
@@ -123,8 +122,9 @@ ge::graphStatus RightShiftTiling::DoOpTiling()
             ge::TypeUtils::DataTypeToSerialString(xDType).c_str());
         return ge::GRAPH_FAILED;
     }
-    OP_CHECK_IF(baseTilingResult == ge::GRAPH_FAILED,
-                OP_LOGE(context_->GetNodeName(), "broadcastBaseTiling doTiling failed."), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        baseTilingResult == ge::GRAPH_FAILED, OP_LOGE(context_->GetNodeName(), "broadcastBaseTiling doTiling failed."),
+        return ge::GRAPH_FAILED);
     OP_LOGD(context_->GetNodeName(), "[RightShiftTilingData] : tilingKey=%lu", tilingKey);
     return baseTilingResult;
 }
@@ -170,8 +170,6 @@ static ge::graphStatus TilingPrepareForRightShift([[maybe_unused]] gert::TilingP
     return ge::GRAPH_SUCCESS;
 }
 
-IMPL_OP_OPTILING(RightShift)
-    .Tiling(Tiling4RightShift)
-    .TilingParse<BroadcastCompileInfo>(TilingPrepareForRightShift);
+IMPL_OP_OPTILING(RightShift).Tiling(Tiling4RightShift).TilingParse<BroadcastCompileInfo>(TilingPrepareForRightShift);
 
 } // namespace optiling

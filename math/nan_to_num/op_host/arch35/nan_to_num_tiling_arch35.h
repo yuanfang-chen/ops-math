@@ -21,8 +21,7 @@
 
 namespace optiling {
 using namespace NanToNum;
-class NanToNumTiling
-{
+class NanToNumTiling {
 public:
     explicit NanToNumTiling(gert::TilingContext* context) : tilingContext(context) {};
     ge::graphStatus RunTiling();
@@ -41,5 +40,5 @@ private:
     ge::DataType outputDtype;
     ge::DataType inputDtype;
 };
-}  // namespace optiling
-#endif  // OPS_MATH_NAN_TO_NUM_TILING_ARCH35_H
+} // namespace optiling
+#endif // OPS_MATH_NAN_TO_NUM_TILING_ARCH35_H

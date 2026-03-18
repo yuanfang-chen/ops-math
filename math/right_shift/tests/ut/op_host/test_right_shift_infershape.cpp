@@ -16,14 +16,16 @@
 using namespace ge;
 
 class RightShiftInferShape : public testing::Test {
- protected:
-  static void SetUpTestCase() {
-    std::cout << "RightShift InferShape SetUp" << std::endl;
-  }
+protected:
+    static void SetUpTestCase()
+    {
+        std::cout << "RightShift InferShape SetUp" << std::endl;
+    }
 
-  static void TearDownTestCase() {
-    std::cout << "RightShift InferShape TearDown" << std::endl;
-  }
+    static void TearDownTestCase()
+    {
+        std::cout << "RightShift InferShape TearDown" << std::endl;
+    }
 };
 
 TEST_F(RightShiftInferShape, right_shift_infershape_test)

@@ -24,27 +24,28 @@ using namespace NanToNumOp;
 using namespace NanToNum;
 
 template <uint64_t schMode, uint64_t dType>
-__global__ __aicore__ void nan_to_num(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling) {
+__global__ __aicore__ void nan_to_num(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
+{
     REGISTER_TILING_DEFAULT(NanToNumTilingData);
     GET_TILING_DATA_WITH_STRUCT(NanToNumTilingData, tilingData, tiling);
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
 
     TPipe pipe;
-    if constexpr(dType == TPL_FP16) {
+    if constexpr (dType == TPL_FP16) {
         ElementwiseSch<schMode, NanToNumOp::NanToNumDAG<half>::OpDag> sch(&(tilingData.baseTiling), &pipe);
         sch.template SetVar<float, NanToNumOp::PLACEHOLDER_INDEX_0>(tilingData.nan);
         sch.template SetVar<float, NanToNumOp::PLACEHOLDER_INDEX_1>(tilingData.posinf);
         sch.template SetVar<float, NanToNumOp::PLACEHOLDER_INDEX_2>(tilingData.neginf);
         sch.Init(x, y);
         sch.Process();
-    } else if constexpr(dType == TPL_BF16) {
+    } else if constexpr (dType == TPL_BF16) {
         ElementwiseSch<schMode, NanToNumOp::NanToNumDAG<bfloat16_t>::OpDag> sch(&(tilingData.baseTiling), &pipe);
         sch.template SetVar<float, NanToNumOp::PLACEHOLDER_INDEX_0>(tilingData.nan);
         sch.template SetVar<float, NanToNumOp::PLACEHOLDER_INDEX_1>(tilingData.posinf);
         sch.template SetVar<float, NanToNumOp::PLACEHOLDER_INDEX_2>(tilingData.neginf);
         sch.Init(x, y);
         sch.Process();
-    } else if constexpr(dType == TPL_FP32) {
+    } else if constexpr (dType == TPL_FP32) {
         ElementwiseSch<schMode, NanToNumOp::NanToNumDAG<float>::OpDag> sch(&(tilingData.baseTiling), &pipe);
         sch.template SetVar<float, NanToNumOp::PLACEHOLDER_INDEX_0>(tilingData.nan);
         sch.template SetVar<float, NanToNumOp::PLACEHOLDER_INDEX_1>(tilingData.posinf);

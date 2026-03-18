@@ -17,41 +17,37 @@
 #include "register/op_def_registry.h"
 
 namespace ops {
-static const std::vector<ge::DataType> nanToNumDataType = {
-    ge::DT_BF16, ge::DT_FLOAT16, ge::DT_FLOAT
-};
-static const std::vector<ge::Format> nanToNumFormat = {
-    ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND
-};
+static const std::vector<ge::DataType> nanToNumDataType = {ge::DT_BF16, ge::DT_FLOAT16, ge::DT_FLOAT};
+static const std::vector<ge::Format> nanToNumFormat = {ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND};
 class NanToNum : public OpDef {
-    public:
-        explicit NanToNum(const char* name) : OpDef(name)
-        {
-            this->Input("x")
-                .ParamType(REQUIRED)
-                .DataType(nanToNumDataType)
-                .Format(nanToNumFormat)
-                .UnknownShapeFormat(nanToNumFormat);
-            this->Output("y")
-                .ParamType(REQUIRED)
-                .DataType(nanToNumDataType)
-                .Format(nanToNumFormat)
-                .UnknownShapeFormat(nanToNumFormat);
-            this->Attr("nan").AttrType(REQUIRED).Float();
-            this->Attr("posinf").AttrType(REQUIRED).Float();
-            this->Attr("neginf").AttrType(REQUIRED).Float();
+public:
+    explicit NanToNum(const char* name) : OpDef(name)
+    {
+        this->Input("x")
+            .ParamType(REQUIRED)
+            .DataType(nanToNumDataType)
+            .Format(nanToNumFormat)
+            .UnknownShapeFormat(nanToNumFormat);
+        this->Output("y")
+            .ParamType(REQUIRED)
+            .DataType(nanToNumDataType)
+            .Format(nanToNumFormat)
+            .UnknownShapeFormat(nanToNumFormat);
+        this->Attr("nan").AttrType(REQUIRED).Float();
+        this->Attr("posinf").AttrType(REQUIRED).Float();
+        this->Attr("neginf").AttrType(REQUIRED).Float();
 
-            OpAICoreConfig aicoreConfig;
-            aicoreConfig.DynamicCompileStaticFlag(true)
-                .DynamicFormatFlag(false)
-                .DynamicRankSupportFlag(true)
-                .DynamicShapeSupportFlag(true)
-                .NeedCheckSupportFlag(false)
-                .PrecisionReduceFlag(true)
-                .ExtendCfgInfo("opFile.value", "nan_to_num_apt");
-            this->AICore().AddConfig("ascend950", aicoreConfig);
-        }
+        OpAICoreConfig aicoreConfig;
+        aicoreConfig.DynamicCompileStaticFlag(true)
+            .DynamicFormatFlag(false)
+            .DynamicRankSupportFlag(true)
+            .DynamicShapeSupportFlag(true)
+            .NeedCheckSupportFlag(false)
+            .PrecisionReduceFlag(true)
+            .ExtendCfgInfo("opFile.value", "nan_to_num_apt");
+        this->AICore().AddConfig("ascend950", aicoreConfig);
+    }
 };
 
 OP_ADD(NanToNum);
-}  // namespace ops
+} // namespace ops

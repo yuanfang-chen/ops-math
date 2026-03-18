@@ -25,7 +25,8 @@ using namespace Ops::Base;
 
 template <typename T>
 struct RightShiftCustom8 : public Vec::ElemwiseBinaryOP<T, T, T> {
-    __aicore__ inline RightShiftCustom8(LocalTensor<T>& dst, LocalTensor<T>& src1, LocalTensor<T>& src2, uint32_t count) {
+    __aicore__ inline RightShiftCustom8(LocalTensor<T>& dst, LocalTensor<T>& src1, LocalTensor<T>& src2, uint32_t count)
+    {
 #ifdef __CCE_AICORE__
         uint32_t dtypeSize = sizeof(T);
         int8_t digitZero = 0;
@@ -48,7 +49,8 @@ struct RightShiftCustom8 : public Vec::ElemwiseBinaryOP<T, T, T> {
         MicroAPI::MaskReg mask;
         MicroAPI::MaskReg calcMask;
 
-        __VEC_SCOPE__  {
+        __VEC_SCOPE__
+        {
             MicroAPI::MaskReg scalarMaskReg = MicroAPI::CreateMask<T, MicroAPI::MaskPattern::ALL>();
             MicroAPI::Duplicate(zeroReg, digitZero, scalarMaskReg);
             MicroAPI::Duplicate(sizeReg, rightShifts, scalarMaskReg);
@@ -62,7 +64,7 @@ struct RightShiftCustom8 : public Vec::ElemwiseBinaryOP<T, T, T> {
                     MicroAPI::Compare<T, CMPMODE::GE>(calcMask, yReg, zeroReg, mask);
                     MicroAPI::Select(yReg, yReg, zeroReg, calcMask);
                     MicroAPI::ShiftRight(zReg, xReg, (MicroAPI::RegTensor<T>&)yReg, mask);
-                } else if constexpr (std::is_same_v<T, uint8_t> ) {
+                } else if constexpr (std::is_same_v<T, uint8_t>) {
                     MicroAPI::Compare<T, CMPMODE::LE>(calcMask, yReg, sizeReg, mask);
                     MicroAPI::Select(yReg, yReg, sizeReg, calcMask);
                     MicroAPI::ShiftRight(zReg, xReg, (MicroAPI::RegTensor<int8_t>&)yReg, mask);
@@ -76,7 +78,9 @@ struct RightShiftCustom8 : public Vec::ElemwiseBinaryOP<T, T, T> {
 
 template <typename T>
 struct RightShiftCustom16 : public Vec::ElemwiseBinaryOP<T, T, T> {
-    __aicore__ inline RightShiftCustom16(LocalTensor<T>& dst, LocalTensor<T>& src1, LocalTensor<T>& src2, uint32_t count) {
+    __aicore__ inline RightShiftCustom16(
+        LocalTensor<T>& dst, LocalTensor<T>& src1, LocalTensor<T>& src2, uint32_t count)
+    {
 #ifdef __CCE_AICORE__
         uint32_t dtypeSize = sizeof(T);
         int8_t digitZero = 0;
@@ -99,7 +103,8 @@ struct RightShiftCustom16 : public Vec::ElemwiseBinaryOP<T, T, T> {
         MicroAPI::MaskReg mask;
         MicroAPI::MaskReg calcMask;
 
-        __VEC_SCOPE__  {
+        __VEC_SCOPE__
+        {
             MicroAPI::MaskReg scalarMaskReg = MicroAPI::CreateMask<T, MicroAPI::MaskPattern::ALL>();
             MicroAPI::Duplicate(zeroReg, digitZero, scalarMaskReg);
             MicroAPI::Duplicate(sizeReg, rightShifts, scalarMaskReg);
@@ -113,7 +118,7 @@ struct RightShiftCustom16 : public Vec::ElemwiseBinaryOP<T, T, T> {
                     MicroAPI::Compare<T, CMPMODE::GE>(calcMask, yReg, zeroReg, mask);
                     MicroAPI::Select(yReg, yReg, zeroReg, calcMask);
                     MicroAPI::ShiftRight(zReg, xReg, (MicroAPI::RegTensor<T>&)yReg, mask);
-                } else if constexpr (std::is_same_v<T, uint16_t> ) {
+                } else if constexpr (std::is_same_v<T, uint16_t>) {
                     MicroAPI::Compare<T, CMPMODE::LE>(calcMask, yReg, sizeReg, mask);
                     MicroAPI::Select(yReg, yReg, sizeReg, calcMask);
                     MicroAPI::ShiftRight(zReg, xReg, (MicroAPI::RegTensor<int16_t>&)yReg, mask);
@@ -127,7 +132,9 @@ struct RightShiftCustom16 : public Vec::ElemwiseBinaryOP<T, T, T> {
 
 template <typename T>
 struct RightShiftCustom32 : public Vec::ElemwiseBinaryOP<T, T, T> {
-    __aicore__ inline RightShiftCustom32(LocalTensor<T>& dst, LocalTensor<T>& src1, LocalTensor<T>& src2, uint32_t count) {
+    __aicore__ inline RightShiftCustom32(
+        LocalTensor<T>& dst, LocalTensor<T>& src1, LocalTensor<T>& src2, uint32_t count)
+    {
 #ifdef __CCE_AICORE__
         uint32_t dtypeSize = sizeof(T);
         int8_t digitZero = 0;
@@ -150,7 +157,8 @@ struct RightShiftCustom32 : public Vec::ElemwiseBinaryOP<T, T, T> {
         MicroAPI::MaskReg mask;
         MicroAPI::MaskReg calcMask;
 
-        __VEC_SCOPE__  {
+        __VEC_SCOPE__
+        {
             MicroAPI::MaskReg scalarMaskReg = MicroAPI::CreateMask<T, MicroAPI::MaskPattern::ALL>();
             MicroAPI::Duplicate(zeroReg, digitZero, scalarMaskReg);
             MicroAPI::Duplicate(sizeReg, rightShifts, scalarMaskReg);
@@ -164,7 +172,7 @@ struct RightShiftCustom32 : public Vec::ElemwiseBinaryOP<T, T, T> {
                     MicroAPI::Compare<T, CMPMODE::GE>(calcMask, yReg, zeroReg, mask);
                     MicroAPI::Select(yReg, yReg, zeroReg, calcMask);
                     MicroAPI::ShiftRight(zReg, xReg, (MicroAPI::RegTensor<T>&)yReg, mask);
-                } else if constexpr (std::is_same_v<T, uint32_t> ) {
+                } else if constexpr (std::is_same_v<T, uint32_t>) {
                     MicroAPI::Compare<T, CMPMODE::LE>(calcMask, yReg, sizeReg, mask);
                     MicroAPI::Select(yReg, yReg, sizeReg, calcMask);
                     MicroAPI::ShiftRight(zReg, xReg, (MicroAPI::RegTensor<int32_t>&)yReg, mask);
@@ -178,7 +186,9 @@ struct RightShiftCustom32 : public Vec::ElemwiseBinaryOP<T, T, T> {
 
 template <typename T>
 struct RightShiftCustom64 : public Vec::ElemwiseBinaryOP<T, T, T> {
-    __aicore__ inline RightShiftCustom64(LocalTensor<T>& dst, LocalTensor<T>& src1, LocalTensor<T>& src2, uint32_t count) {
+    __aicore__ inline RightShiftCustom64(
+        LocalTensor<T>& dst, LocalTensor<T>& src1, LocalTensor<T>& src2, uint32_t count)
+    {
 #ifdef __CCE_AICORE__
         uint32_t dtypeSize = sizeof(T);
         int8_t digitZero = 0;
@@ -201,7 +211,8 @@ struct RightShiftCustom64 : public Vec::ElemwiseBinaryOP<T, T, T> {
         MicroAPI::MaskReg mask;
         MicroAPI::MaskReg calcMask;
 
-        __VEC_SCOPE__  {
+        __VEC_SCOPE__
+        {
             MicroAPI::MaskReg scalarMaskReg = MicroAPI::CreateMask<T, MicroAPI::MaskPattern::ALL>();
             MicroAPI::Duplicate(zeroReg, digitZero, scalarMaskReg);
             MicroAPI::Duplicate(sizeReg, rightShifts, scalarMaskReg);
@@ -215,7 +226,7 @@ struct RightShiftCustom64 : public Vec::ElemwiseBinaryOP<T, T, T> {
                     MicroAPI::Compare<T, CMPMODE::GE>(calcMask, yReg, zeroReg, mask);
                     MicroAPI::Select(yReg, yReg, zeroReg, calcMask);
                     MicroAPI::ShiftRight(zReg, xReg, (MicroAPI::RegTensor<T>&)yReg, mask);
-                } else if constexpr (std::is_same_v<T, uint64_t> ) {
+                } else if constexpr (std::is_same_v<T, uint64_t>) {
                     MicroAPI::Compare<T, CMPMODE::LE>(calcMask, yReg, sizeReg, mask);
                     MicroAPI::Select(yReg, yReg, sizeReg, calcMask);
                     MicroAPI::ShiftRight(zReg, xReg, (MicroAPI::RegTensor<int64_t>&)yReg, mask);

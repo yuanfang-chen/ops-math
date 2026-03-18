@@ -14,14 +14,16 @@
 #include "infershape_case_executor.h"
 
 class Expm1InferShape : public testing::Test {
- protected:
-  static void SetUpTestCase() {
-    std::cout << "Expm1 InferShape SetUp" << std::endl;
-  }
+protected:
+    static void SetUpTestCase()
+    {
+        std::cout << "Expm1 InferShape SetUp" << std::endl;
+    }
 
-  static void TearDownTestCase() {
-    std::cout << "Expm1 InferShape TearDown" << std::endl;
-  }
+    static void TearDownTestCase()
+    {
+        std::cout << "Expm1 InferShape TearDown" << std::endl;
+    }
 };
 
 TEST_F(Expm1InferShape, expm1_infershape_diff_test)
