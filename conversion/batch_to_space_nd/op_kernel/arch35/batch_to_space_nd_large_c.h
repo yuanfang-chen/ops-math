@@ -34,8 +34,7 @@ private:
     // buffer
     GlobalTensor<T> inputGm_;
     GlobalTensor<T> outputGm_;
-    TQue<QuePosition::VECIN, 1> inQueue_;
-    TQue<QuePosition::VECOUT, 1> outputQueue_;
+    TBuf<TPosition::VECCALC> inQueue_;
 
     uint32_t blockIdx_{0};
     uint32_t rank_{0};
@@ -55,6 +54,7 @@ private:
 
     constexpr static uint32_t BUFFER_NUM = 2;
     constexpr static uint32_t UB_BLOCK = Ops::Base::GetUbBlockSize();
+    constexpr static uint32_t BLK_ELEMS = UB_BLOCK / sizeof(T);
 
     uint64_t inStride_[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
     uint64_t outStride_[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
@@ -76,7 +76,8 @@ public:
 
         inputGm_.SetGlobalBuffer((__gm__ T*)x);
         outputGm_.SetGlobalBuffer((__gm__ T*)y);
-        pipe_->InitBuffer(inQueue_, BUFFER_NUM, tdPtr_->outputBufferSize);
+        outputTileSize_ = tdPtr_->outputBufferSize / BUFFER_NUM;
+        pipe_->InitBuffer(inQueue_, tdPtr_->outputBufferSize);
     }
 
     __aicore__ inline void Process()
@@ -108,7 +109,7 @@ public:
             blockShapeProduct_ *= tdPtr_->input.blockShape[i];
         }
 
-        LocalTensor<T> srcLocal = inQueue_.AllocTensor<T>();
+        LocalTensor<T> input = inQueue_.Get<T>();
 
         uint32_t endIdx = (blockIdx_ + 1L) * tdPtr_->perCoreCount;
         endIdx = endIdx < tdPtr_->totalCount ? endIdx : tdPtr_->totalCount;
@@ -118,17 +119,18 @@ public:
             uint64_t inIndex[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
             uint32_t ubAxisInCopyNum = 0;
 
+            LocalTensor<T> srcLocal = input[((idx - startIdx) & (BUFFER_NUM - 1)) * outputTileSize_ / sizeof(T)];
             // CopyIn
-            CopyIn(srcLocal, curOutIndex, inIndex, ubAxisInCopyNum, idx);
-            SetEvent<HardEvent::MTE2_MTE3>();
+            CopyIn(srcLocal, outIndex, inIndex, ubAxisInCopyNum, idx, (idx - startIdx));
+            SetEvent<HardEvent::MTE2_MTE3>(HardEvent::MTE2_MTE3);
             // CopyOut
             CopyOut(srcLocal, outIndex, ubAxisInCopyNum);
-            SetEvent<HardEvent::MTE3_V>();
+            SetEvent<HardEvent::MTE3_V>(HardEvent::MTE3_V);
 
-            // Update outIndex for next iteration
-            for (uint8_t i = 0; i < rank_; i++) {
-                outIndex[i] = curOutIndex[i];
-            }
+            // // Update outIndex for next iteration
+            // for (uint8_t i = 0; i < rank_; i++) {
+            //     outIndex[i] = curOutIndex[i];
+            // }
         }
     }
 
@@ -162,16 +164,20 @@ private:
             blockOffset = blockOffset * b + t;
         }
         // N
-        inIndex[0] = outIndex[0] * blockShapeProduct_ + blockOffset;
+        inIndex[0] = blockOffset * tdPtr_->input.outShape[0] + outIndex[0];
         // C
         inIndex[rank_ - 1] = outIndex[rank_ - 1];
     }
 
     __aicore__ inline void CopyIn(
-        const LocalTensor<T>& src, uint64_t* outIndex, uint64_t* inIndex, uint32_t& ubAxisInCopyNum, uint32_t idx)
+        const LocalTensor<T>& src, uint64_t* outIndex, uint64_t* inIndex, uint32_t& ubAxisInCopyNum, uint32_t idx,
+        uint32_t x)
     {
         if (ubAxis_ >= rank_) {
             return;
+        }
+        if (x >= 1) {
+            SetEvent<HardEvent::V_MTE2>(HardEvent::V_MTE2);
         }
 
         // 计算从最后一维开始的偏移量
@@ -247,9 +253,7 @@ private:
 
         uint64_t ubTailFactor = tdPtr_->input.outShape[ubAxis_] % ubFactor_;
         ubTailFactor = (ubTailFactor == 0) ? ubFactor_ : ubTailFactor;
-        uint32_t ubAxisOutCopyNum =
-            (outIndex[ubAxis_] + ubFactor_ > tdPtr_->input.outShape[ubAxis_]) ? ubTailFactor : ubFactor_;
-        ubAxisInCopyNum = ubAxisOutCopyNum;
+        ubAxisInCopyNum = (outIndex[ubAxis_] + ubFactor_ > tdPtr_->input.outShape[ubAxis_]) ? ubTailFactor : ubFactor_;
 
         uint64_t inAddr = 0;
         for (uint8_t i = 0; i < rank_; i++) {
@@ -280,27 +284,54 @@ private:
             }
         }
 
-        DataCopyExtParams copyInParams;
-        copyInParams.blockCount = ubAxisInCopyNum;
-        copyInParams.blockLen = inStride_[ubAxis_] * sizeof(T);
-        copyInParams.srcStride = strideC * sizeof(T);
-        copyInParams.dstStride = 0;
-        DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
-        DataCopyPad(src, inputGm_[inAddr], copyInParams, padParams);
+        uint64_t wBlockShape = tdPtr_->input.blockShape[blockShapeSize_ - 1];
+        if (ubAxisInCopyNum <= wBlockShape) {
+            DataCopyExtParams copyInParams;
+            copyInParams.blockCount = ubAxisInCopyNum;
+            copyInParams.blockLen = inStride_[ubAxis_] * sizeof(T);
+            copyInParams.srcStride = (strideC - inStride_[ubAxis_]) * sizeof(T);
+            copyInParams.dstStride = 0;
+            DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
+            DataCopyPad(src, inputGm_[inAddr], copyInParams, padParams);
+        } else {
+            DataCopyExtParams copyInParams;
+            copyInParams.blockCount = wBlockShape;
+            copyInParams.blockLen = inStride_[ubAxis_] * sizeof(T);
+            copyInParams.srcStride = (strideC - inStride_[ubAxis_]) * sizeof(T);
+            copyInParams.dstStride = 0;
+            DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
+
+            LoopModeParams loopParams;
+            loopParams.loop2Size = 1;
+            loopParams.loop1Size = ubAxisInCopyNum / wBlockShape;
+            loopParams.loop1SrcStride = inStride_[ubAxis_] * sizeof(T);
+            loopParams.loop1DstStride =
+                Ops::Base::CeilAlign(inStride_[ubAxis_], static_cast<uint64_t>(BLK_ELEMS)) * wBlockShape * sizeof(T);
+            SetLoopModePara(loopParams, DataCopyMVType::OUT_TO_UB);
+            DataCopyPad(src, inputGm_[inAddr], copyInParams, padParams);
+            ResetLoopModePara(DataCopyMVType::OUT_TO_UB);
+        }
     }
 
     __aicore__ inline void CalcFactorAxisW(uint64_t* outIndex, uint32_t& ubAxisInCopyNum, uint32_t idx)
     {
-        uint32_t headCountAxis = tdPtr_->input.blockShape[ubAxis_ - 1] -
-                                 tdPtr_->input.crops[ubAxis_ - 1][0] % tdPtr_->input.blockShape[ubAxis_ - 1];
-        uint32_t tailCountAxis = tdPtr_->input.blockShape[ubAxis_ - 1] -
-                                 tdPtr_->input.crops[ubAxis_ - 1][1] % tdPtr_->input.blockShape[ubAxis_ - 1];
+        uint32_t tmp = tdPtr_->input.crops[ubAxis_ - 1][0] % tdPtr_->input.blockShape[ubAxis_ - 1];
+        uint32_t headCountAxis = tmp == 0 ? 0 : tdPtr_->input.blockShape[ubAxis_ - 1] - tmp;
+        tmp = tdPtr_->input.crops[ubAxis_ - 1][1] % tdPtr_->input.blockShape[ubAxis_ - 1];
+        uint32_t tailCountAxis = tmp == 0 ? 0 : tdPtr_->input.blockShape[ubAxis_ - 1] - tmp;
         uint32_t centerCountAxis = tdPtr_->input.outShape[ubAxis_] - headCountAxis - tailCountAxis;
 
         uint32_t headLoop = Ops::Base::CeilDiv(headCountAxis, ubFactor_);
         uint32_t headMode = headCountAxis % ubFactor_;
         uint32_t centerLoop = Ops::Base::CeilDiv(centerCountAxis, ubFactor_);
         uint32_t centerMode = centerCountAxis % ubFactor_;
+        uint32_t centerBSLoop = 1; // 仅下面的场景有用，1当前只为初始化
+        if (tdPtr_->input.blockShape[ubAxis_ - 1] > ubFactor_) {
+            centerBSLoop = centerCountAxis / tdPtr_->input.blockShape[ubAxis_ - 1]; // 这个必然是整除的
+            centerLoop = centerBSLoop *
+                         Ops::Base::CeilDiv(static_cast<uint32_t>(tdPtr_->input.blockShape[ubAxis_ - 1]), ubFactor_);
+            centerMode = tdPtr_->input.blockShape[ubAxis_ - 1] % ubFactor_;
+        }
         uint32_t tailLoop = Ops::Base::CeilDiv(tailCountAxis, ubFactor_);
         uint32_t tailMode = tailCountAxis % ubFactor_;
         uint32_t wLoop = headLoop + centerLoop + tailLoop;
@@ -310,18 +341,19 @@ private:
         // }
         // outerLoop * wLoop 应该等于 tdPtr_->totalCount
         uint32_t wIndex = idx % wLoop;
-        GetCopyInNum(ubAxisInCopyNum, wIndex, headLoop, headMode, centerLoop, centerMode, tailLoop, tailMode);
+        GetCopyInNum(
+            ubAxisInCopyNum, wIndex, headLoop, headMode, centerLoop, centerMode, tailLoop, tailMode, centerBSLoop);
 
         // calc outIndex
         uint32_t totalWIndex = idx / wLoop * tdPtr_->input.outShape[ubAxis_];
         uint32_t tmpCopyNum = 0;
         for (int i = 0; i < wIndex; i++) {
-            GetCopyInNum(tmpCopyNum, i, headLoop, headMode, centerLoop, centerMode, tailLoop, tailMode);
+            GetCopyInNum(tmpCopyNum, i, headLoop, headMode, centerLoop, centerMode, tailLoop, tailMode, centerBSLoop);
             totalWIndex += tmpCopyNum;
         }
 
         uint64_t totalIndex = totalWIndex * tdPtr_->input.outShape[rank_ - 1];
-        for (int8_t i = rank_; i >= 0; i--) {
+        for (int8_t i = rank_ - 1; i >= 0; i--) {
             outIndex[i] = totalIndex % tdPtr_->input.outShape[i];
             totalIndex /= tdPtr_->input.outShape[i];
         }
@@ -329,7 +361,7 @@ private:
 
     __aicore__ inline void GetCopyInNum(
         uint32_t& ubAxisInCopyNum, uint32_t wIndex, uint32_t headLoop, uint32_t headMode, int32_t centerLoop,
-        uint32_t centerMode, uint32_t tailLoop, uint32_t tailMode)
+        uint32_t centerMode, uint32_t tailLoop, uint32_t tailMode, uint32_t centerBSLoop)
     {
         if (wIndex < headLoop) {
             if (headMode != 0 && wIndex == headLoop - 1) {
@@ -339,11 +371,20 @@ private:
             }
         } else if (wIndex >= headLoop && wIndex < headLoop + centerLoop) {
             wIndex -= headLoop;
-            if (centerMode != 0 && wIndex == centerLoop - 1) {
-                ubAxisInCopyNum = centerMode;
-            } else {
-                ubAxisInCopyNum = ubFactor_;
+            if (centerMode != 0) {
+                if (tdPtr_->input.blockShape[ubAxis_ - 1] > ubFactor_) {
+                    if ((wIndex + 1) % centerBSLoop == 0) {
+                        ubAxisInCopyNum = centerMode;
+                        return;
+                    }
+                } else {
+                    if ((wIndex + 1) == centerLoop) {
+                        ubAxisInCopyNum = centerMode;
+                        return;
+                    }
+                }
             }
+            ubAxisInCopyNum = ubFactor_;
         } else {
             wIndex -= headLoop + centerLoop;
             if (tailMode != 0 && wIndex == tailLoop - 1) {
@@ -569,19 +610,25 @@ private:
         for (uint32_t i = 0; i < rank_; i++) {
             outAddr += outIndex[i] * outStride_[i];
         }
-        uint32_t copyOutNum = ubAxisOutCopyNum * outStride_[ubAxis_];
         DataCopyExtParams copyOutParams;
-        copyOutParams.blockCount = 1;
-        copyOutParams.blockLen = copyOutNum * sizeof(T);
-        copyOutParams.srcStride = 0;
-        copyOutParams.dstStride = 0;
+        if (ubAxis_ == rank_ - 1) {
+            copyOutParams.blockCount = 1;
+            copyOutParams.blockLen = ubAxisOutCopyNum * outStride_[ubAxis_] * sizeof(T);
+            copyOutParams.srcStride = 0;
+            copyOutParams.dstStride = 0;
+        } else if (ubAxis_ == rank_ - 2) {
+            copyOutParams.blockCount = ubAxisOutCopyNum;
+            copyOutParams.blockLen = inStride_[ubAxis_] * sizeof(T);
+            copyOutParams.srcStride = 0;
+            copyOutParams.dstStride = 0;
+        }
         DataCopyPad(outputGm_[outAddr], src[0], copyOutParams);
     }
 
     template <HardEvent EVENT>
-    __aicore__ inline void SetEvent()
+    __aicore__ inline void SetEvent(HardEvent evt)
     {
-        TEventID eventId = GetTPipePtr()->FetchEventID(EVENT);
+        event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(evt));
         SetFlag<EVENT>(eventId);
         WaitFlag<EVENT>(eventId);
     }
