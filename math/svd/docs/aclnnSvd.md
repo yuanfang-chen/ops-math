@@ -4,8 +4,12 @@
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 950PR/Ascend 950DT</term>                             |    ×     |
 | <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
 | <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
+| <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
+| <term>Atlas 推理系列产品</term>                             |    ×     |
+| <term>Atlas 训练系列产品</term>                              |    ×     |
 
 ## 功能说明
 
@@ -93,7 +97,7 @@ aclnnStatus aclnnSvd(
       <td>computeUV</td>
       <td>输入</td>
       <td>输入参数，表示是否计算输出张量u和v。</td>
-      <td>当设为true时，输出张量sigma、u、v均会被计算。<br>当设为false时，只计算sigma。</td>
+      <td>当设为true时，输出张量sigma、u、v均会被计算。<br>当设为false时，只计算sigma，且不再对u、v的shape进行校验。</td>
       <td>BOOL</td>
       <td>-</td>
       <td>-</td>
@@ -158,10 +162,10 @@ aclnnStatus aclnnSvd(
 
   第一段接口完成入参校验，出现以下场景时报错：
 
-  <table style="undefined;table-layout: fixed; width: 1040px"><colgroup>
-  <col style="width: 260px">
-  <col style="width: 130px">
-  <col style="width: 650px">
+  <table style="undefined;table-layout: fixed; width: 1145px"><colgroup>
+  <col style="width: 296px">
+  <col style="width: 135px">
+  <col style="width: 714px">
   </colgroup>
   <thead>
     <tr>
@@ -196,10 +200,10 @@ aclnnStatus aclnnSvd(
 
 - **参数说明：**
 
-  <table style="undefined;table-layout: fixed; width: 598px"><colgroup>
-  <col style="width: 144px">
-  <col style="width: 125px">
-  <col style="width: 700px">
+  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
+  <col style="width: 167px">
+  <col style="width: 134px">
+  <col style="width: 848px">
   </colgroup>
   <thead>
     <tr>

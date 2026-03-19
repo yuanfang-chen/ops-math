@@ -43,6 +43,8 @@ public:
             .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND,
                                  ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
         this->Attr("dimension").AttrType(REQUIRED).Int();
+        this->Attr("keep_dims").AttrType(OPTIONAL).Bool(false);
+        this->Attr("indice_dtype").AttrType(OPTIONAL).Int(3);
         
         OpAICoreConfig aicore_config;                
         aicore_config.DynamicCompileStaticFlag(true)
@@ -52,7 +54,7 @@ public:
             .NeedCheckSupportFlag(false)
             .ExtendCfgInfo("opFile.value", "arg_max_with_value_apt");
 
-        this->AICore().AddConfig("ascend910_95", aicore_config);
+        this->AICore().AddConfig("ascend950", aicore_config);
         this->AICore().AddConfig("mc62cm12a", aicore_config);
     }
 };

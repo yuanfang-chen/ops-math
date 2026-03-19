@@ -24,7 +24,7 @@ CANN Simulator是一款面向算子开发场景的SoC级芯片仿真工具，用
 
 ## 环境准备
 
-CANN Simulator集成在CANN toolkit包里，参考[环境部署](../context/quick_install.md)完成软件包的安装
+CANN Simulator集成在CANN toolkit包里，参考[环境部署](../install/quick_install.md)完成软件包的安装
 
 # 快速开始
 
@@ -35,7 +35,7 @@ CANN Simulator集成在CANN toolkit包里，参考[环境部署](../context/quic
 * 参考[算子调用](../invocation/quick_op_invocation.md)完成add_example的算子编译和安装
 ```
 # 说明：进入项目根目录，执行如下编译命令，命令仅供参考，详细可以查看算子调用的说明。
-bash build.sh --pkg --soc=Ascend950 --vendor_name=custom --ops=add_example
+bash build.sh --pkg --soc=Ascend950 --vendor_name=custom --ops=add_example -j16
 # 安装自定义算子包
 ./build_out/cann-ops-math-${vendor_name}_linux-${arch}.run
 ```
@@ -200,7 +200,7 @@ cannsim report [options]
 
 4. 仿真结果查看
     在Chrome浏览器中输入“chrome://tracing”地址，并将通过生成指令流水图文件（trace.json）拖到空白处打开，键盘上输入快捷键（W：放大，S：缩小，A：左移，D：右移）可进行查看。
-    ![指令流水图](../figures/指令流水图%20.png)
+    ![指令流水图](../figures/指令流水图.png)
 
     表2 关键字段说明
 

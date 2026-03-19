@@ -43,6 +43,8 @@ SOC_TO_SHORT_SOC_MAP = {
     "ascend310b1": "ascend310b",
     "bs9sx1aa": "bs9sx1a",
     "kirinx90": "kirinx90",
+    "kirin9030": "kirin9030",
+    "mc62cm12aa": "mc62cm12a"
 }
 CONFLICT_KEYWORDS = {
     "and", "as", "assert", "break", "class", "continue", "def", "del", "elif", "else", 
@@ -289,6 +291,7 @@ def get_op_desc(file: str, batch_list: list, iterator_list: list, builder: any,
     with open (file, 'r') as fd:
         lines = fd.readlines()
         for line in lines:
+            line = line.replace(" ", "")
             line = line.strip()
             if line.startswith('['):
                 name = line[1:-1]

@@ -1,16 +1,21 @@
 # aclnnFmodTensor&aclnnInplaceFmodTensor
 
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/mod)
+
 ## 产品支持情况
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
-| <term>Ascend 950PR/Ascend 950DT</term>                             |    √     |
-| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
-| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
+| <term>Ascend 950PR/Ascend 950DT</term>                       |    √     |
+| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>       |    √     |
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>       |    √     |
+| <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
+| <term>Atlas 推理系列产品</term>                             |    √     |
+| <term>Atlas 训练系列产品</term>                              |    √     |
 
 ## 功能说明
 
-- 算子功能：返回self除以other的余数。
+- 接口功能：返回self除以other的余数。
 
 - 计算公式：
 
@@ -22,45 +27,46 @@
 
 ## 函数原型
 
-每个算子分为[两段式接口](common/两段式接口.md)，必须先调用“aclnnFmodTensorGetWorkspaceSize”或者”aclnnInplaceFmodTensorGetWorkspaceSize“接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnFmodTensor”或者”aclnnInplaceFmodTensor“接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnFmodTensorGetWorkspaceSize”或者”aclnnInplaceFmodTensorGetWorkspaceSize“接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnFmodTensor”或者”aclnnInplaceFmodTensor“接口执行计算。
 
 ```Cpp
 aclnnStatus aclnnFmodTensorGetWorkspaceSize(
-  const aclTensor *self, 
-  const aclTensor *other, 
-  aclTensor *out, 
-  uint64_t *workspaceSize, 
-  aclOpExecutor **executor)
+  const aclTensor*  self,
+  const aclTensor*  other,
+  aclTensor*        out,
+  uint64_t*         workspaceSize,
+  aclOpExecutor**   executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnFmodTensor(
-  void *workspace, 
-  uint64_t workspaceSize, 
-  aclOpExecutor *executor, 
-  aclrtStream stream)
+  void*          workspace,
+  uint64_t       workspaceSize,
+  aclOpExecutor* executor,
+  aclrtStream    stream)
 ```
 
 ```Cpp
 aclnnStatus aclnnInplaceFmodTensorGetWorkspaceSize(
-  aclTensor *selfRef, 
-  const aclTensor *other, 
-  uint64_t *workspaceSize, 
-  aclOpExecutor **executor)
+  aclTensor*        selfRef,
+  const aclTensor*  other,
+  uint64_t*         workspaceSize,
+  aclOpExecutor**   executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnInplaceFmodTensor(
-  void *workspace, 
-  uint64_t workspaceSize, 
-  aclOpExecutor *executor, 
-  aclrtStream stream)
+  void*          workspace,
+  uint64_t       workspaceSize,
+  aclOpExecutor* executor,
+  aclrtStream    stream)
 ```
+
 ## aclnnFmodTensorGetWorkspaceSize
 
 - **参数说明：**
 
-<table style="undefined;table-layout: fixed; width: 1526px"><colgroup>
+  <table style="undefined;table-layout: fixed; width: 1526px"><colgroup>
   <col style="width: 154px">
   <col style="width: 125px">
   <col style="width: 213px">
@@ -83,37 +89,37 @@ aclnnStatus aclnnInplaceFmodTensor(
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>Device侧的aclTensor。</td>
-      <td>无</td>
+      <td>待进行Fmod计算的入参，公式中的self。</td>
+      <td>-</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
-      <td>other</td>
+      <td>other（aclTensor*）</td>
       <td>输入</td>
-      <td>Host侧的aclScalar。</td>
-      <td>无</td>
+      <td>待进行Fmod计算的入参，公式中的other。</td>
+      <td>-</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>Device侧的aclTensor。</td>
-      <td>数据类型需要是self与other推导之后可转换的数据类型。shape需要与self一致。</td>
+      <td>待进行Fmod计算的出参，公式中的out。</td>
+      <td>数据类型需要是self与other推导之后<a href="../../../docs/zh/context/互转换关系.md" target="_blank">可转换的数据类型</a>。shape需要与self一致。</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -123,7 +129,7 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor（aclOpExecutor**）</td> 
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
@@ -137,7 +143,9 @@ aclnnStatus aclnnInplaceFmodTensor(
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
+
+  第一段接口完成入参校验，出现以下场景时报错：
 
   <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
   <col style="width: 288px">
@@ -171,7 +179,7 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>self和other的shape无法做broadcast。</td>
     </tr>
     <tr>
-      <td>out的shape不是self和other broadcast之后的shape。</td>
+      <td>out的shape不是self和other <a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast</a>之后的shape。</td>
     </tr>
   </tbody>
   </table>
@@ -180,7 +188,7 @@ aclnnStatus aclnnInplaceFmodTensor(
 
 - **参数说明：**
 
-<table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
+  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
     <col style="width: 153px">
     <col style="width: 124px">
     <col style="width: 872px">
@@ -217,13 +225,13 @@ aclnnStatus aclnnInplaceFmodTensor(
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## aclnnInplaceFmodTensorGetWorkspaceSize
 
 - **参数说明：**
 
-<table style="undefined;table-layout: fixed; width: 1526px"><colgroup>
+  <table style="undefined;table-layout: fixed; width: 1526px"><colgroup>
   <col style="width: 154px">
   <col style="width: 125px">
   <col style="width: 213px">
@@ -246,27 +254,27 @@ aclnnStatus aclnnInplaceFmodTensor(
     </tr></thead>
   <tbody>
     <tr>
-      <td>selfRet</td>
+      <td>selfRef（aclTensor*）</td>
       <td>输入</td>
-      <td>Device侧的aclTensor。</td>
-      <td>无</td>
+      <td>待进行Fmod计算的入参/出参，公式中的self/out。</td>
+      <td>-</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>0-8</td>
       <td>-</td>
     </tr>
     <tr>
-      <td>other</td>
+      <td>other（aclTensor*）</td>
       <td>输入</td>
-      <td>Host侧的aclScalar。</td>
-      <td>支持ND</td>
+      <td>待进行Fmod计算的入参，公式中的other。</td>
+      <td>-</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>0-8</td>
       <td>-</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -276,7 +284,7 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor（aclOpExecutor**）</td> 
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
@@ -292,7 +300,9 @@ aclnnStatus aclnnInplaceFmodTensor(
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
+
+  第一段接口完成入参校验，出现以下场景时报错：
 
   <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
   <col style="width: 288px">
@@ -326,7 +336,7 @@ aclnnStatus aclnnInplaceFmodTensor(
       <td>selfRef和other的shape无法做broadcast。</td>
     </tr>
     <tr>
-      <td>broadcast后的shape需要与selfRef的shape一致。</td>
+      <td><a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast</a>后的shape需要与selfRef的shape一致。</td>
     </tr>
   </tbody>
   </table>
@@ -335,7 +345,7 @@ aclnnStatus aclnnInplaceFmodTensor(
 
 - **参数说明：**
 
-<table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
+  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
     <col style="width: 153px">
     <col style="width: 124px">
     <col style="width: 872px">
@@ -372,7 +382,7 @@ aclnnStatus aclnnInplaceFmodTensor(
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
 
@@ -382,7 +392,7 @@ aclnnStatus aclnnInplaceFmodTensor(
 
 ## 调用示例
 
-示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](common/编译与运行样例.md)。
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
 
 **aclnnFmodTensor示例代码：**
 

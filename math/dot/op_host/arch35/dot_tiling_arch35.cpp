@@ -88,7 +88,7 @@ static ge::graphStatus GenInput(gert::TilingContext* context, ReduceOpInputParam
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus TilingForDot(gert::TilingContext* context)
+[[maybe_unused]] static ge::graphStatus TilingForDot(gert::TilingContext* context)
 {
     auto compileInfo = reinterpret_cast<const DotCompileInfo*>(context->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
@@ -102,15 +102,15 @@ static ge::graphStatus TilingForDot(gert::TilingContext* context)
     OP_CHECK_IF((DoTiling(context, opInput, key) == ge::GRAPH_FAILED),
                     OP_LOGE(context->GetNodeName(), "DoTiling Failed for ReduceSum"),
                     return ge::GRAPH_FAILED);
-
-    const uint64_t tilingKey = GET_TPL_TILING_KEY(key.patternID, key.loopARCount, key.loopInnerARCount);
+    uint64_t tilingKey;
+    GEN_REDUCE_TILING_KEY(tilingKey, key);
     OP_LOGI(context->GetNodeName(), "patternID:%u, loopARCount:%u, loopInnerARCount:%u, Tiling Key is:%lu",
             key.patternID, key.loopARCount, key.loopInnerARCount, tilingKey);
     context->SetTilingKey(tilingKey);
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus TilingPrepareForDot([[maybe_unused]] gert::TilingParseContext* context)
+[[maybe_unused]] static ge::graphStatus TilingPrepareForDot([[maybe_unused]]gert::TilingParseContext* context)
 {
     return ge::GRAPH_SUCCESS;
 }

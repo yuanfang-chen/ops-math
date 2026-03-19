@@ -1,16 +1,22 @@
 # aclnnStack
 
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/pack)
+
 ## 产品支持情况
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
-| <term>Ascend 950PR/Ascend 950DT</term>                             |    √     |
-| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
-| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
+| <term>Ascend 950PR/Ascend 950DT</term>                       |    √     |
+| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>      |    √     |
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>      |    √     |
+| <term>Atlas 200I/500 A2 推理产品</term>                      |     ×     |
+| <term>Atlas 推理系列产品</term>                             |   √     |
+| <term>Atlas 训练系列产品</term>                              |   √     |
+
 
 ## 功能说明
 
-- 沿着新维度连接张量序列。
+- 接口功能：沿着新维度连接张量序列。
 - 如给定shape为（A, B, C）、长度为N的张量列表，如果轴axis为0，则输出张量shape为(N, A, B, C)。
 
 ## 函数原型
@@ -19,34 +25,34 @@
 
 ```CPP
 aclnnStatus aclnnStackGetWorkspaceSize(
-  const aclTensorList *tensors, 
-  int64_t              dim, 
-  aclTensor           *out, 
-  uint64_t            *workspaceSize, 
-  aclOpExecutor      **executor)
+    const aclTensorList *tensors, 
+    int64_t              dim, 
+    aclTensor           *out, 
+    uint64_t            *workspaceSize, 
+    aclOpExecutor      **executor)
 ```
 
 ```CPP
 aclnnStatus aclnnStack(
-  void             *workspace, 
-  uint64_t          workspaceSize, 
-  aclOpExecutor    *executor, 
-  const aclrtStream stream)
+    void             *workspace, 
+    uint64_t          workspaceSize, 
+    aclOpExecutor    *executor, 
+    const aclrtStream stream)
 ```
 
 ## aclnnStackGetWorkspaceSize
 
 - **参数说明**
 
-  <table style="undefined;table-layout: fixed; width: 1755px"><colgroup>
-  <col style="width: 138px">
-  <col style="width: 126px">
+  <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
+  <col style="width: 211px">
+  <col style="width: 120px">
+  <col style="width: 266px">
+  <col style="width: 308px">
   <col style="width: 240px">
-  <col style="width: 414px">
-  <col style="width: 383px">
-  <col style="width: 132px">
-  <col style="width: 169px">
-  <col style="width: 153px">
+  <col style="width: 110px">
+  <col style="width: 150px">
+  <col style="width: 145px">
   </colgroup>
   <thead>
     <tr>
@@ -57,11 +63,11 @@ aclnnStatus aclnnStack(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度（shape）</th>
-      <th>非连续张量Tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td>tensors</td>
+      <td>tensors（aclTensor*）</td>
       <td>输入</td>
       <td>需要连接的tensor序列。</td>
       <td>-</td>
@@ -71,7 +77,7 @@ aclnnStatus aclnnStack(
       <td>√</td>
     </tr>
     <tr>
-      <td>dim</td>
+      <td>dim（int64_t）</td>
       <td>输入</td>
       <td>需要连接的维度。</td>
       <td>取值范围为[-(tensors.dim()+1), tensors.dim()]。</td>
@@ -81,7 +87,7 @@ aclnnStatus aclnnStack(
       <td>-</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出tensor</td>
       <td>-</td>
@@ -91,7 +97,7 @@ aclnnStatus aclnnStack(
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -101,7 +107,7 @@ aclnnStatus aclnnStack(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
@@ -111,16 +117,18 @@ aclnnStatus aclnnStack(
       <td>-</td>
     </tr>
   </tbody></table>
+  
+    - <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：数据类型不支持BFLOAT16。
 
 - **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
   第一段接口完成入参校验，出现以下场景时报错：
-  <table style="undefined;table-layout: fixed; width: 1298px"><colgroup>
-  <col style="width: 288px">
-  <col style="width: 148px">
-  <col style="width: 862px">
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 291px">
+  <col style="width: 135px">
+  <col style="width: 724px">
   </colgroup>
   <thead>
     <tr>
@@ -155,10 +163,10 @@ aclnnStatus aclnnStack(
 
 - **参数说明**
 
-  <table style="undefined;table-layout: fixed; width: 1040px"><colgroup>
-  <col style="width: 141px">
-  <col style="width: 110px">
-  <col style="width: 789px">
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 184px">
+  <col style="width: 134px">
+  <col style="width: 832px">
   </colgroup>
   <thead>
     <tr>

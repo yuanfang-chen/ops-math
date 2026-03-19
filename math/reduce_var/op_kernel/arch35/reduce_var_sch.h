@@ -21,7 +21,7 @@
 
 namespace ReduceOpTmpl
 {
-template <typename DataType, typename PromoteDataType, uint32_t PatternID, uint32_t LoopARCount,
+template <typename DataType, typename PromoteDataType, bool isContiguous, uint32_t PatternID, uint32_t LoopARCount,
           uint32_t LoopInnerARCount, bool isStd = false>
 class ReduceVarSch
 {
@@ -62,7 +62,7 @@ private:
     LocalTensor<PromoteDataType> tGroupVarTensor_;   // welford group cache var buf
 
     const ReduceVarTilingData* tiling_ = nullptr;
-    const ReduceOpTilingDataV2* tilingOp_ = nullptr;
+    const ReduceVarTilingDataStru* tilingOp_ = nullptr;
 
 private:
     uint64_t lastRAxisLen_ = 0;
@@ -158,7 +158,7 @@ public:
     __aicore__ inline void ReInitWelfordGroups()
     {
         for (int32_t i = 0; i < WELFORD_GROUP_NUM + 1; i++) {
-            rCntGroupWelford_[0] = 0;
+            rCntGroupWelford_[i] = 0;
         }
 
         rCntGroupIdx_ = 0;

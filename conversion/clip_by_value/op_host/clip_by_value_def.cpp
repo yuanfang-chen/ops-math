@@ -13,7 +13,6 @@
  * \brief
  */
 
-#include <cstdint>
 #include "register/op_def_registry.h"
 
 namespace ops {
@@ -46,7 +45,8 @@ public:
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(true)
             .ExtendCfgInfo("opFile.value", "clip_by_value_apt");
-        this->AICore().AddConfig("ascend910_95", aicoreConfig);
+        this->AICore().AddConfig("ascend950", aicoreConfig);
+        this->AICore().AddConfig("mc62cm12a", aicoreConfig);
     }
 };
 

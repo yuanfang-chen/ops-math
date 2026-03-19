@@ -1,18 +1,19 @@
 # aclnnBatchNormStats
-
-本文档内容正按全新接口模板整改中，将陆续上线，如需使用该接口请访问昇腾社区[《算子库接口》](https://hiascend.com/document/redirect/CannCommunityOplist)对应的aclnnBatchNormStats章节。
-
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/reduce_std_with_mean)
 ## 产品支持情况
-
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 950PR/Ascend 950DT</term>                             |    √     |
 | <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
 | <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
+| <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
+| <term>Atlas 推理系列产品</term>                             |    ×     |
+| <term>Atlas 训练系列产品</term>                              |    √     |
 
 ## 功能说明
 
-- 算子功能：
-计算单卡输入数据的均值和标准差的倒数。
+- 接口功能：
+      计算单卡输入数据的均值和标准差的倒数。
 
 - 计算公式：
 
@@ -30,42 +31,192 @@
 
 ## 函数原型
 
-每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnBatchNormStatsGetWorkspaceSize”接口获取入参并根据流程计算所需workspace大小，再调用“aclnnBatchNormStats”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用"aclnnBatchNormStatsGetWorkspaceSize"接口获取入参并根据流程计算所需workspace大小，再调用"aclnnBatchNormStats"接口执行计算。
 
-- `aclnnStatus aclnnBatchNormStatsGetWorkspaceSize(const aclTensor* input, double eps, aclTensor* mean, aclTensor* invstd, uint64_t* workspaceSize, aclOpExecutor** executor)`
-- `aclnnStatus aclnnBatchNormStats(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, const aclrtStream stream)`
+```Cpp
+aclnnStatus aclnnBatchNormStatsGetWorkspaceSize(
+  const aclTensor*            input, 
+  double                      eps, 
+  aclTensor*                  mean, 
+  aclTensor*                  invstd, 
+  uint64_t*                   workspaceSize, 
+  aclOpExecutor**             executor)
+```
+
+```Cpp
+aclnnStatus aclnnBatchNormStats(
+  void*                       workspace, 
+  uint64_t                    workspaceSize, 
+  aclOpExecutor*              executor, 
+  const aclrtStream           stream)
+```
 
 ## aclnnBatchNormStatsGetWorkspaceSize
 
 - **参数说明：**
-  - input(aclTensor \*, 计算输入)：输入Tensor，Device侧的aclTensor，支持[非连续的Tensor](../../../docs/zh/context/非连续的Tensor.md)，支持的shape和[数据格式](../../../docs/zh/context/数据格式.md)有：2维（对应的格式为NC），3维（对应的格式为NCL），4维（对应的格式为NCHW），5维（对应的格式为NCDHW），6-8维（对应的格式为ND，其中第2维固定为channel轴）。
-    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、FLOAT16。
-  - eps(double, 计算输入)：为数值稳定性添加到分母中的值，double类型的值。
-  - mean(aclTensor \*, 计算输出)：输出均值，Device侧的aclTensor，数据类型支持FLOAT，当input的类型为FLOAT16、BFLOAT16时，会转成FLOAT进行处理，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
-  - invstd(aclTensor \*, 计算输出)：输出标准差倒数，Device侧的aclTensor，数据类型支持FLOAT，当input的类型为FLOAT16、BFLOAT16时，会转成FLOAT进行处理，[数据格式](../../../docs/zh/context/数据格式.md)支持ND。
-  - workspaceSize(uint64_t *, 出参)：返回需要在Device侧申请的workspace大小。
-  - executor(aclOpExecutor **, 出参)：返回op执行器，包含了算子计算流程。
-  
+
+  <table style="undefined;table-layout: fixed; width: 1555px"><colgroup>
+  <col style="width: 217px">
+  <col style="width: 125px">
+  <col style="width: 247px">
+  <col style="width: 317px">
+  <col style="width: 233px">
+  <col style="width: 126px">
+  <col style="width: 144px">
+  <col style="width: 146px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      <th>使用说明</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+      <th>维度(shape)</th>
+      <th>非连续Tensor</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>input（aclTensor*）</td>
+      <td>输入</td>
+      <td>-</td>
+      <td>支持的shape和数据格式有：<br>2维（NC）。<br>3维（NCL）。<br>4维（NCHW）。<br>5维（NCDHW）。<br>6-8维（ND，其中第2维固定为channel轴）。</td>
+      <td>FLOAT、FLOAT16</td>
+      <td>ND</td>
+      <td>2-8维</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>eps（double）</td>
+      <td>输入</td>
+      <td>为数值稳定性添加到分母中的值。</td>
+      <td>-</td>
+      <td>double</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>mean（aclTensor*）</td>
+      <td>输出</td>
+      <td>输出均值</td>
+      <td>当input的类型为FLOAT16、BFLOAT16时，会转成FLOAT进行处理。</td>
+      <td>FLOAT</td>
+      <td>ND</td>
+      <td>1维</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>invstd（aclTensor*）</td>
+      <td>输出</td>
+      <td>输出标准差倒数。</td>
+      <td>当input的类型为FLOAT16、BFLOAT16时，会转成FLOAT进行处理。</td>
+      <td>FLOAT</td>
+      <td>ND</td>
+      <td>1维</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>workspaceSize（uint64_t*）</td>
+      <td>输出</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>executor（aclOpExecutor**）</td>
+      <td>输出</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+  </tbody></table>
+
 - **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
-```
-第一段接口完成入参校验，出现以下场景时报错：
-返回161001 (ACLNN_ERR_PARAM_NULLPTR)：1. 传入的input, mean或invstd是空指针。
-返回161002 (ACLNN_ERR_PARAM_INVALID)：1. input, mean和invstd的数据类型和数据格式不在支持的范围之内。
-                                      2. input维度小于2或者大于8，mean和invstd维度不为1。
-                                      3. mean或invstd的shape与input的channel轴不一致。
-                                      4. input的第二维的值为0。
-```
+  第一段接口完成入参校验，出现如下场景时报错：
+
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 300px">
+  <col style="width: 134px">
+  <col style="width: 716px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>返回值</th>
+      <th>错误码</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>传入的input, mean或invstd是空指针。</td>
+    </tr>
+    <tr>
+      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="4">161002</td>
+      <td>input, mean和invstd的数据类型和数据格式不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td>input维度小于2或者大于8，mean和invstd维度不为1。</td>
+    </tr>
+    <tr>
+      <td>mean或invstd的shape与input的channel轴不一致。</td>
+    </tr>
+    <tr>
+      <td>input的第二维的值为0。</td>
+    </tr>
+  </tbody>
+  </table>
 
 ## aclnnBatchNormStats
 
 - **参数说明：**
-  - workspace（void \*, 入参）：在Device侧申请的workspace内存地址。
-  - workspaceSize（uint64_t, 入参）：在Device侧申请的workspace大小，由第一段接口aclnnBatchNormStatsGetWorkspaceSize获取。
-  - executor（aclOpExecutor \*, 入参）：op执行器，包含了算子计算流程。
-  - stream（aclrtStream, 入参）：指定执行任务的Stream。
+
+  <table style="undefined;table-layout: fixed; width: 1151px"><colgroup>
+  <col style="width: 184px">
+  <col style="width: 134px">
+  <col style="width: 833px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>workspace</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace内存地址。</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnBatchNormStatsGetWorkspaceSize获取。</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输入</td>
+      <td>op执行器，包含了算子计算流程。</td>
+    </tr>
+    <tr>
+      <td>stream</td>
+      <td>输入</td>
+      <td>指定执行任务的Stream。</td>
+    </tr>
+  </tbody>
+  </table>
 
 - **返回值：**
 
@@ -77,7 +228,9 @@
   - aclnnBatchNormStats默认确定性实现。
 
 ## 调用示例
+
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
+
 ```Cpp
 #include <iostream>
 #include <vector>

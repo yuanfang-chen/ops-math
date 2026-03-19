@@ -1,12 +1,12 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include "aclnn_random.h"
 #include "random/stateless_random_uniform_v2/op_api/stateless_random_uniform_v2.h"
 #include "dsa_random_uniform.h"
@@ -15,9 +15,9 @@
 #include "aclnn_kernels/cast.h"
 #include "math/muls/op_api/muls.h"
 #include "math/sub/op_api/sub.h"
-#include "conversion/view_copy/op_host/op_api/view_copy.h"
+#include "conversion/view_copy/op_api/view_copy.h"
 #include "math/add/op_api/add.h"
-#include "conversion/concat_d/op_api/concat_d.h"
+#include "../../../../conversion/concat_d/op_api/concat_d.h"
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn/aclnn_base.h"
 #include "aclnn_kernels/common/op_error_check.h"
@@ -74,7 +74,7 @@ static aclnnStatus updateFrom(int64_t& from, op::DataType dtype)
     if (fromPlusOne < from) {
         int64_t from_ = std::abs(from + 1);
         int32_t n = 0;
-        while (from_ >>= 1) {
+        while ((from_ >>= 1) != 0LL) {
             ++n;
         }
         from = fromPlusOne + (1LL << (n - digits + 1));
@@ -116,7 +116,7 @@ static aclnnStatus updateTo(int64_t& to, op::DataType dtype)
     if (toMinusOne >= to) {
         int64_t to_ = std::abs(to - 1);
         int32_t n = 0;
-        while (to_ >>= 1) {
+        while ((to_ >>= 1) != 0LL) {
             ++n;
         }
         to = toMinusOne - (1LL << (n - digits + 1));

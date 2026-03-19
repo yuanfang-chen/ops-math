@@ -44,16 +44,6 @@ function(pack_custom)
         LIBRARY
         cust_proto
     )
-    add_es_library(
-      ES_LINKABLE_AND_ALL_TARGET es_math
-      OPP_PROTO_TARGET ${PACK_CUSTOM_NAME}_ascendc_cust_op_proto
-      OUTPUT_PATH ${CMAKE_BINARY_DIR}/es_packages
-    )
-    install(
-      DIRECTORY ${CMAKE_BINARY_DIR}/es_packages/include/es_math/
-      DESTINATION ${ES_INC_INSTALL_DIR}
-      OPTIONAL
-    )
     if(ENABLE_STATIC)
       install(
         DIRECTORY ${CMAKE_BINARY_DIR}/es_packages/include/es_math/
@@ -135,20 +125,17 @@ function(pack_built_in)
   set(CONF_FILES
       ${CMAKE_SOURCE_DIR}/scripts/package/common/cfg/path.cfg
   )
-  install(FILES ${CMAKE_SOURCE_DIR}/version.info
+
+  install(FILES ${CMAKE_BINARY_DIR}/version.ops_math.info
       DESTINATION share/info/ops_math
+      RENAME version.info
   )
+
   install(FILES ${CONF_FILES}
-      DESTINATION ops_math/conf
+      DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/conf
   )
   install(FILES ${PACKAGE_FILES}
       DESTINATION share/info/ops_math/script
-  )
-  install(FILES ${LATEST_MANGER_FILES}
-      DESTINATION latest_manager
-  )
-  install(DIRECTORY ${CMAKE_SOURCE_DIR}/scripts/package/latest_manager/scripts/
-      DESTINATION latest_manager
   )
   string(FIND "${ASCEND_COMPUTE_UNIT}" ";" SEMICOLON_INDEX)
   if (SEMICOLON_INDEX GREATER -1)

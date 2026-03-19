@@ -1,23 +1,11 @@
 /**
- * This program is free software, you can redistribute it and/or modify it.
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. See LICENSE in the root of
- * the software repository for the full text of the License.
- */
-
-/**
- * This program is free software, you can redistribute it and/or modify it.
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
- * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. See LICENSE in the root of
- * the software repository for the full text of the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 #include <iostream>
@@ -69,7 +57,7 @@ using std::vector;
     input.push_back(tensor_placeholder##intputIndex);                                        \
     graph.AddOp(placeholder##intputIndex);                                                   \
     add1.set_input_##intputName(placeholder##intputIndex);                                   \
-    inputs.push_back(placeholder##intputIndex);
+    inputs.push_back(placeholder##intputIndex)
 
 #define ADD_INT_INPUT(intputIndex, intputName, intputDtype, inputShape, value)               \
     vector<int64_t> placeholder##intputIndex##_shape = inputShape;                           \
@@ -92,15 +80,15 @@ using std::vector;
     input.push_back(tensor_placeholder##intputIndex);                                        \
     graph.AddOp(placeholder##intputIndex);                                                   \
     add1.set_input_##intputName(placeholder##intputIndex);                                   \
-    inputs.push_back(placeholder##intputIndex);
+    inputs.push_back(placeholder##intputIndex)
 
 #define ADD_INPUT_ATTR(attrName, attrValue)                                                  \
-    add1.set_attr_##attrName(attrValue);
+    add1.set_attr_##attrName(attrValue)
 
 #define ADD_OUTPUT(outputIndex, outputName, outputDtype, outputShape)                        \
     TensorDesc outputName##outputIndex##_desc =                                              \
         TensorDesc(ge::Shape(outputShape), FORMAT_ND, outputDtype);                          \
-    add1.update_output_desc_##outputName(outputName##outputIndex##_desc);             
+    add1.update_output_desc_##outputName(outputName##outputIndex##_desc)
 
 #define ADD_CONST_INPUT(intputIndex, intputName, intputDtype, inputShape)                    \
     vector<int64_t> placeholder##intputIndex##_shape = inputShape;                           \
@@ -124,7 +112,7 @@ using std::vector;
     graph.AddOp(placeholder##intputIndex);                                                   \
     add1.set_input_##intputName(placeholder##intputIndex);                                   \
     add1.update_input_desc_##intputName(placeholder##intputIndex##_desc);                    \
-    inputs.push_back(placeholder##intputIndex);
+    inputs.push_back(placeholder##intputIndex)
 
 #define LOG_PRINT(message, ...)     \
   do {                              \
@@ -209,8 +197,7 @@ int32_t GenOnesData(
 
 int32_t WriteDataToFile(string bin_file, uint64_t data_size, uint8_t *inputData)
 {
-    FILE *fp;
-    fp = fopen(bin_file.c_str(), "w");
+    FILE *fp = fopen(bin_file.c_str(), "w");
     fwrite(inputData, sizeof(uint8_t), data_size, fp);
     fclose(fp);
     return SUCCESS;

@@ -9,6 +9,7 @@
  */
 
 #include "stateless_random_normal_v2.h"
+#include "op_api/aclnn_check.h"
 #include "opdev/aicpu/aicpu_task.h"
 #include "opdev/data_type_utils.h"
 #include "opdev/format_utils.h"
@@ -31,8 +32,7 @@ static const std::initializer_list<DataType> AICORE_DTYPE_SUPPORT_LIST = {
 // 根据芯片类型、dtype判断算子是否支持走aicore
 static inline bool IsAiCoreSupport(DataType inputDtype)
 {
-    auto socVersion = op::GetCurrentPlatformInfo().GetSocVersion();
-    if (socVersion == op::SocVersion::ASCEND910_95) {
+    if (IsRegBase()) {
         return CheckType(inputDtype, AICORE_DTYPE_SUPPORT_LIST);
     }
     return false;
@@ -74,7 +74,7 @@ static const aclTensor* StatelessRandomNormalV2AiCpu(
 }
 
 const aclTensor* StatelessRandomNormalV2(
-    const aclTensor* result, const aclIntArray* key, const aclIntArray* counter, const aclTensor* algTensor,
+    const aclTensor* result, const aclIntArray* key, const aclIntArray* counter, const aclTensor* alg,
     aclOpExecutor* executor)
 {
     auto outTensor = executor->AllocTensor(result->GetViewShape(), result->GetDataType(), result->GetViewFormat());
@@ -86,11 +86,9 @@ const aclTensor* StatelessRandomNormalV2(
     auto counterTensor = executor->ConvertToTensor(counter, op::ToOpDataType(ACL_UINT64));
 
     if (IsAiCoreSupport(outTensor->GetDataType())) {
-        return StatelessRandomNormalV2AiCore(
-            result, shapeTensor, keyTensor, counterTensor, algTensor, outTensor, executor);
+        return StatelessRandomNormalV2AiCore(result, shapeTensor, keyTensor, counterTensor, alg, outTensor, executor);
     } else {
-        return StatelessRandomNormalV2AiCpu(
-            result, shapeTensor, keyTensor, counterTensor, algTensor, outTensor, executor);
+        return StatelessRandomNormalV2AiCpu(result, shapeTensor, keyTensor, counterTensor, alg, outTensor, executor);
     }
 }
 } // namespace l0op

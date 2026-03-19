@@ -9,8 +9,8 @@
  */
 
 /*!
- * \file pad_mirror_simt.h
- * \brief pad_mirror_simt
+ * \file pad_reflect_simt.h
+ * \brief pad_reflect_simt
  */
 
 #ifndef PAD_REFLECT_SIMT_H
@@ -415,6 +415,9 @@ __aicore__ inline void PadReflectSimt<T, KEY>::Process(GM_ADDR tiling)
     }
 
     uint32_t outputSize = mTD_->outShape[0] * mTD_->outStride[0];
+    if (outputSize == 0) {
+        return;
+    }
 
     uint32_t s[8];
     uint32_t m[8];
@@ -463,4 +466,4 @@ __aicore__ inline void PadReflectSimt<T, KEY>::Process(GM_ADDR tiling)
 }
 } // namespace PadV3
 
-#endif //  PAD_REFLECT_SIMT_H
+#endif //  PAD_EDGE_SIMT_H

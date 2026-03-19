@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file pad_v3_infershape.cpp
+ * \file pad_v3.cc
  * \brief
  */
 #include "log/log.h"
@@ -69,7 +69,14 @@ static ge::graphStatus PadV3Infershape(
 
         int64_t dim_value =
             x_shape->GetDim(i) == UNKNOWN_DIM_VALUE_ ? UNKNOWN_DIM_VALUE_ : (x_shape->GetDim(i) + pad_front + pad_end);
-
+        if (x_shape->GetDim(i) != UNKNOWN_DIM_VALUE_ && dim_value < 0) {
+            OP_LOGE(
+                context->GetNodeName(),
+                "The output shape at index %zu is %ld, but output shape CANNOT contain negative values. x_shape at "
+                "index %zu: %ld, corresponding pad_front: %ld, corresponding pad_end: %ld.",
+                i, dim_value, i, x_shape->GetDim(i), static_cast<int64_t>(pad_front), static_cast<int64_t>(pad_end));
+            return ge::GRAPH_FAILED;
+        }
         y_shape->SetDim(i, dim_value);
     }
     OP_LOGD(context->GetNodeName(), "output y = %s", Ops::Base::ToString(*y_shape).c_str());
@@ -86,6 +93,7 @@ static ge::graphStatus PadV3InferShapeWithPaddingsValues(
     const size_t paddings_num = padding_attr->GetSize();
     OP_CHECK_NULL_WITH_CONTEXT(context, (context->GetAttrs()));
     const bool* paddings_contiguous = context->GetAttrs()->GetAttrPointer<bool>(INDEX_PADDINGS_CONTIGUOUS);
+    OP_CHECK_NULL_WITH_CONTEXT(context, paddings_contiguous);
 
     OP_LOGD(context->GetNodeName(), "Begin to do PadV3InferShapeWithPaddingsValues");
     OP_LOGD(context->GetNodeName(), "input x = %s", Ops::Base::ToString(*x_shape).c_str());
@@ -118,6 +126,15 @@ static ge::graphStatus PadV3InferShapeWithPaddingsValues(
         int64_t dim_value = x_shape->GetDim(i) == UNKNOWN_DIM_VALUE_ ?
                                 UNKNOWN_DIM_VALUE_ :
                                 (x_shape->GetDim(i) + pad_front_paddings + pad_end_paddings);
+        if (x_shape->GetDim(i) != UNKNOWN_DIM_VALUE_ && dim_value < 0) {
+            OP_LOGE(
+                context->GetNodeName(),
+                "The output shape at index %zu is %ld, but output shape CANNOT contain negative values. x_shape at "
+                "index %zu: %ld, corresponding pad_front: %ld, corresponding pad_end: %ld.",
+                i, dim_value, i, x_shape->GetDim(i), static_cast<int64_t>(pad_front_paddings),
+                static_cast<int64_t>(pad_end_paddings));
+            return ge::GRAPH_FAILED;
+        }
         y_shape->SetDim(i, dim_value);
     }
     OP_LOGD(context->GetNodeName(), "output y = %s", Ops::Base::ToString(*y_shape).c_str());

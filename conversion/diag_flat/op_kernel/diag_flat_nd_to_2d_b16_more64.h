@@ -27,7 +27,8 @@ class DiagFlatND2To2DB16More64
 {
 public:
     __aicore__ inline DiagFlatND2To2DB16More64(AscendC::TPipe *p) : pipe(p){};
-    __aicore__ inline void Init(GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const DiagV2TilingData* tilingData);
+    __aicore__ inline void Init(GM_ADDR input, GM_ADDR output, GM_ADDR workspace,
+                                const DiagV2TilingData* __restrict__ tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -37,10 +38,10 @@ private:
     __aicore__ inline void CreateAuxMatrix();
     template <typename U>
     __aicore__ inline void MemSetZero(GlobalTensor<U> gmTensor, int64_t size);
-    __aicore__ inline void ParseTilingData(const DiagV2TilingData* tilingData);
+    __aicore__ inline void ParseTilingData(const DiagV2TilingData* __restrict__ tilingData);
     __aicore__ inline static constexpr bool IsDataCopyPadSupport()
     {
-#if __CCE_AICORE__ == 220 || (defined(__NPU_ARCH__) && __NPU_ARCH__ == 3003)
+#if __CCE_AICORE__ == 220 || __CCE_AICORE__ == 310 || (defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3003 || __NPU_ARCH__ == 3113))
         return true;
 #else
         return false;
@@ -72,7 +73,7 @@ private:
 };
 
 template <typename T>
-__aicore__ inline void DiagFlatND2To2DB16More64<T>::ParseTilingData(const DiagV2TilingData* tilingData)
+__aicore__ inline void DiagFlatND2To2DB16More64<T>::ParseTilingData(const DiagV2TilingData* __restrict__ tilingData)
 {
     inputNum_ = tilingData->inputNum;
     usedCoreNum_ = tilingData->usedCoreNum;
@@ -95,7 +96,7 @@ __aicore__ inline void DiagFlatND2To2DB16More64<T>::ParseTilingData(const DiagV2
 
 template <typename T>
 __aicore__ inline void DiagFlatND2To2DB16More64<T>::Init(
-    GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const DiagV2TilingData* tilingData)
+    GM_ADDR input, GM_ADDR output, GM_ADDR workspace, const DiagV2TilingData* __restrict__ tilingData)
 {
     // 解析tiling数据
     ParseTilingData(tilingData);
@@ -295,7 +296,7 @@ __aicore__ inline void DiagFlatND2To2DB16More64<T>::MemSetZero(GlobalTensor<U> g
     uint32_t round = int16Size / popSize;
     uint32_t tail = int16Size % popSize;
     uint32_t roundSize = round != 0 ? popSize : 0;
-    DuplicateImpl<int16_t>((__ubuf__ int16_t*)popBuffer.GetPhyAddr(), 0, popSize);
+    AscendC::Duplicate<int16_t>(popBuffer, static_cast<int16_t>(0), popSize);
     event_t eventIDVToMTE3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
     SetFlag<HardEvent::V_MTE3>(eventIDVToMTE3);
     WaitFlag<HardEvent::V_MTE3>(eventIDVToMTE3);

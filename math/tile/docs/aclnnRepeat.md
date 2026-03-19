@@ -1,91 +1,184 @@
 # aclnnRepeat
 
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/tile)
+
 ## 产品支持情况
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
+| <term>Ascend 950PR/Ascend 950DT</term>                             |    √     |
 | <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
 | <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
+| <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
+| <term>Atlas 推理系列产品</term>                             |    √     |
+| <term>Atlas 训练系列产品</term>                              |    √     |
+
 
 ## 功能说明
-算子功能：对输入tensor沿着repeats中对每个维度指定的复制次数进行复制。示例：
-假设输入Tensor为[[a,b],[c,d],[e,f]]，即shape为[3,2]，repeats为(2,4)，则生成的Tensor的shape为[6,8]，值如下所示：
 
-```
->>> x = torch.tensor([[a,b],[c,d],[e,f]])
->>> x.repeat(2,4)
-tensor([[a,b,a,b,a,b,a,b],
-        [c,d,c,d,c,d,c,d],
-        [e,f,e,f,e,f,e,f],
-        [a,b,a,b,a,b,a,b],
-        [c,d,c,d,c,d,c,d],
-        [e,f,e,f,e,f,e,f],
-        ])
-```
-当repeats为(2,4,2)时，即repeats的元素个数大于Tensor中的维度，则输出Tensor等效为如下操作：先将输入Tensor的shape扩张到和repeats个数相同的维度：[1,3,2]，而后按照对应维度和repeats的值进行扩张，即输出Tensor的shape为[2,12,4]，结果如下：
-```
->>> x.repeat(2,4,2)
-tensor([[[a,b,a,b],
-         [c,d,c,d],
-         [e,f,e,f],
-         [a,b,a,b],
-         [c,d,c,d],
-         [e,f,e,f],
-         [a,b,a,b],
-         [c,d,c,d],
-         [e,f,e,f],
-         [a,b,a,b],
-         [c,d,c,d],
-         [e,f,e,f]],
+- 接口功能：对输入tensor沿着repeats中对每个维度指定的复制次数进行复制。
+- 示例：假设输入Tensor为[[a,b],[c,d],[e,f]]，即shape为[3,2]，repeats为(2,4)，则生成的Tensor的shape为[6,8]，值如下所示：
 
-        [[a,b,a,b],
-         [c,d,c,d],
-         [e,f,e,f],
-         [a,b,a,b],
-         [c,d,c,d],
-         [e,f,e,f],
-         [a,b,a,b],
-         [c,d,c,d],
-         [e,f,e,f],
-         [a,b,a,b],
-         [c,d,c,d],
-         [e,f,e,f]]])
-```
-计算时需要满足以下条件：  
-repeats中参数个数不能少于输入Tensor的维度。  
-repeats中的值必须大于等于0。  
+  ```
+  >>> x = torch.tensor([[a,b],[c,d],[e,f]])
+  >>> x.repeat(2,4)
+  tensor([[a,b,a,b,a,b,a,b],
+          [c,d,c,d,c,d,c,d],
+          [e,f,e,f,e,f,e,f],
+          [a,b,a,b,a,b,a,b],
+          [c,d,c,d,c,d,c,d],
+          [e,f,e,f,e,f,e,f],
+          ])
+  ```
+
+- 当repeats为(2,4,2)时，即repeats的元素个数大于Tensor中的维度，则输出Tensor等效为如下操作：先将输入Tensor的shape扩张到和repeats个数相同的维度：[1,3,2]，而后按照对应维度和repeats的值进行扩张，即输出Tensor的shape为[2,12,4]，结果如下：
+
+  ```
+  >>> x.repeat(2,4,2)
+  tensor([[[a,b,a,b],
+          [c,d,c,d],
+          [e,f,e,f],
+          [a,b,a,b],
+          [c,d,c,d],
+          [e,f,e,f],
+          [a,b,a,b],
+          [c,d,c,d],
+          [e,f,e,f],
+          [a,b,a,b],
+          [c,d,c,d],
+          [e,f,e,f]],
+
+          [[a,b,a,b],
+          [c,d,c,d],
+          [e,f,e,f],
+          [a,b,a,b],
+          [c,d,c,d],
+          [e,f,e,f],
+          [a,b,a,b],
+          [c,d,c,d],
+          [e,f,e,f],
+          [a,b,a,b],
+          [c,d,c,d],
+          [e,f,e,f]]])
+  ```
+
+ - 计算时需要满足以下条件：
+    - repeats中参数个数不能少于输入Tensor的维度。
+    - repeats中的值必须大于等于0。
 
 ## 函数原型
 
-每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnRepeatGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnRepeat”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context//两段式接口.md)，必须先调用“aclnnRepeatGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnRepeat”接口执行计算。
 
-* `aclnnStatus aclnnRepeatGetWorkspaceSize(const aclTensor *self, const aclIntArray *repeats, aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor)`
-* `aclnnStatus aclnnRepeat(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream)`
+```cpp
+aclnnStatus aclnnRepeatGetWorkspaceSize(
+    const aclTensor   *self, 
+    const aclIntArray *repeats, 
+    aclTensor         *out, 
+    uint64_t          *workspaceSize, 
+    aclOpExecutor    **executor)
+```
+
+```cpp
+aclnnStatus aclnnRepeat(
+    void          *workspace, 
+    uint64_t       workspaceSize, 
+    aclOpExecutor *executor, 
+    aclrtStream    stream)
+```
 
 ## aclnnRepeatGetWorkspaceSize
 
-- **参数说明：**
+- **参数说明**
 
-  * self(aclTensor*,计算输入)：Device侧的aclTensor。支持[非连续Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND，维度不大于8。
-    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、DOUBLE、FLOAT16、COMPLEX64、COMPLEX128、UINT8、INT8、INT16、INT32、INT64、UINT16、UINT32、UINT64、BOOL、BFLOAT16
-  * repeats(aclIntArray*,计算输入)：Host侧的aclIntArray，数据类型支持INT64，表示沿每个维度重复输入tensor的次数，参数个数不大于8, 当前不支持对超过4个维度同时做repeat的场景，详细约束请见[约束说明](#约束说明)。
+  <table style="undefined;table-layout: fixed; width: 1600px"><colgroup>
+  <col style="width: 211px">
+  <col style="width: 120px">
+  <col style="width: 266px">
+  <col style="width: 308px">
+  <col style="width: 290px">
+  <col style="width: 110px">
+  <col style="width: 150px">
+  <col style="width: 145px">
+  </colgroup>
+  <thead> 
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+      <th>使用说明</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+      <th>维度（shape）</th>
+      <th>非连续Tensor</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>self（aclTensor*）</td>
+      <td>输入</td>
+      <td>-</td>
+      <td>-</td>
+      <td>FLOAT、DOUBLE、FLOAT16、COMPLEX64、COMPLEX128、UINT8、INT8、INT16、INT32、INT64、UINT16、UINT32、UINT64、BOOL、BFLOAT16、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN</td>
+      <td>ND</td>
+      <td>≤8</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>repeats（aclIntArray*）</td>
+      <td>输入</td>
+      <td>-</td>
+      <td>表示沿每个维度重复输入tensor的次数，参数个数不大于8。<br>当前不支持对超过4个维度同时做repeat的场景，详细约束请见约束说明。</td>
+      <td>INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>out（aclTensor*）</td>
+      <td>输出</td>
+      <td>-</td>
+      <td>-</td>
+      <td>与self一致</td>
+      <td>ND</td>
+      <td>≤8</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>workspaceSize（uint64_t*）</td>
+      <td>输出</td>
+      <td>返回需要在Device侧申请的workspace大小。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>executor（aclOpExecutor**）</td>
+      <td>输出</td>
+      <td>返回op执行器，包含了算子计算流程。</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+  </tbody></table>
 
-  * out(aclTensor \*，计算输出)：Device侧的aclTensor。支持[非连续Tensor](../../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../../docs/zh/context/数据格式.md)支持ND，维度不大于8，且类型需要与self一致。
-    - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、DOUBLE、FLOAT16、COMPLEX64、COMPLEX128、UINT8、INT8、INT16、INT32、INT64、UINT16、UINT32、UINT64、BOOL、BFLOAT16
-  * workspaceSize(uint64_t \*，出参)：返回需要在Device侧申请的workspace大小。
+  - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型不支持支持HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN
 
-  * executor(aclOpExecutor \*\*，出参)：返回op执行器，包含了算子计算流程。
+  - <term>Atlas 训练系列产品</term>、<term>Atlas 推理系列产品</term>：数据类型不支持BFLOAT16、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN。
 
-- **返回值：**
+- **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
-
-  ```
+    
   第一段接口完成入参校验，出现以下场景时报错：
-  <table style="undefined;table-layout: fixed; width: 1207px"><colgroup>
-  <col style="width: 268px">
-  <col style="width: 138px">
-  <col style="width: 801px">
+  
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 291px">
+  <col style="width: 135px">
+  <col style="width: 724px">
   </colgroup>
   <thead>
     <tr>
@@ -111,7 +204,7 @@ repeats中的值必须大于等于0。
       <td>参数repeats的参数个数小于输入tensor的维度。</td>
     </tr>
     <tr>
-      <td>参数repeats中含有小于等于0的值。</td>
+      <td>参数repeats中含有小于0的值。</td>
     </tr>
     <tr>
       <td>self的维度数超过8。</td>
@@ -132,17 +225,44 @@ repeats中的值必须大于等于0。
 
 ## aclnnRepeat
 
-- **参数说明：**
+- **参数说明**
 
-  * workspace(void \*，入参)：在Device侧申请的workspace内存地址。
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 184px">
+  <col style="width: 134px">
+  <col style="width: 832px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>workspace</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace内存地址。</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnRepeatGetWorkspaceSize获取。</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输入</td>
+      <td>op执行器，包含了算子计算流程。</td>
+    </tr>
+    <tr>
+      <td>stream</td>
+      <td>输入</td>
+      <td>指定执行任务的Stream。</td>
+    </tr>
+  </tbody>
+  </table>
 
-  * workspaceSize(uint64_t，入参)：在Device侧申请的workspace大小，由第一段接口aclnnRepeatGetWorkspaceSize获取。
-
-  * executor(aclOpExecutor \*，入参)：op执行器，包含了算子计算流程。
-
-  * stream(aclrtStream，入参)：指定执行任务的Stream。
-
-- **返回值：**
+- **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
@@ -152,12 +272,15 @@ repeats中的值必须大于等于0。
   - aclnnRepeat默认确定性实现。
 
 repeat功能内部broadcast的kernel有最大8维度的限制，暂不支持扩维度后超过8维的场景，详细如下：  
-  限制1. 当需要对第一根轴进行repeat时，最大支持同时对4个维度进行repeat操作（即repeats的参数非1格式不超过4）。
+  限制1. 当需要对第一根轴进行repeat时，最大支持同时对4个维度进行repeat操作（即repeats的参数非1数据不超过4）。
+
   ```
    x.repeat(2, 3, 4, 5, 6)  # 不支持，校验报错，第一根轴为repeat为2，同时5个非1repeat参数
    x.repeat(2, 3, 1, 5, 6)  # 支持，第一根轴为repeat为2，同时4个非1repeat参数
   ```
-  限制2. 当不需要对第一根轴进行repeat时，最大支持同时对3个维度进行repeat操作（即repeats的参数非1格式不超过3）。
+
+  限制2. 当不需要对第一根轴进行repeat时，最大支持同时对3个维度进行repeat操作（即repeats的参数非1数据不超过3）。
+
   ```
    x.repeat(1, 3, 4, 5, 6)  # 不支持，校验报错，第一根轴为repeat为1，同时4个非1repeat参数
    x.repeat(1, 3, 1, 5, 6)  # 支持，第一根轴为repeat为1，同时3个非1repeat参数
@@ -250,8 +373,8 @@ int main() {
   aclTensor* self = nullptr;
   aclTensor* out = nullptr;
   aclIntArray* repeat = nullptr;
-  std::vector<float> selfHostData(GetShapeSize(selfShape) * 2, 1);
-  std::vector<float> outHostData(GetShapeSize(outShape) * 2, 1);
+  std::vector<float> selfHostData(GetShapeSize(selfShape), 1);
+  std::vector<float> outHostData(GetShapeSize(outShape), 1);
   // 创建self aclTensor
   ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
   CHECK_RET(ret == ACL_SUCCESS, return ret);
@@ -309,4 +432,3 @@ int main() {
   return 0;
 }
 ```
-

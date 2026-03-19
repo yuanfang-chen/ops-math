@@ -1,7 +1,7 @@
 # 算子列表
 
 > 说明：
-> - **算子目录**：目录名为算子名小写下划线形式，每个目录承载该算子所有交付件，包括代码实现、examples、文档等，目录介绍参见[项目目录](./context/dir_structure.md)。
+> - **算子目录**：目录名为算子名小写下划线形式，每个目录承载该算子所有交付件，包括代码实现、examples、文档等，目录介绍参见[项目目录](./install/dir_structure.md)。
 > - **算子执行硬件单元**：大部分算子运行在AI Core，少部分算子运行在AI CPU。默认情况下，项目中提到的算子一般指AI Core算子。关于AI Core和AI CPU详细介绍参见[《Ascend C算子开发》](https://hiascend.com/document/redirect/CannCommunityOpdevAscendC)中“概念原理和术语 > 硬件架构与数据处理原理”。
 > - **算子接口列表**：为方便调用算子，CANN提供一套C API执行算子，一般以aclnn为前缀，全量接口参见[aclnn列表](op_api_list.md)。
 
@@ -186,6 +186,16 @@
   </tr>
   <tr>
     <td>math</td>
+    <td><a href="../../math/fused_mul_add_n/README.md">fused_mul_add_n</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>将mul和addn算子进行融合，要求addn的n为2，mul的其中一个输入必须是scalar或者只包含一个数的tensor。</td>
+  </tr>
+  <tr>
+    <td>math</td>
     <td><a href="../../math/non_finite_check/README.md">non_finite_check</a></td>
     <td>√</td>
     <td>√</td>
@@ -210,7 +220,7 @@
     <td>√</td>
     <td>√</td>
     <td>×</td>
-    <td>×</td>
+    <td>×</td>sum
     <td>AI Core</td>
     <td>对输入张量self进行RFFT（傅里叶变换）计算，输出是一个包含非负频率的复数张量。</td>
   </tr>
@@ -229,7 +239,7 @@
     <td><a href="../../math/segsum/README.md">segsum</a></td>
     <td>√</td>
     <td>√</td>
-    <td>×</td>
+    <td>√</td>
     <td>×</td>
     <td>AI Core</td>
     <td>进行分段和计算。生成对角线为0的半可分矩阵，且上三角为-inf。</td>
@@ -916,6 +926,16 @@
   </tr>
   <tr>
     <td>math</td>
+    <td><a href="../../math/reciprocal/README.md">reciprocal</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>返回一个新的张量，该张量的每个元素都是输入张量对应元素的倒数。</td>
+  </tr>
+  <tr>
+    <td>math</td>
     <td><a href="../../math/exp_segsum_grad/README.md">exp_segsum_grad</a></td>
     <td>√</td>
     <td>√</td>
@@ -1067,11 +1087,21 @@
   <tr>
     <td>math</td>
     <td><a href="../../math/kl_div_v2/README.md">kl_div_v2</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
+    <td>计算KL散度。</td>
+  </tr>
+  <tr>
+    <td>math</td>
+    <td><a href="../../math/left_shift/README.md">left_shift</a></td>
+    <td>×</td>
+    <td>×</td>
+    <td>√</td>
+    <td>×</td>
+    <td>AI CPU</td>
     <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
   </tr>
   <tr>
@@ -1806,6 +1836,16 @@
   </tr>
   <tr>
     <td>conversion</td>
+    <td><a href="../../conversion/dynamic_partition/README.md">dynamic_partition</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>用于根据分区索引将输入数据动态分割成多个张量。</td>
+  </tr>
+  <tr>
+    <td>conversion</td>
     <td><a href="../../conversion/fill/README.md">fill</a></td>
     <td>√</td>
     <td>√</td>
@@ -1827,12 +1867,12 @@
   <tr>
     <td>conversion</td>
     <td><a href="../../conversion/im2col/README.md">im2col</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>图像到列，滑动局部窗口数据转为列向量，拼接为大张量。</td>
   </tr>
   <tr>
     <td>conversion</td>
@@ -2126,6 +2166,46 @@
   </tr>
   <tr>
     <td>random</td>
+    <td><a href="../../random/random_standard_normal_v2/README.md">random_standard_normal_v2</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>生成标准正态分布的随机数列。</td>
+  </tr>
+  <tr>
+    <td>random</td>
+    <td><a href="../../random/random_uniform_v2/README.md">random_uniform_v2</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>生成均匀分布的随机浮点数数列。</td>
+  </tr>
+  <tr>
+    <td>random</td>
+    <td><a href="../../random/random_uniform_int_v2/README.md">random_uniform_int_v2</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>生成均匀分布的随机整数数列。</td>
+  </tr>
+  <tr>
+    <td>random</td>
+    <td><a href="../../random/stateless_random_choice_with_mask/README.md">stateless_random_choice_with_mask</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>x</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>根据输入x中值为true，选择出对应索引列表，其次根据seed, offset调用philox_random生成索引列表长度个随机数，利用随机数对索引列表做洗牌算法，得到随机交换后得索引列表，返回count个。</td>
+  </tr>
+  <tr>
+    <td>random</td>
     <td><a href="../../random/stateless_bernoulli/README.md">stateless_bernoulli</a></td>
     <td>√</td>
     <td>√</td>
@@ -2203,6 +2283,16 @@
     <td>√</td>
     <td>AI Core</td>
     <td>计算偏置的梯度。</td>
+  </tr>
+  <tr>
+    <td>conversion</td>
+    <td><a href="../../conversion/matrix_set_diag/README.md">matrix_set_diag</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>将输入tensor的对角线元素替换为对角线tensor的值。</td>
   </tr>
 </tbody>
 </table>

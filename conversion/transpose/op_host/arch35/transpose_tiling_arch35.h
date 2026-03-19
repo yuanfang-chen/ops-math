@@ -43,7 +43,7 @@ constexpr uint64_t BUFFER_NUM = 2;
 constexpr uint64_t WORK_SPACE_SIZE = 16 * 1024 * 1024;
 constexpr double VEC_CORE_USED_THRES_HOLD = 0.9;
 constexpr int64_t SMALL_SHAPE_BYTES_THRES_HOLD = 4000000;
-constexpr int64_t MOVEALIGN_LAST_MIN_ELE = 32;//moveAlign模板尾轴准入最小个数
+constexpr int64_t MOVEALIGN_LAST_MIN_ELE = 32;
 constexpr int64_t SMALL_SHAPE_SPLIT_BYTES_ALIGN_SIZE = 128;
 constexpr int64_t INPUT_IDX = 0;
 constexpr int64_t OUTPUT_IDX = 0;
@@ -103,7 +103,6 @@ BEGIN_TILING_DATA_DEF(TransposeTilingData)
 TILING_DATA_FIELD_DEF_STRUCT(TransposeOpTilingData, transposeOpTiling);
 END_TILING_DATA_DEF;
 REGISTER_TILING_DATA_CLASS(Transpose, TransposeTilingData);
-REGISTER_TILING_DATA_CLASS(SpaceToDepth, TransposeTilingData);
 
 enum class SplitMode : int64_t
 {
@@ -150,6 +149,7 @@ struct ParamInfo {
 };
 
 ge::graphStatus TransposeTilingForAscendC(gert::TilingContext* context, const int64_t& coreNum, const int64_t& ubSize);
+ge::graphStatus TilingPrepareTransposeForAscendC(gert::TilingParseContext* context);
 
 class TransposeNddmaTiling {
 public:

@@ -1,5 +1,7 @@
 # aclnnInplaceMaskedFillTensor
 
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/masked_fill)
+
 ## 产品支持情况
 
 | 产品                                                         | 是否支持 |
@@ -7,10 +9,14 @@
 | <term>Ascend 950PR/Ascend 950DT</term>                             |    √     |
 | <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
 | <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
+| <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
+| <term>Atlas 推理系列产品</term>                             |    ×     |
+| <term>Atlas 训练系列产品</term>                              |    √     |
+
 
 ## 功能说明
 
-算子功能：用value填充selfRef里面与mask矩阵中值为true的位置相对应的元素。
+用value填充selfRef里面与mask矩阵中值为true的位置相对应的元素。
 
 ## 函数原型
 
@@ -18,33 +24,33 @@
 
 ```cpp
 aclnnStatus aclnnInplaceMaskedFillTensorGetWorkspaceSize(
-  aclTensor       *selfRef, 
-  const aclTensor *mask, 
-  const aclTensor *value, 
-  uint64_t        *workspaceSize, 
-  aclOpExecutor  **executor)
+    aclTensor       *selfRef, 
+    const aclTensor *mask, 
+    const aclTensor *value, 
+    uint64_t        *workspaceSize, 
+    aclOpExecutor  **executor)
 ```
 
 ```cpp
 aclnnStatus aclnnInplaceMaskedFillTensor(
-  void*          workspace, 
-  uint64_t       workspace_size, 
-  aclOpExecutor* executor, 
-  aclrtStream    stream)
+    void*          workspace, 
+    uint64_t       workspace_size, 
+    aclOpExecutor* executor, 
+    aclrtStream    stream)
 ```
 
 ## aclnnInplaceMaskedFillTensorGetWorkspaceSize
 
 - **参数说明**
 
-  <table style="undefined;table-layout: fixed; width: 1398px"><colgroup>
-  <col style="width: 128px">
+  <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
+  <col style="width: 211px">
   <col style="width: 120px">
-  <col style="width: 229px">
-  <col style="width: 251px">
-  <col style="width: 253px">
-  <col style="width: 122px"> 
-  <col style="width: 160px">
+  <col style="width: 266px">
+  <col style="width: 308px">
+  <col style="width: 240px">
+  <col style="width: 110px">
+  <col style="width: 150px">
   <col style="width: 145px">
   </colgroup>
   <thead>
@@ -56,12 +62,12 @@ aclnnStatus aclnnInplaceMaskedFillTensor(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度（shape）</th>
-      <th>非连续张量Tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
       <td>selfRef</td>
-      <td>输出/输出</td>
+      <td>输入/输出</td>
       <td>输入输出tensor</td>
       <td>-</td>
       <td>BOOL、INT8、INT32、INT64、FLOAT、FLOAT16、BFLOAT16</td>
@@ -73,7 +79,7 @@ aclnnStatus aclnnInplaceMaskedFillTensor(
       <td>mask</td>
       <td>输入</td>
       <td>-</td>
-      <td>shape与selfRef满足broadcast关系</td>
+      <td>shape与selfRef满足<a href="../../../docs/zh/context/broadcast关系.md" target="_blank">broadcast关系</a>。</td>
       <td>BOOL</td>
       <td>ND</td>
       <td>-</td>
@@ -83,7 +89,7 @@ aclnnStatus aclnnInplaceMaskedFillTensor(
       <td>value</td>
       <td>输入</td>
       <td>-</td>
-      <td>数据类型需要与selfRef的数据类型满足数据类型推导规则（参见互推导关系）。</td>
+      <td>数据类型需要与selfRef的数据类型满足数据类型推导规则。</td>
       <td>BOOL、INT8、INT32、INT64、FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>0</td>
@@ -111,15 +117,17 @@ aclnnStatus aclnnInplaceMaskedFillTensor(
     </tr>
   </tbody></table>
 
+  - <term>Atlas 训练系列产品</term>：数据类型不支持BFLOAT16。
+
 - **返回值**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
   第一段接口完成入参校验，出现以下场景时报错：
   <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
-  <col style="width: 262px">
-  <col style="width: 129px">
-  <col style="width: 759px">
+  <col style="width: 291px">
+  <col style="width: 135px">
+  <col style="width: 724px">
   </colgroup>
   <thead>
     <tr>
@@ -151,10 +159,10 @@ aclnnStatus aclnnInplaceMaskedFillTensor(
 
 - **参数说明**
 
-  <table style="undefined;table-layout: fixed; width: 1141px"><colgroup>
-  <col style="width: 157px">
-  <col style="width: 156px">
-  <col style="width: 828px">
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 184px">
+  <col style="width: 134px">
+  <col style="width: 832px">
   </colgroup>
   <thead>
     <tr>
@@ -194,7 +202,6 @@ aclnnStatus aclnnInplaceMaskedFillTensor(
 
 - 确定性计算：
   - aclnnInplaceMaskedFillTensor默认确定性实现。
-
 
 ## 调用示例
 
@@ -238,7 +245,7 @@ int Init(int32_t deviceId, aclrtStream* stream) {
 }
 
 template <typename T>
-int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void看** deviceAddr,
+int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
                     aclDataType dataType, aclTensor** tensor) {
   auto size = GetShapeSize(shape) * sizeof(T);
   // 调用aclrtMalloc申请device侧内存
