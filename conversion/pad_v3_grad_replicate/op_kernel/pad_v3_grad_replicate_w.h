@@ -77,7 +77,7 @@ private:
     event_t eventId1;
     event_t eventId2;
     event_t eventId3;
-    static constexpr bool isCastFp32 = AscendC::IsSameType<T, bfloat16_t>::value || AscendC::IsSameType<T, half>::value;
+    static constexpr bool isCastFp32 = (AscendC::IsSameType<T, bfloat16_t>::value || AscendC::IsSameType<T, half>::value);
     GlobalTensor<T> mGmX;
     GlobalTensor<T> mGmY;
     GlobalTensor<T> mGmWorkspace;
@@ -125,7 +125,7 @@ template <typename T>
 __aicore__ inline void PadV3GradReplicateW<T>::InitBuffer(TPipe* inputPipe)
 {
     pipe = inputPipe;
-    if constexpr (isCastFp32) {
+    if (isCastFp32) {
         pipe->InitBuffer(xInQueue, BUFFER_NUM, wCalCount * sizeof(T) * CONST_VALUE_2);
         pipe->InitBuffer(yOutQueue, BUFFER_NUM, ubFactorElement * sizeof(T));
         pipe->InitBuffer(floatCastResBuf, ubFactorElement * sizeof(float));
@@ -374,7 +374,7 @@ __aicore__ inline void PadV3GradReplicateW<T>::Process()
             WaitFlag<HardEvent::S_MTE2>(eventId0);
             CopyGm2UBWhole(gmXOffset, calCount * CONST_VALUE_2);
             // 左右两侧分别进行累加计算到edge
-            if constexpr (isCastFp32) {
+            if (isCastFp32) {
                 ComputeWGradWholeF16(calCount);
             } else {
                 ComputeWGradWhole(calCount);
@@ -408,7 +408,7 @@ __aicore__ inline void PadV3GradReplicateW<T>::Process()
         WaitFlag<HardEvent::S_MTE2>(eventId0);
         CopyGm2UB(gmXOffset1, gmXOffset2, calCount);
         // 左右两侧分别进行累加计算到edge
-        if constexpr (isCastFp32) {
+        if (isCastFp32) {
             ComputeWGradF16(calCount);
         } else {
             ComputeWGrad(calCount);
