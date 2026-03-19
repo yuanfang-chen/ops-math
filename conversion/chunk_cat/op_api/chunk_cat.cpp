@@ -35,9 +35,6 @@ aclTensor* ChunkCat(const aclTensorList* inputs, int64_t dim, int64_t numChunks,
 
     auto output = executor->AllocTensor(outDtype, Format::FORMAT_ND, Format::FORMAT_ND);
     auto ret = INFER_SHAPE(ChunkCat, OP_INPUT(inputs), OP_OUTPUT(output), OP_ATTR(dim, numChunks));
-    std::cout << dim << std::endl;
-    std::cout << numChunks << std::endl;
-    std::cout << op::ToString(output->GetViewShape()).GetString() << std::endl;
     if (ret != ACLNN_SUCCESS) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "infershape failed.");
         return nullptr;
