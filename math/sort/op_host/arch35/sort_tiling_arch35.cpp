@@ -48,6 +48,8 @@ const uint32_t MERGE_SORT_DATASIZE = 8;
 const int64_t MERGE_SORT_WORKSPACE_PARAM = 5;
 const int64_t ONE_CORE_DATA_SIZE = 1024;
 const uint32_t SORT_STRUCT_SIZE_FP32 = 8;          // fp32 sort struct size (index + value)
+const uint32_t MERGE_BIG_BATCH_SORT_ALIGN = 32;    // Sort/Extract API alignment requirement (elements)
+const uint32_t MERGE_BIG_BATCH_MAX_BLOCKS = 256;   // Beyond 4 merge rounds (>256 blocks), radix sort has little performance disadvantage
 
 struct SortTileInfo {
     uint32_t coreNumNeed = 0;
@@ -215,9 +217,41 @@ bool IsMergeSortMultiCore(SortTileInfo &sortTileInfo)
     return isMuiltiCoreMergeSort;
 }
 
+uint32_t ComputeMergeBigBatchBlockSortSize(const SortTileInfo &sortTileInfo)
+{
+    // Phase 2 bottleneck: mergeIn(4 blocks) + mergeOut(4 blocks) of sort-struct data
+    //   = MERGE_LIST_MAX_NUM * 2(in+out) * SORT_STRUCT_SIZE_FP32 * blockSortSize
+    constexpr uint32_t MERGE_LIST_MAX_NUM = 4;
+    constexpr uint32_t PHASE2_BYTES_PER_ELEM = MERGE_LIST_MAX_NUM * 2 * SORT_STRUCT_SIZE_FP32;  // = 64
+
+    uint32_t blockSortSize = sortTileInfo.ubSize / PHASE2_BYTES_PER_ELEM;
+    return (blockSortSize / MERGE_BIG_BATCH_SORT_ALIGN) * MERGE_BIG_BATCH_SORT_ALIGN;
+}
+
+uint32_t ComputeMergeBigBatchExtractChunkSize(const SortTileInfo &sortTileInfo)
+{
+    // Phase 3: extractIn(x2) + outValue(x2) + outIdx(x2) + outIdxInt64(x2, int64 only)
+    //   int32: (SORT_STRUCT_SIZE_FP32 + sizeof(float) + sizeof(int32_t)) * DOUBLE_BUFFER = 32
+    //   int64: + sizeof(int64_t) * DOUBLE_BUFFER = 48
+    constexpr uint32_t PHASE3_BYTES_PER_ELEM = (SORT_STRUCT_SIZE_FP32 + sizeof(float) +
+        sizeof(int32_t) + sizeof(int64_t)) * 2;  // = 48, use int64 for safety
+
+    uint32_t extractChunkSize = sortTileInfo.ubSize / PHASE3_BYTES_PER_ELEM;
+    return (extractChunkSize / MERGE_BIG_BATCH_SORT_ALIGN) * MERGE_BIG_BATCH_SORT_ALIGN;
+}
+
+bool IsMergeBigBatchAxisInRange(const SortTileInfo &sortTileInfo, uint32_t blockSortSize)
+{
+    if (blockSortSize == 0) {
+        return false;
+    }
+    int64_t maxSortAxisNum = static_cast<int64_t>(blockSortSize) * MERGE_BIG_BATCH_MAX_BLOCKS;
+    return sortTileInfo.sortAxisNum <= maxSortAxisNum;
+}
+
 /**
  * @brief Check if we should use SORT_MERGE for big batch scenario
- * @details Conditions: fp32 + B >= maxCoreNum + N > 4096
+ * @details Conditions: fp32 + B >= maxCoreNum + N > 4096 + blocksPerRow <= 256
  */
 bool IsMergeBigBatch(SortTileInfo &sortTileInfo)
 {
@@ -230,6 +264,16 @@ bool IsMergeBigBatch(SortTileInfo &sortTileInfo)
     if (sortTileInfo.sortAxisNum <= SMALL_SORT_MAX_DATA_SIZE_FP32) {
         return false;
     }
+
+    uint32_t blockSortSize = ComputeMergeBigBatchBlockSortSize(sortTileInfo);
+    if (!IsMergeBigBatchAxisInRange(sortTileInfo, blockSortSize)) {
+        return false;
+    }
+
+    if (ComputeMergeBigBatchExtractChunkSize(sortTileInfo) == 0) {
+        return false;
+    }
+
     return true;
 }
 
@@ -645,23 +689,10 @@ void GetMergeBigBatch(gert::TilingContext *context, SortTileInfo &sortTileInfo)
     sortTileInfo.unsortedDimParallel = actualCoreNum;
     
     // 3. Block sort size (elements per UB sort block)
-    // Phase 2 bottleneck: mergeIn(4 blocks) + mergeOut(4 blocks) of sort-struct data
-    //   = MERGE_LIST_MAX_NUM * 2(in+out) * SORT_STRUCT_SIZE_FP32 * blockSortSize
-    constexpr uint32_t MERGE_LIST_MAX_NUM = 4;
-    constexpr uint32_t PHASE2_BYTES_PER_ELEM = MERGE_LIST_MAX_NUM * 2 * SORT_STRUCT_SIZE_FP32;  // = 64
-    constexpr uint32_t SORT_ALIGN = 32;  // Sort/Extract API alignment requirement (elements)
-    uint32_t ubSize = sortTileInfo.ubSize;
-    uint32_t blockSortSize = ubSize / PHASE2_BYTES_PER_ELEM;
-    blockSortSize = (blockSortSize / SORT_ALIGN) * SORT_ALIGN;
+    uint32_t blockSortSize = ComputeMergeBigBatchBlockSortSize(sortTileInfo);
 
     // 4. Extract chunk size (elements per Phase 3 extract iteration)
-    // Phase 3: extractIn(x2) + outValue(x2) + outIdx(x2) + outIdxInt64(x2, int64 only)
-    //   int32: (SORT_STRUCT_SIZE_FP32 + sizeof(float) + sizeof(int32_t)) * DOUBLE_BUFFER = 32
-    //   int64: + sizeof(int64_t) * DOUBLE_BUFFER = 48
-    constexpr uint32_t PHASE3_BYTES_PER_ELEM = (SORT_STRUCT_SIZE_FP32 + sizeof(float) +
-        sizeof(int32_t) + sizeof(int64_t)) * 2;  // = 48, use int64 for safety
-    uint32_t extractChunkSize = ubSize / PHASE3_BYTES_PER_ELEM;
-    extractChunkSize = (extractChunkSize / SORT_ALIGN) * SORT_ALIGN;
+    uint32_t extractChunkSize = ComputeMergeBigBatchExtractChunkSize(sortTileInfo);
     
     sortTileInfo.numTileDataSize = blockSortSize;
     sortTileInfo.keyParams4 = extractChunkSize;
@@ -671,7 +702,7 @@ void GetMergeBigBatch(gert::TilingContext *context, SortTileInfo &sortTileInfo)
         static_cast<uint32_t>(std::numeric_limits<int32_t>::max() / blockSortSize) : 
         static_cast<uint32_t>(std::numeric_limits<int32_t>::max());
     
-    // 5. Blocks per row
+    // 5. Blocks per row (upper-bounded by 256 in IsMergeBigBatch)
     uint32_t blocksPerRow = CeilDiv(sortTileInfo.sortAxisNum, blockSortSize);
     sortTileInfo.lastDimTileNum = blocksPerRow;
     
@@ -689,7 +720,7 @@ void GetMergeBigBatch(gert::TilingContext *context, SortTileInfo &sortTileInfo)
         "B %ld, N %ld, batchPerCore %u, actualCoreNum %u, blockSortSize %u, extractChunkSize %u, "
         "blocksPerRow %u, alignNum %u, ubSize %u",
         sortTileInfo.unSortDimNum, sortTileInfo.sortAxisNum, batchPerCore, actualCoreNum, 
-        blockSortSize, extractChunkSize, blocksPerRow, alignNum, ubSize);
+        blockSortSize, extractChunkSize, blocksPerRow, alignNum, sortTileInfo.ubSize);
 }
 
 ge::graphStatus RadixSortTiling(gert::TilingContext *context, int32_t maxCoreNum)
