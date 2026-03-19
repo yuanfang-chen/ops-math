@@ -149,7 +149,7 @@ aclnnStatus aclnnUnfoldGradGetWorkspaceSize(
     CHECK_RET(outCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     auto outReformat = l0op::ReFormat(outCast, gradIn->GetStorageFormat());
-    CHECK_RET(outReformat != nullptr, nullptr);
+    CHECK_RET(outReformat != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 固定写法，将计算结果拷贝到输出out上，out可能是非连续的tensor
     auto viewCopyResult = l0op::ViewCopy(outReformat, gradIn, uniqueExecutor.get());
