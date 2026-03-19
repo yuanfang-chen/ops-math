@@ -19,7 +19,6 @@
 #include "util/platform_util.h"
 
 namespace optiling {
-namespace sortWithIndex {
 constexpr size_t WORK_SPACE_SIZE = 16777216;      // 16 * 1024 * 1024;
 const uint32_t BIN_NUM = 256;
 const uint32_t TILE_DATA_NUM = 4096;
@@ -602,5 +601,4 @@ static ge::graphStatus TilingPrepare4SortWithIndex(gert::TilingParseContext* con
 }
 
 IMPL_OP_OPTILING(SortWithIndex).Tiling(Tiling4SortWithIndex).TilingParse<SortWithIndexCompileInfo>(TilingPrepare4SortWithIndex);
-} // namespace sortWithIndex 
 } // namespace optiling
