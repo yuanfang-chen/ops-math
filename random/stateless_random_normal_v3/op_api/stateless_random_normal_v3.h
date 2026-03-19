@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef PTA_NPU_OP_API_INC_LEVEL0_OP_STATELESS_RANDOM_NORMAL_OP_H_
-#define PTA_NPU_OP_API_INC_LEVEL0_OP_STATELESS_RANDOM_NORMAL_OP_H_
+#ifndef PTA_NPU_OP_API_INC_LEVEL0_OP_STATELESS_NORMAL_OP_H_
+#define PTA_NPU_OP_API_INC_LEVEL0_OP_STATELESS_NORMAL_OP_H_
 
 #include "opdev/op_executor.h"
 
