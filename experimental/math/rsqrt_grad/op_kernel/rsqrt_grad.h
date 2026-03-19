@@ -217,8 +217,12 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Compute(int32_t progress)
         // AscendC::Cast(tmp3Local, tmp0Local, AscendC::RoundMode::CAST_TRUNC, this->processDataNum); 
         // AscendC::Sub(tmp4Local, tmp4Local, tmp3Local, this->processDataNum); 
         // cast_flag end
-        // //end Flase分支 
-        AscendC::Muls(tmp4Local, tmp4Local, static_cast<int32_t>(256), this->processDataNum); 
+        // //end Flase分支
+        // py文件逻辑是Muls 但仿真是Mul 因此做出修改
+        ///AscendC::Muls(tmp4Local, tmp4Local, static_cast<int32_t>(256), this->processDataNum); 
+        AscendC::Duplicate(tmp3Local, static_cast<int32_t>(256), this->processDataNum); 
+        AscendC::Mul(tmp4Local, tmp4Local, tmp3Local, this->processDataNum); 
+        // 差异点
         AscendC::Cast(tmp1Local, tmp4Local, AscendC::RoundMode::CAST_NONE, this->processDataNum); 
         AscendC::Sub(tmp2Local, tmp2Local, tmp1Local, this->processDataNum); 
         //tensormodint end 
