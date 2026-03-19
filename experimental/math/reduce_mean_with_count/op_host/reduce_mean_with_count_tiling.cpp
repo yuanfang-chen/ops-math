@@ -390,14 +390,77 @@ static void FillMask(
 
 }
 
-static ge::graphStatus SearchSmallBlockDimInfo(
-    gert::TilingContext* context,
-    size_t elementSize,
+static void FillBlockCoordInfo(
+    int64_t dim_e,
+    int64_t s,
     const MergedDimInfo &dimInfo,
-    ReduceMeanWithCountDimInfo &out
+    ReduceMeanWithCountTilingData *out
 )
 {
-    int64_t F=1;
+    out->bigBlockRCoordInfo.dimCount=0;
+    out->bigBlockRCoordInfo.step0=1;
+
+    out->bigBlockACoordInfo.dimCount=0;
+    out->bigBlockACoordInfo.step0=1;
+
+    int64_t n_R=1, n_A=1;
+
+    size_t stride = 1;
+    if(static_cast<uint64_t>(dim_e) < dimInfo.dimSize) {
+        // 存在大块坐标
+        for(size_t i=0; i < static_cast<uint64_t>(dim_e); i++) {
+            stride *= dimInfo.dim[i];
+        }
+
+        DimCoordInfo *coordInfo;
+
+        if(dimInfo.isR[dim_e]) {
+            n_R *= Ops::Base::CeilDiv<int64_t>(dimInfo.dim[dim_e], s);
+            coordInfo = &out->bigBlockRCoordInfo;
+        } else {
+            n_A *= Ops::Base::CeilDiv<int64_t>(dimInfo.dim[dim_e], s);
+            coordInfo = &out->bigBlockACoordInfo;
+        }
+
+        coordInfo->stride[coordInfo->dimCount] = stride;
+        coordInfo->len[coordInfo->dimCount] = dimInfo.dim[dim_e];
+        coordInfo->step0 = s;
+        coordInfo->dimCount++;
+
+        stride *= dimInfo.dim[dim_e];
+
+        // 其他维
+        for(size_t i=dim_e+1; i<dimInfo.dimSize; i++) {
+            if(dimInfo.isR[dim_e]) {
+                n_R *= dimInfo.dim[i];
+                coordInfo = &out->bigBlockRCoordInfo;
+            } else {
+                n_A *= dimInfo.dim[i];
+                coordInfo = &out->bigBlockACoordInfo;
+            }
+            
+            coordInfo->stride[coordInfo->dimCount] = stride;
+            coordInfo->len[coordInfo->dimCount] = dimInfo.dim[i];
+            coordInfo->dimCount++;
+
+            stride *= dimInfo.dim[i];
+        }
+
+    } else {
+        // 一小块处理完成，不处理大块坐标
+    }
+
+    out->n_R = n_R;
+    out->n_A = n_A;
+}
+
+static ge::graphStatus SearchSmallBlocksDimInfo(
+    size_t elementSize,
+    const MergedDimInfo &dimInfo,
+    ReduceMeanWithCountTilingData *out
+)
+{
+    int64_t next_F=1;
     double maxScore = -1;
     int64_t res_F=1, res_dim_e=dimInfo.dimSize, res_s=1;
 
@@ -405,11 +468,11 @@ static ge::graphStatus SearchSmallBlockDimInfo(
     const int smallBlockLenUpper = SMALL_BLOCK_SIZE_UPPER / elementSize;
     const int smallBlockLenLower = SMALL_BLOCK_SIZE_LOWER / elementSize;
 
-    for(size_t i=0, e=dimInfo.dim[i]; i<dimInfo.dimSize && F <= smallBlockLenUpper; i++) {
-        int64_t now_F = F;
+    for(size_t i=0, e=dimInfo.dim[i]; i<dimInfo.dimSize && next_F <= smallBlockLenUpper; i++) {
+        int64_t now_F = next_F;
         e = dimInfo.dim[i];
-        F*=e;
-        if (F < smallBlockLenLower) {
+        next_F*=e;
+        if (next_F < smallBlockLenLower) {
             continue;
         }
 
@@ -418,26 +481,41 @@ static ge::graphStatus SearchSmallBlockDimInfo(
         SearchS(cacheScore, elementSize, smallBlockLenUpper, smallBlockLenLower,
             now_F, e, maxScore, res_F, res_dim_e, res_s);
     }
-    if(F<=smallBlockLenUpper) {
-        // 搜索s
+    if(next_F<=smallBlockLenUpper) {
+        // 搜索s，此时 i>=dimInfo.dimSize，整个张量都在UB中
+        int64_t now_F = next_F;
         size_t e=1;
-        double cacheScore = CalcCacheScore(F, e, elementSize);
+        double cacheScore = CalcCacheScore(now_F, e, elementSize);
         SearchS(cacheScore, elementSize, smallBlockLenUpper, smallBlockLenLower,
-            F, e, maxScore, res_F, res_dim_e, res_s);
+            now_F, e, maxScore, res_F, res_dim_e, res_s);
     }
 
-    out.s = res_s;
-    out.F = res_F;
+    out->s = res_s;
+    out->smallBlockLen = res_s * res_F;
     
-    OP_CHECK_IF(
-        memset_s(out.mask, sizeof(out.mask), 0, sizeof(out.mask)) != EOK,
-        OP_LOGE(context, "SearchDimInfo memset error"),
-        return ge::GRAPH_FAILED
-    );
+    // mask已经清空过了
+    FillMask(res_dim_e, res_s, dimInfo, out->lenForACoords, out->mask);
 
-    FillMask(res_dim_e, res_s, dimInfo, out.lenForACoords, out.mask);
+    FillBlockCoordInfo(res_dim_e, res_s, dimInfo, out);
 
     return ge::GRAPH_SUCCESS;
+}
+
+static ge::graphStatus SearchBigBlocksTileInfo(
+    uint64_t ubSize,
+    ReduceMeanWithCountTilingData *out
+)
+{
+    // TODO 计算 C
+    // 需要完成核函数
+    int64_t C=128;
+    
+    //直接取
+    int64_t n_R = out->n_R;
+    int64_t n_A = out->n_A;
+
+    out->tileLenR = std::min(n_R, C);
+    out->tileLenA = std::min(n_A, Ops::Base::FloorDiv(C, out->tileLenR));
 }
 
 
@@ -466,20 +544,29 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     auto axes = attrs->GetListInt(ATTR_INDEX_AXES);
     MergedDimInfo mergedDimInfo;
     OP_CHECK_IF(
-        MergeAxes(context, axes->GetData(), axes->GetSize(), inputShapeX, mergedDimInfo);,
+        MergeAxes(context, axes->GetData(), axes->GetSize(), inputShapeX, mergedDimInfo) != ge::GRAPH_SUCCESS,
         OP_LOGE(context, "MergeAxes error"),
         return ge::GRAPH_FAILED
     );
 
-
-
-    // 计算 tiling data
+    // 处理 tiling data
     ReduceMeanWithCountTilingData* tiling = context->GetTilingData<ReduceMeanWithCountTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
     OP_CHECK_IF(
         memset_s(tiling, sizeof(ReduceMeanWithCountTilingData), 0, sizeof(ReduceMeanWithCountTilingData)) != EOK,
-        OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED);
+        OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED
+    );
 
+    // 搜索小分块
+    const size_t elementSize = GetSizeByDataType(context->GetInputTensor(INPUT_INDEX_X)->GetDataType());
+    OP_CHECK_IF(
+        SearchSmallBlocksDimInfo(elementSize, mergedDimInfo, tiling) != ge::GRAPH_SUCCESS,
+        OP_LOGE(context, "SearchBlocksDimInfo error"),
+        return ge::GRAPH_FAILED
+    );
+
+    // 搜索大分块
+    
     
 
     tiling->reduceDimCount = reduceDimCount;
@@ -491,7 +578,7 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     tiling->keepDims = (keepDimsAttr==nullptr) ? false : (*keepDimsAttr);
     
     // 分块策略：优先使用所有核心
-    const int dataTypeLen = GetSizeByDataType(context->GetInputTensor(INPUT_INDEX_X)->GetDataType());
+    
     const int vectorElementCounts = VECTOR_SIZE_ALIGN / dataTypeLen;
 
     // 计算单次搬运占用LocalTensor元素个数
