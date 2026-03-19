@@ -36,6 +36,7 @@ static ge::graphStatus InferShape4ChunkCat(gert::InferShapeContext* context)
 
     auto out_shape = context->GetOutputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context, out_shape);
+    out_shape->SetDimNum(dim+2);
     out_shape->SetDim(dim, numChunks);
 
     int64_t outputCol = 0;

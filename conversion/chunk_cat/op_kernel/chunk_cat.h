@@ -401,17 +401,25 @@ private:
         TransDataTo5HDParams transDataParams{false, false, repeatTimes, dstRepStride, srcRepStride};
         
         uint64_t srcLocalList[TRANS_BLOCK];
-        for (int i = 0; i < TRANS_BLOCK; i++) {
-            uint64_t offset = i * ubLoopInfo.totalUbColAlign * colRepeatNum_;
-            srcLocalList[i] = reinterpret_cast<uint64_t>(srcLocal[offset].GetPhyAddr());
-        }
         uint64_t dstLocalList[TRANS_BLOCK];
-        if (sizeof(T1) == 2) {
+        
+        if constexpr (sizeof(T1) == 2) {
+            LocalTensor<half> srcLocalFP16 = srcLocal.template ReinterpretCast<half>();
+            LocalTensor<half> dstLocalFP16 = dstLocal.template ReinterpretCast<half>();
+            for (int i = 0; i < TRANS_BLOCK; i++) {
+                uint64_t offset = i * ubLoopInfo.totalUbColAlign * colRepeatNum_;
+                srcLocalList[i] = reinterpret_cast<uint64_t>(srcLocalFP16[offset].GetPhyAddr());
+            }
             for (int i = 0; i < TRANS_BLOCK; i++) {
                 uint64_t offset = i * TRANS_BLOCK;
-                dstLocalList[i] = reinterpret_cast<uint64_t>(dstLocal[offset].GetPhyAddr());
+                dstLocalList[i] = reinterpret_cast<uint64_t>(dstLocalFP16[offset].GetPhyAddr());
             }
+            TransDataTo5HD<half>(dstLocalList, srcLocalList, transDataParams);
         } else {
+            for (int i = 0; i < TRANS_BLOCK; i++) {
+                uint64_t offset = i * ubLoopInfo.totalUbColAlign * colRepeatNum_;
+                srcLocalList[i] = reinterpret_cast<uint64_t>(srcLocal[offset].GetPhyAddr());
+            }
             for (uint64_t i = 0; i < srcEleUbBlock_; i++) {
                 for (uint64_t j = 0; j < TRANS_BLOCK / srcEleUbBlock_; j++) {
                     uint64_t offset = i * TRANS_BLOCK + j * srcEleUbBlock_;
@@ -419,8 +427,8 @@ private:
                         reinterpret_cast<uint64_t>(dstLocal[offset].GetPhyAddr());
                 }
             }
+            TransDataTo5HD<T1>(dstLocalList, srcLocalList, transDataParams);
         }
-        TransDataTo5HD<T1>(dstLocalList, srcLocalList, transDataParams);
         PipeBarrier<PIPE_V>();
     }
 
@@ -463,14 +471,17 @@ private:
         uint64_t srcLocalList[TRANS_BLOCK];
         uint64_t dstLocalList[TRANS_BLOCK];
         if (sizeof(T1) == 2) {
+            LocalTensor<half> srcLocalFP16 = srcLocal.template ReinterpretCast<half>();
+            LocalTensor<half> dstLocalFP16 = dstLocal.template ReinterpretCast<half>();
             for (int i = 0; i < TRANS_BLOCK; i++) {
                 uint64_t offset = i * TRANS_BLOCK;
-                srcLocalList[i] = reinterpret_cast<uint64_t>(srcLocal[offset].GetPhyAddr());
+                srcLocalList[i] = reinterpret_cast<uint64_t>(srcLocalFP16[offset].GetPhyAddr());
             }
             for (int i = 0; i < TRANS_BLOCK; i++) {
                 uint64_t offset = i * actualTotalUbCol * colRepeatNum_;
-                dstLocalList[i] = reinterpret_cast<uint64_t>(dstLocal[offset].GetPhyAddr());
+                dstLocalList[i] = reinterpret_cast<uint64_t>(dstLocalFP16[offset].GetPhyAddr());
             }
+            TransDataTo5HD<half>(dstLocalList, srcLocalList, transDataParams);
         } else {
             for (uint64_t i = 0; i < TRANS_BLOCK / srcEleUbBlock_; i++) {
                 for (uint64_t j = 0; j < srcEleUbBlock_; j++) {
@@ -487,8 +498,9 @@ private:
                 uint64_t offset = (i / 2 + srcEleUbBlock_) * actualTotalUbCol * colRepeatNum_;  // 2 is stride
                 dstLocalList[i] = reinterpret_cast<uint64_t>(dstLocal[offset].GetPhyAddr());
             }
+            TransDataTo5HD<T1>(dstLocalList, srcLocalList, transDataParams);
         }
-        TransDataTo5HD<T1>(dstLocalList, srcLocalList, transDataParams);
+        
         PipeBarrier<PIPE_V>();
     }
 
