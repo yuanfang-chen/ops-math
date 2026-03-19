@@ -595,7 +595,7 @@ __aicore__ inline void BatchToSpaceNDSIMT<T, U>::Process(GM_ADDR tiling)
         if (blockIdx_ == realCoreNum_ - 1 && i == ubLoopNum - 1) {
             ubProcessNum = tailBlockSize_;
         }
-        startIdx = curBlockLoopNumStart_ * blockSize_ + i * ubProcessNum;
+        startIdx = (curBlockLoopNumStart_ + i) * blockSize_;
         copyOutParams.blockCount = 1;
         copyOutParams.blockLen = ubProcessNum * sizeof(T);
         copyOutParams.srcStride = 0;
