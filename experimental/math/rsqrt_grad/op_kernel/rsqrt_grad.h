@@ -205,9 +205,8 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Compute(int32_t progress)
         //对应tbe Floor接口
         AscendC::Cast(tmp4Local, tmp2Local, AscendC::RoundMode::CAST_FLOOR, this->processDataNum); 
         AscendC::Muls(tmp4Local, tmp4Local, static_cast<int32_t>(128), this->processDataNum);
-        AscendC::Cast(tmp1Local, tmp4Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
-        AscendC::Cast(tmp2Local, tmp3Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
-        AscendC::Sub(tmp2Local, tmp2Local, tmp1Local, this->processDataNum);
+        AscendC::Cast(tmp2Local, tmp4Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+        AscendC::Sub(tmp2Local, tmp1Local, tmp2Local, this->processDataNum);
         //tensormodint end 
         AscendC::Adds(tmp2Local, tmp2Local, static_cast<float>(-128.0), this->processDataNum);
         AscendC::Cast(tmp0Local, tmp2Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
