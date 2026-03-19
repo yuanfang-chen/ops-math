@@ -77,7 +77,7 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 }
 
 static ge::graphStatus GetShapeAttrsInfo(
-    gert::TilingContext* context, uint64_t BLOCK_SIZE, uint64_t ubSize, uint64_t coreNum, uint64_t& bufferOff, uint64_t& inputNum, uint64_t& inputBytes, uint64_t& tileBlockNum,
+    gert::TilingContext* context, uint64_t BLOCK_SIZE, uint64_t ubSize, int64_t coreNum, uint64_t& bufferOff, uint64_t& inputNum, uint64_t& inputBytes, uint64_t& tileBlockNum,
     uint64_t& tileDataNum, uint64_t& inputLengthAlgin)
 {
     OP_CHECK_IF(
