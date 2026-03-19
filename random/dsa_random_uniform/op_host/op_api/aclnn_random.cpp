@@ -248,8 +248,8 @@ aclnnStatus aclnnInplaceRandomGetWorkspaceSize(
             int32_t uniformV3ScaleMode = 1;
             auto fromOut = static_cast<float>(from);
             auto toOut = static_cast<float>(to);
-            // 调用normal_算子kernel function(AI Core算子)
-            computeOut = l0op::StatelessRandomUniformV3(selfRef, seedVal, offsetVal, alg, fromOut, toOut, uniformV3ScaleMode, uniqueExecutor.get());
+            // 调用random_算子kernel function(AI Core算子)
+            computeOut = l0op::StatelessRandomUniformV3(selfRef, seedVal, offsetVal, fromOut, toOut, uniformV3ScaleMode, uniqueExecutor.get());
         } else {
             int32_t alg = 1;
             auto uniformOpOut = l0op::StatelessRandomUniformV2(selfRef, seedVal, offsetVal, alg, uniqueExecutor.get());
@@ -319,11 +319,11 @@ aclnnStatus aclnnInplaceRandomTensorGetWorkspaceSize(
     ret = updateTo(to, selfRef->GetDataType());
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
-    auto concatTensor = ProcessOffsetTensor(offsetTensor, offset, uniqueExecutor.get());
-    CHECK_RET(concatTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
     const aclTensor* computeOut = nullptr;
     if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
         GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
+        auto concatTensor = ProcessOffsetTensor(offsetTensor, offset, uniqueExecutor.get());
+        CHECK_RET(concatTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
         auto inputShape = op::ToShapeVector(selfRef->GetViewShape());
         auto inputShapeArray = uniqueExecutor.get()->AllocIntArray(inputShape.data(), inputShape.size());
         CHECK_RET(inputShapeArray != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -346,8 +346,8 @@ aclnnStatus aclnnInplaceRandomTensorGetWorkspaceSize(
             int32_t uniformV3ScaleMode = 1;
             auto fromOut = static_cast<float>(from);
             auto toOut = static_cast<float>(to);
-            // 调用normal_算子kernel function(AI Core算子)
-            computeOut = l0op::StatelessRandomUniformV3(selfRef, seed, offsetVal, alg, fromOut, toOut, uniformV3ScaleMode, uniqueExecutor.get());
+            // 调用random_算子kernel function(AI Core算子)
+            computeOut = l0op::StatelessRandomUniformV3(selfRef, seed, offsetVal, fromOut, toOut, uniformV3ScaleMode, uniqueExecutor.get());
         } else {
             int32_t alg = 1;
             auto uniformOpOut = l0op::StatelessRandomUniformV2(selfRef, seed, offsetVal, alg, uniqueExecutor.get());
