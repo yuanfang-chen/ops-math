@@ -17,6 +17,8 @@
 #include "aclnn_kernels/common/op_error_check.h"
 #include "aclnn_kernels/cast.h"
 #include "opdev/op_dfx.h"
+#include "opdev/op_log.h"
+#include "opdev/format_utils.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -134,6 +136,15 @@ inline static bool CheckShape(const aclTensor *gradOutput, const aclTensor *self
     return true;
 }
 
+static void CheckFormatNzWarning(const aclTensor* gradOutput)
+{
+    // 检查format，若是NZ格式，则添加警告
+    if (gradOutput->GetStorageFormat() == Format::FORMAT_FRACTAL_NZ) {
+        OP_LOGW("Format of gradOutput gets [%s], this format may lead to precision failure.",
+        op::ToString(gradOutput->GetStorageFormat()).GetString());
+    }
+}
+
 inline static aclnnStatus CheckParams(const aclTensor *gradOutput, const aclTensor *self,
                                       const aclIntArray *padding, const string& mode, const aclTensor *gradInput)
 {
@@ -149,6 +160,8 @@ inline static aclnnStatus CheckParams(const aclTensor *gradOutput, const aclTens
     // 4. 检查shape是否满足约束
     CHECK_RET(CheckShape(gradOutput, self, padding, mode, gradInput), ACLNN_ERR_PARAM_INVALID);
 
+    // 检查format，若是NZ格式，则添加警告
+    CheckFormatNzWarning(gradOutput);
     return ACLNN_SUCCESS;
 }
 
