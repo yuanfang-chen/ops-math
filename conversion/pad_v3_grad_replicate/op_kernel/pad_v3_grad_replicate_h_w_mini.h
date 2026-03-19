@@ -69,7 +69,7 @@ private:
     int64_t outBatchStride = 0;
     uint32_t loopNC = 0;
     int64_t ncOffset = 0;
-    static constexpr bool isCastFp32 = AscendC::IsSameType<T, bfloat16_t>::value || AscendC::IsSameType<T, half>::value;
+    static constexpr bool isCastFp32 = (AscendC::IsSameType<T, bfloat16_t>::value || AscendC::IsSameType<T, half>::value);
     GlobalTensor<T> mGmX;
     GlobalTensor<T> mGmY;
     GlobalTensor<T> mGmWorkspace;
@@ -121,7 +121,7 @@ template <typename T>
 __aicore__ inline void PadV3GradReplicateHWMini<T>::InitBuffer(TPipe* inputPipe)
 {
     pipe = inputPipe;
-    if constexpr (AscendC::IsSameType<T, bfloat16_t>::value || AscendC::IsSameType<T, half>::value) {
+    if (isCastFp32) {
         pipe->InitBuffer(xInQueue, 1, ubFactorElement * sizeof(T) * MINI_SHAPE_MAX_ROWS);
         pipe->InitBuffer(yOutQueue, 1, ubFactorElement * sizeof(T) * MINI_SHAPE_MAX_ROWS);
         pipe->InitBuffer(transposeBuf, ubFactorElement * sizeof(float) * MINI_SHAPE_MAX_ROWS);
@@ -373,7 +373,7 @@ __aicore__ inline void PadV3GradReplicateHWMini<T>::CopyOut(const int32_t loop)
 template <typename T>
 __aicore__ inline void PadV3GradReplicateHWMini<T>::Process()
 {
-    if constexpr (AscendC::IsSameType<T, bfloat16_t>::value || AscendC::IsSameType<T, half>::value) {
+    if (isCastFp32) {
         floatTransposeData = transposeBuf.Get<float>();
         floatTenosr = floatCastResBuf.Get<float>();
     } else {
@@ -381,7 +381,7 @@ __aicore__ inline void PadV3GradReplicateHWMini<T>::Process()
     }
     for (size_t loop = 0; loop < loopNC; loop++) {
         CopyIn(loop);
-        if constexpr (AscendC::IsSameType<T, bfloat16_t>::value || AscendC::IsSameType<T, half>::value) {
+        if (isCastFp32) {
             ComputeBF16();
         } else {
             Compute();
