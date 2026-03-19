@@ -39,7 +39,7 @@ public:
     __aicore__ inline KernelRsqrtGrad(){};
 
     __aicore__ inline void Init(GM_ADDR y, GM_ADDR dy, GM_ADDR z, uint64_t smallCoreDataNum, uint64_t bigCoreDataNum, uint64_t finalBigTileNum,
-        uint64_t finalSmallTileNum, uint64_t tileDataNum, uint64_t smallTailDataNum, uint64_t bigTailDataNum, uint64_t tailBlockNum, uint64_t bufferOff);
+        uint64_t finalSmallTileNum, uint64_t tileDataNum, uint64_t smallTailDataNum, uint64_t bigTailDataNum, uint64_t tailBlockNum, uint64_t bufferOpen);
     __aicore__ inline void Process();
 
 private:
@@ -63,14 +63,14 @@ private:
 
 template <typename TYPE_Y>
 __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Init(GM_ADDR y, GM_ADDR dy, GM_ADDR z, uint64_t smallCoreDataNum, uint64_t bigCoreDataNum, uint64_t finalBigTileNum,
-    uint64_t finalSmallTileNum, uint64_t tileDataNum, uint64_t smallTailDataNum, uint64_t bigTailDataNum, uint64_t tailBlockNum, uint64_t bufferOff)
+    uint64_t finalSmallTileNum, uint64_t tileDataNum, uint64_t smallTailDataNum, uint64_t bigTailDataNum, uint64_t tailBlockNum, uint64_t bufferOpen)
 {
     ASSERT(AscendC::GetBlockNum() != 0 && "block dim can not be zero!");
     uint64_t coreId = AscendC::GetBlockIdx();
     uint64_t globalBufferIndex = bigCoreDataNum * coreId;
     this->tileDataNum = tileDataNum;
     uint64_t BUFFER_NUM = DOUBLE_BUFFER_NUM;
-    if (bufferOff == 0) {
+    if (bufferOpen == 0) {
         BUFFER_NUM = SINGLE_BUFFER_NUM;
     }
     if (coreId < tailBlockNum) {

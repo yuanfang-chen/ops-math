@@ -23,6 +23,6 @@ __global__ __aicore__ void rsqrt_grad(GM_ADDR y, GM_ADDR dy, GM_ADDR z, GM_ADDR 
     NsRsqrtGrad::KernelRsqrtGrad<DTYPE_Y> op; // 算子kernel实例获取
     //AscendC::printf("******Custom OP******\n");
     op.Init(y, dy, z, tilingData.smallCoreDataNum, tilingData.bigCoreDataNum, tilingData.finalBigTileNum, tilingData.finalSmallTileNum, tilingData.tileDataNum,
-       tilingData.smallTailDataNum, tilingData.bigTailDataNum, tilingData.tailBlockNum, tilingData.bufferOff);
+       tilingData.smallTailDataNum, tilingData.bigTailDataNum, tilingData.tailBlockNum, tilingData.bufferOpen);
     op.Process();
 }

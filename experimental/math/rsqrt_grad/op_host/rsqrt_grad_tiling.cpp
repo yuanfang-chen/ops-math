@@ -77,7 +77,7 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 }
 
 static ge::graphStatus GetShapeAttrsInfo(
-    gert::TilingContext* context, uint64_t BLOCK_SIZE, uint64_t ubSize, int64_t coreNum, uint64_t& bufferOff, uint64_t& inputNum, uint64_t& inputBytes, uint64_t& tileBlockNum,
+    gert::TilingContext* context, uint64_t BLOCK_SIZE, uint64_t ubSize, int64_t coreNum, uint64_t& bufferOpen, uint64_t& inputNum, uint64_t& inputBytes, uint64_t& tileBlockNum,
     uint64_t& tileDataNum, uint64_t& inputLengthAlgin)
 {
     OP_CHECK_IF(
@@ -95,31 +95,31 @@ static ge::graphStatus GetShapeAttrsInfo(
     uint64_t ubDataNumber = 0U;
     inputLengthAlgin = (((inputLength + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE);
     //buffer 是否开启，每个核上对齐后的数据量小于ub空间时不开启，默认开启
-    bufferOff = 1;
+    bufferOpen = 1;
     if (context->GetInputDesc(0)->GetDataType() == ge::DT_INT8) {
         if (inputLengthAlgin < coreNum * (((ubSize / BLOCK_SIZE) * BLOCK_SIZE) / UB_NUM_INT8_ONE)) {
-            bufferOff = 0;
+            bufferOpen = 0;
             ubDataNumber = UB_NUM_INT8_ONE;
         } else {
             ubDataNumber = UB_NUM_INT8_TWO;   
         }
     } else if ((context->GetInputDesc(0)->GetDataType() == ge::DT_BF16) || (context->GetInputDesc(0)->GetDataType() == ge::DT_FLOAT16)) {
         if (inputLengthAlgin < coreNum * (((ubSize / BLOCK_SIZE) * BLOCK_SIZE) / UB_NUM_FLOAT16_BF16_ONE)) {
-            bufferOff = 0;
+            bufferOpen = 0;
             ubDataNumber = UB_NUM_FLOAT16_BF16_ONE;
         } else {
             ubDataNumber = UB_NUM_FLOAT16_BF16_TWO;   
         }
     } else if (context->GetInputDesc(0)->GetDataType() == ge::DT_INT32) {
         if (inputLengthAlgin < coreNum * (((ubSize / BLOCK_SIZE) * BLOCK_SIZE) / UB_NUM_INT32_ONE)) {
-            bufferOff = 0;
+            bufferOpen = 0;
             ubDataNumber = UB_NUM_INT32_ONE;
         } else {
             ubDataNumber = UB_NUM_INT32_TWO;   
         }
     } else {
         if (inputLengthAlgin < coreNum * (((ubSize / BLOCK_SIZE) * BLOCK_SIZE) / UB_NUM_FLOAT_ONE)) {
-            bufferOff = 0;
+            bufferOpen = 0;
             ubDataNumber = UB_NUM_FLOAT_ONE;
         } else {
             ubDataNumber = UB_NUM_FLOAT_TWO;   
@@ -172,12 +172,12 @@ static ge::graphStatus RsqrtGradTilingFunc(gert::TilingContext* context)
     // 1、获取平台运行信息
     uint64_t ubSize, BLOCK_SIZE;
     int64_t coreNum;
-    uint64_t bufferOff;
+    uint64_t bufferOpen;
     ge::graphStatus ret = GetPlatformInfo(context, ubSize, coreNum, BLOCK_SIZE);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
     // 2、获取shape、属性信息
     uint64_t inputNum, inputBytes, tileBlockNum, tileDataNum, inputLengthAlgin;
-    ret = GetShapeAttrsInfo(context, BLOCK_SIZE, ubSize, coreNum, bufferOff, inputNum, inputBytes, tileBlockNum, tileDataNum, inputLengthAlgin);
+    ret = GetShapeAttrsInfo(context, BLOCK_SIZE, ubSize, coreNum, bufferOpen, inputNum, inputBytes, tileBlockNum, tileDataNum, inputLengthAlgin);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
     // 3、获取WorkspaceSize信息
     OP_CHECK_IF(
@@ -211,7 +211,7 @@ static ge::graphStatus RsqrtGradTilingFunc(gert::TilingContext* context)
     tiling->finalBigTileNum = static_cast<uint64_t>(finalBigTileNum);
     tiling->tailBlockNum = static_cast<uint64_t>(tailBlockNum);  
 
-    tiling->bufferOff = static_cast<uint64_t>(bufferOff);
+    tiling->bufferOpen = static_cast<uint64_t>(bufferOpen);
 
     context->SetBlockDim(coreNum);
     // std::cout << "*****Tiling Print*****" << std::endl;
@@ -223,7 +223,7 @@ static ge::graphStatus RsqrtGradTilingFunc(gert::TilingContext* context)
     // std::cout << "tiling->finalSmallTileNum:" << tiling->finalSmallTileNum << std::endl;
     // std::cout << "tiling->finalBigTileNum:" << tiling->finalBigTileNum << std::endl;
     // std::cout << "tiling->tailBlockNum:" << tiling->tailBlockNum << std::endl;
-    // std::cout << "tiling->bufferOff:" << tiling->bufferOff << std::endl;
+    // std::cout << "tiling->bufferOpen:" << tiling->bufferOpen << std::endl;
     uint64_t tilingKey = 0;
     tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
     context->SetTilingKey(tilingKey);
