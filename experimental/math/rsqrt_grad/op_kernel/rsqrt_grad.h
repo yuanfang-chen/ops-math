@@ -179,8 +179,9 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Compute(int32_t progress)
         AscendC::LocalTensor<float> tmp2Local = tmpQueue2.AllocTensor<float>();
         AscendC::LocalTensor<int32_t> tmp3Local = tmpQueue3.AllocTensor<int32_t>();
         AscendC::LocalTensor<int32_t> tmp4Local = tmpQueue4.AllocTensor<int32_t>();
-        //方案二不需要
+        //方案一和二不需要
         //AscendC::LocalTensor<float> tmp5Local = tmpQueue5.AllocTensor<float>();
+        //方案二 end
         AscendC::Cast(tmp0Local, yLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         AscendC::Cast(tmp1Local, tmp0Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         AscendC::Mul(tmp2Local, tmp1Local, tmp1Local, this->processDataNum);
@@ -193,13 +194,45 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Compute(int32_t progress)
         AscendC::Cast(tmp3Local, tmp2Local, AscendC::RoundMode::CAST_TRUNC, this->processDataNum);
         AscendC::Duplicate(tmp4Local, static_cast<int32_t>(255), this->processDataNum);
         AscendC::And(tmp3Local, tmp3Local, tmp4Local, this->processDataNum);
-        //方案一：
+        //方案一：原有tbe实现
+        AscendC::Cast(tmp1Local, tmp3Local, AscendC::RoundMode::CAST_NONE, this->processDataNum); 
+        //impl函数计算 
+        //uint8_int8_overflow_proc 
+        AscendC::Adds(tmp2Local, tmp1Local, static_cast<float>(128.0), this->processDataNum); 
+        //tensormodint  tmpscalar=1/256=0.00390625 
+        AscendC::Muls(tmp2Local, tmp2Local, static_cast<float>(0.00390625), this->processDataNum); 
+        //high_performence tik.vconv接口支持"s322f32" cast_flag为True，不需要执行分支内的计算，所以只需要执行Floor，tmp0Local是计算所需要的临时空间，不需要做精度转换 
+        //对应tbe Floor接口
+        AscendC::Cast(tmp4Local, tmp2Local, AscendC::RoundMode::CAST_FLOOR, this->processDataNum); 
+        // //增加cast_flag Flase分支 2 ** (50)=1125899906842624 
+        // AscendC::Cast(tmp1Local, tmp4Local, AscendC::RoundMode::CAST_NONE, this->processDataNum); 
+        // AscendC::Sub(tmp5Local, tmp1Local, tmp2Local, this->processDataNum); 
+        // AscendC::Maxs(tmp5Local, tmp5Local, static_cast<float>(0), this->processDataNum); 
+        // float tmpscalar = 2 ** (-126); 
+        // AscendC::Mins(tmp5Local, tmp5Local, static_cast<float>(tmpscalar), this->processDataNum); 
+        // AscendC::Muls(tmp5Local, tmp5Local, static_cast<float>(1125899906842624), this->processDataNum); 
+        // AscendC::Muls(tmp5Local, tmp5Local, static_cast<float>(1125899906842624), this->processDataNum); 
+        // AscendC::Muls(tmp5Local, tmp5Local, static_cast<float>(67108864), this->processDataNum); 
+        // AscendC::Cast(tmp0Local, tmp5Local, AscendC::RoundMode::CAST_TRUNC, this->processDataNum); 
+        // AscendC::Cast(tmp3Local, tmp0Local, AscendC::RoundMode::CAST_TRUNC, this->processDataNum); 
+        // AscendC::Sub(tmp4Local, tmp4Local, tmp3Local, this->processDataNum); 
+        // cast_flag end
+        // //end Flase分支 
+        AscendC::Muls(tmp4Local, tmp4Local, static_cast<int32_t>(256), this->processDataNum); 
+        AscendC::Cast(tmp1Local, tmp4Local, AscendC::RoundMode::CAST_NONE, this->processDataNum); 
+        AscendC::Sub(tmp2Local, tmp2Local, tmp1Local, this->processDataNum); 
+        //tensormodint end 
+        AscendC::Adds(tmp2Local, tmp2Local, static_cast<float>(-128.0), this->processDataNum); 
+        AscendC::Cast(tmp0Local, tmp2Local, AscendC::RoundMode::CAST_TRUNC, this->processDataNum); 
+        AscendC::Cast(zLocal, tmp0Local, AscendC::RoundMode::CAST_TRUNC, this->processDataNum); 
+        //impl end
         //方案二 逻辑移动的方式
         //AscendC::Cast(tmp1Local, tmp3Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
-        AscendC::ShiftLeft(tmp4Local.ReinterpretCast<uint32_t>(), tmp3Local.ReinterpretCast<uint32_t>(), static_cast<uint32_t>(24), this->processDataNum);
-        AscendC::ShiftRight(tmp3Local, tmp4Local, static_cast<int32_t>(24), this->processDataNum);
-        AscendC::Cast(tmp0Local, tmp3Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
-        AscendC::Cast(zLocal, tmp0Local, AscendC::RoundMode::CAST_TRUNC, this->processDataNum);
+        // AscendC::ShiftLeft(tmp4Local.ReinterpretCast<uint32_t>(), tmp3Local.ReinterpretCast<uint32_t>(), static_cast<uint32_t>(24), this->processDataNum);
+        // AscendC::ShiftRight(tmp3Local, tmp4Local, static_cast<int32_t>(24), this->processDataNum);
+        // AscendC::Cast(tmp0Local, tmp3Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+        // AscendC::Cast(zLocal, tmp0Local, AscendC::RoundMode::CAST_TRUNC, this->processDataNum);
+        //方案二结束
         outQueueZ.EnQue<int8_t>(zLocal);
         inQueueY.FreeTensor(yLocal);
         inQueueDY.FreeTensor(dyLocal);
