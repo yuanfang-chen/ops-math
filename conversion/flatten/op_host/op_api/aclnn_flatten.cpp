@@ -63,11 +63,16 @@ static Shape GetOutShape(const aclTensor *self, const int64_t axis) {
   int64_t dim0 = 1;
   int64_t dim1 = 1;
   size_t selfDim = self->GetViewShape().GetDimNum();
+  OP_LOGD("selfDim=%ld", selfDim);
   for (int64_t i = 0; i < axis; i++) {
+      OP_LOGD("dim0=%ld", dim0);
       dim0 *= self->GetViewShape().GetDim(i);
+      OP_LOGD("dim0=%ld", dim0);
   }
   for (size_t i = axis; i < selfDim; i++) {
+      OP_LOGD("dim1=%ld", dim1);
       dim1 *= self->GetViewShape().GetDim(i);
+      OP_LOGD("dim1=%ld", dim1);
   }
   OP_LOGD("dim0=%ld", dim0);
   OP_LOGD("dim1=%ld", dim1);
