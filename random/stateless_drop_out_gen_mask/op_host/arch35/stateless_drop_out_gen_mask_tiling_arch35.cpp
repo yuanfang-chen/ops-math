@@ -89,7 +89,6 @@ OpTilingConfig StatelessDropOutGenMaskTiling::BuildOpConfig()
          // get input value of seed & offset.
         gert::Shape inputSeed_;
         gert::Shape inputOffset_;
-        // gert::Shape inputProb_;
         OP_CHECK_IF(ExtractTensorValue(ctx, IN_SEED_IDX, inputSeed_) != ge::GRAPH_SUCCESS,
             OP_LOGE(ctx->GetNodeName(), "get const shape of seed failed"), return ge::GRAPH_FAILED);
         OP_CHECK_IF(ExtractTensorValue(ctx, IN_OFFSET_IDX, inputOffset_) != ge::GRAPH_SUCCESS,
@@ -120,11 +119,6 @@ OpTilingConfig StatelessDropOutGenMaskTiling::BuildOpConfig()
         OP_CHECK_NULL_WITH_CONTEXT(ctx, outDesc);
         bufNum = sizeof(uint32_t) + sizeof(float) * BUFFER_NUM + sizeof(float) * BUFFER_NUM;
         return ge::GRAPH_SUCCESS;
-        // auto shapeDesc = ctx->GetRequiredInputDesc(IN_SHAPE_IDX);
-        // OP_CHECK_NULL_WITH_CONTEXT(ctx, shapeDesc);
-        // auto inputDtype_ = shapeDesc->GetDataType();
-        // bufNum = inputDtype_ * BUFFER_NUM * EXIST_NODE_NUM;
-        // return ge::GRAPH_SUCCESS;
     };
 
     config.coreAlignSize = CORE_ALIGN_SIZE;
