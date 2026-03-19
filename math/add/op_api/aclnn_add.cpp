@@ -507,21 +507,25 @@ static DataType PromoteTypeScalar(
         }
         return promoteType;
     }
+    OP_LOGD("PromoteTypeScalar self->GetDataType() = %d, other->GetDataType() = %d, out->GetDataType() = %d", self->GetDataType(), other->GetDataType(), out->GetDataType());
     if (IsComplexType(self->GetDataType()) || IsComplexType(other->GetDataType())) {
+        OP_LOGD("Here is complex");
         return op::PromoteType(self->GetDataType(), other->GetDataType());
     }
     if (IsFloatingType(self->GetDataType())) {
+        OP_LOGD("Here is floating");
         return self->GetDataType();
     }
-
     if (other->GetDataType() == op::DataType::DT_DOUBLE && out->GetDataType() == op::DataType::DT_FLOAT) {
+        OP_LOGD("Here is double");
         return op::DataType::DT_FLOAT;
     }
 
     if (IsFloatingType(other->GetDataType()) || self->GetDataType() == op::DataType::DT_BOOL) {
+        OP_LOGD("Here is other floating or bool");
         return op::PromoteType(self->GetDataType(), other->GetDataType());
     }
-
+    OP_LOGD("Here is other");
     return self->GetDataType();
 }
 
