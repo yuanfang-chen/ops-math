@@ -32,9 +32,9 @@ public:
     const char *opName = "RecurrentGatedDeltaRule";
 };
 
-class RecurrentGatedDeltaRuleTiling : public Ops::Transformer::OpTiling::TilingBaseClass {
+class RecurrentGatedDeltaRuleTiling : public Ops::Math::OpTiling::TilingBaseClass {
 public:
-    explicit RecurrentGatedDeltaRuleTiling(gert::TilingContext *context) : Ops::Transformer::OpTiling::TilingBaseClass(context)
+    explicit RecurrentGatedDeltaRuleTiling(gert::TilingContext *context) : Ops::Math::OpTiling::TilingBaseClass(context)
     {
         InitCompileInfo();
     };
