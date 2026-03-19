@@ -196,7 +196,7 @@ ge::graphStatus RandomTilingArch35::GetPlatformInfo()
 {
     auto platformInfo = context_->GetPlatformInfo();
     if (platformInfo == nullptr) {
-        auto compileInfo = reinterpret_cast<const RandomOperatorCompileInfo*>(context_->GetCompileInfo());
+        auto compileInfo = static_cast<const RandomOperatorCompileInfo*>(context_->GetCompileInfo());
         OP_CHECK_NULL_WITH_CONTEXT(context_, compileInfo);
         totalCoreNum_ = static_cast<int64_t>(compileInfo->totalCoreNum);
         ubSize_ = compileInfo->ubSize;
