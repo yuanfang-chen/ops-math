@@ -74,13 +74,9 @@ struct ReduceMeanWithCountTilingData {
     DimCoordInfo bigBlockACoordInfo;
     
     // 在UB中存储切分轴左边多少个R坐标，多少个A坐标
-    int64_t n_R, n_A;
-
-    // UB中最多能存放的小块数量
-    int64_t C;
+    int64_t N_r, N_a;
 
     int64_t tileLenR, tileLenA;
 
-    bool keepDims;
 };
 #endif

@@ -450,8 +450,8 @@ static void FillBlockCoordInfo(
         // 一小块处理完成，不处理大块坐标
     }
 
-    out->n_R = n_R;
-    out->n_A = n_A;
+    out->N_r = n_R;
+    out->N_a = n_A;
 }
 
 static ge::graphStatus SearchSmallBlocksDimInfo(
@@ -501,21 +501,69 @@ static ge::graphStatus SearchSmallBlocksDimInfo(
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus SearchBigBlocksTileInfo(
+// 顺序算R剩余K个，然后二叉树归约R
+static double LossA(uint64_t K, uint64_t N_r, uint64_t N_a, uint64_t C, uint64_t n_r) {
+    uint64_t n_a = Ops::Base::FloorDiv(C, n_r);
+    return (Ops::Base::CeilDiv(n_r, K) + log2(K)) *
+        Ops::Base::CeilDiv(N_r, n_r) *
+        Ops::Base::CeilDiv(N_a, n_a) *
+        n_a;
+}
+// 直接顺序算R
+static double LossB(uint64_t K, uint64_t N_r, uint64_t N_a, uint64_t C, uint64_t n_r) {
+    uint64_t n_a = Ops::Base::FloorDiv(C, n_r);
+    return static_cast<double>(n_r) *
+        Ops::Base::CeilDiv(N_r, n_r)  *
+        Ops::Base::CeilDiv(N_a, n_a) *
+        Ops::Base::CeilDiv(n_a, K);
+}
+
+static int64_t GoNext(int64_t k, int64_t x) {
+    return k / (k/x);
+}
+static void SearchBigBlocksTileInfo(
+    size_t elementSize,
+    uint64_t coreNum,
     uint64_t ubSize,
-    ReduceMeanWithCountTilingData *out
+    ReduceMeanWithCountTilingData *out,
+    int &optimumMethod
 )
 {
     // TODO 计算 C
+    // C：在UB多只能存放 C 个小块
     // 需要完成核函数
-    int64_t C=128;
+    int64_t C=ubSize / elementSize / (out->smallBlockLen);
     
-    //直接取
-    int64_t n_R = out->n_R;
-    int64_t n_A = out->n_A;
+    int64_t N_r = out->N_r;
+    int64_t N_a = out->N_a;
 
-    out->tileLenR = std::min(n_R, C);
-    out->tileLenA = std::min(n_A, Ops::Base::FloorDiv(C, out->tileLenR));
+    int64_t n_r = 1, best_n_r=1;
+    int currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_A;
+    double lossA, lossB, minLoss = std::numeric_limits<double>::max();
+
+    while(n_r<=C) {
+        lossA = LossA(coreNum, N_r, N_a, C, n_r);
+        lossB = LossB(coreNum, N_r, N_a, C, n_r);
+
+        if(lossA < lossB) {
+            if(lossA < minLoss) {
+                minLoss = lossA;
+                currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_A;
+                best_n_r = n_r;
+            }
+        } else {
+            // 相同情况用B，因为归约利用率低
+            if(lossB < minLoss) {
+                minLoss = lossB;
+                currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_A;
+                best_n_r = n_r;
+            }
+        }
+    }
+    
+    optimumMethod = currentMethod;
+    out->tileLenR = best_n_r;
+    out->tileLenA = std::min(N_a, Ops::Base::FloorDiv(C, best_n_r));
 }
 
 
@@ -558,7 +606,8 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     );
 
     // 搜索小分块
-    const size_t elementSize = GetSizeByDataType(context->GetInputTensor(INPUT_INDEX_X)->GetDataType());
+    auto dataType = context->GetInputTensor(INPUT_INDEX_X)->GetDataType();
+    const size_t elementSize = GetSizeByDataType(dataType);
     OP_CHECK_IF(
         SearchSmallBlocksDimInfo(elementSize, mergedDimInfo, tiling) != ge::GRAPH_SUCCESS,
         OP_LOGE(context, "SearchBlocksDimInfo error"),
@@ -566,51 +615,14 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     );
 
     // 搜索大分块
-    
-    
-
-    tiling->reduceDimCount = reduceDimCount;
-    tiling->otherDimCount = otherDimCount;
-    tiling->prodLenForRDim = prodLenForRDim;
-    tiling->prodLenForOtherDim = prodLenForOtherDim;
-
-    const bool* keepDimsAttr = attrs->GetBool(ATTR_INDEX_KEEP_DIMS);
-    tiling->keepDims = (keepDimsAttr==nullptr) ? false : (*keepDimsAttr);
-    
-    // 分块策略：优先使用所有核心
-    
-    const int vectorElementCounts = VECTOR_SIZE_ALIGN / dataTypeLen;
-
-    // 计算单次搬运占用LocalTensor元素个数
-    tiling->burstLen = Ops::Base::CeilAlign<int64_t>(tiling->lenForRDim[0], vectorElementCounts);
-
-    // 计算一轮搬运input元素个数
-    tiling->tileLength = Ops::Base::FloorAlign<int64_t>(LOCAL_TENSOR_SIZE / dataTypeLen, tiling->burstLen);
-
-    
-    int64_t totalBursts = Ops::Base::CeilDiv<int64_t>(otherDimCount, tiling->tileLength);
-
-    int64_t bigBlockBursts = Ops::Base::CeilDiv<int64_t>(totalBursts, coreNum);
-    int64_t smallBlockBursts = bigBlockBursts-1;
-    tiling->bigBlockCount = totalBursts - coreNum*smallBlockBursts;
-    
-    tiling->bigBlockLen = bigBlockBursts * (VECTOR_SIZE_ALIGN / dataTypeLen);
-    tiling->smallBlockLen = tiling->bigBlockLen - (VECTOR_SIZE_ALIGN / dataTypeLen);
+    int optimumMethod;
+    SearchBigBlocksTileInfo(elementSize, coreNum, ubSize, tiling, optimumMethod);
 
     context->SetBlockDim(coreNum);
     
-
-    // 判断UB能不能支持一次归约
-    unsigned isReduceOnce = ubSize >= static_cast<uint64_t>(bigBlockBursts) * VECTOR_SIZE_ALIGN;
-
-    // 非一次归约的情况下，需要分配workspace
-    if(!isReduceOnce) {
-        //TODO
-    }
-    
     // 计算 tilingKey
     uint64_t tilingKey = 0;
-    tilingKey = GET_TPL_TILING_KEY(dataType, isReduceOnce);
+    tilingKey = GET_TPL_TILING_KEY(dataType, static_cast<uint64_t>(optimumMethod));
     context->SetTilingKey(tilingKey);
 
     return ge::GRAPH_SUCCESS;
