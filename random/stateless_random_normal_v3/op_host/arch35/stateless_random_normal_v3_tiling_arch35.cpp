@@ -55,45 +55,15 @@ OpTilingConfig StatelessRandomNormalV3Tiling::BuildOpConfig()
 
     // 获取output_size：从输出shape获取
     config.getOutputSize = [](gert::TilingContext* ctx, int64_t& shapeSize) -> ge::graphStatus {
-        shapeSize = 1;
         auto outputShape = ctx->GetOutputShape(OUTPUT_IDX_Y);
         OP_CHECK_NULL_WITH_CONTEXT(ctx, outputShape);
-        auto shapeValue = outputShape->GetStorageShape();
-        uint32_t shapeRank = shapeValue.GetDimNum();
-        for (uint32_t idx = 0; idx < shapeRank; idx++) {
-            shapeSize *= shapeValue.GetDim(idx);
-        }
+        shapeSize = outputShape->GetStorageShape().GetShapeSize();
         return ge::GRAPH_SUCCESS;
     };
 
     // 获取key[2]：从attr1(seed) counter[4] attr(seed2)
     config.getKeyAndCounter = [](gert::TilingContext* ctx, uint32_t key[2], uint32_t counter[4]) -> ge::graphStatus {
-
-        auto keyTensor = ctx->GetInputTensor(INPUT_IDX_KEY);
-        OP_CHECK_NULL_WITH_CONTEXT(ctx, keyTensor);
-        const uint64_t* keyTemp = keyTensor->GetData<uint64_t>();
-        OP_CHECK_NULL_WITH_CONTEXT(ctx, keyTemp);
-
-        auto counterTensor = ctx->GetInputTensor(INPUT_IDX_COUNTER);
-        OP_CHECK_NULL_WITH_CONTEXT(ctx, counterTensor);
-        int64_t counterNum = static_cast<int64_t>(counterTensor->GetShapeSize());
-        OP_CHECK_IF(counterNum < 2, OP_LOGE(ctx->GetNodeName(), "counter tensor elements number at least 2, but get %ld.",
-            counterNum),return ge::GRAPH_FAILED);
-        const uint64_t* counterVal = counterTensor->GetData<uint64_t>();
-        OP_CHECK_NULL_WITH_CONTEXT(ctx, counterVal);
-        std::vector<uint64_t> counterTemp = {0, 0};
-        counterTemp[0] = counterVal[0];
-        counterTemp[1] = counterVal[1];
-        OP_LOGD(ctx->GetNodeName(), "key = %ld, counter value is [%lu, %lu]", key[0], counterVal[0], counterVal[1]);
-
-        key[0] = static_cast<uint32_t>(keyTemp[0]);
-        key[1] = static_cast<uint32_t>(keyTemp[0] >> 32);
-        counter[0] = static_cast<uint32_t>(counterTemp[0]);
-        counter[1] = static_cast<uint32_t>(counterTemp[0] >> 32);
-        counter[2] = static_cast<uint32_t>(counterTemp[1]);
-        counter[3] = static_cast<uint32_t>(counterTemp[1] >> 32);
-        return ge::GRAPH_SUCCESS;
-
+        return RandomUtils::GetKeyAndCounterFromTensor<INPUT_IDX_KEY, INPUT_IDX_COUNTER>(ctx, key, counter);
     };
 
     // 根据 mean/stdev 是否为 Tensor 动态计算 UB buffer 数量

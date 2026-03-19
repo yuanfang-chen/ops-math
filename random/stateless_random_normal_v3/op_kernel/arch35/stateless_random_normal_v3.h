@@ -30,6 +30,7 @@ using namespace RandomKernelBase;
 constexpr uint16_t BUFFER_NUM = 2;
 constexpr uint16_t DOUBLE_UNIFORM_RESULT = 2;
 constexpr uint16_t RESULT_ELEMENT_CNT = 4;
+static constexpr uint16_t BLOCK_SIZE = Ops::Base::GetUbBlockSize();
 
 template <typename T>
 class StatelessRandomNormalV3 {
@@ -49,8 +50,6 @@ private:
     __aicore__ inline void ApplyMeanStdevMeanScalar(const uint32_t calCount);
     __aicore__ inline void ApplyMeanStdevStdevScalar(const uint32_t calCount);
     __aicore__ inline void ApplyMeanStdevBothScalar(const uint32_t calCount);
-
-    __aicore__ inline uint32_t ROUND_UP32(const uint32_t x) const;
 
 private:
     TPipe* pipe_;
@@ -226,12 +225,8 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ParseTilingData(
     tailBlockTilingSize_ = tilingData->tailCoreProNum;
     ubTilingSize_ = tilingData->singleBufferSize;
     isRandom_ = tilingData->isRandom;
-    for (uint32_t i = 0; i < ALG_KEY_SIZE; i++) {
-        key_[i] = tilingData->key[i];
-    }
-    for (uint32_t i = 0; i < ALG_COUNTER_SIZE; i++) {
-        counter_[i] = tilingData->counter[i];
-    }
+    RandomKernelBase::CopyArray<RandomKernelBase::ALG_KEY_SIZE>(key_, tilingData->key);
+    RandomKernelBase::CopyArray<RandomKernelBase::ALG_COUNTER_SIZE>(counter_, tilingData->counter);
 }
 
 // ======================== CopyInMeanStdev ========================
@@ -502,13 +497,6 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevBothScalar(cons
     }
 
     outQue_.EnQue(yOutput);
-}
-
-// ======================== ROUND_UP32 ========================
-template <typename T>
-__aicore__ inline uint32_t StatelessRandomNormalV3<T>::ROUND_UP32(const uint32_t x) const
-{
-    return (x + BLOCK_SIZE - 1) / BLOCK_SIZE * BLOCK_SIZE;
 }
 
 } // namespace StatelessRandomNormalV3Simd
