@@ -102,7 +102,7 @@ public:
         ubPerCount_ = tilingData->ubPerCount;   
         for (int8_t i = 0; i < MAX_DIMS_NUM; ++i) {
             oriInShape_[i] = tilingData->oriInShape[i];
-            ciroppedInShape_[i] = tilingData->croppedInShape[i];
+            croppedInShape_[i] = tilingData->croppedInShape[i];
         }
         if (inUbAxis_ == 0 && oriInShape_[0] == inUbFactor_) {
             noCut_ = true;
@@ -162,13 +162,13 @@ public:
                 }
             }
             for (int8_t i = SHAPE_DIM_NUM - 1; i >= 0; --i) {
-                tiledInShape_[i] = CalUbFactor(i);
                 if ((outIndexs_ & (1 << i)) != 0) {
-                    inIndex_[i] = curIdx % croppedInShape_[i] * tiledInShape_[i];
+                    inIndex_[i] = curIdx % croppedInShape_[i] * (i == inUbAxis_ ? inUbFactor_ : (i == outUbAxis_ ? outUbFactor_ : 1));
                     curIdx /= croppedInShape_[i];
                 } else {
                     inIndex_[i] = 0;
                 }
+                tiledInShape_[i] = CalUbFactor(i);
                 gmStart += (inIndex_[i] + cropIndex_[i]) * srcStride_[i];
             }
             //计算预截取后还需要crop多少
@@ -227,11 +227,9 @@ public:
             tempFactor = tempFactor * tiledInShape_[i];
             if ((copyInAxis & (1 << i)) != 0 || i == 0){
                 if (tempIndex == COPYPARAM_IDX){
-                    if (tiledInShape_[i] > 1 || i == 0){
-                        copyInParams.blockLen = tempFactor * sizeof(T);
-                        copyInParams.dstStride = (i == 0) ? 0 : (ubInStride_[i - 1] - tempFactor) / BLK_ELEMS;
-                        copyInParams.srcStride = (i == 0) ? 0 : (srcStride_[i - 1] - tempFactor) * sizeof(T);
-                    }
+                    copyInParams.blockLen = tempFactor * sizeof(T);
+                    copyInParams.dstStride = (i == 0) ? 0 : (ubInStride_[i - 1] - tempFactor) / BLK_ELEMS;
+                    copyInParams.srcStride = (i == 0) ? 0 : (srcStride_[i - 1] - tempFactor) * sizeof(T);
                 } else if (tempIndex == LOOP1PARAM_IDX){
                     if (tiledInShape_[i] > 1 || i == 0){
                         copyInParams.blockCount = tempFactor;
@@ -266,7 +264,7 @@ public:
                 } else {
                     outerLoop2 = tempFactor;
                 }
-                if (tiledInShape_[i] > 1) {
+                if (tiledInShape_[i] > 1 || tempIndex == COPYPARAM_IDX) {
                     tempIndex = tempIndex + 1;
                     tempFactor = 1;}
             }
@@ -846,15 +844,9 @@ public:
             return;
         }
 
-        const int8_t minAxis = Std::min(inUbAxis, outUbAxis);
-        if (minAxis <= 0 ) {
-            return;
-        }
-
-        const uint8_t cAxisIdx = SHAPE_DIM_NUM - 1;
-        for (uint8_t axisIdx = 0; axisIdx < minAxis; ++axisIdx) {
-            if (axisIdx != cAxisIdx) {
-                outerAxes |= (1 << axisIdx);
+        for (uint8_t axisIdx = 0; axisIdx < outdexMap_[outUbAxis]; ++axisIdx) {
+            if (indexMap_[axisIdx] < inUbAxis) {
+                outerAxes |= (1 << indexMap_[axisIdx]);
             }
         }
     }
