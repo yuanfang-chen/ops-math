@@ -61,6 +61,7 @@ public:
         inputNum_ = tilingData.inputNum;
         srcEleUbBlock_ = UB_BLOCK_SIZE / sizeof(T1);
         dstEleUbBlock_ = UB_BLOCK_SIZE / sizeof(T2);
+        colRepeatNum_ = isHalfAlign_ ? HALF : srcEleUbBlock_;
 
         blockRowGroup_ = blockIdx_ / tilingData.blockColNum;
         blockColGroup_ = blockIdx_ % tilingData.blockColNum;
@@ -191,7 +192,6 @@ private:
         else if (isAllAlign_) {
             ComputeAllAlign(ubLoopInfo);
         } else {
-            colRepeatNum_ = isHalfAlign_ ? HALF : srcEleUbBlock_;
             ComputeNotAlign(ubLoopInfo);
         }
         SetFlag<HardEvent::V_MTE3>(0);
