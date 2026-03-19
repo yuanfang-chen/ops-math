@@ -135,20 +135,60 @@ private:
             CopyInChunk(totalCol, localOffset, ubLoopInfo, tensorInfo);
 
             if (ubLoopInfo.count > 32) {
+                // 提前做部分concat，逻辑待完善
+                if (!ubLoopInfo.isAllZero) {
+                    SetFlag<HardEvent::MTE2_V>(0);
+                    WaitFlag<HardEvent::MTE2_V>(0);
+                    if (isAllAlign_) {
+                        UBRearrange4Concat(ubLoopInfo, srcLocal_, dstLocalT1_);
+                        DataCopy(srcLocal_, dstLocalT1_, ubLoopInfo.currentUbRowFactor * ubLoopInfo.totalUbCol);
+                    } else {
+                        // 3、ub重排
+                        UBRearrange4Trans(ubLoopInfo, srcLocal_, dstLocalT1_);
+                        // 4、跨block对齐转置
+                        Trans1(ubLoopInfo, dstLocalT1_, srcLocal_);
+                        // 5、ub重排
+                        UBRearrange4TransConcat<true>(ubLoopInfo, srcLocal_, dstLocalT1_);
+                        // 6、跨block对齐转置
+                        Trans2<true>(ubLoopInfo, dstLocalT1_, srcLocal_);
+                    }
+                    SetFlag<HardEvent::V_MTE2>(0);
+                    WaitFlag<HardEvent::V_MTE2>(0);
+                }
                 ubLoopInfo.inputCol[0] = totalCol;
                 ubLoopInfo.count = 1;
-                // 提前做部分concat，逻辑待完善
-                // 3、ub重排
-                // 4、跨block对齐转置
-                // 5、ub重排
-                // 6、跨block对齐转置
+                ubLoopInfo.totalUbColAlign = ubLoopInfo.totalUbCol;
+                localOffset = isAllAlign_ ? ubLoopInfo.currentUbRowFactor * ubLoopInfo.totalUbCol :
+                                         (isHalfAlign_ ? TRANS_BLOCK * HALF * ubLoopInfo.totalUbCol :
+                                                         TRANS_BLOCK * srcEleUbBlock_ * ubLoopInfo.totalUbCol);
             }
         }
     }
 
     __aicore__ inline void Compute(const UbLoopInfo& ubLoopInfo)
     {
-        if (isAllAlign_) {
+        if (ubLoopInfo.isAllZero) {
+            PipeBarrier<PIPE_V>();
+            if constexpr (NEAD_CAST) {
+                SetFlag<HardEvent::MTE3_V>(0);
+                WaitFlag<HardEvent::MTE3_V>(0);
+                uint32_t castCount = ubLoopInfo.currentUbRowFactor * ubLoopInfo.currentUbColFactor;
+                DoCast(ubLoopInfo, castCount);
+            } else {
+                DataCopy(dstLocalT1_, srcLocal_, ubLoopInfo.currentUbRowFactor * ubLoopInfo.currentUbColFactor);
+            }
+        }
+        else if (ubLoopInfo.count == 1 && ubLoopInfo.currentUbColFactor % srcEleUbBlock_ == 0) {
+            SetFlag<HardEvent::MTE2_V>(0);
+            WaitFlag<HardEvent::MTE2_V>(0);
+            if constexpr (NEAD_CAST) {
+                uint32_t castCount = ubLoopInfo.currentUbRowFactor * ubLoopInfo.currentUbColFactor;
+                DoCast(ubLoopInfo, castCount);
+            } else {
+                DataCopy(dstLocalT1_, srcLocal_, ubLoopInfo.currentUbRowFactor * ubLoopInfo.currentUbColFactor);
+            }
+        }
+        else if (isAllAlign_) {
             ComputeAllAlign(ubLoopInfo);
         } else {
             colRepeatNum_ = isHalfAlign_ ? HALF : srcEleUbBlock_;
@@ -181,7 +221,6 @@ private:
         Duplicate<T1>(srcLocal_, inputVal, srcLocal_.GetSize());
         SetFlag<HardEvent::V_MTE2>(0);
         WaitFlag<HardEvent::V_MTE2>(0);
-        PipeBarrier<PIPE_V>();
     }
 
     __aicore__ inline bool IsTensorInRange(int64_t totalCol, const UbLoopInfo& ubLoopInfo, const TensorInfo& tensorInfo)
@@ -385,6 +424,7 @@ private:
         PipeBarrier<PIPE_V>();
     }
 
+    template <bool NO_NEED_ALIGN=false>
     __aicore__ inline void UBRearrange4TransConcat(const UbLoopInfo& ubLoopInfo, LocalTensor<T1>& srcLocal, LocalTensor<T1>& dstLocal)
     {
         int64_t srcOffset = 0;
@@ -397,6 +437,9 @@ private:
                               (GetAlign(-ubLoopInfo.inputCol[i], srcEleUbBlock_) + ubLoopInfo.inputCol[i]) *
                               TRANS_BLOCK / srcEleUbBlock_;
             uint16_t dstGap = GetAlign(ubLoopInfo.totalUbCol, dstEleUbBlock_) * TRANS_BLOCK / srcEleUbBlock_ - blockLen;
+            if constexpr (NO_NEED_ALIGN) {
+                dstGap = ubLoopInfo.totalUbCol * TRANS_BLOCK / srcEleUbBlock_ - blockLen;
+            }
             DataCopyParams copyParams{blockCount, blockLen, srcGap, dstGap};
             DataCopy(dstLocal[dstOffset], srcLocal[srcOffset], copyParams);
             srcOffset += ubLoopInfo.inputCol[i] > 0 ? (blockCount * blockLen * srcEleUbBlock_) :
@@ -406,9 +449,14 @@ private:
         PipeBarrier<PIPE_V>();
     }
 
+    template <bool NO_NEED_ALIGN=false>
     __aicore__ inline void Trans2(const UbLoopInfo& ubLoopInfo, LocalTensor<T1>& srcLocal, LocalTensor<T1>& dstLocal)
     {
-        uint8_t repeatTimes = GetAlign(ubLoopInfo.totalUbCol, dstEleUbBlock_) * colRepeatNum_ / srcEleUbBlock_;
+        int64_t actualTotalUbCol = GetAlign(ubLoopInfo.totalUbCol, dstEleUbBlock_);
+        if constexpr (NO_NEED_ALIGN) {
+            actualTotalUbCol = ubLoopInfo.totalUbCol;
+        }
+        uint8_t repeatTimes = actualTotalUbCol * colRepeatNum_ / srcEleUbBlock_;
         uint16_t srcRepStride = repeatTimes == 1 ? 0 : TRANS_BLOCK;
         uint16_t dstRepStride = repeatTimes == 1 ? 0 : 1;
         TransDataTo5HDParams transDataParams = {false, false, repeatTimes, dstRepStride, srcRepStride};
@@ -420,7 +468,7 @@ private:
                 srcLocalList[i] = reinterpret_cast<uint64_t>(srcLocal[offset].GetPhyAddr());
             }
             for (int i = 0; i < TRANS_BLOCK; i++) {
-                uint64_t offset = i * GetAlign(ubLoopInfo.totalUbCol, UB_BLOCK_SIZE / sizeof(T2)) * colRepeatNum_;
+                uint64_t offset = i * actualTotalUbCol * colRepeatNum_;
                 dstLocalList[i] = reinterpret_cast<uint64_t>(dstLocal[offset].GetPhyAddr());
             }
         } else {
@@ -432,11 +480,11 @@ private:
                 }
             }
             for (uint64_t i = 0; i < TRANS_BLOCK; i += 2) { // 2 is stride
-                uint64_t offset = (i / 2)  * GetAlign(ubLoopInfo.totalUbCol, dstEleUbBlock_) * colRepeatNum_; // 2 is stride
+                uint64_t offset = (i / 2)  * actualTotalUbCol * colRepeatNum_; // 2 is stride
                 dstLocalList[i] = reinterpret_cast<uint64_t>(dstLocal[offset].GetPhyAddr());
             }
             for (uint64_t i = 1; i < TRANS_BLOCK; i += 2) { // 2 is stride
-                uint64_t offset = (i / 2 + srcEleUbBlock_) * GetAlign(ubLoopInfo.totalUbCol, dstEleUbBlock_) * colRepeatNum_;  // 2 is stride
+                uint64_t offset = (i / 2 + srcEleUbBlock_) * actualTotalUbCol * colRepeatNum_;  // 2 is stride
                 dstLocalList[i] = reinterpret_cast<uint64_t>(dstLocal[offset].GetPhyAddr());
             }
         }
@@ -474,47 +522,29 @@ private:
 
     __aicore__ inline void ComputeAllAlign(const UbLoopInfo& ubLoopInfo)
     {
-        if (ubLoopInfo.isAllZero) {
+        SetFlag<HardEvent::MTE2_V>(0);
+        WaitFlag<HardEvent::MTE2_V>(0);
+        UBRearrange4Concat(ubLoopInfo, srcLocal_, dstLocalT1_);
+        if constexpr (NEAD_CAST) {
+            DataCopy(srcLocal_, dstLocalT1_, ubLoopInfo.currentUbRowFactor * ubLoopInfo.currentUbColFactor);
             PipeBarrier<PIPE_V>();
-            if constexpr (NEAD_CAST) {
-                SetFlag<HardEvent::MTE3_V>(0);
-                WaitFlag<HardEvent::MTE3_V>(0);
-                uint32_t castCount = ubLoopInfo.currentUbRowFactor * ubLoopInfo.currentUbColFactor;
-                DoCast(ubLoopInfo, castCount);
-            } else {
-                DataCopy(dstLocalT1_, srcLocal_, ubLoopInfo.currentUbRowFactor * ubLoopInfo.currentUbColFactor);
-            }
-        } else {
-            SetFlag<HardEvent::MTE2_V>(0);
-            WaitFlag<HardEvent::MTE2_V>(0);
-            UBRearrange4Concat(ubLoopInfo, srcLocal_, dstLocalT1_);
-            if constexpr (NEAD_CAST) {
-                DataCopy(srcLocal_, dstLocalT1_, ubLoopInfo.currentUbRowFactor * ubLoopInfo.currentUbColFactor);
-                PipeBarrier<PIPE_V>();
-                uint32_t castCount = ubLoopInfo.currentUbRowFactor * ubLoopInfo.currentUbColFactor;
-                DoCast(ubLoopInfo, castCount);
-            }
+            uint32_t castCount = ubLoopInfo.currentUbRowFactor * ubLoopInfo.currentUbColFactor;
+            DoCast(ubLoopInfo, castCount);
         }
     }
 
     __aicore__ inline void ComputeNotAlign(const UbLoopInfo& ubLoopInfo)
     {
-        if (ubLoopInfo.isAllZero) {
-            PipeBarrier<PIPE_V>();
-            SetFlag<HardEvent::MTE3_V>(0);
-            WaitFlag<HardEvent::MTE3_V>(0);
-        } else {
-            SetFlag<HardEvent::MTE2_V>(0);
-            WaitFlag<HardEvent::MTE2_V>(0);
-            // 3、ub重排
-            UBRearrange4Trans(ubLoopInfo, srcLocal_, dstLocalT1_);
-            // 4、跨block对齐转置
-            Trans1(ubLoopInfo, dstLocalT1_, srcLocal_);
-            // 5、ub重排
-            UBRearrange4TransConcat(ubLoopInfo, srcLocal_, dstLocalT1_);
-            // 6、跨block对齐转置
-            Trans2(ubLoopInfo, dstLocalT1_, srcLocal_);
-        }
+        SetFlag<HardEvent::MTE2_V>(0);
+        WaitFlag<HardEvent::MTE2_V>(0);
+        // 3、ub重排
+        UBRearrange4Trans(ubLoopInfo, srcLocal_, dstLocalT1_);
+        // 4、跨block对齐转置
+        Trans1(ubLoopInfo, dstLocalT1_, srcLocal_);
+        // 5、ub重排
+        UBRearrange4TransConcat(ubLoopInfo, srcLocal_, dstLocalT1_);
+        // 6、跨block对齐转置
+        Trans2(ubLoopInfo, dstLocalT1_, srcLocal_);
 
         // 7、cast or ubToub
         if constexpr (NEAD_CAST) {

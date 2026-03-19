@@ -92,7 +92,8 @@ static ge::graphStatus Tiling4ChunkCat(gert::TilingContext* context)
         }
         if (dim1Size % srcEleUbBlock != 0) {
             isAllAlign = false;
-        } else if (dim1Size % (srcEleUbBlock / 2) != 0) {
+        } 
+        if (dim1Size % (srcEleUbBlock / 2) != 0) {
             isHalfAlign = false;
         }
         outputCol += dim1Size;
