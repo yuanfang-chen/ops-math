@@ -187,7 +187,14 @@ static bool IsNonContiguousSupport(const aclTensor* self, const DataType promote
     if (!op::IsReduceNonContiguousSupport(self, dims)) {
         return false;
     }
-    return false;
+    return true;
+}
+
+static void CheckFormat(const aclTensor* self) {
+    ge::Format selfStorageFormat = self->GetStorageFormat();
+    if (selfStorageFormat == ge::Format::FORMAT_FRACTAL_NZ) {
+        OP_LOGW("aclnnReduceSum doesn't support format NZ.");
+    }
 }
 
 aclnnStatus aclnnReduceSumGetWorkspaceSize(
@@ -204,6 +211,9 @@ aclnnStatus aclnnReduceSumGetWorkspaceSize(
     auto ret = CheckParams(self, dims, dtype, out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
+    // 检查self的format是否支持
+    CheckFormat(self);
+        
     // 输入self为空tensor时，直接返回dtype类型的空tensor
     if (self->IsEmpty()) {
         ret = FillScalar(out, 0.0f, uniqueExecutor.get());
@@ -261,7 +271,7 @@ aclnnStatus aclnnReduceSumGetWorkspaceSize(
         OP_LOGD("Enter NonContigous");
         auto selfContiguous = uniqueExecutor.get()->CreateView(
             self, self->GetViewShape(), self->GetStorageShape(), self->GetViewStrides(), self->GetViewOffset());
-
+        CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
         // 调用ReduceSum算子kernel,将输入self的数据类型转换成指定的数据类型
         const aclTensor* reduceSumOut = nullptr;
         reduceSumOut = l0op::ReduceSumOp(selfContiguous, dims, keepDims, uniqueExecutor.get());

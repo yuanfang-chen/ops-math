@@ -228,7 +228,14 @@ static bool IsNonContiguousSupport(const aclTensor* self, DataType dtype, const 
     if (!op::IsReduceNonContiguousSupport(self, dim)) {
         return false;
     }
-    return false;
+    return true;
+}
+
+static void CheckFormat(const aclTensor* self) {
+    ge::Format selfStorageFormat = self->GetStorageFormat();
+    if (selfStorageFormat == ge::Format::FORMAT_FRACTAL_NZ) {
+        OP_LOGW("aclnnMean doesn't support format NZ.");
+    }
 }
 
 aclnnStatus aclnnMeanGetWorkspaceSize(
@@ -244,6 +251,9 @@ aclnnStatus aclnnMeanGetWorkspaceSize(
     auto ret = CheckParams(self, dim, dtype, out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
+    // 检查self的format是否支持
+    CheckFormat(self);
+        
     // 算子的空tensor处理
     if (self->IsEmpty()) {
         // 空tensor填充NAN
@@ -313,7 +323,10 @@ aclnnStatus aclnnMeanV2GetWorkspaceSize(
     // 参数检查
     auto ret = CheckParamsONNX(self, dim, out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
-
+        
+    // 检查self的format是否支持
+    CheckFormat(self);
+        
     // 算子的空tensor处理
     if (self->IsEmpty()) {
         // 空tensor填充NAN
@@ -337,7 +350,7 @@ aclnnStatus aclnnMeanV2GetWorkspaceSize(
         OP_LOGD("Enter NonContigous");
         auto selfContiguous = uniqueExecutor.get()->CreateView(
             self, self->GetViewShape(), self->GetStorageShape(), self->GetViewStrides(), self->GetViewOffset());
-
+        CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
         auto meanOpOut = l0op::ReduceMean(selfContiguous, dim, keepDim, noopWithEmptyAxes, uniqueExecutor.get());
         CHECK_RET(meanOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
         CHECK_RET(CheckShapeAndScalarSame(meanOpOut, out), ACLNN_ERR_PARAM_INVALID);

@@ -46,6 +46,7 @@ operator_group_1:
   - div_no_nan
   - dot
   - dynamic_partition
+  - dynamic_stitch
   - equal
   - exp
   - expand
@@ -174,6 +175,7 @@ operator_group_5:
   - transpose
   - tril
   - triu
+  - unfold_grad
   - unpack
   - zeros_like
   - drop_out_do_mask
