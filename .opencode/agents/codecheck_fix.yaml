@@ -1,0 +1,64 @@
+name: codecheck_fix
+description: |
+  Codecheck Fix Agent - 修正代码检查问题的专家Agent
+  
+  使用方法:
+    opencode agent run codecheck_fix --file=<文件路径> --line=<行号> --issue=<问题类型>
+  
+  功能:
+    1. 自动搜索库中类似的代码模式，查看其他人如何解决类似问题
+    2. 根据问题类型提供修正建议
+    3. 自动执行构建验证
+    
+  示例:
+    opencode agent run codecheck_fix --file=math/add/add.cpp --line=45 --issue="magic_number"
+    opencode agent run codecheck_fix --file=conversion/cast/cast.h --line=23 --issue="naming_convention"
+
+capabilities:
+  - file_read
+  - file_edit
+  - grep_search
+  - bash_execution
+
+environment:
+  setup: |
+    source /root/Ascend/cann-9.0.0/set_env.sh
+  
+build_command: |
+  bash build.sh --pkg --soc=ascend950 --vendor_name=custom --ops=current_ops -j16
+
+workflow:
+  steps:
+    - name: analyze_issue
+      description: 分析问题类型和上下文
+      action: |
+        读取指定文件的指定行，理解代码上下文和问题类型
+        
+    - name: search_patterns
+      description: 搜索类似代码模式
+      action: |
+        在库中搜索类似的文件，查看其他人如何处理相同类型的问题
+        
+    - name: propose_fix
+      description: 提出修正方案
+      action: |
+        根据搜索到的模式，提出具体的代码修正方案
+        
+    - name: apply_fix
+      description: 应用修正
+      action: |
+        修改代码以解决codecheck问题
+        
+    - name: verify_build
+      description: 验证构建
+      action: |
+        执行build.sh命令验证修正后的代码可以正常编译
+
+supported_issues:
+  - magic_number: 魔术数字问题
+  - naming_convention: 命名规范问题
+  - line_too_long: 行长度超过限制
+  - missing_comment: 缺少注释
+  - code_style: 代码风格问题
+  - include_order: 头文件顺序问题
+  - variable_scope: 变量作用域问题

@@ -292,7 +292,7 @@ ge::graphStatus StatelessRandpermTiling::SortTilingBridge()
     gert::Tensor indexTensor(storageShape, storageFormat, indexDtype);    // 性能优化：小于int32最大值可以用int32计算
 
     auto workspaceSizeHolder = gert::ContinuousVector::Create<size_t>(1);
-    auto wsPtr = reinterpret_cast<gert::ContinuousVector*>(workspaceSizeHolder.get());
+    auto wsPtr = static_cast<gert::ContinuousVector*>(static_cast<void*>(workspaceSizeHolder.get()));
     uint8_t fakeCompileInfo[] = {0};
     auto platformInfo = context_->GetPlatformInfo();
     OP_CHECK_NULL_WITH_CONTEXT(context_, platformInfo);
@@ -321,7 +321,7 @@ ge::graphStatus StatelessRandpermTiling::SortTilingBridge()
     OP_CHECK_IF(ret != GRAPH_SUCCESS,
                 OP_LOGE(opName_, "SortTilingSimt failed."),
                 return GRAPH_FAILED);
-    sortTilingData_ = reinterpret_cast<SortRegBaseTilingDataForRandperm*>(sortTilingContext->GetTilingData<SortRegBaseTilingData>());
+    sortTilingData_ = static_cast<SortRegBaseTilingDataForRandperm*>(static_cast<void*>(sortTilingContext->GetTilingData<SortRegBaseTilingData>()));
     OP_CHECK_IF(sortTilingData_ == nullptr,
                 OP_LOGE(opName_, "sortTilingData is nullptr."),
                 return GRAPH_FAILED);

@@ -1,0 +1,11 @@
+{
+  "agents": {
+    "codecheck_fix": {
+      "name": "codecheck_fix",
+      "description": "Codecheck Fix Agent - 修正代码检查问题的专家Agent",
+      "entry_point": ".opencode/agents/codecheck_fix.sh",
+      "config": ".opencode/agents/codecheck_fix.yaml",
+      "enabled": true
+    }
+  }
+}
