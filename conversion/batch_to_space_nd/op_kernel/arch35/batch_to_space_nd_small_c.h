@@ -272,7 +272,7 @@ public:
         for (uint64_t a = 0; a < outerLoop2; a++){
             for (uint64_t b = 0; b < outerLoop1; b++){
                 SetLoopModePara(loopParams, DataCopyMVType::OUT_TO_UB);
-                DataCopyPad<T, PaddingMode::Compact>(src[a * outDstStride2 + b * outDstStride1],
+                DataCopyPad(src[a * outDstStride2 + b * outDstStride1],
                  inputGM_[gmStart + a * outSrcStride2 + b * outSrcStride1], copyInParams, padParams_);
                 ResetLoopModePara(DataCopyMVType::OUT_TO_UB);
             }
@@ -876,9 +876,7 @@ public:
             curInStride = curInStride * tiledInShape_[i];
             if (tiledInShape_[i] != oriInShape_[i]){
                 copyInAxis |= (1 << i);
-                if (tiledInShape_[i] > 1) {
                 curInStride = Ops::Base::CeilAlign(curInStride, static_cast<uint64_t>(BLK_ELEMS));
-                }
             }
             curOutStride = curOutStride * tiledInShape_[outI];
             //W/H/D轴需处理crop
