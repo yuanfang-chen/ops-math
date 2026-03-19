@@ -45,6 +45,11 @@ static const std::initializer_list<op::DataType> Ascend910B_DTYPE_SUPPORT_LIST =
     op::DataType::DT_UINT8, op::DataType::DT_INT64, op::DataType::DT_INT16, op::DataType::DT_UINT16,
     op::DataType::DT_UINT32, op::DataType::DT_UINT64, op::DataType::DT_BOOL, op::DataType::DT_BF16};
 
+struct ShapeResult {
+  Shape outShape{};
+  bool  isLegal{true};
+}
+
 static inline int64_t MakeWrapDim(int64_t dim, int64_t dimPostExpr) {
   // 支持0维tensor
   if (dimPostExpr <= 0) {
@@ -56,31 +61,32 @@ static inline int64_t MakeWrapDim(int64_t dim, int64_t dimPostExpr) {
   return dim;
 }
 
-static Shape GetOutShape(const aclTensor *self, const int64_t axis) {
+static ShapeResult GetOutShape(const aclTensor *self, const int64_t axis) {
   // self的dimNum为0时，axis只能为0，out的shape为[1,1];
   // self的dimNum为1时，axis只能为0，out的shape为[1,self.GetDim(0)]。
-  Shape outShape;
+  ShapeResult shapeResult;
   int64_t dim0 = 1;
   int64_t dim1 = 1;
   size_t selfDim = self->GetViewShape().GetDimNum();
-  OP_LOGD("selfDim=%ld", selfDim);
   for (int64_t i = 0; i < axis; i++) {
-      OP_LOGD("dim0=%ld", dim0);
-      dim0 *= self->GetViewShape().GetDim(i);
-      OP_LOGD("dim0=%ld", dim0);
+    auto dim = self->GetViewShape().GetDim(i);
+    if (static_cast<double>(dim0) * dim > INT64_MAX) {
+        shapeResult.isLegal = false;
+        return shapeResult;
+    }
+      dim0 *= dim;
   }
   for (size_t i = axis; i < selfDim; i++) {
-      OP_LOGD("dim1=%ld", dim1);
-      dim1 *= self->GetViewShape().GetDim(i);
-      OP_LOGD("dim1=%ld", dim1);
+      auto dim = self->GetViewShape().GetDim(i);
+    if (static_cast<double>(dim1) * dim > INT64_MAX) {
+        shapeResult.isLegal = false;
+        return shapeResult;
+    }
+      dim1 *= dim;
   }
-  OP_LOGD("dim0=%ld", dim0);
-  OP_LOGD("dim1=%ld", dim1);
-  outShape.AppendDim(dim0);
-  OP_LOGD("@@@@@@@@@1");
-  outShape.AppendDim(dim1);
-  OP_LOGD("@@@@@@@@@2");
-  return outShape;
+  shapeResult.outShape.AppendDim(dim0);
+  shapeResult.outShape.AppendDim(dim1);
+  return shapeResult;
 }
 
 static bool CheckNotNull(const aclTensor *self, const aclTensor *out) {
@@ -113,12 +119,9 @@ static bool CheckShape(const aclTensor *self, const int64_t axis, const aclTenso
 
   // self的维度需要大于axis取正之后的值
   size_t selfDim = self->GetViewShape().GetDimNum();
-  OP_LOGD("selfDim=%ld", selfDim);
   int64_t axisWrap = MakeWrapDim(axis, static_cast<int64_t>(selfDim));
-  OP_LOGD("axisWrap=%ld", axisWrap);
   // 如果self的dim为0或者1，则axis只能取0。
   if (selfDim <= 1 && axisWrap > 0) {
-    OP_LOGD("Option ONE");
     OP_LOGE(ACLNN_ERR_PARAM_INVALID,
             "Dimension out of range (expected to be in range of [-1, 0], but got %ld)",
             axisWrap);
@@ -126,7 +129,6 @@ static bool CheckShape(const aclTensor *self, const int64_t axis, const aclTenso
   }
   // 其他情况则
   if ((axisWrap < 0) || (selfDim > 1 && static_cast<int64_t>(selfDim) <= axisWrap)) {
-    OP_LOGD("Option TWO");
     OP_LOGE(ACLNN_ERR_PARAM_INVALID,
             "Dimension out of range (expected to be in range of [-%zu, %zu], but got %ld)",
             selfDim, selfDim - 1, axis);
@@ -134,14 +136,12 @@ static bool CheckShape(const aclTensor *self, const int64_t axis, const aclTenso
   }
 
   // 根据算子语义，推导算子输出shape
-  Shape outShape = GetOutShape(self, axisWrap);
+  ShapeResult outShapeResult = GetOutShape(self, axisWrap);
 
-  for (size_t i = 0; i < outShape.GetDimNum(); i++) {
-      OP_LOGD("outShape[%d]=%ld", i, outShape.GetDim(i));
-  }
+  OP_CHECK_SHAPE_NOT_EQUAL(outShapeResult.isLegal, true, return false);
+
   // 判断out的shape与推导出的输出shape是否相等
-  OP_CHECK_SHAPE_NOT_EQUAL_WITH_EXPECTED_SIZE(out, outShape, return false);
-  OP_LOGD("DOWN");
+  OP_CHECK_SHAPE_NOT_EQUAL_WITH_EXPECTED_SIZE(out, outShapeResult.outShape, return false);
 
   return true;
 }
