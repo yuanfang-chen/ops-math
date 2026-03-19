@@ -26,6 +26,7 @@
 #include "top_k_radix_block_sort_b32.h"
 #include "top_k_radix_block_sort_b16.h"
 #include "top_k_radix_block_sort_b8.h"
+#include "sort_with_index_entry.h"
 
 using namespace AscendC;
 
@@ -75,6 +76,17 @@ private:
 private:
     // 所有块的统计直方图结果
     GlobalTensor<T_INDEX> tilesCusumGm_;
+    // TopKV2 output value
+    GlobalTensor<T> topkValuesGm_;
+    // TopKV2 output index
+    GlobalTensor<T_INDEX_TO> topkIndicesGm_;
+    // sortWithindex输入数据
+    GM_ADDR sortWithIndexWorkspace_;
+    GM_ADDR topkValuesGmAddr_;
+    GM_ADDR topkIndicesGmAddr_;
+    GM_ADDR valueAddr_;
+    GM_ADDR indicesAddr_;
+    const TopKV2TilingDataSimd* tilingDataPtr_;
      // 无符号输入
     LocalTensor<UNSIGNED_TYPE> unsignedInputXLocal_;
     // tileK每块K的贡献度
@@ -141,8 +153,36 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
 
 
     // 存放所有块统计直方图的结果
-    tilesCusumGm_.SetGlobalBuffer((__gm__ T_INDEX*)workSpace, unsortedDimParallel_ * RADIX_SORT_BIN_NUM * tileCount_);
-    
+    uint32_t workSpaceOffset = unsortedDimParallel_ * RADIX_SORT_BIN_NUM * tileCount_;
+    if constexpr (sizeof(T_INDEX) == sizeof(int64_t)) {
+        workSpaceOffset = workSpaceOffset * CONST_2;
+    }
+    tilesCusumGm_.SetGlobalBuffer((__gm__ uint32_t*)workSpace, workSpaceOffset);
+    workSpaceOffset = workSpaceOffset * sizeof(uint32_t);
+
+    if (IS_SORT) {
+        uint64_t oneBlockNumB32 = SortRadixMoreCore::oneBlock_ / sizeof(int32_t);
+        uint64_t topkIndicesGmOffset = this->lastAxisNum_ * this->unsortedDimNum_;
+        if constexpr (sizeof(T_INDEX_TO) == sizeof(int64_t)) {
+            topkIndicesGmOffset = topkIndicesGmOffset * CONST_2;
+        }
+        topkIndicesGmOffset = Sort::CeilDivMul(topkIndicesGmOffset, oneBlockNumB32);
+        topkIndicesGm_.SetGlobalBuffer((__gm__ uint32_t*)(workSpace + workSpaceOffset), topkIndicesGmOffset);
+        topkIndicesGmAddr_ = workSpace + workSpaceOffset;
+        workSpaceOffset += topkIndicesGmOffset * sizeof(uint32_t);
+
+        uint64_t topkValuesGmOffset = this->lastAxisNum_ * this->unsortedDimNum_;
+        topkValuesGmOffset = Sort::CeilDivMul(topkValuesGmOffset * sizeof(T), SortRadixMoreCore::oneBlock_) / sizeof(T);
+        topkValuesGm_.SetGlobalBuffer((__gm__ T*)(workSpace + workSpaceOffset), topkValuesGmOffset);
+        topkValuesGmAddr_ = workSpace + workSpaceOffset;
+        workSpaceOffset += topkValuesGmOffset * sizeof(T);
+
+        sortWithIndexWorkspace_ = workSpace + workSpaceOffset;
+        valueAddr_ = value;
+        indicesAddr_ = indices;
+        tilingDataPtr_ = tilingData;
+    }
+
     // 存放块统计直方图累加和的结果，累加之前先搬运到tileCusumGm_上，然后累加到cusumTBuf
     this->tPipe_->InitBuffer(tileCusumTBuf_, RADIX_SORT_BIN_NUM * sizeof(int32_t));
     this->tPipe_->InitBuffer(cusumTBuf_, RADIX_SORT_BIN_NUM * sizeof(T_INDEX));
@@ -169,6 +209,11 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
     int32_t loopCount = tailBatchNum_ == 0 ? this->sortLoopTimes_ : this->sortLoopTimes_ + 1;
     for(int32_t i = 0; i < loopCount; i++) {
         ProcessSingleTopK(i);
+    }
+    this->tPipe_->Reset();
+    if (IS_SORT) {
+        SortWithIndex(topkValuesGmAddr_, topkIndicesGmAddr_, valueAddr_, indicesAddr_, sortWithIndexWorkspace_,
+            tilingDataPtr_, this->tPipe_);
     }
 }
 
@@ -309,11 +354,6 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
     }
     // 调用高阶API计算TopTileK，并搬运到输出Gm上
     CalTileTopK2CopyOut(loopTime);
-
-    // 如果需要排序，则在核内进行排序
-    if (IS_SORT && this->k_ <= SUPPORT_SORT_MAX_SIZE && this->k_ * sizeof(T) <= SUPPORT_SORT_MAX_BYTE_SIZE) {
-        SortTopKRes(loopTime);
-    }
 }
 
 template <typename T, typename UNSIGNED_TYPE, int32_t NUM_PASS, bool IS_LARGEST, bool IS_SORT, typename T_INDEX, typename T_INDEX_TO>
@@ -449,14 +489,22 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
     AscendC::LocalTensor<T> valuesLocal = this->valuesQue_.template DeQue<T>();
     AscendC::DataCopyExtParams dataCopyParamValue{static_cast<uint16_t>(1),
                                                 static_cast<uint32_t>(k * sizeof(T)), 0, 0, 0};
-    AscendC::DataCopyPad(this->valuesGm_[offset], valuesLocal, dataCopyParamValue);
+    if (IS_SORT) {
+        AscendC::DataCopyPad(topkValuesGm_[offset], valuesLocal, dataCopyParamValue);
+    } else {
+        AscendC::DataCopyPad(this->valuesGm_[offset], valuesLocal, dataCopyParamValue);
+    }
     this->valuesQue_.template FreeTensor(valuesLocal);
 
     // copy sorted value index
     AscendC::LocalTensor<T_INDEX_TO> indicesLocal = this->indicesQue_.template DeQue<T_INDEX_TO>();
     AscendC::DataCopyExtParams dataCopyParamIndex{static_cast<uint16_t>(1),
                                                 static_cast<uint32_t>(k * sizeof(T_INDEX_TO)), 0, 0, 0};
-    AscendC::DataCopyPad(this->indicesGm_[offset], indicesLocal, dataCopyParamIndex);
+    if (IS_SORT) {
+        AscendC::DataCopyPad(topkIndicesGm_[offset], indicesLocal, dataCopyParamIndex);
+    } else {
+        AscendC::DataCopyPad(this->indicesGm_[offset], indicesLocal, dataCopyParamIndex);
+    }
     this->indicesQue_.template FreeTensor(indicesLocal);
 }
 
