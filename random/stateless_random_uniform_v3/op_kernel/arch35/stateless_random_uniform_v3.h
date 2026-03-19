@@ -213,7 +213,6 @@ __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T>
                 AscendC::MicroAPI::DataCopy(yOutputAddr, vReg1, aReg, curMask);
             }
         } else {
-            // bfloat16 路径：在 float32 中计算，与 V2 链对 bf16 selfRef 走 float32 路径一致
             MicroAPI::RegTensor<T> vReg0;
             MicroAPI::RegTensor<float> xFp32Inputvf;
             MicroAPI::RegTensor<float> vReg1, vReg2, vReg3;
@@ -221,7 +220,6 @@ __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T>
             MicroAPI::MaskReg curMask;
             MicroAPI::AddrReg aReg;
             for (uint16_t i = 0; i < looptimes; i++) {
-                // 注意：涉及 FP32 计算的 Mask 必须使用 float 步长
                 curMask = AscendC::MicroAPI::UpdateMask<float>(Count);
                 aReg = AscendC::MicroAPI::CreateAddrReg<T>(i, loopsize);
                 AscendC::MicroAPI::DataCopy<T, AscendC::MicroAPI::LoadDist::DIST_UNPACK_B16>(
