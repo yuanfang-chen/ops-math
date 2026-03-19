@@ -171,9 +171,9 @@ aclnnStatus aclnnInplaceUniformGetWorkspaceSize(
             int32_t uniformV3ScaleMode = 0;
             auto fromOut = static_cast<float>(from);
             auto toOut = static_cast<float>(to);
-            // 调用normal_算子kernel function(AI Core算子)
+            // 调用uniform_算子kernel function(AI Core算子)
             computeOut = l0op::StatelessRandomUniformV3(
-               selfRef, seed, offset, alg, fromOut, toOut, uniformV3ScaleMode, uniqueExecutor.get());
+               selfRef, seed, offset, fromOut, toOut, uniformV3ScaleMode, uniqueExecutor.get());
         } else {
             int32_t alg = 1;
             auto uniformOut = l0op::StatelessRandomUniformV2(selfRef, seed, offset, alg, uniqueExecutor.get());
@@ -252,9 +252,9 @@ aclnnStatus aclnnInplaceUniformTensorGetWorkspaceSize(
             int32_t uniformV3ScaleMode = 0;
             auto fromOut = static_cast<float>(from);
             auto toOut = static_cast<float>(to);
-            // 调用normal_算子kernel function(AI Core算子)
+            // 调用uniform_算子kernel function(AI Core算子)
             computeOut =
-               l0op::StatelessRandomUniformV3(selfRef, seed, offsetVal, alg, fromOut, toOut, uniformV3ScaleMode, uniqueExecutor.get());
+               l0op::StatelessRandomUniformV3(selfRef, seed, offsetVal, fromOut, toOut, uniformV3ScaleMode, uniqueExecutor.get());
         } else {
             int32_t alg = 1;
             auto uniformOut = l0op::StatelessRandomUniformV2(selfRef, seed, offsetVal, alg, uniqueExecutor.get());
