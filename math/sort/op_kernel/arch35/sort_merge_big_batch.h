@@ -224,6 +224,10 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::Proce
 
         SortSingleBatchInUb(inputXGm_, batchIdx * sortAxisNum_);
 
+        event_t eventId = static_cast<event_t>(pipe_->FetchEventID(HardEvent::MTE3_MTE2));
+        SetFlag<HardEvent::MTE3_MTE2>(eventId);
+        WaitFlag<HardEvent::MTE3_MTE2>(eventId);
+
         pipe_->Reset();
 
         // ========== Phase 2: Merge sorted blocks (4-way) ==========
@@ -231,6 +235,10 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::Proce
         pipe_->InitBuffer(mergeOutQueue_, 1, mergeBufferSize);
 
         uint32_t resultRegion = MergeSingleBatch();
+
+        eventId = static_cast<event_t>(pipe_->FetchEventID(HardEvent::MTE3_MTE2));
+        SetFlag<HardEvent::MTE3_MTE2>(eventId);
+        WaitFlag<HardEvent::MTE3_MTE2>(eventId);
 
         pipe_->Reset();
 
@@ -333,6 +341,10 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::CopyO
         AscendC::GetSortLen<ValueType>(actualElem);
     // {blockCount, blockLen, srcStride, dstStride, rsv}
     DataCopyExtParams copyParams{1, static_cast<uint32_t>(sortLen * sizeof(ValueType)), 0, 0, 0};
+
+    event_t eventId = static_cast<event_t>(pipe_->FetchEventID(HardEvent::V_MTE3));
+    SetFlag<HardEvent::V_MTE3>(eventId);
+    WaitFlag<HardEvent::V_MTE3>(eventId);
 
     DataCopyPad(cacheGm_[cacheOffset], sortedLocal, copyParams);
 
