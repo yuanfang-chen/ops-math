@@ -203,9 +203,10 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Compute(int32_t progress)
         AscendC::Muls(tmp2Local, tmp2Local, static_cast<float>(0.00390625), this->processDataNum);
         //high_performence tik.vconv接口支持"s322f32" cast_flag为True，不需要执行分支内的计算，所以只需要执行Floor，tmp0Local是计算所需要的临时空间，不需要做精度转换 
         //对应tbe Floor接口
-        AscendC::Cast(tmp4Local, tmp2Local, AscendC::RoundMode::CAST_FLOOR, this->processDataNum); 
-        AscendC::Muls(tmp4Local, tmp4Local, static_cast<int32_t>(128), this->processDataNum);
-        AscendC::Cast(tmp2Local, tmp4Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+        AscendC::Cast(tmp4Local, tmp2Local, AscendC::RoundMode::CAST_FLOOR, this->processDataNum);
+        AscendC::Duplicate(tmp3Local, static_cast<int32_t>(128), this->processDataNum); 
+        AscendC::Mul(tmp4Local, tmp4Local, tmp3Local, this->processDataNum);
+        AscendC::Cast(tmp2Local, tmp4Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);        
         AscendC::Sub(tmp2Local, tmp1Local, tmp2Local, this->processDataNum);
         //tensormodint end 
         AscendC::Adds(tmp2Local, tmp2Local, static_cast<float>(-128.0), this->processDataNum);
