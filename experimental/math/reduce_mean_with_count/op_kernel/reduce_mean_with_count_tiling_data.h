@@ -58,10 +58,13 @@ struct ReduceMeanWithCountTilingData {
     // 例如切分A[...][d][e][f][g][...]中e这一维，得到d * ceil(e/s) 个 A'[s][f][g][...]，
     //      (A[i*s:(i+1)*s,:,...])
     // 最后一个A'可能不完整，形状如A'[e%s][f][g][...]
-    int64_t s;
+    int64_t smallBlockMaxDimStep;
+    uint64_t smallBlockMaxDimStride;
+    uint64_t smallBlockMaxDimLen;
 
     // 小块大小在VECTOR_MASK_LENGTH～VECTOR_MASK_LENGTH*2之间
     int64_t smallBlockLen;
+
 
     // 处理小块归约时，每个块内A坐标对应的归约求和mask
     uint64_t lenForACoords;

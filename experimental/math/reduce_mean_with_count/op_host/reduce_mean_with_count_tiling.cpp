@@ -490,8 +490,10 @@ static ge::graphStatus SearchSmallBlocksDimInfo(
             now_F, e, maxScore, res_F, res_dim_e, res_s);
     }
 
-    out->s = res_s;
+    out->smallBlockMaxDimStep = res_s;
     out->smallBlockLen = res_s * res_F;
+    out->smallBlockMaxDimStride = res_F;
+    out->smallBlockMaxDimLen = dimInfo.dim[res_dim_e];
     
     // mask已经清空过了
     FillMask(res_dim_e, res_s, dimInfo, out->lenForACoords, out->mask);
