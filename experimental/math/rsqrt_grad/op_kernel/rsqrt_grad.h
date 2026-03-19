@@ -149,7 +149,7 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Compute(int32_t progress)
         //AscendC::Mul(zLocal, zLocal, dyLocal, this->processDataNum);
         //AscendC::Muls(zLocal, zLocal, static_cast<TYPE_Y>(-0.5), this->processDataNum);
         //方案二
-        AscendC::Muls(zLocal, zLocal, static_cast<TYPE_Y>(-0.5), this->processDataNum);
+        AscendC::Duplicate(zLocal, static_cast<TYPE_Y>(-0.5), this->processDataNum);
         outQueueZ.EnQue<int32_t>(zLocal);
         //inQueueY.FreeTensor(yLocal);
         //inQueueDY.FreeTensor(dyLocal);
@@ -198,37 +198,20 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Compute(int32_t progress)
         AscendC::Cast(tmp1Local, tmp3Local, AscendC::RoundMode::CAST_NONE, this->processDataNum); 
         //impl函数计算 
         //uint8_int8_overflow_proc 
-        AscendC::Adds(tmp2Local, tmp1Local, static_cast<float>(128.0), this->processDataNum); 
+        AscendC::Adds(tmp2Local, tmp1Local, static_cast<float>(128.0), this->processDataNum);
         //tensormodint  tmpscalar=1/256=0.00390625 
-        AscendC::Muls(tmp2Local, tmp2Local, static_cast<float>(0.00390625), this->processDataNum); 
+        AscendC::Muls(tmp2Local, tmp2Local, static_cast<float>(0.00390625), this->processDataNum);
         //high_performence tik.vconv接口支持"s322f32" cast_flag为True，不需要执行分支内的计算，所以只需要执行Floor，tmp0Local是计算所需要的临时空间，不需要做精度转换 
         //对应tbe Floor接口
         AscendC::Cast(tmp4Local, tmp2Local, AscendC::RoundMode::CAST_FLOOR, this->processDataNum); 
-        // //增加cast_flag Flase分支 2 ** (50)=1125899906842624 
-        // AscendC::Cast(tmp1Local, tmp4Local, AscendC::RoundMode::CAST_NONE, this->processDataNum); 
-        // AscendC::Sub(tmp5Local, tmp1Local, tmp2Local, this->processDataNum); 
-        // AscendC::Maxs(tmp5Local, tmp5Local, static_cast<float>(0), this->processDataNum); 
-        // float tmpscalar = 2 ** (-126); 
-        // AscendC::Mins(tmp5Local, tmp5Local, static_cast<float>(tmpscalar), this->processDataNum); 
-        // AscendC::Muls(tmp5Local, tmp5Local, static_cast<float>(1125899906842624), this->processDataNum); 
-        // AscendC::Muls(tmp5Local, tmp5Local, static_cast<float>(1125899906842624), this->processDataNum); 
-        // AscendC::Muls(tmp5Local, tmp5Local, static_cast<float>(67108864), this->processDataNum); 
-        // AscendC::Cast(tmp0Local, tmp5Local, AscendC::RoundMode::CAST_TRUNC, this->processDataNum); 
-        // AscendC::Cast(tmp3Local, tmp0Local, AscendC::RoundMode::CAST_TRUNC, this->processDataNum); 
-        // AscendC::Sub(tmp4Local, tmp4Local, tmp3Local, this->processDataNum); 
-        // cast_flag end
-        // //end Flase分支
-        // py文件逻辑是Muls 但仿真是Mul 因此做出修改
-        ///AscendC::Muls(tmp4Local, tmp4Local, static_cast<int32_t>(256), this->processDataNum); 
-        AscendC::Duplicate(tmp3Local, static_cast<int32_t>(256), this->processDataNum); 
-        AscendC::Mul(tmp4Local, tmp4Local, tmp3Local, this->processDataNum); 
-        // 差异点
-        AscendC::Cast(tmp1Local, tmp4Local, AscendC::RoundMode::CAST_NONE, this->processDataNum); 
-        AscendC::Sub(tmp2Local, tmp2Local, tmp1Local, this->processDataNum); 
+        AscendC::Muls(tmp4Local, tmp4Local, static_cast<int32_t>(128), this->processDataNum);
+        AscendC::Cast(tmp1Local, tmp4Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+        AscendC::Cast(tmp2Local, tmp3Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+        AscendC::Sub(tmp2Local, tmp2Local, tmp1Local, this->processDataNum);
         //tensormodint end 
-        AscendC::Adds(tmp2Local, tmp2Local, static_cast<float>(-128.0), this->processDataNum); 
-        AscendC::Cast(tmp0Local, tmp2Local, AscendC::RoundMode::CAST_TRUNC, this->processDataNum); 
-        AscendC::Cast(zLocal, tmp0Local, AscendC::RoundMode::CAST_TRUNC, this->processDataNum); 
+        AscendC::Adds(tmp2Local, tmp2Local, static_cast<float>(-128.0), this->processDataNum);
+        AscendC::Cast(tmp0Local, tmp2Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
+        AscendC::Cast(zLocal, tmp0Local, AscendC::RoundMode::CAST_TRUNC, this->processDataNum);
         //impl end
         //方案二 逻辑移动的方式
         //AscendC::Cast(tmp1Local, tmp3Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
