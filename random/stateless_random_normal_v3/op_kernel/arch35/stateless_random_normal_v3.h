@@ -10,10 +10,7 @@
 
 /*!
  * \file stateless_random_normal_v3.h
- * \brief Refactored with CopyIn/Compute separation per RegBase programming model.
- *        - CopyInMeanStdev: dedicated DMA function for mean/stdev GM->UB transfer
- *        - ApplyMeanStdev*: pure VF compute functions, no GM access, no if inside VLOOP
- *        - Tiling-driven buffer allocation: extra TQue for Tensor mean/stdev
+ * \brief
  */
 
 #ifndef STATELESS_RANDOM_NORMAL_V3_H
@@ -183,12 +180,11 @@ __aicore__ inline void StatelessRandomNormalV3<T>::Process()
         yOutput = outQue_.DeQue<float>();
         outQue_.FreeTensor(yOutput);
 
-        // Step 3: Float32 → 目标类型转换
         LocalTensor<float> normalFloatResult = philoxQueBuf_.Get<float>();
         LocalTensor<T> typedOutput = outQue_.AllocTensor<T>();
         Float32Conversion(typedOutput, normalFloatResult, currUbTilingSize_);
         outQue_.EnQue(typedOutput);
-
+        PipBarrier<PIPE_ALL>();
         // Step 4: CopyIn mean/stdev（搬运阶段，仅 Tensor 场景执行）
         CopyInMeanStdev(currUbTilingSize_);
 
@@ -250,7 +246,6 @@ __aicore__ inline void StatelessRandomNormalV3<T>::CopyInMeanStdev(const uint32_
 
 // ======================== ApplyMeanStdevBothTensor ========================
 // mean=Tensor, stdev=Tensor: y = y * stdev_tensor + mean_tensor
-// VF 内无 if 分支，标量计算外提
 template <typename T>
 __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevBothTensor(const uint32_t calCount)
 {
@@ -261,13 +256,13 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevBothTensor(cons
     __local_mem__ T* yOutputAddr = (__local_mem__ T*)yOutput.GetPhyAddr();
     __local_mem__ float* meanAddr = (__local_mem__ float*)meanLocal.GetPhyAddr();
     __local_mem__ float* stdevAddr = (__local_mem__ float*)stdevLocal.GetPhyAddr();
-
+    uint32_t loopsize = Ops::Base::GetVRegSize() / sizeof(float);
+    uint16_t looptimes = Ops::Base::CeilDiv(calCount, loopsize);
+    uint32_t Count = calCount;
     __VEC_SCOPE__
     {
         if constexpr (AscendC::IsSameType<T, float>::value) {
-            uint32_t loopsize = Ops::Base::GetVRegSize() / sizeof(T);
-            uint16_t looptimes = Ops::Base::CeilDiv(calCount, loopsize);
-            uint32_t Count = calCount;
+
             MicroAPI::RegTensor<float> vRegY, vRegStdev, vRegMean, vRegTmp, vRegResult;
             for (uint16_t i = 0; i < looptimes; i++) {
                 MicroAPI::MaskReg curMask = MicroAPI::UpdateMask<T>(Count);
@@ -281,9 +276,6 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevBothTensor(cons
         } else {
             // mean/stdev 从 float32 Cast 到 T，在 T 域做计算，与 golden 逻辑一致
             // loopsize 基于 float，DataCopy 用 DIST_UNPACK_B16/DIST_PACK_B32 自动处理 bf16/fp16 拆包/打包
-            uint32_t loopsize = Ops::Base::GetVRegSize() / sizeof(float);
-            uint16_t looptimes = Ops::Base::CeilDiv(calCount, loopsize);
-            uint32_t Count = calCount;
             MicroAPI::RegTensor<T> vRegY, vRegStdev, vRegMean, vRegTmp, vRegResult;
             MicroAPI::RegTensor<float> vRegStdevF, vRegMeanF;
             for (uint16_t i = 0; i < looptimes; i++) {
@@ -313,7 +305,6 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevBothTensor(cons
 
 // ======================== ApplyMeanStdevMeanScalar ========================
 // mean=Scalar, stdev=Tensor: y = y * stdev_tensor + mean_scalar
-// VF 内无 if 分支
 template <typename T>
 __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevMeanScalar(const uint32_t calCount)
 {
@@ -377,7 +368,6 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevMeanScalar(cons
 
 // ======================== ApplyMeanStdevStdevScalar ========================
 // mean=Tensor, stdev=Scalar: y = y * stdev_scalar + mean_tensor
-// VF 内无 if 分支
 template <typename T>
 __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevStdevScalar(const uint32_t calCount)
 {
@@ -441,7 +431,6 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevStdevScalar(con
 
 // ======================== ApplyMeanStdevBothScalar ========================
 // mean=Scalar, stdev=Scalar: y = y * stdev_scalar + mean_scalar
-// VF 内无 if 分支，无 GM 搬运
 template <typename T>
 __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevBothScalar(const uint32_t calCount)
 {
