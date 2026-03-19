@@ -96,6 +96,7 @@ ge::graphStatus RandomTilingArch35::DoTiling()
 {
     opName_ = context_->GetNodeName();
     OP_LOGD(opName_, "Start tiling for op: %s", opName_.c_str());
+    tilingData_.keepProb = 0;
     // 步骤1：校验输入输出和属性
     auto ret = CheckInputsOutputsAndAttrs();
     if (ret != ge::GRAPH_SUCCESS) {
