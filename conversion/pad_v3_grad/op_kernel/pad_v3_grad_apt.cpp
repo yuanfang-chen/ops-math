@@ -13,8 +13,8 @@
  * \brief pad_v3_grad kernel
  */
 
- #include "./arch35/pad_v3_grad_struct.h"
- #include "arch35/pad_v3_grad_tilingkey.h"
+#include "./arch35/pad_v3_grad_struct.h"
+#include "arch35/pad_v3_grad_tilingkey.h"
 
 #include "op_kernel/platform_util.h"
 #include "kernel_operator.h"
