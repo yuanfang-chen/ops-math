@@ -7,6 +7,11 @@
 | <term>Ascend 950PR/Ascend 950DT</term>                             |    √     |
 | <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
 | <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
+| <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
+| <term>Atlas 推理系列产品</term>                             |    √     |
+| <term>Atlas 训练系列产品</term>                              |    √     |
+| <term>Kirin X90 处理器系列产品</term> | √ |
+| <term>Kirin 9030 处理器系列产品</term> | √ |
 
 ## 功能说明
 
@@ -54,6 +59,8 @@
 </tbody>
 </table>
 
+- Kirin X90/Kirin 9030 处理器系列产品: self、out的数据类型，不支持BFLOAT16，但除上述表格外支持UINT16、UINT32、UINT64；mask数据类型不支持UINT8。
+
 ## 约束说明
 
 - self和mask的shape必须能够进行broadcast操作。
@@ -63,4 +70,4 @@
 
 | 调用方式  | 样例代码                                                     | 说明                                                         |
 | --------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| aclnn接口 | [test_aclnn_masked_select](./examples/test_aclnn_masked_select_v3.cpp) | 通过[aclnnMaskedSelect](docs/aclnnMaskedSelect.md)接口方式调用MaskedSelect算子。 |
+| aclnn接口 | [test_aclnn_masked_select](./examples/test_aclnn_masked_select.cpp) | 通过[aclnnMaskedSelect](docs/aclnnMaskedSelect.md)接口方式调用MaskedSelect算子。 |

@@ -16,6 +16,7 @@
 #include "opdev/make_op_executor.h"
 #include "opdev/platform.h"
 #include "op_api/level2_base.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 
@@ -32,7 +33,7 @@ static inline bool CheckDtypeValid(const aclTensor* self, const aclTensor* out) 
   // ascend910不支持inf和nan
   if (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910B &&
       GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_93 &&
-      GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_95) {
+      !IsRegBase()) {
     OP_LOGE(ACLNN_ERR_PARAM_INVALID, "NanToNum is not supported on this device.");
     return false;
   }
@@ -59,6 +60,13 @@ static inline aclnnStatus CheckParamsNanToNum(const aclTensor* self, const aclTe
   return ACLNN_SUCCESS;
 }
 
+static void CheckFormat(const aclTensor* self) {
+    ge::Format selfStorageFormat = self->GetStorageFormat();
+    if (selfStorageFormat == ge::Format::FORMAT_FRACTAL_NZ) {
+        OP_LOGW("aclnnNanToNum doesn't support format NZ.");
+    }
+}
+ 
 static aclnnStatus ExecNanToNumGetWorkspaceSize(const aclTensor *self, float nan, float posinf, float neginf,
                                                 aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor) {
   // 固定写法，创建OpExecutor
@@ -68,7 +76,10 @@ static aclnnStatus ExecNanToNumGetWorkspaceSize(const aclTensor *self, float nan
   // 固定写法，参数检查
   auto ret = CheckParamsNanToNum(self, out);
   CHECK_RET(ret == ACLNN_SUCCESS, ret);
-
+  
+  // 检查self的format是否支持
+  CheckFormat(self);
+  
   // 空Tensor处理
   if (self->IsEmpty()) {
     *workspaceSize = 0;

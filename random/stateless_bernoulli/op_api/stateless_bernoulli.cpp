@@ -1,9 +1,9 @@
 /**
- * Copyright (c) Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, 
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
@@ -14,6 +14,7 @@
  */
 
 #include "stateless_bernoulli.h"
+#include "op_api/aclnn_check.h"
 #include "opdev/aicpu/aicpu_task.h"
 #include "opdev/make_op_executor.h"
 #include "opdev/op_def.h"
@@ -41,7 +42,7 @@ static const std::initializer_list<DataType> AICORE_PROB_DTYPE_SUPPORT_LIST = {
 // 根据芯片型号，dtype 判断AICore 是否支持
 static inline bool IsAiCoreSupport(DataType yDtype, DataType pDtype)
 {
-  if (GetCurrentPlatformInfo().GetSocVersion() == op::SocVersion::ASCEND910_95) {
+  if (IsRegBase()) {
     return CheckType(yDtype, AICORE_DTYPE_SUPPORT_LIST) && CheckType(pDtype, AICORE_PROB_DTYPE_SUPPORT_LIST);
   }
   return false;
@@ -81,7 +82,19 @@ const aclTensor *StatelessBernoulli(const aclTensor *input, const aclTensor *pro
                                     aclOpExecutor *executor) {
   auto inputShape = op::ToShapeVector(input->GetViewShape());
   auto sizeArr = executor->AllocIntArray(inputShape.data(), inputShape.size());
-  auto shapeTensor = executor->ConvertToTensor(sizeArr, DataType::DT_INT32);
+  OP_CHECK(sizeArr != nullptr, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "StatelessBernoulli inputShape is null."), return nullptr);
+  const aclTensor *shapeTensor = nullptr;
+
+  int64_t size = 1;
+  for (size_t index = 0; index < sizeArr->Size(); index++) {
+      size *= (*sizeArr)[index];
+  }
+  if (size > INT32_MAX) {
+    shapeTensor = executor->ConvertToTensor(sizeArr, DataType::DT_INT64);
+  } else {
+    shapeTensor = executor->ConvertToTensor(sizeArr, DataType::DT_INT32);
+  }
+  
   auto seedTensor = executor->ConvertToTensor(executor->AllocScalar(seed), op::DataType::DT_INT64);
   auto offsetTensor = executor->ConvertToTensor(executor->AllocScalar(offset), op::DataType::DT_INT64);
 

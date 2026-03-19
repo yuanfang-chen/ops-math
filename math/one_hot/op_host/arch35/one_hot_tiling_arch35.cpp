@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025-2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -118,8 +118,8 @@ ge::graphStatus OneHotTilingBase::MergeDims()
         return ge::GRAPH_FAILED;
     }
     // Merge to 2D Shape(prefixdim, suffixdim)
-    int32_t prefixDim = 1;
-    int32_t suffixDim = 1;
+    int64_t prefixDim = 1;
+    int64_t suffixDim = 1;
     int32_t idx = 0;
     while (idx < tmpAbsAxis) {
         if (inputOriginShape[idx] != 0) {

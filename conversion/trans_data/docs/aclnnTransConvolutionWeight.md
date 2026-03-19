@@ -1,33 +1,24 @@
 # aclnnTransConvolutionWeight
 
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/trans_data)
+
 ## 产品支持情况
 
-<table>
-<tr>
-<th style="text-align:left">产品</th>
-<th style="text-align:center; width:100px">是否支持</th>
-</tr>
-<tr>
-<td><term>Ascend 950PR/Ascend 950DT</term> </td>
-<td style="text-align:center">×</td>
-</tr>
-<tr>
-<td><term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term></td>
-<td style="text-align:center">×</td>
-</tr>
-<tr>
-<td><term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term></td>
-<td style="text-align:center">×</td>
-</tr>
-</table>
+| 产品                                              | 是否支持 |
+|:------------------------------------------------| :------: |
+| <term>Ascend 950PR/Ascend 950DT</term>          |    ×     |
+| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>    |    ×     |
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>    |    ×     |
+| <term>Atlas 200I/500 A2 推理产品</term>             |    ×     |
+| <term>Atlas 推理系列产品</term>                       |    √     |
+| <term>Atlas 训练系列产品</term>                       |    ×     |
 
 ## 功能说明
 
-接口功能：需要和<a href="./aclnnCalculateConvolutionWeightSize.md">aclnnCalculateConvolutionWeightSize</a>接口配套使用，用于创建一个对于Convolution算子计算性能亲和的weight Tensor。
+需要和[aclnnCalculateConvolutionWeightSize](./aclnnCalculateConvolutionWeightSize.md)接口配套使用，用于创建一个对于Convolution算子计算性能亲和的weight Tensor。
 
 ## 函数原型
-
-每个算子分为<a href="../../../docs/context/两段式接口.md">两段式接口</a>，必须先调用“aclnnTransConvolutionWeightGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnTransConvolutionWeight”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnTransConvolutionWeightGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnTransConvolutionWeight”接口执行计算。
 
 ```cpp
 aclnnStatus aclnnTransConvolutionWeightGetWorkspaceSize(
@@ -53,17 +44,17 @@ aclnnStatus aclnnTransConvolutionWeight(
 
   <table>
   <tr>
-  <th style="width:170px">参数名</th>
+  <th style="width:211px">参数名</th>
   <th style="width:120px">输入/输出</th>
-  <th style="width:300px">描述</th>
-  <th style="width:420px">使用说明</th>
-  <th style="width:212px">数据类型</th>
-  <th style="width:100px">数据格式</th>
-  <th style="width:100px">维度（shape）</th>
+  <th style="width:266px">描述</th>
+  <th style="width:308px">使用说明</th>
+  <th style="width:240px">数据类型</th>
+  <th style="width:110px">数据格式</th>
+  <th style="width:150px">维度（shape）</th>
   <th style="width:145px">非连续 Tensor</th>
   </tr>
   <tr>
-  <td>weightIn</td>
+  <td>weightIn（uint64_t*）</td>
   <td>输入</td>
   <td>表示一个待处理的Convolution的weightTensor。</td>
   <td>支持空Tensor输入；当weightIn为空Tensor时，weightOut也必须为空Tensor。</td>
@@ -73,7 +64,7 @@ aclnnStatus aclnnTransConvolutionWeight(
   <td style="text-align:center">√</td>
   </tr>
   <tr>
-  <td>transposed</td>
+  <td>transposed（bool）</td>
   <td>输入</td>
   <td>表明是否为转置卷积。</td>
   <td>目前仅支持设为false。</td>
@@ -83,7 +74,7 @@ aclnnStatus aclnnTransConvolutionWeight(
   <td style="text-align:center">-</td>
   </tr>
   <tr>
-  <td>groups</td>
+  <td>groups（int64_t）</td>
   <td>输入</td>
   <td>表示从输入通道到输出通道的块链接个数。</td>
   <td>取值范围为[1,65535]。</td>
@@ -93,7 +84,7 @@ aclnnStatus aclnnTransConvolutionWeight(
   <td style="text-align:center">-</td>
   </tr>
   <tr>
-  <td>weightOut</td>
+  <td>weightOut（aclTensor*）</td>
   <td>输出</td>
   <td>表示返回输入weight转换为私有格式后的tensor。</td>
   <td>支持空Tensor输出；当weightOut为空Tensor时，weightIn也必须为空Tensor。</td>
@@ -103,7 +94,7 @@ aclnnStatus aclnnTransConvolutionWeight(
   <td style="text-align:center">-</td>
   </tr>
   <tr>
-  <td>workspaceSize</td>
+  <td>workspaceSize（uint64_t*）</td>
   <td>输出</td>
   <td>返回需要在Device侧申请的workspace大小</td>
   <td>不能为空指针；空Tensor场景下返回0。</td>
@@ -113,7 +104,7 @@ aclnnStatus aclnnTransConvolutionWeight(
   <td style="text-align:center">-</td>
   </tr>
   <tr>
-  <td>executor</td>
+  <td>executor（aclOpExecutor**）</td>
   <td>输出</td>
   <td>返回op执行器，包含了算子计算流程。</td>
   <td>不能为空指针。</td>
@@ -129,54 +120,68 @@ aclnnStatus aclnnTransConvolutionWeight(
   `aclnnStatus`：返回状态码，具体参见 <a href="../../../docs/context/aclnn返回码.md">aclnn 返回码</a>。
 
   第一段接口完成入参校验，出现以下场景时报错：
-  <table>
-  <tr>
-  <td align="center">返回值</td>
-  <td align="center">错误码</td>
-  <td align="center">描述</td>
-  </tr>
-  <tr>
-  <td align="left">ACLNN_ERR_PARAM_NULLPTR</td>
-  <td align="left">161001</td>
-  <td align="left">输入是空指针。</td>
-  </tr>
-  <tr>
-  <td align="left">ACLNN_ERR_PARAM_INVALID</td>
-  <td align="left">161002</td>
-  <td align="left">输入输出Tensor的数据类型、数据格式以及其他参数不符合预期。比如输入weightIn为非FLOAT16、FLOAT32数据类型或者非NCHW数据格式；或weightIn/weightOut空Tensor状态不一致。</td>
-  </tr>
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 291px">
+  <col style="width: 135px">
+  <col style="width: 724px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>返回值</th>
+      <th>错误码</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>输入是空指针。</td>
+    </tr>
+    <tr>
+      <td>ACLNN_ERR_PARAM_INVALID</td>
+      <td>161002</td>
+      <td>输入输出Tensor的数据类型、数据格式以及其他参数不符合预期。比如输入weightIn为非FLOAT16、FLOAT32数据类型或者非NCHW数据格式；或weightIn/weightOut空Tensor状态不一致。</td>
+    </tr>
+  </tbody>
   </table>
 
 ## aclnnTransConvolutionWeight
 
 - **参数说明：**
 
-  <table>
-  <tr>
-  <th style="width:240px">参数名</th>
-  <th style="width:240px">输入/输出</th>
-  <th style="width:360px">描述</th>
-  </tr>
-  <tr>
-  <td>workspace</td>
-  <td>输入</td>
-  <td>在Device侧申请的workspace内存地址。</td>
-  </tr>
-  <tr>
-  <td>workspaceSize</td>
-  <td>输入</td>
-  <td>在Device侧申请的workspace大小，由第一段接口aclnnTransConvolutionWeightGetWorkspaceSize获取。</td>
-  </tr>
-  <tr>
-  <td>executor</td>
-  <td>输入</td>
-  <td>op执行器，包含了算子计算流程，由第一段接口aclnnTransConvolutionWeightGetWorkspaceSize获取。</td>
-  </tr>
-  <tr>
-  <td>stream</td>
-  <td>输入</td>
-  <td>指定执行任务的Stream。</td>
-  </tr>
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 184px">
+  <col style="width: 134px">
+  <col style="width: 832px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>workspace</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace内存地址。</td>
+    </tr>
+    <tr>
+      <td>workspaceSize</td>
+      <td>输入</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnTransConvolutionWeightGetWorkspaceSize获取。</td>
+    </tr>
+    <tr>
+      <td>executor</td>
+      <td>输入</td>
+      <td>op执行器，包含了算子计算流程。</td>
+    </tr>
+    <tr>
+      <td>stream</td>
+      <td>输入</td>
+      <td>指定执行任务的Stream。</td>
+    </tr>
+  </tbody>
   </table>
 
 

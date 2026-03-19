@@ -43,7 +43,7 @@ private:
     __aicore__ inline int64_t SplitPrefix(int64_t index);
     __aicore__ inline int64_t CurSplitSize(int64_t index);
     __aicore__ inline void ComputeEndLine(int32_t &curNFactor, int64_t nOffset, int64_t nowBlockEnd);
-    __aicore__ inline void DataCopyIn(int32_t mOffset,int64_t nOffset, int32_t curNFactor,
+    __aicore__ inline void DataCopyIn(int64_t mOffset,int64_t nOffset, int32_t curNFactor,
         int32_t mUbFactorNow, LocalTensor<T> &xUb);
     __aicore__ inline void UbProcess(int32_t mTimes, int32_t mUbFactor, int64_t nBlockFactorNow,
        int64_t mBlockFactorNow, int32_t nUbFactor, int64_t nowBlockEnd);
@@ -53,7 +53,7 @@ private:
     __aicore__ inline void OnceCopyOut(int32_t curNFactorBeginSplit, int64_t mOffset, int64_t nOffset,
         int64_t perSize, int32_t curNFactor, int32_t mUbFactorNow, LocalTensor<T> &xUb);
     __aicore__ inline void DataCopyOutGm(int32_t blockCount, int64_t blockLen, int64_t stride, int64_t ubOffset);
-    __aicore__ inline void AllCopyOut(int32_t mOffset,int64_t nOffset, int32_t &curNFactor,
+    __aicore__ inline void AllCopyOut(int64_t mOffset,int64_t nOffset, int32_t &curNFactor,
         int32_t mUbFactorNow, int64_t nowBlockEnd, LocalTensor<T> &xUb);
 
 private:
@@ -246,16 +246,19 @@ __aicore__ inline void DataCopyScope(uint16_t size0, int64_t offset, int64_t nis
         AscendC::MicroAPI::UnalignReg u0;
         AscendC::MicroAPI::UnalignReg u1;
         for (uint16_t i = 0; i < size0; i++) {
-            AscendC::MicroAPI::AddrReg srcOffset = AscendC::MicroAPI::CreateAddrReg<T1>(i, offset);
-            AscendC::MicroAPI::DataCopyUnAlignPre(u0, srcPtr, srcOffset);
+            __ubuf__ T1* srcPtr1 = srcPtr + i * offset;
+            AscendC::MicroAPI::DataCopyUnAlignPre(u0, srcPtr1);
             for (uint16_t j = 0; j < repeatTimes; j++) {
-                AscendC::MicroAPI::AddrReg srcAddReg = AscendC::MicroAPI::CreateAddrReg<T1>(i, offset, j, vfLen1);
-                AscendC::MicroAPI::DataCopyUnAlign(vd0, u0, srcPtr, srcAddReg, vfLen1);
-                AscendC::MicroAPI::DataCopyUnAlign(dstPtr, vd0, u1, vfLen1);
+                AscendC::MicroAPI::DataCopyUnAlign<T1, AscendC::MicroAPI::PostLiteral::POST_MODE_UPDATE>(vd0, u0,
+                    srcPtr1, vfLen1);
+                AscendC::MicroAPI::DataCopyUnAlign<T1, AscendC::MicroAPI::PostLiteral::POST_MODE_UPDATE>(dstPtr, vd0,
+                    u1, vfLen1);
             }
-            AscendC::MicroAPI::DataCopyUnAlign(vd0, u0, srcPtr + i * offset + repeatTimes * vfLen1);
-            AscendC::MicroAPI::DataCopyUnAlign(dstPtr, vd0, u1, tail);
-            AscendC::MicroAPI::DataCopyUnAlignPost(dstPtr, u1, 0);
+            AscendC::MicroAPI::DataCopyUnAlign<T1, AscendC::MicroAPI::PostLiteral::POST_MODE_UPDATE>(vd0, u0,
+                srcPtr1, vfLen1);
+            AscendC::MicroAPI::DataCopyUnAlign<T1, AscendC::MicroAPI::PostLiteral::POST_MODE_UPDATE>(dstPtr, vd0,
+                u1, tail);
+            AscendC::MicroAPI::DataCopyUnAlignPost<T1, AscendC::MicroAPI::PostLiteral::POST_MODE_UPDATE>(dstPtr, u1, 0);
         }
     }
 }
@@ -409,7 +412,7 @@ __aicore__ inline void SplitVUbSplit<T, U, Y>::OnceCopyOut(int32_t curNFactorBeg
 }
 
 template <typename T, typename U, typename Y>
-__aicore__ inline void SplitVUbSplit<T, U, Y>::DataCopyIn(int32_t mOffset,int64_t nOffset, int32_t curNFactor,
+__aicore__ inline void SplitVUbSplit<T, U, Y>::DataCopyIn(int64_t mOffset, int64_t nOffset, int32_t curNFactor,
     int32_t mUbFactorNow, LocalTensor<T> &xUb)
 {
     DataCopyExtParams copyParams;
@@ -423,7 +426,7 @@ __aicore__ inline void SplitVUbSplit<T, U, Y>::DataCopyIn(int32_t mOffset,int64_
 }
 
 template <typename T, typename U, typename Y>
-__aicore__ inline void SplitVUbSplit<T, U, Y>::AllCopyOut(int32_t mOffset,int64_t nOffset, int32_t &curNFactor,
+__aicore__ inline void SplitVUbSplit<T, U, Y>::AllCopyOut(int64_t mOffset, int64_t nOffset, int32_t &curNFactor,
     int32_t mUbFactorNow, int64_t nowBlockEnd, LocalTensor<T> &xUb)
 {
     splitEndLine_ = (nOffset + nBlockOffset_ + curNFactor) > nowBlockEnd ?

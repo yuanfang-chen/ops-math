@@ -23,6 +23,7 @@
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
 #include "aclnn_kernels/common/op_error_check.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -92,6 +93,9 @@ static bool CheckFormat(const aclTensor* self, const aclTensor* weights, const a
     // self和weights shape必须相同
     OP_CHECK_SHAPE_NOT_EQUAL(self, weights, return false);
 
+    if (self->GetStorageFormat() != Format::FORMAT_ND || weights->GetStorageFormat() != Format::FORMAT_ND) {
+        OP_LOGW("Only support ND format for bincount operator.");
+    }
     return true;
 }
 
@@ -136,14 +140,14 @@ static const aclTensor* dealWeightsTensor(const aclTensor* self, const aclTensor
     return weightsTensor;
 }
 
-static const aclTensor* dealWeightsTensor_910_95(
+static const aclTensor* dealWeightsTensor_950(
     const aclTensor* self, const aclTensor* weights, aclOpExecutor* executor)
 {
     OP_LOGD("dealWeightsTensor begin");
     const aclTensor* weightsTensor;
     // 如果weights为空指针，则构造一个全为1的tensor
     if (!weights) {
-        if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) {
+        if (IsRegBase()) {
             op::Shape weightShape = {0};
             weightsTensor = executor->AllocTensor(weightShape, op::DataType::DT_FLOAT);
             CHECK_RET(weightsTensor != nullptr, nullptr);
@@ -224,9 +228,10 @@ aclnnStatus aclnnBincountGetWorkspaceSize(
         return ACLNN_ERR_PARAM_INVALID;
     }
 
-    auto weightsTensor = (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95) ?
-                             dealWeightsTensor_910_95(self, weights, uniqueExecutor.get()) :
+    auto weightsTensor = (IsRegBase()) ?
+                             dealWeightsTensor_950(self, weights, uniqueExecutor.get()) :
                              dealWeightsTensor(self, weights, uniqueExecutor.get());
+    CHECK_RET(weightsTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     auto BincountOut = l0op::Bincount(selfCast, weightsTensor, size, uniqueExecutor.get());
     CHECK_RET(BincountOut != nullptr, ACLNN_ERR_INNER_NULLPTR);

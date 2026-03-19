@@ -1,15 +1,15 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include "aclnn_multinomial.h"
 #include "multinomial_with_replacement.h"
-#include "math/reduce_sum_op/op_host/op_api/reduce_sum_op.h"
+#include "math/reduce_sum/op_api/reduce_sum_op.h"
 #include "math/abs/op_api/abs.h"
 #include "math/add/op_api/add.h"
 #include "math/sub/op_api/sub.h"
@@ -21,14 +21,15 @@
 #include "conversion/unsqueeze/op_host/op_api/unsqueeze.h"
 #include "dsa_random_uniform.h"
 #include "random/stateless_random_uniform_v2/op_api/stateless_random_uniform_v2.h"
-#include "conversion/concat_d/op_api/concat_d.h"
+#include "../../../../conversion/concat_d/op_api/concat_d.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/reshape.h"
 #include "math/greater_equal/op_api/greater_equal.h"
-#include "conversion/view_copy/op_host/op_api/view_copy.h"
+#include "conversion/view_copy/op_api/view_copy.h"
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn/aclnn_base.h"
 #include "aclnn_kernels/common/op_error_check.h"
+#include "op_api/aclnn_check.h"
 #include "opdev/common_types.h"
 #include "opdev/shape_utils.h"
 #include "opdev/data_type_utils.h"
@@ -148,22 +149,22 @@ static aclnnStatus CheckParams(const aclTensor *self, int64_t numsamples, bool r
 }
 
 const aclTensor *GetRandomUniformReplaceMent(const aclTensor *selfContiguous, int64_t numsamples,
-                                  const int64_t *randomParams, aclOpExecutor *executor)
+                                  const int64_t seed, const int64_t offset, aclOpExecutor *executor)
 {
   const int64_t randAShape[] = {numsamples};
   auto randAShapeArray = executor->AllocIntArray(randAShape, 1);
   const aclTensor* randomUniform = nullptr;
-  if (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_95) {
+  if (!IsRegBase()) {
     auto low = executor->AllocScalar(0.0f);
     auto high = executor->AllocScalar(1.0f);
-    randomUniform = l0op::DSARandomUniform(randAShapeArray, *randomParams, *(randomParams + 1), low, high, executor);
+    randomUniform = l0op::DSARandomUniform(randAShapeArray, seed, offset, low, high, executor);
   } else {
     int32_t alg = 1;
     op::Shape shape;
     op::ToShape(randAShapeArray->GetData(), randAShapeArray->Size(), shape);
     auto randAShapeTensor = executor->AllocTensor(shape, selfContiguous->GetDataType(), selfContiguous->GetViewFormat());
     CHECK_RET(randAShapeTensor != nullptr, nullptr);
-    randomUniform = l0op::StatelessRandomUniformV2(randAShapeTensor, *randomParams, *(randomParams + 1), alg, executor);
+    randomUniform = l0op::StatelessRandomUniformV2(randAShapeTensor, seed, offset, alg, executor);
   }
   CHECK_RET(randomUniform != nullptr, nullptr);
   return randomUniform;
@@ -244,21 +245,21 @@ const aclTensor *RunMultinomialReplaceMent(const aclTensor *selfContiguous, int6
   return multinomialOut;
 }
 
-const aclTensor *GetRandomUniformNoReplaceMent(const aclTensor *selfContiguous, const int64_t *randomParams,
+const aclTensor *GetRandomUniformNoReplaceMent(const aclTensor *selfContiguous, const int64_t seed, const int64_t offset,
                                                aclOpExecutor *executor)
 {
   // exponentialOne = torch.exponential_(1)
   const aclTensor* randomUniform = nullptr;
-  if (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_95) {
+  if (!IsRegBase()) {
     auto inputShape = op::ToShapeVector(selfContiguous->GetViewShape());
     auto inputShapeArray = executor->AllocIntArray(inputShape.data(), inputShape.size());
     CHECK_RET(inputShapeArray != nullptr, nullptr);
     auto low = executor->AllocScalar(0.0f);
     auto high = executor->AllocScalar(1.0f);
-    randomUniform = l0op::DSARandomUniform(inputShapeArray, *randomParams, *(randomParams + 1), low, high, executor);
+    randomUniform = l0op::DSARandomUniform(inputShapeArray, seed, offset, low, high, executor);
   } else {
     int32_t alg = 1;
-    auto statelessUniform = l0op::StatelessRandomUniformV2(selfContiguous, *randomParams, *(randomParams + 1), alg, executor);
+    auto statelessUniform = l0op::StatelessRandomUniformV2(selfContiguous, seed, offset, alg, executor);
     CHECK_RET(statelessUniform != nullptr, nullptr);
     randomUniform = l0op::Cast(statelessUniform, DataType::DT_FLOAT, executor);
   }
@@ -364,7 +365,6 @@ aclnnStatus aclnnMultinomialGetWorkspaceSize(const aclTensor *self, int64_t nums
   CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_PARAM_NULLPTR);
 
   const aclTensor *multinomialOut;
-  int64_t randomParams[2] = {seed, offset};
   if (!CheckSocVersionGe910B() || selfSize <= CPU_NPU_BOUNDARY) {
     multinomialOut = l0op::MultinomialWithReplacement(selfContiguous,
                                                       numsamples,
@@ -373,7 +373,7 @@ aclnnStatus aclnnMultinomialGetWorkspaceSize(const aclTensor *self, int64_t nums
                                                       offset,
                                                       uniqueExecutor.get());
   } else if (!replacement || numsamples == 1) {
-    auto randomUniform = GetRandomUniformNoReplaceMent(selfContiguous, randomParams, uniqueExecutor.get());
+    auto randomUniform = GetRandomUniformNoReplaceMent(selfContiguous, seed, offset, uniqueExecutor.get());
     CHECK_RET(randomUniform != nullptr, ACLNN_ERR_PARAM_NULLPTR);
     multinomialOut=RunMultinomialNoReplaceMent(selfContiguous,
                                                 numsamples,
@@ -382,7 +382,7 @@ aclnnStatus aclnnMultinomialGetWorkspaceSize(const aclTensor *self, int64_t nums
                                                 uniqueExecutor.get());
   } else {
     // RandomUniform, shape = {1, ..., 1, numsamples}
-    auto randomUniform = GetRandomUniformReplaceMent(selfContiguous, numsamples, randomParams, uniqueExecutor.get());
+    auto randomUniform = GetRandomUniformReplaceMent(selfContiguous, numsamples, seed, offset, uniqueExecutor.get());
     CHECK_RET(randomUniform != nullptr, ACLNN_ERR_PARAM_NULLPTR);
     multinomialOut=RunMultinomialReplaceMent(selfContiguous,
                                               numsamples,

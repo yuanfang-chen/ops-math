@@ -1,12 +1,18 @@
 # aclnnAbs
 
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/abs)
+
 ## 产品支持情况
 
-| 产品                                                                            | 是否支持 |
-| :------------------------------------------------------------------------------ | :------: |
-| <term>Ascend 950PR/Ascend 950DT</term>                                                |    √     |
-| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>                        |    √     |
-| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
+| 产品                                              | 是否支持 |
+|:------------------------------------------------| :------: |
+| <term>Ascend 950PR/Ascend 950DT</term>          |    √     |
+| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>    |    √     |
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>    |    √     |
+| <term>Atlas 200I/500 A2 推理产品</term>             |    ×     |
+| <term>Atlas 推理系列产品</term>                       |    √     |
+| <term>Atlas 训练系列产品</term>                       |    √     |
+
 
 ## 功能说明
 
@@ -21,6 +27,7 @@ $$
 ## 函数原型
 
 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnAbsGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnAbs”接口执行计算。
+
 ```Cpp
 aclnnStatus aclnnAbsGetWorkspaceSize(
   const aclTensor *self, 
@@ -68,7 +75,7 @@ aclnnStatus aclnnAbs(
       <td>输入</td>
       <td>待进行abs计算的入参，公式中的self。</td>
       <td>-</td>
-      <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL、COMPLEX64</td>
+      <td>FLOAT、FLOAT16、DOUBLE、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL、COMPLEX32、COMPLEX64</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
@@ -106,6 +113,8 @@ aclnnStatus aclnnAbs(
   </tbody>
   </table>
   
+  - <term>Atlas 训练系列产品</term>、<term>Atlas 推理系列产品</term>：不支持BFLOAT16、COMPLEX32、COMPLEX64。
+  
 - **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
@@ -142,7 +151,7 @@ aclnnStatus aclnnAbs(
       <td>self和out的数据形状不一致。</td>
     </tr>
     <tr>
-      <td>当self为实数时，self和out的数据类型不一致。当self为COMPLEX64时，out的数据类型不为FLOAT32。</td>
+      <td>当self为实数时，self和out的数据类型不一致。当self为COMPLEX64时，out的数据类型不为FLOAT32。当self为COMPLEX32时，out的数据类型不为FLOAT16</td>
     </tr>
   </tbody></table>
 
@@ -184,6 +193,7 @@ aclnnStatus aclnnAbs(
   </tbody>
   </table>
 
+
 - **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
@@ -192,6 +202,7 @@ aclnnStatus aclnnAbs(
 
 - 确定性计算：
   - aclnnAbs默认确定性实现。
+
 
 ## 调用示例
 
@@ -300,22 +311,22 @@ int main() {
 
   // 调用aclnnAbs第一段接口
   ret = aclnnAbsGetWorkspaceSize(self, out, &workspaceSize, &executor);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAbsGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAbsGetWorkspaceSize failed. ERROR: %d.\n[ERROR msg]%s", ret, aclGetRecentErrMsg()); return ret);
 
   // 根据第一段接口计算出的workspaceSize申请device内存
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
+    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d.\n[ERROR msg]%s", ret, aclGetRecentErrMsg()); return ret);
   }
 
   // 调用aclnnAbs第二段接口
   ret = aclnnAbs(workspaceAddr, workspaceSize, executor, stream);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAbs failed. ERROR: %d\n", ret); return ret);
+  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAbs failed. ERROR: %d.\n[ERROR msg]%s", ret, aclGetRecentErrMsg()); return ret);
 
   // 4. （固定写法）同步等待任务执行结束
   ret = aclrtSynchronizeStream(stream);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
+  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d.\n[ERROR msg]%s", ret, aclGetRecentErrMsg()); return ret);
 
   // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
   PrintOutResult(outShape, &outDeviceAddr);

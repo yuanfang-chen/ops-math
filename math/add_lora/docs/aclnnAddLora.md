@@ -1,14 +1,21 @@
 # aclnnAddLora
 
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/add_lora)
+
 ## 产品支持情况
 
 |产品             |  是否支持  |
 |:-------------------------|:----------:|
+|  <term>Ascend 950PR/Ascend 950DT</term>   |     ×    |
+|  <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>   |     ×    |
 |  <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>     |     √    |
+|  <term>Atlas 200I/500 A2 推理产品</term>    |     ×    |
+|  <term>Atlas 推理系列产品</term>    |     √    |
+|  <term>Atlas 训练系列产品</term>    |     ×    |
 
 ## 功能说明
 
-- 算子功能：
+- 接口功能：
 
   将输入x根据输入索引indices，分别和对应的weightA，weightB相乘，然后将结果累加到输入y上并输出。
 
@@ -19,19 +26,19 @@
   1. 将x根据indices中的索引进行重排，对应同一组权重的x排列在一起。
   
   2. 循环每个Lora分组，分别拿相应的x和weightA做矩阵乘：
-     
+
      $$
      Z1 = x_{i} \cdot weightA[i, layerIdx, :, :]
      $$
   
   3. 得到的`Z1`继续和weightB做矩阵乘：
-     
+
      $$
      Z2 = Z1 \cdot weightB[i, layerIdx, :, :] \times scale
      $$
   
   4. 最终把`Z2`输出累加到y上：
-    
+
      $$
      \text{out} = y[:, yOffset: yOffset+ySliceSize] + Z2
      $$
@@ -63,19 +70,19 @@ aclnnStatus aclnnAddLora(
     aclOpExecutor *executor,
     aclrtStream    stream)
 ```
-     
-## aclnnFatreluMulGetWorkspaceSize
+
+## aclnnAddLoraGetWorkspaceSize
 
 - **参数说明：**
 
-  <table style="undefined;table-layout: fixed; width: 1400px"><colgroup>
-  <col style="width: 201px">
+  <table style="undefined;table-layout: fixed; width: 1420px"><colgroup>
+  <col style="width: 271px">
   <col style="width: 115px">
   <col style="width: 220px">
-  <col style="width: 200px">
+  <col style="width: 250px">
   <col style="width: 177px">
   <col style="width: 104px">
-  <col style="width: 238px">
+  <col style="width: 138px">
   <col style="width: 145px">
   </colgroup>
   <thead>
@@ -91,7 +98,7 @@ aclnnStatus aclnnAddLora(
     </tr></thead>
    <tbody>
      <tr>
-      <td>y</td>
+      <td>y（aclTensor*）</td>
       <td>输入</td>
       <td>表示待进行累加更新的张量，公式中的y。</td>
       <td><ul><li>shape维度2维：[B, H3]，H3是16的整数倍，同时H3的范围必须支持1~131072。</li><li>第一维需要和x的第一维一致，都用`B`表示。</li><li>不支持空Tensor。</li></ul></td>
@@ -101,7 +108,7 @@ aclnnStatus aclnnAddLora(
       <td>√</td>
     </tr>
     <tr>
-      <td>x</td>
+      <td>x（aclTensor*）</td>
       <td>输入</td>
       <td>表示分组前的输入张量，公式中的x。</td>
       <td><ul><li>shape维度2维：[B, H1]，且H1是16的整数倍。</li><li>不支持空Tensor。</li></ul></td>
@@ -111,7 +118,7 @@ aclnnStatus aclnnAddLora(
       <td>√</td>
     </tr>
     <tr>
-      <td>weightB</td>
+      <td>weightB（aclTensor*）</td>
       <td>输入</td>
       <td>表示进行矩阵乘的第二个权重矩阵，公式中的weightB。</td>
       <td><ul><li>shape维度4维：[W, L, H2, R]，第三维需要小于等于y的第二维（H2 ≤ H3），且H2是16的整数倍，同时H2的范围必须支持1~131072；R的范围必须支持1~128，同时为16的整数倍。</li><li>不支持空Tensor。</li></ul></td>
@@ -121,7 +128,7 @@ aclnnStatus aclnnAddLora(
       <td>√</td>
     </tr>
      <tr>
-      <td>indices</td>
+      <td>indices（aclTensor*）</td>
       <td>输入</td>
       <td>标识输入x的分组索引，公式中的输入indices。</td>
       <td><ul><li>shape维度1维：[B]。</li><li>第一维需要和x以及y的第一维保持一致，都用`B`表示。</li><li>不支持空Tensor。</li></ul></td>
@@ -131,7 +138,7 @@ aclnnStatus aclnnAddLora(
       <td>√</td>
     </tr>
     <tr>
-      <td>weightAOptional</td>
+      <td>weightAOptional（aclTensor*）</td>
       <td>输入</td>
       <td>表示进行矩阵乘的第一个权重矩阵，为空时会跳过第一个矩阵乘，公式中的weightA。</td>
       <td><ul><li>shape维度4维：[W, L, R, H1]，前两维需要和`weightB`的前两维一致，用`W`和`L`表示，其中W的范围支持1~32；L的范围支持1~32；第三维需要和`weightB`的第四维保持一致，都用`R`表示；第四维需要和`x`的第二维保持一致，都用`H1`表示，需要是16的整数倍。</li><li>不支持空Tensor。</li></ul></td>
@@ -141,47 +148,47 @@ aclnnStatus aclnnAddLora(
       <td>√</td>
     </tr>
     <tr>
-      <td>layerIdx</td>
+      <td>layerIdx（int64_t）</td>
       <td>输入</td>
       <td>表示层数索引，公式中的layerIdx。</td>
       <td>值需要小于weightB的第二个维度L。</td>
-      <td>INT</td>
+      <td>-</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
     </tr>
     <tr>
-      <td>scale</td>
+      <td>scale（double）</td>
       <td>输入</td>
       <td>表示缩放系数，公式中的scale。</td>
       <td>-</td>
-      <td>FLOAT</td>
+      <td>-</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
     </tr>
     <tr>
-      <td>yOffset</td>
+      <td>yOffset（int64_t）</td>
       <td>输入</td>
       <td>表示y更新时的偏移量，公式中的yOffset。</td>
       <td>值需要小于y的第二个维度H3。</td>
-      <td>INT</td>
+      <td>-</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
     </tr>
     <tr>
-      <td>ySliceSize</td>
+      <td>ySliceSize（int64_t）</td>
       <td>输入</td>
       <td>表示y更新时的范围，公式中的ySliceSize。</td>
       <td>值需要小于等于y的第二个维度H3。</td>
-      <td>INT</td>
+      <td>-</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出张量，公式中的输出out。</td>
       <td><ul><li>输出的数据类型与输入保持一致。</li><li>输出shape和输入y的shape维度一致。</li></ul></td>
@@ -191,7 +198,7 @@ aclnnStatus aclnnAddLora(
       <td>√</td>
     </tr>
       <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -201,7 +208,7 @@ aclnnStatus aclnnAddLora(
       <td>-</td>
     </tr>
       <tr>
-      <td>executor</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
@@ -217,42 +224,44 @@ aclnnStatus aclnnAddLora(
 
 - **返回值：**
 
-aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
-第一段接口会完成入参校验，出现以下场景时报错：
-<table style="undefined;table-layout: fixed; width: 1048px"><colgroup>
-<col style="width: 319px">
-<col style="width: 108px">
-<col style="width: 621px">
-</colgroup>
-<thead>
-  <tr>
-    <th>返回码</th>
-    <th>错误码</th>
-    <th>描述</th>
-  </tr></thead>
-<tbody>
-  <tr>
-    <td>ACLNN_ERR_PARAM_NULLPTR</td>
-    <td>161001</td>
-    <td>传入的输入参数（x, y, weightB, indices）或输出参数out是空指针。</td>
-  </tr>
-  <tr>
-    <td>ACLNN_ERR_PARAM_INVALID</td>
-    <td>161002</td>
-    <td>输入参数（x, y, weightB, indices）或输出参数的数据类型不在支持的范围之内。</td>
-  </tr>
-  <tr>
-    <td rowspan="3">ACLNN_ERR_INNER_TILING_ERROR</td>
-    <td rowspan="3">561002</td>
-    <td>多个输入tensor之间的shape信息不匹配（详见参数说明）。</td>
-  </tr>
-  <tr>
-    <td>输入tensor的shape信息暂不支持（详见参数说明）。</td>
-  </tr>
-</tbody>
-</table>
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
-## aclnnFatreluMul
+  第一段接口会完成入参校验，出现以下场景时报错：
+
+  <table style="undefined;table-layout: fixed; width: 1048px"><colgroup>
+  <col style="width: 319px">
+  <col style="width: 108px">
+  <col style="width: 621px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>返回码</th>
+      <th>错误码</th>
+      <th>描述</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>ACLNN_ERR_PARAM_NULLPTR</td>
+      <td>161001</td>
+      <td>传入的输入参数（x, y, weightB, indices）或输出参数out是空指针。</td>
+    </tr>
+    <tr>
+      <td>ACLNN_ERR_PARAM_INVALID</td>
+      <td>161002</td>
+      <td>输入参数（x, y, weightB, indices）或输出参数的数据类型不在支持的范围之内。</td>
+    </tr>
+    <tr>
+      <td rowspan="3">ACLNN_ERR_INNER_TILING_ERROR</td>
+      <td rowspan="3">561002</td>
+      <td>多个输入tensor之间的shape信息不匹配（详见参数说明）。</td>
+    </tr>
+    <tr>
+      <td>输入tensor的shape信息暂不支持（详见参数说明）。</td>
+    </tr>
+  </tbody>
+  </table>
+
+## aclnnAddLora
 
 - **参数说明：**
 

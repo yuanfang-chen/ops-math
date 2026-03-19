@@ -39,40 +39,31 @@ static const std::initializer_list<op::DataType> OUT_DTYPE_SUPPORT_LIST = {op::D
 
 static const int64_t FIVE_DIM = 5;
 
-static const inline std::initializer_list<DataType>& GetSupportDtypeList(SocVersion socVersion) {
-  static const std::initializer_list<DataType> emptyDtypes = {};
-  static const std::map<SocVersion, std::initializer_list<DataType>> dataTypeSupportedMap = {
-    {SocVersion::ASCEND310P, {
+static const std::initializer_list<DataType> ASCEND910_DTYPE_DTYPE_SUPPORT_LIST = {
       DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_DOUBLE, DataType::DT_INT8, DataType::DT_INT16,
-      DataType::DT_INT32, DataType::DT_INT64, DataType::DT_UINT8}},
-    {SocVersion::ASCEND910, {
-      DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_DOUBLE, DataType::DT_INT8, DataType::DT_INT16,
-      DataType::DT_INT32, DataType::DT_INT64, DataType::DT_UINT8}},
-    {SocVersion::ASCEND910B, {
-      DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_DOUBLE, DataType::DT_INT8, DataType::DT_INT16,
-      DataType::DT_INT32, DataType::DT_INT64, DataType::DT_UINT8, DataType::DT_BF16}},
-    {SocVersion::ASCEND910_93, {
-      DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_DOUBLE, DataType::DT_INT8, DataType::DT_INT16,
-      DataType::DT_INT32, DataType::DT_INT64, DataType::DT_UINT8, DataType::DT_BF16}},
-    {SocVersion::ASCEND910_95, {
-      DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_DOUBLE, DataType::DT_INT8, DataType::DT_INT16,
-      DataType::DT_INT32, DataType::DT_INT64, DataType::DT_UINT8, DataType::DT_BF16}},
-    {SocVersion::ASCEND310B, {
-      DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_DOUBLE, DataType::DT_INT8, DataType::DT_INT16,
-      DataType::DT_INT32, DataType::DT_INT64, DataType::DT_UINT8, DataType::DT_BF16}},
-  };
+      DataType::DT_INT32, DataType::DT_INT64, DataType::DT_UINT8};
 
-  auto found = dataTypeSupportedMap.find(socVersion);
-  if (found == dataTypeSupportedMap.end()) {
-    return emptyDtypes;
+static const std::initializer_list<DataType> ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST = {
+      DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_DOUBLE, DataType::DT_INT8, DataType::DT_INT16,
+      DataType::DT_INT32, DataType::DT_INT64, DataType::DT_UINT8, DataType::DT_BF16};
+
+static const std::initializer_list<DataType> EMPTY_DTYPE_SUPPORT_LIST = {};
+
+static const inline std::initializer_list<DataType>& GetSupportDtypeList(NpuArch arch) {
+  if (arch == NpuArch::DAV_2002 || arch == NpuArch::DAV_1001) {
+    return ASCEND910_DTYPE_DTYPE_SUPPORT_LIST;
+  } else if (arch == NpuArch::DAV_2201 || arch == NpuArch::DAV_3002) {
+    return ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST;
+  } else if (IsRegBase(arch)) {
+    return ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST;
+  } else {
+    return EMPTY_DTYPE_SUPPORT_LIST;
   }
-
-  return found->second;
 }
 
 static bool CheckDtypeValid(const aclTensor* self, const aclTensor* out) {
-  auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-  const auto& dTypeSupportList = GetSupportDtypeList(socVersion);
+  auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+  const auto& dTypeSupportList = GetSupportDtypeList(curArch);
   OP_CHECK_DTYPE_NOT_SUPPORT(self, dTypeSupportList, return false);
   OP_CHECK_DTYPE_NOT_SUPPORT(out, OUT_DTYPE_SUPPORT_LIST, return false);
 

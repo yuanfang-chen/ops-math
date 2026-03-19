@@ -1,12 +1,11 @@
 // /**
-//  * This program is free software, you can redistribute it and/or modify it.
 //  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
-//  * This file is a part of the CANN Open Software.
-//  * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+//  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+//  * CANN Open Software License Agreement Version 2.0 (the "License").
 //  * Please refer to the License for details. You may not use this file except in compliance with the License.
-//  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING
-//  * BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. See LICENSE in the root of
-//  * the software repository for the full text of the License.
+//  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+//  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+//  * See LICENSE in the root of the software repository for the full text of the License.
 //  */
 
 // #include <array>
@@ -41,7 +40,7 @@
 //   uint8_t* y = (uint8_t*)AscendC::GmAlloc(xByteSize);
 //   uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(16 * 1024 * 1024);
 //   uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tiling_data_size);
-//   uint32_t blockDim = 1;
+//   uint32_t numBlocks = 1;
 
 //   char* path_ = get_current_dir_name();
 //   string path(path_);
@@ -67,7 +66,7 @@
 //   system("cd ./is_inf_data/ && rm -rf ./*bin && python3 gen_data.py '[64]' 'float16'");
 //   ReadFile(path + "/is_inf_data/float16_input.bin", xByteSize, x, xByteSize);
 
-//   ICPU_RUN_KF(is_inf, blockDim, x, y, workspace, tiling);
+//   ICPU_RUN_KF(is_inf, numBlocks, x, y, workspace, tiling);
 
 //   WriteFile(path + "/is_inf_data/float16_output_rel.bin", y, xByteSize);
 
@@ -89,7 +88,7 @@
 //   uint8_t* y = (uint8_t*)AscendC::GmAlloc(xByteSize);
 //   uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(16 * 1024 * 1024);
 //   uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tiling_data_size);
-//   uint32_t blockDim = 1;
+//   uint32_t numBlocks = 1;
 
 //   char* path_ = get_current_dir_name();
 //   string path(path_);
@@ -115,7 +114,7 @@
 //   system("cd ./is_inf_data/ && rm -rf ./*bin && python3 gen_data.py '[64]' 'bfloat16'");
 //   ReadFile(path + "/is_inf_data/bfloat16_input.bin", xByteSize, x, xByteSize);
 
-//   ICPU_RUN_KF(is_inf, blockDim, x, y, workspace, tiling);
+//   ICPU_RUN_KF(is_inf, numBlocks, x, y, workspace, tiling);
 
 //   WriteFile(path + "/is_inf_data/bfloat16_output_rel.bin", y, xByteSize);
 
@@ -137,7 +136,7 @@
 //   uint8_t* y = (uint8_t*)AscendC::GmAlloc(xByteSize);
 //   uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(16 * 1024 * 1024);
 //   uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tiling_data_size);
-//   uint32_t blockDim = 1;
+//   uint32_t numBlocks = 1;
 
 //   char* path_ = get_current_dir_name();
 //   string path(path_);
@@ -163,7 +162,7 @@
 //   system("cd ./is_inf_data/ && rm -rf ./*bin && python3 gen_data.py '[64]' 'float32'");
 //   ReadFile(path + "/is_inf_data/float32_input.bin", xByteSize, x, xByteSize);
 
-//   ICPU_RUN_KF(is_inf, blockDim, x, y, workspace, tiling);
+//   ICPU_RUN_KF(is_inf, numBlocks, x, y, workspace, tiling);
 
 //   WriteFile(path + "/is_inf_data/float32_output_rel.bin", y, xByteSize);
 

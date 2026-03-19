@@ -53,6 +53,7 @@ public:
        .DataType(argMaxYDataType)
        .Format(argMaxFormat)
        .UnknownShapeFormat(argMaxFormat);
+    this->Attr("dtype").AttrType(OPTIONAL).Int(3);
 
    OpAICoreConfig aicore_config;
    aicore_config.DynamicCompileStaticFlag(true)
@@ -62,7 +63,7 @@ public:
        .NeedCheckSupportFlag(false)
        .ExtendCfgInfo("opFile.value", "arg_max_v2_apt");
 
-   this->AICore().AddConfig("ascend910_95", aicore_config);
+   this->AICore().AddConfig("ascend950", aicore_config);
    this->AICore().AddConfig("mc62cm12a", aicore_config);
     }
 };

@@ -37,6 +37,76 @@ function(kernel_src_copy)
       endif()
     endif()
   endforeach()
+
+  # common install
+  add_custom_target(
+    atvoss_src_copy
+    COMMAND
+      ${CMAKE_COMMAND} -E make_directory ${KNCPY_DST_DIR}/common
+    COMMAND
+      bash -c "cp -r ${OPBASE_SOURCE_PATH}/pkg_inc/op_common/atvoss ${KNCPY_DST_DIR}/common"
+    COMMAND
+      bash -c "cp -r ${OPBASE_SOURCE_PATH}/pkg_inc/op_common/op_kernel ${KNCPY_DST_DIR}/common"
+    VERBATIM
+  )
+  add_dependencies(${KNCPY_TARGET} atvoss_src_copy)
+  if(ENABLE_PACKAGE)
+    install(DIRECTORY ${OPBASE_SOURCE_PATH}/pkg_inc/op_common/atvoss DESTINATION ${IMPL_INSTALL_DIR}/common)
+    install(DIRECTORY ${OPBASE_SOURCE_PATH}/pkg_inc/op_common/op_kernel DESTINATION ${IMPL_INSTALL_DIR}/common)
+  endif()
+endfunction()
+
+
+function(get_op_type_and_validate OP_DIR compute_unit op_name_var op_type_var is_valid_var)
+  get_filename_component(op_name "${OP_DIR}" NAME)
+  set(${op_name_var} "${op_name}" PARENT_SCOPE)
+  set(cache_key "OP_CACHE_${op_name}_${compute_unit}")
+  if(DEFINED ${cache_key})
+    set(cached_op_type "${${cache_key}}")
+    if(cached_op_type)
+      set(${op_type_var} "${${cache_key}}" PARENT_SCOPE)
+      set(${is_valid_var} TRUE PARENT_SCOPE)
+      return()
+    else()
+      set(${is_valid_var} FALSE PARENT_SCOPE)
+      return()
+    endif()
+  endif()
+  
+  set(op_type "")
+  set(is_valid FALSE)
+  set(${op_type_var} "" PARENT_SCOPE)
+  set(${is_valid_var} FALSE PARENT_SCOPE)
+  set(binary_json ${OP_DIR}/op_host/config/${compute_unit}/${op_name}_binary.json)
+  
+  if(EXISTS ${binary_json})
+    get_op_type_from_binary_json("${binary_json}" op_type)
+    message(STATUS "[INFO] On [${compute_unit}], [${op_name}] compile binary with self config.")
+    if(NOT op_type)
+      set(${cache_key} "" CACHE INTERNAL "")
+      return()
+    endif()
+  else()
+    get_op_type_from_op_name("${op_name}" "${OP_DIR}" op_type)
+    if(NOT op_type)
+      message(STATUS "[INFO] On [${compute_unit}], [${op_name}] not need to compile.")
+      set(${cache_key} "" CACHE INTERNAL "")
+      return()
+    endif()
+    
+    set(check_op_supported_result)
+    check_op_supported("${op_name}" "${OP_DIR}" "${compute_unit}" check_op_supported_result)
+    if(NOT check_op_supported_result)
+      message(STATUS "[INFO] On [${compute_unit}], [${op_name}] not supported.")
+      set(${cache_key} "" CACHE INTERNAL "")
+      return()
+    endif()
+  endif()
+  
+  set(is_valid TRUE)
+  set(${op_type_var} "${op_type}" PARENT_SCOPE)
+  set(${is_valid_var} TRUE PARENT_SCOPE)
+  set(${cache_key} "${op_type}" CACHE INTERNAL "Cached op_type for ${op_name} on ${compute_unit}")
 endfunction()
 
 # ######################################################################################################################
@@ -61,6 +131,34 @@ function(add_ops_impl_target)
     DEPENDS ${CMAKE_SOURCE_DIR}/scripts/util/ascendc_impl_build.py
     )
   add_custom_target(${OPIMPL_TARGET} ALL DEPENDS ${OPIMPL_OUT_DIR}/.impl_timestamp)
+
+  foreach(compute_unit ${ASCEND_COMPUTE_UNIT})
+    set(compute_unit_op_cache "${compute_unit}_ALL_COMPUTE_PAIRS")
+    if(NOT DEFINED ${compute_unit_op_cache})
+      set(all_op_pairs)
+      foreach(OP_DIR ${COMPILED_OP_DIRS})
+        get_op_type_and_validate("${OP_DIR}" "${compute_unit}" op_name op_type is_valid)
+        if(NOT is_valid)
+          continue()
+        endif()
+        list(APPEND all_op_pairs "${op_type}:${compute_unit}")
+      endforeach()
+      set(${compute_unit_op_cache} ${all_op_pairs} CACHE STRING "compute_unit:${compute_unit}")
+    endif()
+
+    set(cur_op_pairs ${${compute_unit_op_cache}})
+    add_custom_command(OUTPUT ${OPIMPL_OUT_DIR}/${compute_unit}/.gen_timestamp
+      COMMAND mkdir -m 700 -p ${OPIMPL_OUT_DIR}/${compute_unit}
+      COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/util/gen_compile_option.sh ${cur_op_pairs}
+      COMMAND rm -rf ${OPIMPL_OUT_DIR}/${compute_unit}/.gen_timestamp
+      COMMAND touch ${OPIMPL_OUT_DIR}/${compute_unit}/.gen_timestamp
+      DEPENDS merge_ini_${compute_unit} ${OPIMPL_OUT_DIR}/.impl_timestamp
+    )
+    add_custom_target(gen_compile_options_${compute_unit} ALL
+      DEPENDS ${OPIMPL_OUT_DIR}/.impl_timestamp ${OPIMPL_OUT_DIR}/${compute_unit}/.gen_timestamp)
+    add_dependencies(${OPIMPL_TARGET} gen_compile_options_${compute_unit})
+  endforeach()
+
   if(ENABLE_PACKAGE)
     install(CODE "
     file(GLOB dynamic_impl \"${OPIMPL_OUT_DIR}/dynamic/*.py\")
@@ -256,19 +354,21 @@ function(prepare_compile_from_config)
       WORKING_DIRECTORY ${OPS_KERNEL_BINARY_SCRIPT}
       DEPENDS ${ASCEND_KERNEL_CONF_DST}/aic-${CONFCMP_COMPUTE_UNIT}-ops-info.ini
     )
+    add_dependencies(gen_opc_info_${CONFCMP_COMPUTE_UNIT} merge_ini_${compute_unit})
   endif()
-
+  
   add_custom_target(config_compile_${CONFCMP_COMPUTE_UNIT}_${CONFCMP_OP_NAME}
     COMMAND ${_ASCENDC_ENV_VAR} bash ${OPS_KERNEL_BINARY_SCRIPT}/build_binary_opc_gen_task.sh
             ${CONFCMP_OP_TYPE}
             ${CONFCMP_COMPUTE_UNIT}
-            ${CONFCMP_OUT_DIR}/bin ${ENABLE_MSSANITIZER} ${CMAKE_BUILD_TYPE} ${ENABLE_OOM} ${ENABLE_DUMP_CCE}
+            ${CONFCMP_OUT_DIR}/bin ${ENABLE_MSSANITIZER} ${CMAKE_BUILD_TYPE} ${ENABLE_OOM} ${ENABLE_DUMP_CCE} bisheng_flags=${BISHENG_FLAGS} "kernel_template_input='${KERNEL_TEMPLATE_INPUT}'"
     WORKING_DIRECTORY ${OPS_KERNEL_BINARY_SCRIPT}
     DEPENDS ${ASCEND_KERNEL_CONF_DST}/aic-${CONFCMP_COMPUTE_UNIT}-ops-info.ini
             ascendc_kernel_src_copy
             bin_conf_${CONFCMP_OP_NAME}_${CONFCMP_COMPUTE_UNIT}_copy
             gen_opc_info_${CONFCMP_COMPUTE_UNIT}
   )
+  add_dependencies(config_compile_${CONFCMP_COMPUTE_UNIT}_${CONFCMP_OP_NAME} ascendc_impl_gen)
 
   if(NOT TARGET prepare_binary_compile_${CONFCMP_COMPUTE_UNIT})
     add_custom_target(prepare_binary_compile_${CONFCMP_COMPUTE_UNIT})
@@ -294,21 +394,25 @@ function(prepare_compile_from_config)
       DIRECTORY ${CONFCMP_OUT_DIR}/bin/${CONFCMP_COMPUTE_UNIT}/${CONFCMP_OP_NAME}
       DESTINATION ${_KERNEL_BIN_INSTALL_DIR}
       OPTIONAL
+      FILE_PERMISSIONS OWNER_READ OWNER_EXECUTE GROUP_READ GROUP_EXECUTE
       )
     install(
       FILES ${CONFCMP_OUT_DIR}/bin/config/${CONFCMP_COMPUTE_UNIT}/${CONFCMP_OP_NAME}.json
       DESTINATION ${_KERNEL_CONFIG_INSTALL_DIR}
       OPTIONAL
+      PERMISSIONS OWNER_READ OWNER_EXECUTE GROUP_READ GROUP_EXECUTE
       )
     install(
       DIRECTORY ${CONFCMP_OUT_DIR}/bin/${CONFCMP_COMPUTE_UNIT}/${CONFCMP_OP_NAME}_apt
       DESTINATION ${_KERNEL_BIN_INSTALL_DIR}
       OPTIONAL
+      FILE_PERMISSIONS OWNER_READ OWNER_EXECUTE GROUP_READ GROUP_EXECUTE
       )
     install(
       FILES ${CONFCMP_OUT_DIR}/bin/config/${CONFCMP_COMPUTE_UNIT}/${CONFCMP_OP_NAME}_apt.json
       DESTINATION ${_KERNEL_CONFIG_INSTALL_DIR}
       OPTIONAL
+      PERMISSIONS OWNER_READ OWNER_EXECUTE GROUP_READ GROUP_EXECUTE
       )
   endif()
 endfunction()
@@ -323,6 +427,9 @@ function(compile_from_config)
   message(STATUS "start to compile unit: ${CONFCMP_COMPUTE_UNIT}")
   set(_ASCENDC_ENV_VAR)
   list(APPEND _ASCENDC_ENV_VAR export HI_PYTHON=${ASCEND_PYTHON_EXECUTABLE} &&)
+  if(CCACHE_PROGRAM)
+    list(APPEND _ASCENDC_ENV_VAR export ASCENDC_CCACHE_EXECUTABLE=${CCACHE_PROGRAM} &&)
+  endif()
 
   add_custom_target(exe_compile_${CONFCMP_COMPUTE_UNIT}_out
     COMMAND ${_ASCENDC_ENV_VAR} bash ${OPS_KERNEL_BINARY_SCRIPT}/build_binary_op_exe_task_out.sh ${CONFCMP_OUT_DIR}/bin
@@ -384,6 +491,7 @@ function(gen_binary_info_config_json)
       FILES ${GENBIN_INFOCFG_BIN_DIR}/bin/config/${GENBIN_INFOCFG_COMPUTE_UNIT}/binary_info_config.json
       DESTINATION ${_KERNEL_CONFIG_INSTALL_DIR}
       OPTIONAL
+      PERMISSIONS OWNER_READ OWNER_EXECUTE GROUP_READ GROUP_EXECUTE
       )
   endif()
 endfunction()
@@ -434,6 +542,7 @@ function(gen_ops_info_and_python)
           COMMAND
             cp -f ${ASCEND_TBE_BUILD_PATH}/dynamic/*.py ${CMAKE_BINARY_DIR}/binary/${compute_unit}/src
         )
+        add_dependencies(ascendc_impl_python_copy_${compute_unit} ascendc_impl_gen)
       endif()
       set(HAS_OP_COMPILE_OF_COMPUTE_UNIT FALSE)
       foreach(OP_DIR ${COMPILED_OP_DIRS})
@@ -450,6 +559,12 @@ function(gen_ops_info_and_python)
         check_op_supported("${op_name}" "${OP_DIR}" "${compute_unit}" check_op_supported_result)
         if(NOT check_op_supported_result)
           message(STATUS "[INFO] On [${compute_unit}], [${op_name}] not supported.")
+          continue()
+        endif()
+
+        list(FIND ASCEND_OP_NAME ${op_name} INDEX)
+        if(NOT "${ASCEND_OP_NAME}" STREQUAL "" AND INDEX EQUAL -1 AND NO_FORCE)
+          # 非指定算子，只编译kernel
           continue()
         endif()
 

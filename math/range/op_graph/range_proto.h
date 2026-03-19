@@ -1,5 +1,6 @@
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ *
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -40,7 +41,9 @@ namespace ge {
 *    The types of start/limit/delta and output should be the same when the dtypes are:float16, bfloat16, int64. \n
 *    The auto inferred type of output is the same as input when the types of start/limit/delta are the same,
 *    otherwise the auto inferred type of output is float32. \n
-*    The double type of y is not supported in Ascend910_95 AI Processor. \n
+*    The double type of y is not supported in Ascend950 AI Processor. \n
+*    If the input parameters start, limit, delta are all of type double,
+*    the output parameters y is only supported as float32 in Ascend950 AI Processor. \n
 *
 * @par Attributes:
 * is_closed: An optional attribute of type bool, inducating upper limit is closed or not.
