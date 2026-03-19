@@ -48,7 +48,7 @@ static const std::initializer_list<op::DataType> Ascend910B_DTYPE_SUPPORT_LIST =
 struct ShapeResult {
   Shape outShape{};
   bool  isLegal{true};
-}
+};
 
 static inline int64_t MakeWrapDim(int64_t dim, int64_t dimPostExpr) {
   // 支持0维tensor
