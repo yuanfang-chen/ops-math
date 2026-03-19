@@ -425,20 +425,22 @@ __aicore__ inline void SortMergeBigBatch<ValueType, IndexType, IsDescend>::Merge
         }
         mergedGroupElemCount = totalElem;
         cumulativeOffset += AscendC::GetSortLen<ValueType>(totalElem);
-    } else if (groupBlockCount == 1 && ctx.elemCounts[0] > 0) {
-        int64_t srcOffset = ctx.srcOffsets[0];
-        uint32_t remainElems = ctx.elemCounts[0];
-        uint32_t srcChunkOffset = 0;
-        while (remainElems > 0) {
-            uint32_t chunkSize = (remainElems > blockSortSize_) ? blockSortSize_ : remainElems;
-            if (chunkSize == 0) break;
-            CopyBlockChunk(srcOffset + AscendC::GetSortLen<ValueType>(srcChunkOffset),
-                dstRegionOffset + cumulativeOffset + AscendC::GetSortLen<ValueType>(srcChunkOffset), chunkSize);
-            remainElems -= chunkSize;
-            srcChunkOffset += chunkSize;
-        }
+    } else if (groupBlockCount == 1) {
         mergedGroupElemCount = ctx.elemCounts[0];
-        cumulativeOffset += AscendC::GetSortLen<ValueType>(ctx.elemCounts[0]);
+        if (ctx.elemCounts[0] > 0) {
+            int64_t srcOffset = ctx.srcOffsets[0];
+            uint32_t remainElems = ctx.elemCounts[0];
+            uint32_t srcChunkOffset = 0;
+            while (remainElems > 0) {
+                uint32_t chunkSize = (remainElems > blockSortSize_) ? blockSortSize_ : remainElems;
+                if (chunkSize == 0) break;
+                CopyBlockChunk(srcOffset + AscendC::GetSortLen<ValueType>(srcChunkOffset),
+                    dstRegionOffset + cumulativeOffset + AscendC::GetSortLen<ValueType>(srcChunkOffset), chunkSize);
+                remainElems -= chunkSize;
+                srcChunkOffset += chunkSize;
+            }
+            cumulativeOffset += AscendC::GetSortLen<ValueType>(ctx.elemCounts[0]);
+        }
     }
 }
 
