@@ -37,8 +37,7 @@ static const std::initializer_list<DataType> ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST
     op::DataType::DT_INT16,  op::DataType::DT_INT32,   op::DataType::DT_INT64, op::DataType::DT_BOOL,
     op::DataType::DT_DOUBLE, op::DataType::DT_BF16};
 
-static const std::initializer_list<DataType> NON_CONTIOUS_SUPPORT_DTYPE_SUPPORT_LIST = {
-    op::DataType::DT_FLOAT};
+static const std::initializer_list<DataType> NON_CONTIOUS_SUPPORT_DTYPE_SUPPORT_LIST = {op::DataType::DT_FLOAT};
 
 static const std::initializer_list<DataType> out_dtype_support_list = {op::DataType::DT_UINT8, op::DataType::DT_BOOL};
 
@@ -65,8 +64,7 @@ static const aclIntArray* getAllDims(const aclTensor* self, aclOpExecutor* execu
 static const std::initializer_list<DataType>& GetDtypeSupportList()
 {
     if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
-        IsRegBase()) {
+        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 || IsRegBase()) {
         return ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST;
     } else {
         return ASCEND910_DTYPE_DTYPE_SUPPORT_LIST;
@@ -142,7 +140,7 @@ static bool IsNonContiguousSupport(const aclTensor* self, const aclIntArray* dim
     if (!IsRegBase()) {
         return false;
     }
-    if(!CheckType(self->GetDataType(), NON_CONTIOUS_SUPPORT_DTYPE_SUPPORT_LIST)) {
+    if (!CheckType(self->GetDataType(), NON_CONTIOUS_SUPPORT_DTYPE_SUPPORT_LIST)) {
         return false;
     }
     if (!op::IsReduceNonContiguousSupport(self, dim)) {
@@ -180,6 +178,7 @@ aclnnStatus aclnnAnyGetWorkspaceSize(
         OP_LOGI("Entering NonContiguous Reduce Any");
         auto selfContiguous = uniqueExecutor.get()->CreateView(
             self, self->GetViewShape(), self->GetStorageShape(), self->GetViewStrides(), self->GetViewOffset());
+        CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
         auto anyResult = l0op::ReduceAny(selfContiguous, dim, keepdim, uniqueExecutor.get());
         CHECK_RET(anyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
         CHECK_RET(CheckShapeAndScalarSame(anyResult, out), ACLNN_ERR_PARAM_INVALID);
@@ -197,8 +196,13 @@ aclnnStatus aclnnAnyGetWorkspaceSize(
         auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
         CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-        auto selfCasted = l0op::Cast(selfContiguous, DataType::DT_BOOL, uniqueExecutor.get());
-        CHECK_RET(selfCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        auto selfCasted = selfContiguous;
+        if (!((selfContiguous->GetDataType() == op::DataType::DT_FLOAT16 || selfContiguous->GetDataType() == op::DataType::DT_BF16 || selfContiguous->GetDataType() == op::DataType::DT_FLOAT) &&
+                (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B || GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93))) {
+            // 将输入self的数据类型转换成隐式数据类型，根据具体算子语义按需调用
+            selfCasted = l0op::Cast(selfContiguous, DataType::DT_BOOL, uniqueExecutor.get());
+            CHECK_RET(selfCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        }
 
         auto anyResult = l0op::ReduceAny(selfCasted, dim, keepdim, uniqueExecutor.get());
         CHECK_RET(anyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);

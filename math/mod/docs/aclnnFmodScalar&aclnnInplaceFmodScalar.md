@@ -15,7 +15,7 @@
 
 ## 功能说明
 
-- 算子功能：返回 self除以other的余数。
+- 接口功能：返回 self除以other的余数。
 
 - 计算公式：
 
@@ -27,46 +27,46 @@
 
 ## 函数原型
 
-每个算子分为[两段式接口](common/两段式接口.md)，必须先调用“aclnnFmodScalarGetWorkspaceSize”或者”aclnnInplaceFmodScalarGetWorkspaceSize“接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnFmodScalar”或者”aclnnInplaceFmodScalar“接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnFmodScalarGetWorkspaceSize”或者”aclnnInplaceFmodScalarGetWorkspaceSize“接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnFmodScalar”或者”aclnnInplaceFmodScalar“接口执行计算。
 
 ```Cpp
 aclnnStatus aclnnFmodScalarGetWorkspaceSize(
-  const aclTensor *self, 
-  const aclScalar *other, 
-  aclTensor *out, 
-  uint64_t *workspaceSize, 
-  aclOpExecutor **executor)
+  const aclTensor*  self,
+  const aclScalar*  other,
+  aclTensor*        out,
+  uint64_t*         workspaceSize,
+  aclOpExecutor**   executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnFmodScalar(
-  void *workspace, 
-  uint64_t workspaceSize, 
-  aclOpExecutor *executor, 
-  aclrtStream stream)
+  void*          workspace,
+  uint64_t       workspaceSize,
+  aclOpExecutor* executor,
+  aclrtStream    stream)
 ```
 
 ```Cpp
 aclnnStatus aclnnInplaceFmodScalarGetWorkspaceSize(
-  aclTensor *selfRef, 
-  const aclScalar *other, 
-  uint64_t *workspaceSize, 
-  aclOpExecutor **executor)
+  aclTensor*        selfRef,
+  const aclScalar*  other,
+  uint64_t*         workspaceSize,
+  aclOpExecutor**   executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnInplaceFmodScalar(
-  void *workspace, 
-  uint64_t workspaceSize, 
-  aclOpExecutor *executor, 
-  aclrtStream stream)
+  void*          workspace,
+  uint64_t       workspaceSize,
+  aclOpExecutor* executor,
+  aclrtStream    stream)
 ```
 
 ## aclnnFmodScalarGetWorkspaceSize
 
 - **参数说明：**
 
-<table style="undefined;table-layout: fixed; width: 1526px"><colgroup>
+  <table style="undefined;table-layout: fixed; width: 1526px"><colgroup>
   <col style="width: 154px">
   <col style="width: 125px">
   <col style="width: 213px">
@@ -89,37 +89,37 @@ aclnnStatus aclnnInplaceFmodScalar(
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>Device侧的aclTensor。</td>
-      <td>无</td>
+      <td>待进行Fmod的入参，公式中的self。</td>
+      <td>-</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
-      <td>other</td>
+      <td>other（aclScalar*）</td>
       <td>输入</td>
-      <td>Host侧的aclScalar。</td>
-      <td>无</td>
+      <td>待进行Fmod的入参，公式中的other。</td>
+      <td>-</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>-</td>
       <td>-</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>Device侧的aclTensor。</td>
-      <td>数据类型需要是self与other推导之后可转换的数据类型。shape需要与self一致。</td>
+      <td>待进行Fmod的出参，公式中的out。</td>
+      <td>数据类型需要是self与other推导之后<a href="../../../docs/zh/context/互转换关系.md" target="_blank">可转换的数据类型</a>，shape需要与self一致。</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>0-8</td>
       <td>-</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -129,7 +129,7 @@ aclnnStatus aclnnInplaceFmodScalar(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
@@ -141,11 +141,13 @@ aclnnStatus aclnnInplaceFmodScalar(
   </tbody>
   </table>
 
-- <term>Atlas 训练系列产品</term>：不支持BFLOAT16数据类型。
+  - <term>Atlas 训练系列产品</term>：不支持BFLOAT16数据类型。
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
+
+  第一段接口完成入参校验，出现以下场景时报错：
 
   <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
   <col style="width: 288px">
@@ -185,7 +187,7 @@ aclnnStatus aclnnInplaceFmodScalar(
 
 - **参数说明：**
 
-<table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
+  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
     <col style="width: 153px">
     <col style="width: 124px">
     <col style="width: 872px">
@@ -222,13 +224,13 @@ aclnnStatus aclnnInplaceFmodScalar(
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## aclnnInplaceFmodScalarGetWorkspaceSize
 
 - **参数说明：**
 
-<table style="undefined;table-layout: fixed; width: 1526px"><colgroup>
+  <table style="undefined;table-layout: fixed; width: 1526px"><colgroup>
   <col style="width: 154px">
   <col style="width: 125px">
   <col style="width: 213px">
@@ -251,27 +253,27 @@ aclnnStatus aclnnInplaceFmodScalar(
     </tr></thead>
   <tbody>
     <tr>
-      <td>selfRet</td>
+      <td>selfRef（aclTensor*）</td>
       <td>输入</td>
-      <td>Device侧的aclTensor。</td>
-      <td>无</td>
+      <td>待进行Fmod的入参/出参，公式中的self/out。</td>
+      <td>-</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
-      <td>other</td>
+      <td>other（aclScalar*）</td>
       <td>输入</td>
-      <td>Host侧的aclScalar。</td>
-      <td>无</td>
+      <td>待进行Fmod的入参，公式中的other。</td>
+      <td>-</td>
       <td>DOUBLE、BFLOAT16、FLOAT16、FLOAT32、INT32、INT64、INT8、UINT8</td>
       <td>ND</td>
       <td>-</td>
       <td>-</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -281,7 +283,7 @@ aclnnStatus aclnnInplaceFmodScalar(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
@@ -293,13 +295,15 @@ aclnnStatus aclnnInplaceFmodScalar(
   </tbody>
   </table>
 
-- <term>Atlas 训练系列产品</term>：不支持BFLOAT16数据类型。
+  - <term>Atlas 训练系列产品</term>：不支持BFLOAT16数据类型。
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
-<table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
+  第一段接口完成入参校验，出现以下场景时报错：
+
+  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
   <col style="width: 288px">
   <col style="width: 114px">
   <col style="width: 747px">
@@ -322,7 +326,7 @@ aclnnStatus aclnnInplaceFmodScalar(
       <td>selfRef和other的数据类型和维度不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>selfRef和other不满足数据类型推导规则。</td>
+      <td>selfRef和other不满足<a href="../../../docs/zh/context/互推导关系.md" target="_blank">数据类型推导规则</a>。</td>
     </tr>
     <tr>
       <td>推导出的数据类型无法转换为selfRef的类型。</td>
@@ -334,7 +338,7 @@ aclnnStatus aclnnInplaceFmodScalar(
 
 - **参数说明：**
 
-<table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
+  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
     <col style="width: 153px">
     <col style="width: 124px">
     <col style="width: 872px">
@@ -371,7 +375,7 @@ aclnnStatus aclnnInplaceFmodScalar(
 
 - **返回值：**
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](common/aclnn返回码.md)。
+  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
 ## 约束说明
 
@@ -381,7 +385,7 @@ aclnnStatus aclnnInplaceFmodScalar(
 
 ## 调用示例
 
-示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](common/编译与运行样例.md)。
+示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
 
 **aclnnFmodScalar示例代码：**
 

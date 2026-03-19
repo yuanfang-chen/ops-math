@@ -57,7 +57,6 @@ static bool CheckInplaceDtypeValid(aclTensor* selfRef)
     auto inplaceSupportList = GetDtypeSupportListV2(OUTPUT_DTYPE_SUPPORT_LIST_ASIN, ASCEND910_DTYPE_SELFREF_LIST_ASIN);
     // 检查selfRef的数据类型是否在inplace asinh算子的支持列表内
     OP_CHECK_DTYPE_NOT_SUPPORT(selfRef, inplaceSupportList, return false);
-
     return true;
 }
 
@@ -65,10 +64,14 @@ static aclnnStatus CheckParamsAsinh(const aclTensor* input, const aclTensor* out
 {
     // 检查输入和输出的数据类型是否满足约束，需要根据api定义校验
     auto supportList =
-        GetDtypeSupportListV1(ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST_ASIN, ASCEND910_DTYPE_DTYPE_SUPPORT_LIST_ASIN);
+        GetDtypeSupportListV2(ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST_ASIN, ASCEND910_DTYPE_DTYPE_SUPPORT_LIST_ASIN);
     CHECK_RET(CheckDtypeValid1In1Out(input, out, supportList, OUTPUT_DTYPE_SUPPORT_LIST_ASIN), ACLNN_ERR_PARAM_INVALID);
     // 检查输入和输出的shape是否满足约束
     CHECK_RET(CheckSameShape1In1Out(input, out), ACLNN_ERR_PARAM_INVALID);
+
+    if (input->GetStorageFormat() != Format::FORMAT_ND) {
+        OP_LOGW("Only support ND format for asinh/inplaceAsinh operator.");
+    }
     return ACLNN_SUCCESS;
 }
 

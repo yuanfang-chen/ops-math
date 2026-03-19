@@ -92,14 +92,12 @@ function get_simplified_key_config_file() {
 
 main() {
   echo "[INFO]excute file: $0"
-  if [ $# -lt 7 ]; then
+  if [ $# -lt 9 ]; then
     echo "[ERROR]input error"
-    echo "[ERROR]bash $0 {op_type} {soc_version} {output_path} {enable_mssanitizer} {enable_debug} {enable_oom} {enable_dump_cce}"
+    echo "[ERROR]bash $0 {op_type} {soc_version} {output_path} {enable_mssanitizer} {enable_debug} {enable_oom} {enable_dump_cce} bisheng_flags={bisheng_flags} kernel_template_input={kernel_template_input}"
     exit 1
   fi
-  if [ $# -eq 8 ]; then
-    local bisheng_flags=$8
-  fi
+
   local workdir=$(
     cd $(dirname $0)
     pwd
@@ -114,6 +112,8 @@ main() {
   local enable_debug=$5
   local enable_oom=$6
   local enable_dump_cce=$7
+  local bisheng_flags="${8#*=}"
+  local kernel_template_input="${9#*=}"
   local task_path=${output_path}/opc_cmd/
   local is_need_gen_opc_info=TRUE
   local python_arg=${HI_PYTHON}
@@ -295,6 +295,12 @@ main() {
           cmd="${cmd} --debug_dir=${output_path}/kernel_metas" 
         fi
 
+        
+        if [[ -n "$kernel_template_input" ]]; then
+          echo "kernel-template-input is: ${kernel_template_input}"
+          cmd="${cmd} --kernel-template-input='${kernel_template_input}'"
+        fi
+
         echo "[INFO] op:${op_type} do opc cmd is ${cmd}"
         echo ${cmd} >>${opc_task_cmd_file}
         cmd="${python_arg} gen_output_json.py ${new_file} ${binary_bin_path} ${binary_compile_json_file}"
@@ -305,4 +311,4 @@ main() {
   done
 }
 set -o pipefail
-main "$@" | gawk '{print strftime("[%Y-%m-%d %H:%M:%S]"), $0}'
+main "$@"

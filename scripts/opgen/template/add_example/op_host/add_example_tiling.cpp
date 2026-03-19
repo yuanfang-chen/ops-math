@@ -17,8 +17,8 @@
 #include "util/math_util.h"
 #include "op_host/tiling_util.h"
 #include "op_host/tiling_templates_registry.h"
-#include "add_example/op_kernel/add_example_tiling_data.h"
-#include "add_example/op_kernel/add_example_tiling_key.h"
+#include "../op_kernel/add_example_tiling_data.h"
+#include "../op_kernel/add_example_tiling_key.h"
 
 namespace optiling {
 
@@ -31,6 +31,8 @@ static ge::graphStatus AddExampleTilingFunc(gert::TilingContext* context)
 
 static ge::graphStatus TilingParseForAddExample([[maybe_unused]] gert::TilingParseContext* context)
 {   
+    // AscendC 算子可以直接返回SUCCESS提升性能，硬件信息可在运行时获取
+    return ge::GRAPH_SUCCESS;
 }
 
 // tiling注册入口.

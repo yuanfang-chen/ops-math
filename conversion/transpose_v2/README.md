@@ -1,11 +1,16 @@
 # TransposeV2
 ## 产品支持情况
 
-| 产品                                                         | 是否支持 |
-| :----------------------------------------------------------- | :------- |
-| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     | √        |
-| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> | √        |
-| <term>Kirin X90 处理器系列产品</term>                          | √        |
+| 产品                                              | 是否支持 |
+|:------------------------------------------------| :------: |
+| <term>Ascend 950PR/Ascend 950DT</term>          |    ×     |
+| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>    |    √     |
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>    |    √     |
+| <term>Atlas 200I/500 A2 推理产品</term>             |    ×     |
+| <term>Atlas 推理系列产品</term>                       |    ×     |
+| <term>Atlas 训练系列产品</term>                       |    ×     |
+| <term>Kirin X90 处理器系列产品</term> | √ |
+| <term>Kirin 9030 处理器系列产品</term> | √ |
 
 ## 功能说明
 
@@ -20,7 +25,8 @@
 | out    | 输出           | 维度最大不超过8维，shape由dims和原self的shape共同决定，dtype需要与self一致。 | 同self   | ND       |
 
 - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、DOUBLE、UINT64、INT64、UINT32、INT32、UINT16、INT16、UINT8、INT8、BOOL、COMPLEX64、COMPLEX128、BFLOAT16。
-- <term>Kirin X90 处理器系列产品</term>：数据类型支持FLOAT、FLOAT16。
+- <term>Kirin X90/Kirin 9030 处理器系列产品</term>：数据类型支持FLOAT、FLOAT16；dims数据类型支持INT32、INT64。
+
 
 ## 约束说明
 
@@ -30,4 +36,4 @@
 
 | 调用方式  | 样例代码                                                     | 说明                                                         |
 | :-------- | :----------------------------------------------------------- | :----------------------------------------------------------- |
-| aclnn接口 | [test_transpose_v2](tests/ut/op_kernel/test_transpose_v2.cpp) | 通过[aclnnPermute](docs/aclnntransposev2.md)接口方式调用transposeV2算子。 |
+| aclnn接口 | [test_aclnn_transpose_v2](./examples/test_aclnn_transpose_v2.cpp) | 通过[aclnnPermute](../transpose/docs/aclnnPermute.md)接口方式调用transposeV2算子。 |

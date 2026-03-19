@@ -20,6 +20,7 @@
 #include <graph/utils/type_utils.h>
 #include "tiling/platform/platform_ascendc.h"
 #include "log/log.h"
+#include "platform/soc_spec.h"
 
 #ifdef ASCENDC_OP_TEST
 #define ASCENDC_EXTERN_C extern "C"
@@ -33,7 +34,7 @@ namespace OpTiling {
 
 struct AiCoreParams {
     uint64_t ubSize = 0;
-    uint64_t blockDim = 0;
+    uint64_t numBlocks = 0;
     uint64_t aicNum = 0;
     uint64_t l1Size = 0;
     uint64_t l0aSize = 0;

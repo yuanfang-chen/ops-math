@@ -31,30 +31,41 @@ operator_group_1:
   - bincount
   - bitwise_and
   - bitwise_or
+  - bitwise_xor
   - cast
   - cdist
   - ceil
+  - cholesky
   - cos
   - cumsum
+  - cummin
   - diag_flat
   - diag_v2
   - diag_part
   - div
   - div_no_nan
   - dot
+  - dynamic_partition
+  - dynamic_stitch
   - equal
   - exp
+  - expand
   - exp_segsum_grad
   - eye
   - floor
   - floor_div
   - floor_mod
   - fused_mul_add_n
+  - gcd
   - greater
+  - ger
   - greater_equal
   - grouped_bias_add_grad
   - histogram_v2
   - invert
+  - kl_div_v2
+  - pad
+  - tile
   - is_close
   - is_finite
   - is_inf
@@ -77,6 +88,7 @@ operator_group_2:
   - mod
   - mul
   - muls
+  - mul_addn
   - neg
   - non_finite_check
   - not_equal
@@ -87,18 +99,19 @@ operator_group_2:
   - range
   - real_div
   - reciprocal
-  - reduce_all
-  - reduce_any
-  - reduce_log_sum_exp
-operator_group_3:
   - reduce_max
   - reduce_mean
   - reduce_min
   - reduce_prod
+operator_group_3:
   - reduce_std_v2
-operator_group_4:
   - reduce_sum
   - reduce_var
+  - square_sum_v1
+  - reduce_all
+  - reduce_any
+  - reduce_log_sum_exp
+operator_group_4:
   - rfft1_d
   - round
   - rsqrt
@@ -114,7 +127,7 @@ operator_group_4:
   - sqrt_grad
   - square
   - squared_difference
-  - square_sum_v1
+  - stateless_randperm  # 复用sort。要写在同一分组下，否则CI编译kernel报错。
   - sub
   - tanh
   - tanh_grad
@@ -128,6 +141,7 @@ operator_group_5:
   - broadcast_to
   - clip_by_value
   - clip_by_value_v2
+  - coalesce_sparse
   - concat
   - concat_d
   - concat_v2
@@ -138,7 +152,9 @@ operator_group_5:
   - masked_fill
   - masked_select_v3
   - matrix_diag
+  - matrix_set_diag
   - im2col
+  - mem_set
   - mem_set_v2
   - mirror_pad
   - pack
@@ -150,20 +166,29 @@ operator_group_5:
   - split
   - split_v
   - strided_slice
+  - strided_slice_v2
+  - strided_slice_v3
   - strided_slice_assign_v2
   - strided_slice_grad
   - tensor_move
+  - trans_data
   - transpose
   - tril
   - triu
+  - unfold_grad
   - unpack
   - zeros_like
   - drop_out_do_mask
+  - drop_out_do_mask_v3
+  - drop_out_do_mask_v3_d
   - drop_out_v3
   - random_standard_normal_v2
   - random_uniform_v2
+  - random_uniform_int_v2
   - stateless_bernoulli
   - stateless_drop_out_gen_mask
   - stateless_random_normal_v2
   - stateless_random_uniform_v2
   - truncated_normal_v2
+  - view_copy
+  - stateless_random_choice_with_mask

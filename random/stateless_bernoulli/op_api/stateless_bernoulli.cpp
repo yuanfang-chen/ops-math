@@ -1,9 +1,9 @@
 /**
- * Copyright (c) Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, 
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
@@ -82,8 +82,14 @@ const aclTensor *StatelessBernoulli(const aclTensor *input, const aclTensor *pro
                                     aclOpExecutor *executor) {
   auto inputShape = op::ToShapeVector(input->GetViewShape());
   auto sizeArr = executor->AllocIntArray(inputShape.data(), inputShape.size());
+  OP_CHECK(sizeArr != nullptr, OP_LOGE(ACLNN_ERR_INNER_NULLPTR, "StatelessBernoulli inputShape is null."), return nullptr);
   const aclTensor *shapeTensor = nullptr;
-  if (sizeArr->Size() > 0 && (*sizeArr)[0] > INT32_MAX) {
+
+  int64_t size = 1;
+  for (size_t index = 0; index < sizeArr->Size(); index++) {
+      size *= (*sizeArr)[index];
+  }
+  if (size > INT32_MAX) {
     shapeTensor = executor->ConvertToTensor(sizeArr, DataType::DT_INT64);
   } else {
     shapeTensor = executor->ConvertToTensor(sizeArr, DataType::DT_INT32);

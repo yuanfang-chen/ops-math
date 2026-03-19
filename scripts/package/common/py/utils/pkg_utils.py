@@ -12,7 +12,7 @@
 
 """基础构件。"""
 
-import os 
+import os
 from functools import partial
 from itertools import chain, tee
 from operator import methodcaller
@@ -25,7 +25,7 @@ DELIVERY_PATH = "build/_CPack_Packages/makeself_staging"
 CONFIG_SCRIPT_PATH = 'package'
 BLOCK_CONFIG_PATH = 'package/module'
 
-SUCCESS = 0
+SUCC = 0
 FAIL = -1
 
 
@@ -42,6 +42,14 @@ class PackageConfigError(PackageError):
 
 class BlockConfigError(PackageError):
     """块配置错误异常。"""
+
+
+class MultiPkgModError(PackageError):
+    """多个pkg_mod元素报错。"""
+
+
+class MultiPkgSoftlinkError(PackageError):
+    """多个pkg_softlink元素报错。"""
 
 
 class ParseOsArchError(PackageError):
@@ -62,6 +70,10 @@ class ContainAsteriskError(PackageError):
 
 class FilelistError(PackageError):
     """文件列表异常。"""
+
+
+class PkgInnerSoftlinkNotAllowed(PackageError):
+    """不允许使用pkg_inner_softlink。"""
 
 
 class UnknownOperateTypeError(PackageError):
@@ -90,6 +102,26 @@ class CompressError(PackageError):
     def __init__(self, package_name: Optional[str]):
         super().__init__(package_name)
         self.package_name = package_name
+
+
+class InstallScriptNotInPackageError(PackageError):
+    """package_info中没有配置install_script。"""
+
+
+class InstallScriptFormatError(PackageError):
+    """install_script配置格式错误。"""
+
+    def __init__(self, detail: str):
+        super().__init__(detail)
+        self.detail = detail
+
+
+class VersionInfoNotExist(PackageError):
+    """version.info文件不存在。"""
+
+    def __init__(self, filepath: str):
+        super().__init__(f"Version info file not found: {filepath}")
+        self.filepath = filepath
 
 
 def flatten(list_of_lists):

@@ -6,7 +6,7 @@
 
 | 产品                                           | 是否支持 |
 |:---------------------------------------------| :------: |
-| <term>Ascend 950PR/Ascend 950DT</term>       |     ×     |
+| <term>Ascend 950PR/Ascend 950DT</term>       |     √     |
 | <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term> |    √       |
 | <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
 | <term>Atlas 200I/500 A2 推理产品</term>          |    ×     |
@@ -15,30 +15,30 @@
 
 ## 功能说明
 
-算子功能：在指定维度$dim$上，根据给定的范围$[start, end]$和步长$step$，从输入张量$self$中提取子张量$out$。
+指定维度$dim$上，根据给定的范围$[start, end]$和步长$step$，从输入张量$self$中提取子张量$out$。
 $start$和$end$可以取$[0, self.shape[dim]]$以外的值，取值后根据以下公式转换为合法值，假设self.shape[dim] = N：
 
-$$
-start = \begin{cases}
-&0, & if\;start < -N \\
-&N, & if\;start >= N\\
-&(start+N) \% N, & otherwise
-\end{cases}
-$$
+  $$
+  start = \begin{cases}
+  &0, & if\;start < -N \\
+  &N, & if\;start >= N\\
+  &(start+N) \% N, & otherwise
+  \end{cases}
+  $$
 
-$$
-end = \begin{cases}
-&N, & if\; end >= N\\
-&start, & else\;if\;  (end+N)\%N < start \\
-&(end+N)\%N, & otherwise\\
-\end{cases}
-$$
+  $$
+  end = \begin{cases}
+  &N, & if\; end >= N\\
+  &start, & else\;if\;  (end+N)\%N < start \\
+  &(end+N)\%N, & otherwise\\
+  \end{cases}
+  $$
 
-$out.shape$与$self.shape$只有dim轴上不一致，其他轴一致:
+  $out.shape$与$self.shape$只有dim轴上不一致，其他轴一致:
 
-$$
-out.shape[dim] = ⌊\frac{end - start + step - 1}{step}⌋
-$$
+  $$
+  out.shape[dim] = ⌊\frac{end - start + step - 1}{step}⌋
+  $$
 
 ## 函数原型
 
@@ -46,36 +46,36 @@ $$
 
 ```Cpp
 aclnnStatus aclnnSliceGetWorkspaceSize(
-  const aclTensor *self, 
-  int64_t         dim, 
-  int64_t         start,
-  int64_t         end,
-  int64_t         step,
-  aclTensor       out,
-  uint64_t        *workspaceSize, 
-  aclOpExecutor   **executor)
+    const aclTensor *self, 
+    int64_t         dim, 
+    int64_t         start,
+    int64_t         end,
+    int64_t         step,
+    aclTensor       *out,
+    uint64_t        *workspaceSize, 
+    aclOpExecutor   **executor)
 ```
 
 ```Cpp
 aclnnStatus aclnnSlice(
-  void             *workspace, 
-  uint64_t          workspaceSize, 
-  aclOpExecutor    *executor, 
-  const aclrtStream stream)
+    void             *workspace, 
+    uint64_t          workspaceSize, 
+    aclOpExecutor    *executor, 
+    const aclrtStream stream)
 ```
 
 ## aclnnSliceGetWorkspaceSize
 
 - **参数说明：**
 
-  <table style="undefined;table-layout: fixed; width: 1547px"><colgroup>
-  <col style="width: 153px">
-  <col style="width: 124px">
-  <col style="width: 212px">
-  <col style="width: 359px">
-  <col style="width: 305px">
-  <col style="width: 114px">
-  <col style="width: 135px">
+  <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
+  <col style="width: 211px">
+  <col style="width: 120px">
+  <col style="width: 266px">
+  <col style="width: 308px">
+  <col style="width: 240px">
+  <col style="width: 110px">
+  <col style="width: 150px">
   <col style="width: 145px">
   </colgroup>
   <thead>
@@ -91,19 +91,19 @@ aclnnStatus aclnnSlice(
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>公式中的张量$self$，Device侧的aclTensor。</td>
+      <td>公式中的张量self。</td>
       <td>self与out的数据类型一致。</td>
-      <td>FLOAT、FLOAT16、INT32、INT64、INT8、UINT8、BOOL</td>
+      <td>FLOAT、FLOAT16、BFLOAT16、INT32、INT64、INT8、UINT8、BOOL</td>
       <td>ND</td>
       <td>1-8</td>
       <td>√</td>
     </tr>
     <tr>
-      <td>dim</td>
+      <td>dim（int64_t）</td>
       <td>输入</td>
-      <td>公式中的参数$dim$，指定的维度，Host侧的整型数值</td>
+      <td>公式中的参数dim，指定的维度。</td>
       <td>取值范围为[-self.dim(), self.dim() - 1]。</td>
       <td>INT64</td>
       <td>ND</td>
@@ -111,27 +111,47 @@ aclnnStatus aclnnSlice(
       <td>-</td>
     </tr>
     <tr>
-      <td>self</td>
+      <td>start（int64_t）</td>
       <td>输入</td>
-      <td>公式中的张量$self$，Device侧的aclTensor。</td>
-      <td>self与out的数据类型一致。</td>
-      <td>FLOAT、FLOAT16、INT32、INT64、INT8、UINT8、BOOL</td>
+      <td>公式中的张量start，切片位置的起始索引。</td>
+      <td>-</td>
+      <td>INT64</td>
       <td>ND</td>
       <td>-</td>
       <td>√</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>end（int64_t）</td>
+      <td>输入</td>
+      <td>公式中的张量end，切片位置的终止索引。</td>
+      <td>-</td>
+      <td>INT64</td>
+      <td>ND</td>
+      <td>-</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>step（int64_t）</td>
+      <td>输入</td>
+      <td>公式中的张量step，指定切片的步长。</td>
+      <td>取值范围必须大于0。</td>
+      <td>INT64</td>
+      <td>ND</td>
+      <td>-</td>
+      <td>√</td>
+    </tr>
+    <tr>
+      <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出Tensor。</td>
-      <td>非连续的Tensor维度不大于8，且shape需要与input一致。</td>
-      <td>FLOAT、FLOAT16、DOUBLE、COMPLEX64、COMPLEX128、BFLOAT16</td>
+      <td>公式中的张量out。</td>
+      <td>shape满足计算公式中的推到规则。</td>
+      <td>与self保持一致</td>
       <td>ND</td>
-      <td>-</td>
+      <td>1-8</td>
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -141,7 +161,7 @@ aclnnStatus aclnnSlice(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
@@ -153,7 +173,7 @@ aclnnStatus aclnnSlice(
   </tbody>
   </table>
 
- - <term>Atlas 训练系列产品</term>：数据类型不支持BFLOAT16。
+  - <term>Atlas 训练系列产品</term>：数据类型不支持BFLOAT16。
 
 - **返回值：**
 
@@ -161,10 +181,10 @@ aclnnStatus aclnnSlice(
 
   第一段接口完成入参校验，出现以下场景时报错：
   
-  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
-  <col style="width: 288px">
-  <col style="width: 114px">
-  <col style="width: 747px">
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 291px">
+  <col style="width: 135px">
+  <col style="width: 724px">
   </colgroup>
   <thead>
     <tr>
@@ -181,10 +201,10 @@ aclnnStatus aclnnSlice(
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="6">161002</td>
-      <td>input或out的数据类型不在支持的范围之内。</td>
+      <td>self或out的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>input和out的shape不一致。</td>
+      <td>self的shape维度为0或大于8。</td>
     </tr>
     <tr>
       <td>dim的取值不在[-self.dim(), self.dim() - 1]。</td>
@@ -205,10 +225,10 @@ aclnnStatus aclnnSlice(
 
 - **参数说明：**
 
-  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
-  <col style="width: 153px">
-  <col style="width: 124px">
-  <col style="width: 872px">
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 184px">
+  <col style="width: 134px">
+  <col style="width: 832px">
   </colgroup>
   <thead>
     <tr>
@@ -251,6 +271,7 @@ aclnnStatus aclnnSlice(
 ## 调用示例
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
+
 ```Cpp
 #include <iostream>
 #include <vector>

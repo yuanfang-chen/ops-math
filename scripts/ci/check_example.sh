@@ -34,7 +34,7 @@ do
     fi
 done
 
-ops_name=()
+ops_name=("add_example")
 mapfile -t lines < ${pr_file}
 for file_path in "${lines[@]}"
 do
@@ -54,11 +54,35 @@ do
             break
         fi
     done
+
+    # #如果file_path为scripts/ci/mirror_update_time.txt，则将准备好的需验证算子列表加到ops_name中
+    # 暂无950设备，注释掉，待支持后放开
+    # if [[ "$file_path" == "scripts/ci/mirror_update_time.txt" ]]; then
+
+    #     calc_ops_950=("add" "sub" "mul" "div")
+    #     operator_list_950=("${calc_ops_950[@]}")
+
+    #     for op in "${operator_list_950[@]}"; do
+    #         op_exists=0
+    #         for existing_op in "${ops_name[@]}"; do
+    #             if [ "$existing_op" = "$op" ]; then
+    #                 op_exists=1
+    #                 break
+    #             fi
+    #         done
+    #         if [ "$op_exists" -eq 0 ]; then
+    #             ops_name+=("$op")
+    #         fi
+    #     done
+    # fi
+
 done
 
+# run example for the modified op
 for name in "${ops_name[@]}"
 do
     ./single/cann-ops-math-${name}_linux*.run
+    echo "[EXECUTE_COMMAND] bash build.sh --run_example $name eager cust --vendor_name=$name"
     bash build.sh --run_example $name eager cust --vendor_name=$name
     status=$?
     if [ $status -ne 0 ]; then

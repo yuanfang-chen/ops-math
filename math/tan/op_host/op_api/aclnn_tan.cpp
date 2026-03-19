@@ -22,6 +22,7 @@
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
 #include "aclnn_kernels/common/op_error_check.h"
+#include "op_api/aclnn_check.h"
 #include "op_api/op_api_def.h"
 #include "opdev/platform.h"
 
@@ -46,7 +47,8 @@ static const std::initializer_list<op::DataType> NEED_CAST_TO_FLOAT_DTYPE_LIST =
 
 static const std::initializer_list<DataType>& GetDtypeSupportList() {
   if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-      GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
+      GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
+      IsRegBase()) {
     return ASCEND910B_DTYPE_DTYPE_SUPPORT_LIST;
   } else {
     return ASCEND910_DTYPE_DTYPE_SUPPORT_LIST;
@@ -115,7 +117,10 @@ static aclnnStatus CheckParams(const aclTensor *self, const aclTensor *out) {
 
   // 4. 检查是否可以转成out数据类型
   CHECK_RET(CheckDtypeCanCast(self, out), ACLNN_ERR_PARAM_INVALID);
-
+  if (self->GetStorageFormat() != Format::FORMAT_ND) {
+      OP_LOGW("Only support ND format for tan operator.");
+  }
+  
   return ACLNN_SUCCESS;
 }
 
@@ -156,7 +161,9 @@ static aclnnStatus CheckParamsInplace(const aclTensor *self, const aclTensor *ou
 
   // 4. 检查是否可以转成out数据类型
   CHECK_RET(CheckDtypeCanCast(self, out), ACLNN_ERR_PARAM_INVALID);
-
+  if (self->GetStorageFormat() != Format::FORMAT_ND) {
+      OP_LOGW("Only support ND format for inplace tan operator.");
+  }
   return ACLNN_SUCCESS;
 }
 

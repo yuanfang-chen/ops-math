@@ -15,7 +15,7 @@
 
 ## 功能说明
 
-- 算子功能：返回输入Tensor指定维度的值求得的方差。
+- 接口功能：返回输入Tensor指定维度的值求得的方差。
 - 计算公式：假设 dim 为 $i$，则对该维度进行计算。$N$为该维度的shape。取 $self_{i}$，求出该维度上的平均值 $\bar{x_{i}}$。
 
   $$
@@ -26,6 +26,7 @@
   当dim为nullptr或[]时，视为计算所有维度。
 
 ## 函数原型
+
 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnVarCorrectionGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnVarCorrection”接口执行计算。
 
 ```Cpp
@@ -52,11 +53,11 @@ aclnnStatus aclnnVarCorrection(
 - **参数说明：**
 
   <table style="undefined;table-layout: fixed; width: 1547px"><colgroup>
-  <col style="width: 153px">
+  <col style="width: 198px">
   <col style="width: 124px">
-  <col style="width: 212px">
-  <col style="width: 359px">
-  <col style="width: 305px">
+  <col style="width: 262px">
+  <col style="width: 319px">
+  <col style="width: 250px">
   <col style="width: 114px">
   <col style="width: 135px">
   <col style="width: 145px">
@@ -74,7 +75,7 @@ aclnnStatus aclnnVarCorrection(
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>计算公式中的<code>self</code>。</td>
       <td>shape支持0到8维。</td>
@@ -84,9 +85,9 @@ aclnnStatus aclnnVarCorrection(
       <td>√</td>
     </tr>
     <tr>
-      <td>dim</td>
+      <td>dim（aclIntArray*）</td>
       <td>输入</td>
-      <td>公式中的<code>dim</code>，Host侧的aclIntArray。</td>
+      <td>公式中的<code>dim</code>。</td>
       <td>参与计算的维度，取值范围为[-self.dim(), self.dim()-1]，且其中的数据不能相同；支持的数据类型为INT64；当dim为nullptr或[]时，视为计算所有维度。</td>
       <td>-</td>
       <td>-</td>
@@ -94,9 +95,9 @@ aclnnStatus aclnnVarCorrection(
       <td>-</td>
     </tr>
     <tr>
-      <td>correction</td>
+      <td>correction（int64_t）</td>
       <td>输入</td>
-      <td>公式中的输入$\delta N$，修正值，数据类型为int64_t。</td>
+      <td>公式中的输入$\delta N$，修正值。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -104,9 +105,9 @@ aclnnStatus aclnnVarCorrection(
       <td>-</td>
     </tr>
     <tr>
-      <td>keepdim</td>
+      <td>keepdim（bool）</td>
       <td>输入</td>
-      <td>reduce轴的维度是否保留，Host侧的bool型数值。</td>
+      <td>reduce轴的维度是否保留。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -114,9 +115,9 @@ aclnnStatus aclnnVarCorrection(
       <td>-</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>Device侧的aclTensor。</td>
+      <td>输出tensor。</td>
       <td>shape支持0到8维。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
@@ -124,7 +125,7 @@ aclnnStatus aclnnVarCorrection(
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -134,7 +135,7 @@ aclnnStatus aclnnVarCorrection(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
@@ -145,6 +146,7 @@ aclnnStatus aclnnVarCorrection(
     </tr>
   </tbody>
   </table>
+
   - <term>Atlas 训练系列产品</term>、<term>Atlas 推理系列产品</term>：数据类型不支持BFLOAT16。
 
 - **返回值：**
@@ -238,6 +240,7 @@ aclnnStatus aclnnVarCorrection(
 ## 调用示例
 
 示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
+
 ```Cpp
 #include <iostream>
 #include <vector>

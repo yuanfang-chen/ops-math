@@ -10,6 +10,8 @@
 | <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
 | <term>Atlas 推理系列产品</term>                             |    √     |
 | <term>Atlas 训练系列产品</term>                              |    √     |
+| <term>Kirin X90 处理器系列产品</term> | √ |
+| <term>Kirin 9030 处理器系列产品</term> | √ |
 
 ## 功能说明
 
@@ -56,6 +58,8 @@
   </tr>
 </tbody>
 </table>
+
+- Kirin X90/Kirin 9030 处理器系列产品: self、out的数据类型，不支持BFLOAT16，但除上述表格外支持UINT16、UINT32、UINT64；mask数据类型不支持UINT8。
 
 ## 约束说明
 

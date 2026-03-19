@@ -46,14 +46,11 @@ static const std::initializer_list<op::DataType> DTYPE_OUT_LIST_V100 = {
 static bool isSupportBf16Version()
 {
     auto socVersion = op::GetCurrentPlatformInfo().GetSocVersion();
-    switch (socVersion) {
-        case SocVersion::ASCEND910B:
-        case SocVersion::ASCEND910_93:
-            return true;
-        default: {
-            OP_LOGD("The soc version [%s] does not support BFloat16 with input", op::ToString(socVersion).GetString());
-            return false;
-        }
+    if (socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93 || IsRegBase()) {
+        return true;
+    } else {
+        OP_LOGD("The soc version [%s] does not support BFloat16 with input", op::ToString(socVersion).GetString());
+        return false;
     }
 }
 
@@ -76,6 +73,10 @@ static aclnnStatus CheckParams1In1Out(
     CHECK_RET(CheckDtypeValid1In1Out(self, out, dtypeSupportList, dtypeOutList), ACLNN_ERR_PARAM_INVALID);
     // 检查输入的数据的值是否合理
     CHECK_RET(CheckSameShape1In1Out(self, out), ACLNN_ERR_PARAM_INVALID);
+    
+    if (self->GetStorageFormat() != Format::FORMAT_ND) {
+        OP_LOGW("Only support ND format for asin/inplaceAsin operator.");
+    }
     return ACLNN_SUCCESS;
 }
 

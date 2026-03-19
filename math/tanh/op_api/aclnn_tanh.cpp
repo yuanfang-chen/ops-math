@@ -23,6 +23,7 @@
 #include "opdev/platform.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "op_api/op_api_def.h"
+#include "op_api/aclnn_check.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -55,7 +56,7 @@ static const std::initializer_list<op::DataType> DTYPE_CAST_LIST = {
 static const std::initializer_list<DataType>& GetOutDtypeSupportList() {
   if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
       GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 || 
-      GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950) {
+      IsRegBase()) {
     return ASCEND910B_DTYPE_OUT_LIST;
   } else {
     return ASCEND910_DTYPE_OUT_LIST;
@@ -97,6 +98,10 @@ static bool CheckFormat(const aclTensor *self, const aclTensor *out) {
     OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Format only support ND、NCHW、NHWC、HWCN、NDHWC、NCDHW, not support [%s].",
             ToString(self->GetViewFormat()).GetString());
     return false;
+  }
+  // 非资料中的格式，打印warning log
+  if (self->GetStorageFormat() != Format::FORMAT_ND) {
+    OP_LOGW("Only support ND format for tanh/inplaceTanh operator.");
   }
   return true;
 }

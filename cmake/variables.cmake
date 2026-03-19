@@ -69,25 +69,28 @@ if(ENABLE_CUSTOM)
   set(VERSION_INFO_INSTALL_DIR        packages/vendors/${PATH_NAME}/)
 else()
   # built-in package install path
-  set(ACLNN_INC_INSTALL_DIR           ops_math/built-in/op_impl/ai_core/tbe/op_api/include/aclnnop)
-  set(ACLNN_INC_LEVEL2_INSTALL_DIR    ops_math/built-in/op_impl/ai_core/tbe/op_api/include/aclnnop/level2)
-  set(ACLNN_LIB_INSTALL_DIR           ops_math/built-in/op_impl/ai_core/tbe/op_api/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
-  set(OPS_INFO_INSTALL_DIR            ops_math/built-in/op_impl/ai_core/tbe/config)
-  set(IMPL_INSTALL_DIR                ops_math/built-in/op_impl/ai_core/tbe/impl/ops_math/ascendc)
-  set(IMPL_DYNAMIC_INSTALL_DIR        ops_math/built-in/op_impl/ai_core/tbe/impl/ops_math/dynamic)
-  set(BIN_KERNEL_INSTALL_DIR          ops_math/built-in/op_impl/ai_core/tbe/kernel)
-  set(BIN_KERNEL_CONFIG_INSTALL_DIR   ops_math/built-in/op_impl/ai_core/tbe/kernel/config)
-  set(OPHOST_INC_INSTALL_PATH         ops_math/built-in/op_impl/ai_core/tbe/op_host/include)
-  set(OPHOST_LIB_INSTALL_PATH         ops_math/built-in/op_impl/ai_core/tbe/op_host/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
-  set(AICPU_KERNEL_IMPL               ops_math/built-in/op_impl/aicpu/kernel)
-  set(AICPU_JSON_CONFIG               ops_math/built-in/op_impl/aicpu/config)
+  set(OPP_PREFIX "opp")
+
+  set(ACLNN_INC_INSTALL_DIR           ${CMAKE_SYSTEM_PROCESSOR}-linux/include/aclnnop)
+  set(ACLNN_INC_LEVEL2_INSTALL_DIR    ${CMAKE_SYSTEM_PROCESSOR}-linux/include/aclnnop/level2)
+  set(ACLNN_LIB_INSTALL_DIR           ${CMAKE_SYSTEM_PROCESSOR}-linux/lib64)
+  set(OPS_INFO_INSTALL_DIR            ${OPP_PREFIX}/built-in/op_impl/ai_core/tbe/config)
+  set(IMPL_INSTALL_DIR                ${OPP_PREFIX}/built-in/op_impl/ai_core/tbe/impl/ops_math/ascendc)
+  set(IMPL_DYNAMIC_INSTALL_DIR        ${OPP_PREFIX}/built-in/op_impl/ai_core/tbe/impl/ops_math/dynamic)
+  set(BIN_KERNEL_INSTALL_DIR          ${OPP_PREFIX}/built-in/op_impl/ai_core/tbe/kernel)
+  set(BIN_KERNEL_CONFIG_INSTALL_DIR   ${OPP_PREFIX}/built-in/op_impl/ai_core/tbe/kernel/config)
+  set(OPHOST_INC_INSTALL_PATH         ${OPP_PREFIX}/built-in/op_impl/ai_core/tbe/op_host/include)
+  set(OPHOST_LIB_INSTALL_PATH         ${OPP_PREFIX}/built-in/op_impl/ai_core/tbe/op_host/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
+  set(AICPU_KERNEL_IMPL               ${OPP_PREFIX}/built-in/op_impl/aicpu/kernel)
+  set(AICPU_JSON_CONFIG               ${OPP_PREFIX}/built-in/op_impl/aicpu/config)
   set(OPTILING_LIB_INSTALL_DIR        ${OPHOST_LIB_INSTALL_PATH})
-  set(OPGRAPH_INC_INSTALL_DIR         ops_math/built-in/op_graph/inc)
-  set(OPGRAPH_LIB_INSTALL_DIR         ops_math/built-in/op_graph/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
-  set(ONNX_PLUGIN_LIB_INSTALL_DIR     ops_math/built-in/framework/onnx)
-  set(COMMON_INC_INSTALL_DIR          ops_math/include)
+  set(OPGRAPH_INC_INSTALL_DIR         ${OPP_PREFIX}/built-in/op_graph/inc)
+  set(OPGRAPH_LIB_INSTALL_DIR         ${OPP_PREFIX}/built-in/op_graph/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
+  set(ONNX_PLUGIN_LIB_INSTALL_DIR     ${OPP_PREFIX}/built-in/framework/onnx)
+  set(COMMON_INC_INSTALL_DIR          ${CMAKE_SYSTEM_PROCESSOR}-linux/include)
   set(COMMON_LIB_INSTALL_DIR          ops_math/lib)
-  set(VERSION_INFO_INSTALL_DIR        ops_math)
+  set(VERSION_INFO_INSTALL_DIR        ${CMAKE_SYSTEM_PROCESSOR}-linux)
+  set(WHL_INSTALL_DIR                 ops_math) 
 endif()
 
 if(ENABLE_STATIC)
@@ -158,7 +161,6 @@ set(OP_TILING_INCLUDE
   ${OPBASE_INC_DIRS}
   ${OPS_MATH_DIR}
   ${OPS_MATH_DIR}/common/inc/
-  ${OPS_MATH_DIR}/common/inc/op_api
 )
 
 set(OP_PROTO_INCLUDE
@@ -166,6 +168,7 @@ set(OP_PROTO_INCLUDE
   ${METADEF_INCLUDE_DIRS}
   ${OPBASE_INC_DIRS}
   ${NPURUNTIME_INCLUDE_DIRS}
+  ${OPS_MATH_DIR}
   ${OPS_MATH_DIR}/common/inc/
   ${OPS_MATH_DIR}/common/inc/op_api
   ${OPS_MATH_DIR}/common/inc/common
@@ -215,4 +218,4 @@ set(OPS_CATEGORY_LIST
 
 # mapping of soc full name and short name
 set(SHORT_NAME_LIST "ascend910_93" "ascend950" "ascend910b" "ascend910" "ascend310p")
-set(FULL_NAME_LIST "ascend910_9391" "ascend910PR_9599" "ascend910B1" "ascend910A" "ascend310P1")
+set(FULL_NAME_LIST "ascend910_9391" "ascend950PR_9599" "ascend910B1" "ascend910A" "ascend310P1")

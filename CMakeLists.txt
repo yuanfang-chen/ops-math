@@ -52,13 +52,16 @@ option(OP_KERNEL_UT "Enable kernel ut" OFF)
 option(OP_KERNEL_AICPU_UT "Enable aicpu kernel ut" OFF)
 option(UT_TEST_ALL "Enable all ut" OFF)
 set(BISHENG_FLAGS "" CACHE STRING "bisheng compiler flags")
+set(KERNEL_TEMPLATE_INPUT "" CACHE STRING "kernel template input")
 set(BUILD_MODE "" CACHE STRING "build mode -O0/O1/O2/O3")
 set(ASCEND_COMPUTE_UNIT "ascend910b" CACHE STRING "soc that need to be compiled")
-set(CANN_3RD_LIB_PATH ${PROJECT_SOURCE_DIR}/third_party CACHE STRING "cann third party lib path")
+if(NOT CANN_3RD_LIB_PATH)
+  set(CANN_3RD_LIB_PATH ${PROJECT_SOURCE_DIR}/third_party CACHE STRING "cann third party lib path")
+endif()
 # 指定编译的算子
 set(ASCEND_OP_NAME "" CACHE STRING "operators that designated for compilation")
 set(VENDOR_NAME "custom" CACHE STRING "vendor name")
-set(ASCEND_ALL_COMPUTE_UNIT "ascend031;ascend035;ascend630;ascend610lite;ascend310b;ascend310p;ascend910;ascend910b;ascend910_93;ascend950;kirinx90;mc62cm12a")
+set(ASCEND_ALL_COMPUTE_UNIT "ascend031;ascend035;ascend630;ascend610lite;ascend310b;ascend310p;ascend910;ascend910b;ascend910_93;ascend950;kirinx90;kirin9030;mc62cm12a")
 
 if("${BUILD_MODE}" STREQUAL "-O0" OR "${BUILD_MODE}" STREQUAL "-O1" OR
    "${BUILD_MODE}" STREQUAL "-O2" OR "${BUILD_MODE}" STREQUAL "-O3"
@@ -80,6 +83,7 @@ endif()
 
 # Cmake Compile配置
 set(CMAKE_CXX_STANDARD 17 CACHE STRING "c++17 is needed for this project")
+include(cmake/third_party/opbase.cmake) # 放在dependencies.cmake前面
 include(cmake/dependencies.cmake)
 include(cmake/variables.cmake)
 include(cmake/opbuild.cmake)
@@ -91,6 +95,12 @@ include(cmake/func.cmake)
 include(cmake/intf_pub_linux.cmake)
 include(${PROJECT_SOURCE_DIR}/cmake/ut.cmake)
 
+include(version.cmake)
+if(BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+  check_pkg_build_deps("ops_math")
+endif()
+add_version_info_targets()
+
 add_subdirectory(common)
 if(ENABLE_EXPERIMENTAL)
   add_subdirectory(experimental)
@@ -100,11 +110,19 @@ else()
   endforeach()
 endif()
 
-if("${ASCEND_OP_NAME}" STREQUAL "add_example")
-  add_subdirectory(examples)
+set(_orig_ops "${ASCEND_OP_NAME}")
+list(LENGTH _orig_ops _orig_len)
+set(_filtered_ops "${_orig_ops}")
+list(FILTER _filtered_ops INCLUDE REGEX "add_example")
+list(LENGTH _filtered_ops _filtered_len)
+if(_orig_len GREATER 0 AND _filtered_len EQUAL _orig_len)
+    add_subdirectory(examples)
 endif()
 
 if(ENABLE_TEST)
+  if(UT_TEST_ALL OR OP_GRAPH_UT)
+    include(cmake/symbol.cmake)
+  endif()
   add_subdirectory(tests/ut)
 endif()
 

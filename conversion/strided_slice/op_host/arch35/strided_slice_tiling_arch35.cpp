@@ -93,10 +93,10 @@ void StrideSliceTiling::CalInputOutputSize()
 {
     int64_t outputProd = 1;
     int64_t inputProd = 1;
-    int32_t shapeSize = dimNum_;
+    int64_t shapeSize = std::min((int64_t)dimNum_, MAX_SIMT_UB_SPLIT_AXIS_NUM);
     const auto outputShape = sliceParam_.outputShape;
     const auto inputShape = sliceParam_.inputShape;
-    for (int32_t i = shapeSize - 1; i >= 0; i--) {
+    for (int64_t i = shapeSize - 1; i >= 0; i--) {
         outputProd *= outputShape.GetDim(i);
         outputShapeProd_[i] = outputProd;
         inputProd *= inputShape.GetDim(i);
@@ -154,7 +154,7 @@ void StrideSliceTiling::CalcBlockSplitInfo()
 {
     const auto& outputShape = sliceParam_.outputShape;
     int64_t minCoreProcessSize = 0;
-    if (dimNum_ > NUMBER_SIX && maxSplitDim_ == MAX_NDDMA_UB_SPLIT_AXIS_NUM) {
+    if (dimNum_ >= NUMBER_SIX && maxSplitDim_ == MAX_NDDMA_UB_SPLIT_AXIS_NUM) {
         int64_t lastFourDimProd = 1L;
         for (int32_t i = 0; i < NUMBER_FOUR; i++) {
             lastFourDimProd *= outputShape.GetDim(dimNum_ - 1 - i);

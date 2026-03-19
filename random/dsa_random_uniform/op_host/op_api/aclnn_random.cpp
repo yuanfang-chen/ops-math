@@ -8,14 +8,14 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "aclnn_random.h"
-#include "random/stateless_random_uniform_v2/op_host/op_api/stateless_random_uniform_v2.h"
+#include "random/stateless_random_uniform_v2/op_api/stateless_random_uniform_v2.h"
 #include "dsa_random_uniform.h"
 #include "opdev/platform.h"
 #include "math/round/op_api/round.h"
 #include "aclnn_kernels/cast.h"
 #include "math/muls/op_api/muls.h"
 #include "math/sub/op_api/sub.h"
-#include "conversion/view_copy/op_host/op_api/view_copy.h"
+#include "conversion/view_copy/op_api/view_copy.h"
 #include "math/add/op_api/add.h"
 #include "../../../../conversion/concat_d/op_api/concat_d.h"
 #include "aclnn_kernels/contiguous.h"
@@ -74,7 +74,7 @@ static aclnnStatus updateFrom(int64_t& from, op::DataType dtype)
     if (fromPlusOne < from) {
         int64_t from_ = std::abs(from + 1);
         int32_t n = 0;
-        while (from_ >>= 1) {
+        while ((from_ >>= 1) != 0LL) {
             ++n;
         }
         from = fromPlusOne + (1LL << (n - digits + 1));
@@ -116,7 +116,7 @@ static aclnnStatus updateTo(int64_t& to, op::DataType dtype)
     if (toMinusOne >= to) {
         int64_t to_ = std::abs(to - 1);
         int32_t n = 0;
-        while (to_ >>= 1) {
+        while ((to_ >>= 1) != 0LL) {
             ++n;
         }
         to = toMinusOne - (1LL << (n - digits + 1));
