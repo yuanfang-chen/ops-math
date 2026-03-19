@@ -112,7 +112,7 @@ static void CheckFormat(const aclTensor* input)
 {
     // 检查format，若是NZ格式，则添加警告
     if (input->GetStorageFormat() == Format::FORMAT_FRACTAL_NZ) {
-        OP_LOGW("Format of self gets [%s], this format may lead to precision failure.",
+        OP_LOGW("Format of input gets [%s], this format may lead to precision failure.",
         op::ToString(input->GetStorageFormat()).GetString());
     }
 }
