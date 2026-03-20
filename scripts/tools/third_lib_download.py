@@ -10,6 +10,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 import urllib.request
+import subprocess
 import os
 
 
@@ -17,7 +18,6 @@ def down_files_native(url_list):
     current_dir = os.path.dirname(os.path.abspath(__file__))
 
     for url in url_list:
-
         file_name = url.split('/')[-1]
         
         if not file_name:
@@ -27,6 +27,17 @@ def down_files_native(url_list):
         file_path = os.path.join(current_dir, file_name)
         
         urllib.request.urlretrieve(url, file_path)
+
+def git_download(url_list):
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    for url in url_list:
+        result = subprocess.run(
+            ["git", "clone", url, current_dir],
+            capture_output = True
+        )
+        if result.returncode != 0:
+            print(f"Failed to clone {url}")
+
 
 if __name__ == "__main__":
     my_urls = [
@@ -40,3 +51,9 @@ if __name__ == "__main__":
     ]
     
     down_files_native(my_urls)
+
+    my_git_urls = [
+        "https://gitcode.com/cann/opbase.git"
+    ]
+
+    git_download(my_git_urls)
