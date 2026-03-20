@@ -51,7 +51,7 @@ private:
                                             LocalTensor<XRangeType> blockDataInGlobalPos,
                                             LocalTensor<uint32_t> blockHistFlag, LocalTensor<uint16_t> blockHist,
                                             uint32_t sortRound, XRangeType tileDataStart, uint32_t cureTileSize);
-private:
+protected:
     const SortWithIndexTilingDataSimt* tilingData_;
     GlobalTensor<IndexType> indexGm_;
     GlobalTensor<IndexType> outIdxGm_;

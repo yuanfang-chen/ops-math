@@ -35,7 +35,7 @@ private:
     __aicore__ inline void CopyIndexIn(GlobalTensor<IndexType> inputIndex, uint64_t tileOffset, uint32_t tileData);
     __aicore__ inline void ProcessSingleBlock(GlobalTensor<XType> xGm, GlobalTensor<IndexType> indexGm, uint64_t loopRound);
 
-private:
+protected:
     // 输入GlobalTensor
     GlobalTensor<XType> xGm_;
     GlobalTensor<IndexType> indexGm_;
