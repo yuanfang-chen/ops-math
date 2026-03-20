@@ -22,7 +22,20 @@ __global__ __aicore__ void reduce_mean_with_count(GM_ADDR x, GM_ADDR count, GM_A
     REGISTER_TILING_DEFAULT(ReduceMeanWithCountTilingData);
     GET_TILING_DATA_WITH_STRUCT(ReduceMeanWithCountTilingData, tilingData, tiling);
 
-    NsReduceMeanWithCount::ReduceMeanWithCount<D_T_X> op;
-    op.InitA(x, count, count_sum, y, workspace, &tilingData);
-    op.ProcessA();
+    if constexpr(std::is_same<D_T_X, float>::value) {
+        NsReduceMeanWithCount::ReduceMeanWithCount<D_T_X, float> op;
+        op.InitA(x, count, count_sum, y, workspace, &tilingData);
+        op.ProcessA();
+    } else if constexpr(std::is_same<D_T_X, half>::value) {
+        // 如何判断？
+        NsReduceMeanWithCount::ReduceMeanWithCount<D_T_X, half> op;
+        op.InitA(x, count, count_sum, y, workspace, &tilingData);
+        op.ProcessA();
+    } else {
+        NsReduceMeanWithCount::ReduceMeanWithCount<D_T_X, half> op;
+        op.InitA(x, count, count_sum, y, workspace, &tilingData);
+        op.ProcessA();
+    }
+
+    
 }
