@@ -1302,12 +1302,13 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
         topkTileInfo.coreNumNeed);
 
     // TopKV2 Workspace计算流程
-    size_t* usrSize = 0;
+    size_t usrSize;
+    OP_LOGI("[TopKV2Tiling]", "begin to TopKV2 Workspace");
     if (isInInt32Range) {
         if (topkTilingData.get_modeType() == topkV2DataInfo::SINGLE_CORE_MODE) {
-            *usrSize = topkTileInfo.lastDimTileNum * topkV2DataInfo::BIN_NUM * topkTileInfo.unsortedDimParallel *
+            usrSize = topkTileInfo.lastDimTileNum * topkV2DataInfo::BIN_NUM * topkTileInfo.unsortedDimParallel *
                       sizeof(int32_t);
-            OP_LOGI("[TopKV2Tiling]", "TopK V2 Workspace size is : %u", *usrSize);
+            OP_LOGI("[TopKV2Tiling]", "TopK V2 Workspace size is : %u", usrSize);
         } else if (topkTilingData.get_modeType() == topkV2DataInfo::MULT_CORE_OPTIM_MODE) {
             uint32_t xDtypeSize = static_cast<uint32_t>(topkV2DataInfo::tilingDataTypeBitMap.find(dataType)->second);
             size_t tempSortResultNeedSize = Ops::Base::CeilAlign(
@@ -1320,36 +1321,37 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
                     sizeof(int32_t) * topkTileInfo.lastDimTileNum * topkTileInfo.unsortedDimParallel *
                     topkTilingData.get_topKRealValue()),
                 topkV2DataInfo::AGLIN_FACTOR);
-            *usrSize = tempSortResultNeedSize + tempSortIndexNeedSize;
-            OP_LOGI("[TopKV2Tiling]", "Workspace size for Radix Sort perf template within Int32Range is : %u", *usrSize);
+            usrSize = tempSortResultNeedSize + tempSortIndexNeedSize;
+            OP_LOGI("[TopKV2Tiling]", "Workspace size for Radix Sort perf template within Int32Range is : %u", usrSize);
         } else {
             size_t dataSetCumSumHistNeedSize =
                 topkV2DataInfo::BIN_NUM * sizeof(int32_t) * topkTileInfo.unsortedDimParallel;
             size_t dataSetTileTopkNeedSize = Ops::Base::CeilAlign(
                 static_cast<uint64_t>(topkTileInfo.lastDimTileNum * sizeof(int32_t) * topkTileInfo.unsortedDimParallel),
                 topkV2DataInfo::AGLIN_FACTOR);
-            *usrSize = dataSetCumSumHistNeedSize + dataSetTileTopkNeedSize * topkV2DataInfo::CONST_TWO;
-            OP_LOGI("[TopKV2Tiling]", "Workspace size for Radix Sort more core within Int32Range is : %u", *usrSize);
+            usrSize = dataSetCumSumHistNeedSize + dataSetTileTopkNeedSize * topkV2DataInfo::CONST_TWO;
+            OP_LOGI("[TopKV2Tiling]", "Workspace size for Radix Sort more core within Int32Range is : %u", usrSize);
         }
     } else {
         if (topkTilingData.get_modeType() == topkV2DataInfo::SINGLE_CORE_MODE) {
-            *usrSize = topkTileInfo.lastDimTileNum * topkV2DataInfo::BIN_NUM * topkTileInfo.unsortedDimParallel *
+            usrSize = topkTileInfo.lastDimTileNum * topkV2DataInfo::BIN_NUM * topkTileInfo.unsortedDimParallel *
                       sizeof(int64_t);
-            OP_LOGI("[TopKV2Tiling]", "TopK V2 Workspace size is : %u", *usrSize);
+            OP_LOGI("[TopKV2Tiling]", "TopK V2 Workspace size is : %u", usrSize);
         } else {
             size_t dataSetCumSumHistNeedSize =
                 topkV2DataInfo::BIN_NUM * sizeof(int64_t) * topkTileInfo.unsortedDimParallel;
             size_t dataSetTileTopkNeedSize = Ops::Base::CeilAlign(
                 topkTileInfo.lastDimTileNum * sizeof(int64_t) * topkTileInfo.unsortedDimParallel,
                 topkV2DataInfo::AGLIN_FACTOR);
-            *usrSize = dataSetCumSumHistNeedSize + dataSetTileTopkNeedSize * topkV2DataInfo::CONST_TWO;
-            OP_LOGI("[TopKV2Tiling]", "Workspace size for Radix Sort more core beyond Int32Range is : %u", *usrSize);
+            usrSize = dataSetCumSumHistNeedSize + dataSetTileTopkNeedSize * topkV2DataInfo::CONST_TWO;
+            OP_LOGI("[TopKV2Tiling]", "Workspace size for Radix Sort more core beyond Int32Range is : %u", usrSize);
         }
     }
 
     // sortWithIndex tiling and workspace calc
     if (needSortWithIndex(topkTilingData, *isSorted)) {
-        OP_CHECK_IF(sortWithIndex::RadixSortTilingOfIdx(context, topkTilingData, maxCoreNum, usrSize) != ge::GRAPH_SUCCESS,
+        OP_LOGI("[TopKV2Tiling]", "begin to needSortWithIndex");
+        OP_CHECK_IF(sortWithIndex::RadixSortTilingOfIdx(context, topkTilingData, maxCoreNum, &usrSize) != ge::GRAPH_SUCCESS,
             OP_LOGE(context->GetNodeName(), "SortWithIndex Tiling Simt function failed"), return ge::GRAPH_FAILED);
         
     }
@@ -1360,7 +1362,7 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
 
     // set userWorkSpaceSize
     size_t* userWorkSpaceSize = context->GetWorkspaceSizes(1);
-    userWorkSpaceSize[0] = *usrSize + topkV2DataInfo::SYS_WORK_SPACE_SIZE;
+    userWorkSpaceSize[0] = usrSize + topkV2DataInfo::SYS_WORK_SPACE_SIZE;
     OP_LOGI("[TopKV2Tiling]", "user & system WorkSpace Size is : %u", userWorkSpaceSize[0]);
     context->SetLocalMemorySize(ubSizePlatForm);
     context->SetScheduleMode(1);
