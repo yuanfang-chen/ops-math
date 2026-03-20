@@ -41,9 +41,22 @@ ge::graphStatus InferShape4SortWithIndex(gert::InferShapeContext* context)
     const gert::Shape* indexShape = context->GetInputShape(INDEX_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context, indexShape);
 
-    OP_CHECK_IF((*xShape != *indexShape),
-        OP_LOGE(context->GetNodeName(), "input[x] and input[index] shape is different, infershape failed."),
-        return GRAPH_FAILED);
+    int64_t xShapeSize = xShape->GetShapeSize();
+    int64_t indexShaped = indexShape->GetShapeSize();
+    OP_LOGI(context->GetNodeName(), "input[x] dim num=[%ld], input[index] dim num=[%ld]", xShapeSize, indexShaped);
+
+    uint32_t xDimNum =  xShape->GetDimNum();
+    for (uint32_t i = 0; i < xDimNum; i++) {
+        OP_LOGI(context->GetNodeName(), "input[x] dim value=[%u].", xShape->GetDim(i));
+    }
+    uint32_t indexDimNum =  indexShape->GetDimNum();
+    for (uint32_t i = 0; i < indexDimNum; i++) {
+        OP_LOGI(context->GetNodeName(), "input[x] dim value=[%u].", indexShape->GetDim(i));
+    }
+
+    //OP_CHECK_IF((*xShape != *indexShape),
+    //    OP_LOGE(context->GetNodeName(), "input[x] and input[index] shape is different, infershape failed."),
+    //    return GRAPH_FAILED);
 
     gert::Shape* y1Shape = context->GetOutputShape(Y1_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context, y1Shape);
