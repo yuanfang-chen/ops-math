@@ -86,7 +86,7 @@ private:
     uint32_t loopNC = 0;
     int64_t ncOffset = 0;
     event_t MTE3ToMTE2Event;
-    static constexpr bool isCastFp32 = (AscendC::IsSameType<T, bfloat16_t>::value || AscendC::IsSameType<T, half>::value);
+    static constexpr bool isCastFp32 = AscendC::IsSameType<T, bfloat16_t>::value || AscendC::IsSameType<T, half>::value;
     GlobalTensor<T> mGmX;
     GlobalTensor<T> mGmY;
     GlobalTensor<T> mGmWorkspace;

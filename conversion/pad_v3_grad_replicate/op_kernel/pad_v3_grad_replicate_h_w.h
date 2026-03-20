@@ -80,7 +80,7 @@ private:
     event_t eventId0;
     event_t eventId1;
     event_t eventId2;
-    static constexpr bool isCastFp32 = (AscendC::IsSameType<T, bfloat16_t>::value || AscendC::IsSameType<T, half>::value);
+    static constexpr bool isCastFp32 = AscendC::IsSameType<T, bfloat16_t>::value || AscendC::IsSameType<T, half>::value;
     GlobalTensor<T> mGmX;
     GlobalTensor<T> mGmY;
     GlobalTensor<T> mGmWorkspace;
