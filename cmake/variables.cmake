@@ -192,6 +192,15 @@ set(ONNX_PLUGIN_COMMON_INCLUDE
   ${OPS_MATH_DIR}/common/stub/inc/framework
 )
 
+set(TF_PLUGIN_NAME optf_plugin_${PKG_NAME})
+set(TF_PLUGIN_LIB_INSTALL_DIR ${OPP_PREFIX}/built-in/framework/tensorflow)
+set(TF_PLUGIN_COMMON_INCLUDE
+  ${OPS_MATH_DIR}
+  ${OPS_MATH_DIR}/common/inc/framework
+  ${OPS_MATH_DIR}/common/inc/op_graph
+  ${OPS_MATH_DIR}/common/stub/inc/framework
+)
+
 set(AICPU_DEFINITIONS
   -O2
   -std=c++14
