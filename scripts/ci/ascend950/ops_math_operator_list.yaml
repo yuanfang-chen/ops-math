@@ -49,6 +49,9 @@ operator_group_1:
   - dynamic_stitch
   - equal
   - exp
+  - atan
+  - erf
+  - expm1
   - expand
   - exp_segsum_grad
   - eye
@@ -89,6 +92,7 @@ operator_group_2:
   - mul
   - muls
   - mul_addn
+  - nan_to_num
   - neg
   - non_finite_check
   - not_equal
@@ -112,6 +116,7 @@ operator_group_3:
   - reduce_any
   - reduce_log_sum_exp
 operator_group_4:
+  - right_shift
   - rfft1_d
   - round
   - rsqrt
