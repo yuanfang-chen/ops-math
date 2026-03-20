@@ -31,7 +31,7 @@ public:
         this->Input("x").ParamType(REQUIRED).DataType(valueDataType).Format(format);
         this->Input("paddings").ParamType(REQUIRED).ValueDepend(OPTIONAL).DataType(padDataType).Format(format);
         this->Output("y").ParamType(REQUIRED).DataType(valueDataType).Format(format);
-        this->Attr("mode").AttrType(OPTIONAL).String("constant");
+        this->Attr("mode").AttrType(OPTIONAL).String("reflect");
         this->Attr("paddings_contiguous").AttrType(OPTIONAL).Bool(true);
 
         OpAICoreConfig aicore_config;
