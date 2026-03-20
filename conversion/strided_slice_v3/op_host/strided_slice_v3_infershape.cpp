@@ -177,10 +177,12 @@ static bool DoInferShape(
     const int32_t endsSize = static_cast<int32_t>(endTensor->GetShapeSize());
 
     const int32_t axisSize = static_cast<int32_t>(newAxis.size());
+    OP_LOGE(OP_NAME, "axisSize is %d", axisSize);
     for (int32_t i = 0; i < axisSize; i++) {
         const int32_t axisValue = newAxis[i];
         int64_t stepValue = 1;
         if (i < stridesSize && !GetStepValue(stridesTensor, i, stepValue)) {
+            OP_LOGE(OP_NAME, "set to UNKNOWN_DIM_VALUE_");
             yShape->SetDim(axisValue, UNKNOWN_DIM_VALUE_);
             continue;
         }
@@ -192,21 +194,26 @@ static bool DoInferShape(
 
         int64_t curAxisInputSize = xShape->GetDim(axisValue);
         if (curAxisInputSize == UNKNOWN_DIM_VALUE_) {
+            OP_LOGE(OP_NAME, "set to UNKNOWN_DIM_VALUE_");
             yShape->SetDim(axisValue, UNKNOWN_DIM_VALUE_);
             continue;
         }
 
         int64_t beginValue = 0;
         if (i < beginsSize && !GetBeginValue(curAxisInputSize, stepValue, beginTensor, i, beginValue)) {
+            OP_LOGE(OP_NAME, "set to UNKNOWN_DIM_VALUE_");
             yShape->SetDim(axisValue, UNKNOWN_DIM_VALUE_);
             continue;
         }
         int64_t endValue = curAxisInputSize;
         if (i < endsSize && !GetEndValue(curAxisInputSize, stepValue, endTensor, i, endValue)) {
+            OP_LOGE(OP_NAME, "set to UNKNOWN_DIM_VALUE_");
             yShape->SetDim(axisValue, UNKNOWN_DIM_VALUE_);
             continue;
         }
         int64_t curOutSize = Ops::Base::CeilDiv((endValue - beginValue), stepValue);
+        OP_LOGE(OP_NAME, "curAxisInputSize %ld beginValue %ld endValue %ld stepValue %ld curOutSize %ld.",
+                curAxisInputSize, beginValue, endValue, stepValue, curOutSize);
         if (curOutSize < 0) {
             curOutSize = 0;
         }
