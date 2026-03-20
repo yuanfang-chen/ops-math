@@ -433,9 +433,6 @@ __aicore__ inline void GroupedBiasAddGradSplitH<T, U>::CopyDataOut(int64_t outpu
     copyOutParams.blockLen = dimH * sizeof(T);
     // DataCopy
     if constexpr (IsSameType<PromoteDataT, T>::value) {
-        event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
-        SetFlag<HardEvent::V_MTE3>(eventId);
-        WaitFlag<HardEvent::V_MTE3>(eventId);
         DataCopyPad(gradBiasGm_[outputDataOffset], ubRes, copyOutParams);
     } else {
         LocalTensor<T> outputLocal = ubRes.template ReinterpretCast<T>();
@@ -445,6 +442,9 @@ __aicore__ inline void GroupedBiasAddGradSplitH<T, U>::CopyDataOut(int64_t outpu
         WaitFlag<HardEvent::V_MTE3>(eventId);
         DataCopyPad(gradBiasGm_[outputDataOffset], outputLocal, copyOutParams);
     }
+    event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
+    SetFlag<HardEvent::MTE3_V>(eventId);
+    WaitFlag<HardEvent::MTE3_V>(eventId);
 }
 
 template<typename T, typename U>
