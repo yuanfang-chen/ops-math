@@ -39,9 +39,9 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceInsideCore()
         AscendC::LocalTensor<DTYPE> castTmp2Local = castTmp2.Get<DTYPE>();
         AscendC::LocalTensor<DTYPE> castTmp3Local = castTmp3.Get<DTYPE>();
 
-        AscendC::Cast<DTYPE, T>(castTmp1Local, xLocal);
-        AscendC::Cast<DTYPE, T>(castTmp2Local, countLocal);
-        AscendC::Cast<DTYPE, T>(castTmp3Local, countSumLocal);
+        AscendC::Cast<DTYPE, T>(castTmp1Local, xLocal, RoundMode::CAST_ODD, coreUBLen);
+        AscendC::Cast<DTYPE, T>(castTmp2Local, countLocal, RoundMode::CAST_ODD, coreUBLen);
+        AscendC::Cast<DTYPE, T>(castTmp3Local, countSumLocal, RoundMode::CAST_ODD, coreUBLen);
 
         AscendC::Mul(tempTensor1, castTmp1Local, castTmp2Local, coreUBLen);
         AscendC::Div(tempTensor2, tempTensor1, castTmp3Local, coreUBLen);

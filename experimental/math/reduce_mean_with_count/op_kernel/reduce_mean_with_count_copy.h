@@ -114,17 +114,16 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOutSmallBlock(int64_t 
     
     AscendC::LocalTensor<DTYPE> reduceLocalMemory = calcTmpReduce.Get<DTYPE>()[localBeginPosition];
     DataCopyExtParams dataCopyExtParams{1, static_cast<uint32_t>(length * sizeof(T)), 0, 0, 0};
-    DataCopyPadExtParams<T> dataCopyPadExtParams{false, 0, 0, static_cast<T>(0)};
 
     if constexpr (!std::is_same<T,DTYPE>::value) {
         AscendC::LocalTensor<T> castTmp1Local = castTmp1.Get<T>();
         AscendC::Cast(castTmp1Local, reduceLocalMemory, RoundMode::CAST_ODD, length);
 
-        // AscendC::DataCopyPad(
-        //     yGM[yGMOffset], castTmp1Local, dataCopyExtParams, dataCopyPadExtParams);
+        AscendC::DataCopyPad(
+            yGM[yGMOffset], castTmp1Local, dataCopyExtParams);
     } else {
-        // AscendC::DataCopyPad(
-        //     yGM[yGMOffset], reduceLocalMemory, dataCopyExtParams, dataCopyPadExtParams);
+        AscendC::DataCopyPad(
+            yGM[yGMOffset], reduceLocalMemory, dataCopyExtParams);
     }
 
 }

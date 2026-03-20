@@ -31,6 +31,11 @@ __global__ __aicore__ void reduce_mean_with_count(GM_ADDR x, GM_ADDR count, GM_A
         NsReduceMeanWithCount::ReduceMeanWithCount<D_T_X, half> op;
         op.InitA(x, count, count_sum, y, workspace, &tilingData);
         op.ProcessA();
+    } else if constexpr(std::is_same<D_T_X, bfloat16_t>::value) {
+        // 不能转half
+        NsReduceMeanWithCount::ReduceMeanWithCount<D_T_X, float> op;
+        op.InitA(x, count, count_sum, y, workspace, &tilingData);
+        op.ProcessA();
     } else {
         NsReduceMeanWithCount::ReduceMeanWithCount<D_T_X, half> op;
         op.InitA(x, count, count_sum, y, workspace, &tilingData);
