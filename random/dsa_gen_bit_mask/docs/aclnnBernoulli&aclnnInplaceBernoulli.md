@@ -194,7 +194,7 @@ aclnnStatus aclnnInplaceBernoulli(
     <tr>
       <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="6">161002</td>
-      <td>self或out的数据类型和数据格式不在支持的范围之内。</td>
+      <td>self或out的数据类型或数据格式不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>prob的数据类型不在支持的范围之内。</td>
@@ -373,7 +373,7 @@ aclnnStatus aclnnInplaceBernoulli(
     <tr>
       <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
       <td rowspan="4">161002</td>
-      <td>selfRef的数据类型和数据格式不在支持的范围之内。</td>
+      <td>selfRef的数据类型或数据格式不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>prob的数据类型不在支持的范围之内。</td>

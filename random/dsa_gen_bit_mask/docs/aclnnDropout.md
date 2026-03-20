@@ -51,15 +51,15 @@ aclnnStatus aclnnDropout(
 
 - **参数说明：**
 
-  <table class="tg" style="undefined;table-layout: fixed; width: 1500px"><colgroup>
+  <table class="tg" style="undefined;table-layout: fixed; width: 1530px"><colgroup>
   <col style="width: 220px">
-  <col style="width: 90px">
+  <col style="width: 120px">
   <col style="width: 220px">
-  <col style="width: 250px">
-  <col style="width: 230px">
-  <col style="width: 94px">
-  <col style="width: 220px">
-  <col style="width: 121px">
+  <col style="width: 350px">
+  <col style="width: 200px">
+  <col style="width: 120px">
+  <col style="width: 120px">
+  <col style="width: 120px">
   </colgroup>
   <thead>
     <tr>
@@ -137,10 +137,10 @@ aclnnStatus aclnnDropout(
       <td class="tg-0lax">maskOut（aclTensor*）</td>
       <td class="tg-0lax">输出</td>
       <td class="tg-0lax">bit类型并使用UINT8类型存储的mask数据。</td>
-      <td class="tg-0lax">当p=0、p=1或train=false场景下，不对传入的maskOut做任何处理；其他场景下以给定的p为置零概率生成mask。</td>
+      <td class="tg-0lax"><ul><li>当p=0、p=1或train=false场景下，不对传入的maskOut做任何处理；其他场景下以给定的p为置零概率生成mask。</li><li>shape需要为(align(input的元素个数, 128)/8)，表示比特数需要与128对齐，其中，align表示将input的元素个数向上对齐为128的倍数，如align(1111, 128)的结果为1152。</li></ul></td>
       <td class="tg-0lax">UINT8</td>
       <td class="tg-0lax">ND</td>
-      <td class="tg-0lax">不支持空tensor。shape需要为(align(input的元素个数, 128)/8)，表示比特数需要与128对齐，其中，align表示将input的元素个数向上对齐为128的倍数，如align(1111, 128)的结果为1152。</td>
+      <td class="tg-0lax">仅支持1维。不支持空tensor。</td>
       <td class="tg-0lax">√</td>
     </tr>
     <tr>

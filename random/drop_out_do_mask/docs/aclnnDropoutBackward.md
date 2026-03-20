@@ -161,15 +161,18 @@ aclnnStatus aclnnDropoutBackward(
       <td>传入的gradOutput、mask、out为空指针。</td>
     </tr>
     <tr>
-      <td rowspan="4">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="4">161002</td>
+      <td rowspan="5">ACLNN_ERR_PARAM_INVALID</td>
+      <td rowspan="5">161002</td>
       <td>gradOutput、mask、out的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
       <td>scale需要为0或者大于等于1。</td>
     </tr>
     <tr>
-      <td>gradOutput维度超过8维，gradOutput和out的shape不一致。</td>
+      <td>gradOutput维度超过8维。</td>
+    </tr>
+    <tr>
+      <td>gradOutput和out的shape不一致。</td>
     </tr>
     <tr>
       <td>mask的shape不满足条件。</td>
