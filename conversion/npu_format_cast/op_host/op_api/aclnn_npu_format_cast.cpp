@@ -79,7 +79,7 @@ static bool IsNonQuantMatmulDtype(int dtype, op::Format dstFormat = op::Format::
 static bool IsQuantMatmulDtype(const DataType srcDtype, const DataType dstDtype)
 {
     return srcDtype == dstDtype &&
-           (srcDtype == ge::DT_INT8 || srcDtype == ge::DT_UINT8 || srcDtype == ge::DT_FLOAT8_E4M3FN);
+           (srcDtype == ge::DT_INT8 || srcDtype == ge::DT_UINT8 || srcDtype == ge::DT_FLOAT8_E4M3FN || srcDtype == ge::DT_HIFLOAT8 || srcDtype == ge::DT_UINT8);
 }
 
 static bool CheckInputFormatSupportedToNz(const op::Format inputFormat)
