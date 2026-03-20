@@ -32,7 +32,7 @@ namespace {
 B2SNDCompileInfo compileInfo;
 }
 
-TEST_F(BatchToSpaceNDTilingLargeCTest, BatchToSpaceNDTilingLargeCTest_cut_w_with_head_tail)
+TEST_F(BatchToSpaceNDTilingLargeCTest, BatchToSpaceNDTilingLargeCTest_cut_w_with_head_tail_smallbs)
 {
     std::vector<int32_t> blockShapeValues = {5};
     std::vector<int32_t> cropsValues = {2, 1};
@@ -52,7 +52,7 @@ TEST_F(BatchToSpaceNDTilingLargeCTest, BatchToSpaceNDTilingLargeCTest_cut_w_with
     ASSERT_TRUE(tilingRet);
     std::vector<int64_t> expectWorkspaces = {0};
     EXPECT_EQ(tilingInfo.workspaceSizes, expectWorkspaces);
-    EXPECT_EQ(tilingInfo.tilingKey, 0b0'00000001);
+    EXPECT_EQ(tilingInfo.tilingKey, 0b0'00000000'00000001);
     ASSERT_EQ(tilingInfo.tilingDataSize, sizeof(B2SNDLargeCTilingData));
     B2SNDLargeCTilingData* data = reinterpret_cast<B2SNDLargeCTilingData*>(tilingInfo.tilingData.get());
     EXPECT_EQ(data->totalCount, 8);
@@ -61,4 +61,35 @@ TEST_F(BatchToSpaceNDTilingLargeCTest, BatchToSpaceNDTilingLargeCTest_cut_w_with
     EXPECT_EQ(data->ubFactor, 225);
     EXPECT_EQ(data->outputBufferSize, 65536);
     EXPECT_EQ(tilingInfo.blockNum, 8);
+}
+
+TEST_F(BatchToSpaceNDTilingLargeCTest, BatchToSpaceNDTilingLargeCTest_cut_w_with_head_tail_bigbs)
+{
+    std::vector<int32_t> blockShapeValues = {10};
+    std::vector<int32_t> cropsValues = {3, 11};
+    gert::TilingContextPara tilingContextPara(
+        "BatchToSpaceND",
+        {
+            {{{20, 7, 5000}, {20, 7, 5000}}, ge::DT_UINT32, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{1, 2}, {1, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
+        },
+        {
+            {{{2, 56, 5000}, {2, 56, 5000}}, ge::DT_UINT32, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    TilingInfo tilingInfo;
+    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
+    ASSERT_TRUE(tilingRet);
+    std::vector<int64_t> expectWorkspaces = {0};
+    EXPECT_EQ(tilingInfo.workspaceSizes, expectWorkspaces);
+    EXPECT_EQ(tilingInfo.tilingKey, 0b0'00000000'00000001);
+    ASSERT_EQ(tilingInfo.tilingDataSize, sizeof(B2SNDLargeCTilingData));
+    B2SNDLargeCTilingData* data = reinterpret_cast<B2SNDLargeCTilingData*>(tilingInfo.tilingData.get());
+    EXPECT_EQ(data->totalCount, 44);
+    EXPECT_EQ(data->perCoreCount, 1);
+    EXPECT_EQ(data->ubAxis, 1);
+    EXPECT_EQ(data->ubFactor, 3);
+    EXPECT_EQ(data->outputBufferSize, 65536);
+    EXPECT_EQ(tilingInfo.blockNum, 44);
 }
