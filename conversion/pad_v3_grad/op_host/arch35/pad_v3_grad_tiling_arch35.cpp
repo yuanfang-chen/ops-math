@@ -408,7 +408,7 @@ ge::graphStatus PadV3GradACTiling::GetShapeAttrsInfo()
     auto const attrs = context_->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(context_, attrs);
     auto* mode = attrs->GetAttrPointer<char>(0);
-    // padv3 mode可选，默认constant; mirrorpad mode必选
+    // padv3grad mode可选，默认reflect;
     if (mode) 
     {
         if (!strcmp(mode, "constant")) {
