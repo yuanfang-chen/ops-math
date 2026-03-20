@@ -1,12 +1,12 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 /*!
  * \file aclnn_cdist_backward.cpp
@@ -14,6 +14,18 @@
  */
 #include "aclnn_cdist_backward.h"
 #include "cdist_grad.h"
+#include "math/sub/op_api/sub.h"
+
+#include "math/reduce_sum/op_api/reduce_sum_op.h"
+#include "math/pow/op_api/pow.h"
+#include "math/abs/op_api/abs.h"
+#include "math/ones_like/op_api/ones_like.h"
+#include "math/zero_op/op_api/zero_op.h"
+#include "math/mul/op_api/mul.h"
+#include "math/div/op_api/div.h"
+#include "math/equal/op_api/equal.h"
+#include "math/greater/op_api/greater.h"
+#include "math/select/op_api/select.h"
 #include "conversion/unsqueeze/op_host/op_api/unsqueeze.h"
 #include "conversion/broadcast_to/op_api/broadcast_to.h"
 #include "aclnn_kernels/transpose.h"
@@ -154,6 +166,51 @@ static aclnnStatus CheckParams(
     return ACLNN_SUCCESS;
 }
 
+const aclTensor* DoCdistGradCompute(const aclTensor* grad, const aclTensor* x1, const aclTensor* x2, const aclTensor* cdist, float p, aclOpExecutor* executor) {
+    auto diff = l0op::Sub(x1, x2, executor);
+    auto diffAbs = l0op::Abs(diff, executor);
+    auto oneTensor = l0op::OnesLike(cdist, executor);
+    auto zeroTensor = l0op::ZerosLike(cdist, executor);
+    auto negOneTensor = l0op::Sub(zeroTensor, oneTensor, executor);
+    auto cdistEqualResult = l0op::Equal(cdist, zeroTensor, executor);
+    auto diffGtResult =  l0op::Greater(diff, zeroTensor, executor);
+    auto diffEqResult = l0op::Equal(diff, zeroTensor, executor);
+    auto nzCdist = l0op::SelectV2(cdistEqualResult, oneTensor, cdist, executor);
+    auto sign = l0op::SelectV2(diffGtResult, oneTensor, negOneTensor, executor);
+    sign = l0op::SelectV2(diffEqResult, zeroTensor, sign, executor);
+
+    const aclTensor* res;
+    std::vector<int64_t> appendDim = {-2};
+    auto axes = executor->AllocIntArray(appendDim.data(), 1);
+
+    if (p == 0.0f) {
+        res = zeroTensor;
+    } else if (p == 1.0f) {
+        res = l0op::Mul(grad, sign, executor);
+    } else if (p < 2.0f) {
+        p = p -1.0f;
+        auto exponent = executor->ConvertToTensor(&p, 1, op::DataType::DT_FLOAT);
+        res = l0op::Pow(diffAbs, exponent, executor);
+        res = l0op::Mul(sign, res, executor);
+        res = l0op::Mul(grad, res, executor);
+        auto tmp = l0op::Pow(nzCdist, exponent, executor);
+        res = l0op::Div(res, tmp, executor);
+    } else if (std::isinf(p)) {
+        auto tmp = l0op::Sub(cdist, diffAbs, executor);
+        auto cdistGtResult =  l0op::Greater(tmp, zeroTensor, executor);
+        auto mask =  l0op::SelectV2(cdistGtResult, zeroTensor, oneTensor, executor);
+        res = l0op::Mul(grad, sign, executor);
+        res = l0op::Mul(res, mask, executor);
+    } else {
+        res = l0op::Mul(grad, diff, executor);
+        res = l0op::Div(res, nzCdist, executor);
+    }
+
+    res = l0op::SelectV2(cdistEqualResult, zeroTensor, res, executor);
+    return l0op::ReduceSumOp(res, axes, false, executor);
+}
+
+
 aclnnStatus aclnnCdistBackwardGetWorkspaceSize(
     const aclTensor* grad, const aclTensor* x1, const aclTensor* x2, const aclTensor* cdist, float p,
     aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor)
@@ -185,8 +242,7 @@ aclnnStatus aclnnCdistBackwardGetWorkspaceSize(
             cdistContiguous != nullptr,
         ACLNN_ERR_INNER_NULLPTR);
     
-    SocVersion socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    bool needCast = x1 -> GetDataType() == op::DataType::DT_BF16 && (socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93);
+    bool needCast = x1 -> GetDataType() == op::DataType::DT_BF16 || (x1 -> GetDataType() == op::DataType::DT_FLOAT16 && p <= 2.0f);
 
     if (needCast) {
         gradContiguous = l0op::Cast(gradContiguous, op::DataType::DT_FLOAT, uniqueExecutor.get());
@@ -214,8 +270,12 @@ aclnnStatus aclnnCdistBackwardGetWorkspaceSize(
     auto x1Broadcast = l0op::BroadcastTo(x1UnsqueezeNd, broadcastShapeArray, uniqueExecutor.get());
     auto x2Broadcast = l0op::BroadcastTo(x2UnsqueezeNd, broadcastShapeArray, uniqueExecutor.get());
     auto cdistBroadcast = l0op::BroadcastTo(cdistUnsqueezeNd, broadcastShapeArray, uniqueExecutor.get());
-    auto result =
-        l0op::CdistGrad(gradBroadcast, x1Broadcast, x2Broadcast, cdistBroadcast, p, uniqueExecutor.get());
+    const aclTensor* result;
+    if(false) {
+        result = DoCdistGradCompute(gradBroadcast, x1Broadcast, x2Broadcast, cdistBroadcast, p, uniqueExecutor.get());
+    } else {
+        result = l0op::CdistGrad(gradBroadcast, x1Broadcast, x2Broadcast, cdistBroadcast, p, uniqueExecutor.get());
+    }
     CHECK_RET(result != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     if (needCast) {
@@ -229,6 +289,7 @@ aclnnStatus aclnnCdistBackwardGetWorkspaceSize(
 
     // 固定写法，获取计算过程中需要使用的workspace大小
     *workspaceSize = uniqueExecutor->GetWorkspaceSize();
+    std::cout << "*workspaceSize : " << *workspaceSize << std::endl;
     uniqueExecutor.ReleaseTo(executor); // 需要把 uniqueExecutor持有executor转移给executor
     return ACLNN_SUCCESS;
 }
