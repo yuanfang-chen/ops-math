@@ -135,7 +135,7 @@ private:
             tensorInfo.chunkCol = (tensorInfo.chunkDimSize + numChunk_ - 1) / numChunk_;
             CopyInChunk(totalCol, localOffset, ubLoopInfo, tensorInfo);
 
-            if (ubLoopInfo.count > 32) {
+            if (ubLoopInfo.count > 31) {
                 // 提前做部分concat，逻辑待完善
                 if (!ubLoopInfo.isAllZero) {
                     SetFlag<HardEvent::MTE2_V>(0);
@@ -156,7 +156,7 @@ private:
                     SetFlag<HardEvent::V_MTE2>(0);
                     WaitFlag<HardEvent::V_MTE2>(0);
                 }
-                ubLoopInfo.inputCol[0] = totalCol;
+                ubLoopInfo.inputCol[0] = ubLoopInfo.totalUbCol;
                 ubLoopInfo.count = 1;
                 ubLoopInfo.totalUbColAlign = ubLoopInfo.totalUbCol;
                 localOffset = isAllAlign_ ? ubLoopInfo.currentUbRowFactor * ubLoopInfo.totalUbCol :
