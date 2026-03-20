@@ -34,7 +34,7 @@ public:
             .DataType({ge::DT_FLOAT16, ge::DT_BF16, ge::DT_FLOAT, ge::DT_INT8, ge::DT_INT32})
             .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
             .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
-            .InitValue({{ScalarType::FLOAT16, 0.0}, {ScalarType::BFLOAT16, 0.0}, {ScalarType::INT8, 0}, {ScalarType::INT32, 0}});
+            //.InitValue({{ScalarType::FLOAT16, 0.0}, {ScalarType::FLOAT16, 0.0}, {ScalarType::FLOAT32, 0.0}, {ScalarType::INT8, 0}, {ScalarType::INT32, 0}});
         this->AICore().AddConfig("ascend910b"); // 其他的soc版本补充部分配置项
     }
 };
