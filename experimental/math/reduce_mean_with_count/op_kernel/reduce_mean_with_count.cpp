@@ -16,18 +16,13 @@
 #include "reduce_mean_with_count.h"
 
 
-template <typename D_T_X, int D_REDUCE_ONCE>
+template <typename D_T_X, int METHOD>
 __global__ __aicore__ void reduce_mean_with_count(GM_ADDR x, GM_ADDR count, GM_ADDR count_sum, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     REGISTER_TILING_DEFAULT(ReduceMeanWithCountTilingData);
     GET_TILING_DATA_WITH_STRUCT(ReduceMeanWithCountTilingData, tilingData, tiling);
 
-    if constexpr (D_REDUCE_ONCE == REDUCE_ONCE_TRUE) {
-        NsReduceMeanWithCount::ReduceMeanWithCount<D_T_X> op;
-        op.Init(x, count, count_sum, y, workspace, tiling);
-    }
-    
-    if constexpr (D_REDUCE_ONCE == REDUCE_ONCE_FALSE) {
-        // TODO
-    }
+    NsReduceMeanWithCount::ReduceMeanWithCount<D_T_X> op;
+    op.Init<METHOD>(x, count, count_sum, y, workspace, tiling);
+    op.Process<METHOD>();
 }
