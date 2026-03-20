@@ -27,7 +27,7 @@ public:
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_ADDR sortedIndex,
                                 GM_ADDR workspace, const TopKV2TilingDataSimd* tilingData, TPipe* pipe);
                             
-}
+};
 
 template <typename XType, bool IsDescend, typename IndexType>
 __aicore__ inline void SortWithIndexSingleBlock<XType, IsDescend, IndexType>::Init(

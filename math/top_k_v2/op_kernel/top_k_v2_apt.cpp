@@ -13,6 +13,9 @@
  * \brief top k v2 impl
  */
 
+#ifndef TOP_K_V2_APT_H
+#define TOP_K_V2_APT_H
+
 #include "arch35/radix_sort_top_k.h"
 #include "arch35/radix_topk_constant.h"
 #include "arch35/top_k_merge_sort.h"
@@ -377,3 +380,4 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
         #endif
     #endif
 }
+#endif // TOP_K_V2_APT_H

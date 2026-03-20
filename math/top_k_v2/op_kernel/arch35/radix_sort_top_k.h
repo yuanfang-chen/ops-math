@@ -29,6 +29,7 @@
 #include "sort_with_index_entry.h"
 
 using namespace AscendC;
+using namespace topkV2;
 template <typename T, typename UNSIGNED_TYPE, int32_t NUM_PASS, bool IS_LARGEST, bool IS_SORT, typename T_INDEX, typename T_INDEX_TO>
 struct RadixSortTopK {
     __aicore__ inline RadixSortTopK() {}
@@ -222,18 +223,18 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
     tileTopkRemainValueGm_.SetGlobalBuffer((__gm__ uint32_t*)workspace_ + workSpaceOffset,
                                    lastDimTileNum_ * unsortedDimParallel_);
     if (IS_SORT) {
-        uint64_t oneBlockNumB32 = SortRadixMoreCore::oneBlock_ / sizeof(int32_t);
+        uint64_t oneBlockNumB32 = this.oneBlock_ / sizeof(int32_t);
         uint64_t topkIndicesGmOffset = this->lastAxisNum_ * this->unsortedDimNum_;
         if constexpr (sizeof(T_INDEX_TO) == sizeof(int64_t)) {
             topkIndicesGmOffset = topkIndicesGmOffset * CONST_2;
         }
-        topkIndicesGmOffset = Sort::CeilDivMul(topkIndicesGmOffset, oneBlockNumB32);
+        topkIndicesGmOffset = CeilDivMul(topkIndicesGmOffset, oneBlockNumB32);
         topkIndicesGm_.SetGlobalBuffer((__gm__ uint32_t*)(workSpace + workSpaceOffset), topkIndicesGmOffset);
         topkIndicesGmAddr_ = workSpace + workSpaceOffset;
         workSpaceOffset += topkIndicesGmOffset * sizeof(uint32_t);
 
         uint64_t topkValuesGmOffset = this->lastAxisNum_ * this->unsortedDimNum_;
-        topkValuesGmOffset = CeilDivMul(topkValuesGmOffset * sizeof(T),SortRadixMoreCore::oneBlock_) / sizeof(T);
+        topkValuesGmOffset = CeilDivMul(topkValuesGmOffset * sizeof(T), this->::oneBlock_) / sizeof(T);
         topkValuesGm_.SetGlobalBuffer((__gm__ T*)(workSpace + workSpaceOffset), topkValuesGmOffset);
         topkValuesGmAddr_ = workSpace + workSpaceOffset;
         workSpaceOffset += topkValuesGmOffset * sizeof(T);
