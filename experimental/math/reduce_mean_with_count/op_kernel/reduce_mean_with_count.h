@@ -41,6 +41,7 @@ public:
     __aicore__ inline void Process();
 
 private:
+
     __aicore__ inline void CopyInA(int32_t roundA, int32_t roundR);
     __aicore__ inline void CopyOutA(int32_t roundA);
     __aicore__ inline void ReduceInsideCore();
@@ -49,6 +50,17 @@ private:
     __aicore__ inline void BigReduceA();
     __aicore__ inline void ReduceBetweenCore();
 
+    // SmallReduce的辅助方法
+    __aicore__ inline void ProcessSingleReduce(
+        AscendC::LocalTensor<DTYPE>& smallBlock,
+        AscendC::LocalTensor<DTYPE>& reducedTempTensor,
+        int32_t fa, int32_t faAligned, int32_t sfAligned);
+    
+    __aicore__ inline void ProcessDoubleReduce(
+        AscendC::LocalTensor<DTYPE>& smallBlock,
+        AscendC::LocalTensor<DTYPE>& reducedTempTensor,
+        int32_t fa, int32_t faAligned, int32_t sfAligned);
+
 private:
     __aicore__ inline void CopyInB(int32_t roundA, int32_t roundR);
 
@@ -56,12 +68,10 @@ private:
     __aicore__ inline void CopyInSmallBlock(
         AscendC::LocalTensor<T>& x, AscendC::LocalTensor<T>& count, AscendC::LocalTensor<T>& count_sum, int64_t src_a,
         int64_t src_r, int64_t dst_a, int64_t dst_r);
-    __aicore__ inline void CopyOutSmallBlock(int32_t dst_outer_a);
-
-    __aicore__ inline static int64_t GetInputGMPositionOnAxis(const DimCoordInfo* info, int64_t outer_pos, bool& incomplete);
-    __aicore__ inline int64_t GetOutGMPositionOnAxis(int64_t outer_pos, bool& incomplete);
-    __aicore__ inline static int64_t GetGMBeginPosition(
-        const DimCoordInfo* ainfo, const DimCoordInfo* rinfo, int64_t outer_a, int64_t outer_r, bool& incomplete);
+    __aicore__ inline void CopyOutSmallBlock(int64_t GM_Q_A, int32_t coreQ_A);
+    __aicore__ inline static int64_t GetInputGMOffsetByQ(const QCoordInfo* info, int64_t Q, bool& incomplete);
+    __aicore__ inline int64_t GetOutGMOffsetByQ(int64_t Q, bool& incomplete);
+    __aicore__ inline int64_t GetInputGMSmallBlockBeginPosition(int64_t GM_Q_A, int64_t GM_Q_R, bool& incomplete);
 private:
     TPipe pipe_;
     TQue<QuePosition::VECIN, DOUBLE_BUFFER_NUM> inputQueueX_;
@@ -72,11 +82,8 @@ private:
     TBuf<QuePosition::VECCALC> castTmp2;
     TBuf<QuePosition::VECCALC> castTmp3;
 
-    //totalSmallBlockInputLen * sizeof(DTYPE)
     TBuf<QuePosition::VECCALC> calcTmp1;
-    //totalSmallBlockInputLen * sizeof(DTYPE)
     TBuf<QuePosition::VECCALC> calcTmp2;
-    //totalSmallBlockReducedLen * sizeof(DTYPE)
     TBuf<QuePosition::VECCALC> calcTmpReduce;
 
     TQue<QuePosition::VECOUT, DOUBLE_BUFFER_NUM> outputQueueY_;
@@ -89,10 +96,8 @@ private:
     AscendC::GlobalTensor<DTYPE> workGlobalMemory;
 
     const ReduceMeanWithCountTilingData* tilingData;
-
-    size_t currentSmallBlockInputLen;
-    int64_t currentCoreTileALen;
-    int64_t currentCoreTileRLen;
+    int64_t sn_A;
+    int64_t sn_R;
 };
 
 } // namespace NsReduceMeanWithCount
@@ -101,6 +106,6 @@ private:
 #include "reduce_mean_with_count_copy.h"
 #include "reduce_mean_with_count_coord.h"
 #include "reduce_mean_with_count_reduce.h"
-#include "reduce_mean_with_count_process.h"
+#include "reduce_mean_with_count_main.h"
 
 #endif // REDUCE_MEAN_WITH_COUNT_H

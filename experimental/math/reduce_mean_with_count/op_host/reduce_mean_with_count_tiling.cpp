@@ -331,13 +331,16 @@ static void DuplicateBitset(
 static void BitsetToMask(
     const std::bitset<SMALL_BLOCK_LEN_UPPER> &low64,
     const std::bitset<SMALL_BLOCK_LEN_UPPER> &bitset,
-    uint64_t mask[2][2]
+    uint64_t mask[2][2],
+    const int maxLen
 )
 {
     uint64_t *mask_flat = &mask[0][0];
     std::bitset<SMALL_BLOCK_LEN_UPPER> bitset2{bitset};
     for(size_t i=0; i<4; i++) {
-        mask_flat[i] = (bitset2&low64).to_ullong();
+        int t = maxLen - i*64;
+        uint64_t mask2 = t<64 ? (1ULL << t) : -1ULL;
+        mask_flat[i] = (bitset2&low64).to_ullong() & mask2;
         bitset2 >>= std::numeric_limits<uint64_t>::digits;
     }
 }
@@ -345,18 +348,17 @@ static void BitsetToMask(
 static void BitsetToMask2(
     const std::bitset<SMALL_BLOCK_LEN_UPPER> &r_coord_bitset,
     const std::bitset<SMALL_BLOCK_LEN_UPPER> &a_coord_bitset,
-    uint32_t *lenForACoords,
-    uint64_t mask[][2][2]
+    uint64_t mask[][2][2],
+    const int maxLen
 )
 {
-    *lenForACoords = a_coord_bitset.count();
     const std::bitset<SMALL_BLOCK_LEN_UPPER> low64{std::numeric_limits<uint64_t>::max()};
     // HACK g++/clang++
     for(size_t shift=a_coord_bitset._Find_first(), i=0;
         shift<a_coord_bitset.size();
         shift=a_coord_bitset._Find_next(i), i++
     ) {
-        BitsetToMask(low64, r_coord_bitset<<shift, mask[i]);
+        BitsetToMask(low64, r_coord_bitset<<shift, mask[i], maxLen);
     }
 }
 
@@ -364,8 +366,8 @@ static void FillMaskAndACoordLen(
     int64_t dim_e,
     int64_t s,
     const MergedDimInfo &dimInfo,
-    uint32_t *lenForACoords,
-    uint64_t mask[][2][2]
+    uint64_t mask[][2][2],
+    const int maxLen
 )
 {
     std::bitset<SMALL_BLOCK_LEN_UPPER> r_coord_bitset;
@@ -386,7 +388,7 @@ static void FillMaskAndACoordLen(
         stride *= dimInfo.dim[i];
     }
     
-    BitsetToMask2(r_coord_bitset, a_coord_bitset, lenForACoords, mask);
+    BitsetToMask2(r_coord_bitset, a_coord_bitset, mask, maxLen);
 
 }
 
@@ -398,13 +400,13 @@ static void FillBlockCoordInfo(
     ReduceMeanWithCountTilingData *out
 )
 {
-    out->bigBlockRCoordInfo.dimCount=0;
-    out->bigBlockRCoordInfo.step0=1;
-    out->bigBlockRCoordInfo.incompleteOuterPos=0;
+    out->qRCoordInfo.dimCount=0;
+    out->qRCoordInfo.step0=1;
+    out->qRCoordInfo.incompleteOuterPos=0;
 
-    out->bigBlockACoordInfo.dimCount=0;
-    out->bigBlockACoordInfo.step0=1;
-    out->bigBlockACoordInfo.incompleteOuterPos=0;
+    out->qACoordInfo.dimCount=0;
+    out->qACoordInfo.step0=1;
+    out->qACoordInfo.incompleteOuterPos=0;
 
     int64_t N_r=1, N_a=1;
 
@@ -415,27 +417,29 @@ static void FillBlockCoordInfo(
             stride *= dimInfo.dim[i];
         }
 
-        DimCoordInfo *coordInfo;
+        QCoordInfo *coordInfo;
 
         if(dimInfo.isR[dim_e]) {
             N_r *= Ops::Base::CeilDiv<int64_t>(dimInfo.dim[dim_e], s);
-            coordInfo = &out->bigBlockRCoordInfo;
+            coordInfo = &out->qRCoordInfo;
         } else {
             N_a *= Ops::Base::CeilDiv<int64_t>(dimInfo.dim[dim_e], s);
-            coordInfo = &out->bigBlockACoordInfo;
+            coordInfo = &out->qACoordInfo;
         }
 
-        coordInfo->stride[coordInfo->dimCount] = stride;
+        // 因为不会加 dim[es] 中 i_{dim[es]} = ceil(e/s)（最后一块）的长度
+        // 所以不需要特殊处理
+        coordInfo->strideInputGM[coordInfo->dimCount] = stride;
         coordInfo->len[coordInfo->dimCount] = dimInfo.dim[dim_e];
         coordInfo->step0 = s;
 
         if(coordInfo->len[0] % s != 0) {
             // 不完整块
             coordInfo->incompleteOuterPos = coordInfo->len[0] / s;
-            out->incompleteSmallBlockInputLen = coordInfo->len[0] % s * stride;
+            out->sF_Incomplete = coordInfo->len[0] % s * stride;
 
             const int vectorElementLen = VECTOR_SIZE_W / elementSize;
-            out->incompleteSmallBlockPadLen = vectorElementLen - out->incompleteSmallBlockInputLen % vectorElementLen;
+            out->sF_IncompletePadLen = vectorElementLen - out->sF_Incomplete % vectorElementLen;
         }
         coordInfo->dimCount++;
 
@@ -445,13 +449,13 @@ static void FillBlockCoordInfo(
         for(size_t i=dim_e+1; i<dimInfo.dimSize; i++) {
             if(dimInfo.isR[dim_e]) {
                 N_r *= dimInfo.dim[i];
-                coordInfo = &out->bigBlockRCoordInfo;
+                coordInfo = &out->qRCoordInfo;
             } else {
                 N_a *= dimInfo.dim[i];
-                coordInfo = &out->bigBlockACoordInfo;
+                coordInfo = &out->qACoordInfo;
             }
             
-            coordInfo->stride[coordInfo->dimCount] = stride;
+            coordInfo->strideInputGM[coordInfo->dimCount] = stride;
             coordInfo->len[coordInfo->dimCount] = dimInfo.dim[i];
             coordInfo->dimCount++;
 
@@ -462,8 +466,8 @@ static void FillBlockCoordInfo(
         // 一小块处理完成，不处理大块坐标
     }
 
-    out->N_r = N_r;
-    out->N_a = N_a;
+    out->N_R = N_r;
+    out->N_A = N_a;
 }
 
 static ge::graphStatus SearchSmallBlocksDimInfo(
@@ -504,27 +508,34 @@ static ge::graphStatus SearchSmallBlocksDimInfo(
 
     out->s = res_s;
     OP_CHECK_IF(
-        ge::MulOverflow(res_s, res_F, out->smallBlockInputLen),
+        ge::MulOverflow(res_s, res_F, out->sF),
         OP_LOGE(
             "SearchSmallBlocksDimInfo",
             "ReduceMeanWithCount: res_s*res_F too large"),
         return ge::GRAPH_FAILED);
-    out->smallBlockInputLenAligned = Ops::Base::CeilAlign<int32_t>(out->smallBlockInputLen, VECTOR_SIZE_W / elementSize);
-    out->F = res_F;
-    out->e = dimInfo.dim[res_dim_e];
+    out->sF_Aligned = Ops::Base::CeilAlign<int32_t>(out->sF, VECTOR_SIZE_W / elementSize);
+    out->es = Ops::Base::CeilDiv<int64_t>(dimInfo.dim[res_dim_e], res_s);
 
-    int64_t FA=1;
+    int32_t sFA=1;
 
     for(size_t i=0; i<static_cast<size_t>(res_dim_e) && i<dimInfo.dimSize; i++) {
-        FA *= dimInfo.dim[i];
+        if(!dimInfo.isR[i]) {
+            sFA *= dimInfo.dim[i];
+        }
+    }
+    int32_t ssFA=sFA;
+    if(res_dim_e < static_cast<int64_t>(dimInfo.dimSize) && !dimInfo.isR[res_dim_e]) {
+        sFA *= res_s;
+        ssFA*= dimInfo.dim[res_dim_e];
     }
 
-    out->FA = FA;
+    out->sFA = sFA;
+    out->ssFA = ssFA;
     
     // mask已经清空过了
-    FillMaskAndACoordLen(res_dim_e, res_s, dimInfo, &out->innerACnt, out->mask);
+    FillMaskAndACoordLen(res_dim_e, res_s, dimInfo, out->mask, out->sF);
 
-    out->innerACnt = Ops::Base::CeilAlign<int32_t>(out->innerACnt, VECTOR_SIZE_W);
+    out->sFA_Aligned = Ops::Base::CeilAlign<int32_t>(sFA, VECTOR_SIZE_W);
 
     FillBlockCoordInfo(elementSize, res_dim_e, res_s, dimInfo, out);
 
@@ -562,10 +573,10 @@ static void SearchBigBlocksTileInfo(
     // TODO 计算 C
     // C：在UB多只能存放 C 个小块
     // 需要完成核函数
-    int64_t C=ubSize / elementSize / (out->smallBlockInputLen);
+    int64_t C=ubSize / elementSize / (out->sF);
     
-    int64_t N_r = out->N_r;
-    int64_t N_a = out->N_a;
+    int64_t N_r = out->N_R;
+    int64_t N_a = out->N_A;
 
     int64_t n_r = 1, best_n_r=1;
     int currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_A;
@@ -601,21 +612,19 @@ static void SearchBigBlocksTileInfo(
     }
     
     optimumMethod = currentMethod;
-    out->n_r = best_n_r;
+    out->n_R = best_n_r;
     out->rRounds = Ops::Base::CeilDiv<int64_t>(N_r, best_n_r);
-    out->n_a = std::min(N_a, Ops::Base::FloorDiv(C, best_n_r));
-    out->aRounds = Ops::Base::CeilDiv<int64_t>(N_a, out->n_a);
+    out->n_A = std::min(N_a, Ops::Base::FloorDiv(C, best_n_r));
+    out->aRounds = Ops::Base::CeilDiv<int64_t>(N_a, out->n_A);
     if(currentMethod == REDUCE_MEAN_WITH_COUNT_MEHOD_A) {
         int64_t bigCoreCount = best_n_r % coreNum;
-        out->bigCoreCount = bigCoreCount>0 ? bigCoreCount : coreNum;
+        out->bigCoreR = bigCoreCount>0 ? bigCoreCount : coreNum;
 
-        out->outRTileInfo.bigCoreFullTileLen = Ops::Base::CeilDiv<int64_t>(best_n_r, coreNum);
-        out->outRTileInfo.bigCoreIncompleteTileLen = Ops::Base::CeilDiv<int64_t>(N_r % best_n_r, coreNum);
-        out->outRTileInfo.incompleteRound = Ops::Base::FloorDiv(N_r, best_n_r);
+        out->sn_R = Ops::Base::CeilDiv<int64_t>(best_n_r, coreNum);
+        out->bigCoreR = Ops::Base::FloorDiv(N_r, best_n_r);
 
-        out->outATileInfo.bigCoreFullTileLen = out->n_a;
-        out->outATileInfo.bigCoreIncompleteTileLen = N_a % out->n_a;
-        out->outATileInfo.incompleteRound = Ops::Base::FloorDiv(N_a, out->n_a);
+        out->sn_A = out->n_A;
+        out->bigCoreA = Ops::Base::FloorDiv(N_a, out->n_A);
     } else if(currentMethod == REDUCE_MEAN_WITH_COUNT_MEHOD_B) {
         // TODO
     }

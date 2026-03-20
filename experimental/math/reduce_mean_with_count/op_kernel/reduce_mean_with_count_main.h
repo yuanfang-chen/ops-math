@@ -26,14 +26,9 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::Init(
     GM_ADDR x, GM_ADDR count, GM_ADDR count_sum, GM_ADDR y, GM_ADDR workspace,
     const ReduceMeanWithCountTilingData* tilingData)
 {
-    int64_t blockIdx = AscendC::GetBlockIdx();
+    const int64_t blockIdx = AscendC::GetBlockIdx();
+    const size_t kLargerSize = std::max(sizeof(T), sizeof(DTYPE));
 
-    if constexpr (METHOD == REDUCE_MEAN_WITH_COUNT_MEHOD_A) {
-        // 顺序算R剩余K个，然后二叉树归约R
-        // 要求尽可能并行放R
-    } else if constexpr (METHOD == REDUCE_MEAN_WITH_COUNT_MEHOD_B) {
-        //
-    }
 
     xGm.SetGlobalBuffer((__gm__ T*)x);
     countGm.SetGlobalBuffer((__gm__ T*)count);
@@ -43,25 +38,37 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::Init(
     workGlobalMemory.SetGlobalBuffer((__gm__ T*)workspace);
 
     // 每个小块大小都是 tilingData->smallBlockInputLenAligned
-    const int64_t totalSmallBlockInputLen = tilingData->smallBlockInputLenAligned * tilingData->n_a * tilingData->n_r;
+    int64_t coreUBLen;
 
-    pipe_.InitBuffer(inputQueueX_, DOUBLE_BUFFER_NUM, totalSmallBlockInputLen * sizeof(T));
-    pipe_.InitBuffer(inputQueueCount_, DOUBLE_BUFFER_NUM, totalSmallBlockInputLen * sizeof(T));
-    pipe_.InitBuffer(inputQueueCountSum_, DOUBLE_BUFFER_NUM, totalSmallBlockInputLen * sizeof(T));
-    
-    if constexpr (!std::is_same<T,DTYPE>::value) {
-        pipe_.InitBuffer(castTmp1, totalSmallBlockInputLen * sizeof(DTYPE));
-        pipe_.InitBuffer(castTmp2, totalSmallBlockInputLen * sizeof(DTYPE));
-        pipe_.InitBuffer(castTmp3, totalSmallBlockInputLen * sizeof(DTYPE));
+    if constexpr (METHOD == REDUCE_MEAN_WITH_COUNT_MEHOD_A) {
+        // 一轮顺序算R剩余K个，然后二叉树归约R
+        // 一轮要求尽可能并行放R
+
+        coreUBLen = tilingData->n_A * tilingData->sn_R * tilingData->sF_Aligned;
+    } else if constexpr (METHOD == REDUCE_MEAN_WITH_COUNT_MEHOD_B) {
+        // TODO
+        coreUBLen = tilingData->n_A * tilingData->n_R * tilingData->sF_Aligned;
     }
 
-    pipe_.InitBuffer(calcTmp1, totalSmallBlockInputLen * sizeof(DTYPE));
-    pipe_.InitBuffer(calcTmp2, totalSmallBlockInputLen * sizeof(DTYPE));
 
-    const int64_t totalSmallBlockReducedLen = tilingData->innerACntAligned * tilingData->n_a * tilingData->n_r;
-    pipe_.InitBuffer(calcTmpReduce, totalSmallBlockReducedLen * sizeof(DTYPE));
+    pipe_.InitBuffer(inputQueueX_, DOUBLE_BUFFER_NUM, coreUBLen * sizeof(T));
+    pipe_.InitBuffer(inputQueueCount_, DOUBLE_BUFFER_NUM, coreUBLen * sizeof(T));
+    pipe_.InitBuffer(inputQueueCountSum_, DOUBLE_BUFFER_NUM, coreUBLen * sizeof(T));
+    
+    if constexpr (!std::is_same<T,DTYPE>::value) {
+        // 转换类型
+        pipe_.InitBuffer(castTmp1, coreUBLen * kLargerSize);
+        pipe_.InitBuffer(castTmp2, coreUBLen * kLargerSize);
+        pipe_.InitBuffer(castTmp3, coreUBLen * kLargerSize);
+    }
 
-    const int64_t totalSmallBlockOutputLen = tilingData->innerACntAligned * tilingData->n_a;
+    pipe_.InitBuffer(calcTmp1, std::max<int64_t>(coreUBLen, 2*tilingData->sFA_Aligned)* kLargerSize);
+    pipe_.InitBuffer(calcTmp2, coreUBLen * kLargerSize);
+
+    const int64_t totalSmallBlockReducedLen = tilingData->sFA_Aligned * tilingData->n_A * tilingData->n_R;
+    pipe_.InitBuffer(calcTmpReduce, totalSmallBlockReducedLen * kLargerSize);
+
+    const int64_t totalSmallBlockOutputLen = tilingData->sFA_Aligned * tilingData->n_A;
     pipe_.InitBuffer(outputQueueY_, DOUBLE_BUFFER_NUM, totalSmallBlockOutputLen * sizeof(T));
 }
 
@@ -75,7 +82,9 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::Process()
                 CopyInA(a, r);
                 ReduceInsideCore();
                 ReduceBetweenCore();
-                // CopyOut(/*参数列表*/);
+                if(GetBlockIdx()==0) {
+                    CopyOutA(a);
+                }
             }
         }
     } else if constexpr (METHOD == REDUCE_MEAN_WITH_COUNT_MEHOD_B) {

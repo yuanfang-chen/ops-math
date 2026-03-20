@@ -31,59 +31,50 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInA(int32_t roundA, in
     // 顺序算R剩余1个，然后放到GM中，原子加，二叉树归约R，再原子加到输出的位置
     // 要求不同核间尽可能并行放R
 
-    //计算本轮A坐标
-    currentCoreTileALen = roundA < tilingData->outATileInfo.incompleteRound ?
-        tilingData->outATileInfo.bigCoreFullTileLen :
-        tilingData->outATileInfo.bigCoreIncompleteTileLen;
-    int64_t src_a = roundA * tilingData->n_a;
+    // 计算本轮Q_A坐标，方法A中每个核心的Q_A坐标集合相同
+    const int64_t roundQ_A_Len = roundA < tilingData->bigRoundA ? tilingData->n_A : (tilingData->n_A - 1);
+    sn_A = roundQ_A_Len;
+    int64_t coreQ_a_Begin = roundA * tilingData->n_A;
 
+    // 计算本轮Q_R坐标集合，方法A中每个核心的平均分配Q_R
+    const int64_t roundQ_R_Len = roundR < tilingData->bigRoundR ? tilingData->n_R : (tilingData->n_R - 1);
 
-    //计算本核心R坐标
+    int64_t coreBeginR = blockIdx * (tilingData->n_R - 1) + std::min(blockIdx, tilingData->bigCoreR);
+    sn_R = blockIdx < GetBlockNum() ? tilingData->sn_R : (tilingData->sn_R - 1);
+    int64_t coreQ_r_Begin = roundR * tilingData->n_R + coreBeginR;
 
-    int64_t tileRLen = roundR < tilingData->outRTileInfo.incompleteRound ? 
-        tilingData->outRTileInfo.bigCoreFullTileLen :
-        tilingData->outRTileInfo.bigCoreIncompleteTileLen;
-    
-    int64_t coreBeginR = blockIdx * (tileRLen-1) + std::min(blockIdx, tilingData->bigCoreCount);
-    currentCoreTileRLen = tileRLen - (blockIdx < tilingData->bigCoreCount ? 0 : 1);
-    int64_t src_r = roundR * tilingData->n_r + coreBeginR;
-
-    for (int64_t i = 0; i <= currentCoreTileALen; i++) {
-        for (int64_t j = 0; j <= currentCoreTileRLen; j++) {
-            CopyInSmallBlock(xLocal, countLocal, countSumLocal, src_a + i, src_r + j, i, j);
+    // 拼为连续的小块
+    for (int64_t i = 0; i <= sn_A; i++) {
+        for (int64_t j = 0; j <= sn_R; j++) {
+            CopyInSmallBlock(xLocal, countLocal, countSumLocal, coreQ_a_Begin + i, coreQ_r_Begin + j, i, j);
         }
     }
 
     inputQueueX_.EnQue(xLocal);
-    inputQueueX_.EnQue(countLocal);
-    inputQueueX_.EnQue(countSumLocal);
+    inputQueueCount_.EnQue(countLocal);
+    inputQueueCountSum_.EnQue(countSumLocal);
 }
 
-// 将 GM 中的[src_a][src_r]对应的3个小块复制到localtensor中
+// 将 GM 中的 Z 小块 复制到localtensor中
+// Z块排列为 [QA][QR] | [es][sf]
 template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::CopyInSmallBlock(
-    AscendC::LocalTensor<T>& x, AscendC::LocalTensor<T>& count, AscendC::LocalTensor<T>& count_sum, int64_t src_outer_a,
-    int64_t src_outer_r, int64_t dst_outer_a, int64_t dst_outer_r)
+__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInSmallBlock(
+    AscendC::LocalTensor<T>& x, AscendC::LocalTensor<T>& count, AscendC::LocalTensor<T>& count_sum, int64_t GM_Q_A,
+    int64_t GM_Q_R, int64_t core_Q_A, int64_t core_Q_R)
 {
     // 计算xGM对应的小块开始地址
 
     bool incomplete = false;
-    int64_t gmBeginPosition = GetGMBeginPosition(
-        &this->tilingData->bigBlockACoordInfo, &this->tilingData->bigBlockRCoordInfo, src_outer_a, src_outer_r,
-        incomplete);
-    
-    this->currentSmallBlockInputLen = incomplete ? this->tilingData->incompleteSmallBlockInputLen : this->tilingData->smallBlockInputLen;
-    DataCopyExtParams dataCopyExtParams{
-        1,
-        this->currentSmallBlockInputLen*sizeof(T),
-        0, 0, 0};
+    int64_t gmBeginPosition = GetInputGMSmallBlockBeginPosition(GM_Q_A, GM_Q_R, incomplete);
+
+    int64_t coreSF = incomplete ? this->tilingData->sF_Incomplete : this->tilingData->sF;
+    DataCopyExtParams dataCopyExtParams{1, coreSF * sizeof(T), 0, 0, 0};
     DataCopyPadExtParams<T> dataCopyPadExtParams{
         !incomplete,
-        0,                                                             // left
-        incomplete ? this->tilingData->incompleteSmallBlockPadLen : 0, // right
+        0,                                                      // left
+        incomplete ? this->tilingData->sF_IncompletePadLen : 0, // right
         static_cast<T>(0)};
-    int64_t localBeginPosition =
-        (dst_outer_a * currentCoreTileRLen + dst_outer_r) * this->tilingData->smallBlockInputLenAligned;
+    int64_t localBeginPosition = (core_Q_A * sn_R + core_Q_R) * this->tilingData->sF_Aligned;
 
     AscendC::DataCopyPad(x[localBeginPosition], xGm[gmBeginPosition], dataCopyExtParams, dataCopyPadExtParams);
     AscendC::DataCopyPad(count[localBeginPosition], countGm[gmBeginPosition], dataCopyExtParams, dataCopyPadExtParams);
@@ -91,27 +82,58 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::CopyInSmallBlock(
     dataCopyPadExtParams.paddingValue = static_cast<T>(1);
     AscendC::DataCopyPad(
         count_sum[localBeginPosition], countSumGm[gmBeginPosition], dataCopyExtParams, dataCopyPadExtParams);
+
+    if(incomplete) {
+        size_t incompleteAligned = this->tilingData->sF_Incomplete + this->tilingData->sF_IncompletePadLen;
+        size_t begin = localBeginPosition + incompleteAligned;
+        size_t len = this->tilingData->sF_Aligned - incompleteAligned;
+        if(len>0) {
+            AscendC::Duplicate<T>(x[begin], 0, len);
+            AscendC::Duplicate<T>(count[begin], 0, len);
+            AscendC::Duplicate<T>(count_sum[begin], 1, len);
+        }
+    } else {
+        size_t begin = localBeginPosition + this->tilingData->sF;
+        size_t len = this->tilingData->sF_Aligned - this->tilingData->sF;
+        if(len>0) {
+            AscendC::Duplicate<T>(x[begin], 0, len);
+            AscendC::Duplicate<T>(count[begin], 0, len);
+            AscendC::Duplicate<T>(count_sum[begin], 1, len);
+        }
+    }
 }
 
 template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::CopyOutSmallBlock(int32_t dst_outer_a)
+__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOutSmallBlock(int64_t GM_Q_A, int32_t core_a)
 {
-    // 计算xGM对应的小块开始地址
     bool incomplete = false;
-    (void)GetInputGMPositionOnAxis(&tilingData->bigBlockACoordInfo, dst_outer_a, incomplete);
-    
-    int64_t localBeginPosition = dst_outer_a * tilingData->smallBlockInputLenAligned;
-    
+    int64_t yGMOffset = GetOutGMOffsetByQ(GM_Q_A, incomplete);
 
-    // AscendC::DataCopyPad(
-    //     count_sum[localBeginPosition], countSumGm[gmBeginPosition], dataCopyExtParams, dataCopyPadExtParams);
+    int64_t localBeginPosition = core_a * tilingData->sF_Aligned;
+    size_t length = incomplete ? tilingData->sF_Incomplete : tilingData->sF;
+    
+    AscendC::LocalTensor<DTYPE> reduceLocalMemory = calcTmpReduce.Get<DTYPE>()[localBeginPosition];
+    DataCopyExtParams dataCopyExtParams{1, length * sizeof(T), 0, 0, 0};
+    DataCopyPadExtParams<T> dataCopyPadExtParams{false, 0, 0, static_cast<T>(0)};
+
+    if constexpr (!std::is_same<T,DTYPE>::value) {
+        AscendC::LocalTensor<T> castTmp1Local = castTmp1.Get<T>();
+        AscendC::Cast(castTmp1Local, reduceLocalMemory, CAST_ODD, length);
+
+        AscendC::DataCopyPad(
+            yGM[yGMOffset], castTmp1Local, dataCopyExtParams, dataCopyPadExtParams);
+    } else {
+        AscendC::DataCopyPad(
+            yGM[yGMOffset], reduceLocalMemory, dataCopyExtParams, dataCopyPadExtParams);
+    }
+
 }
 
 template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::CopyOutA(int32_t roundA)
+__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOutA(int32_t roundA)
 {
-    for (int64_t i = 0; i <= currentCoreTileALen; i++) {
-        CopyOutSmallBlock(roundA * tilingData->n_a);
+    for (int64_t core_a = 0; core_a <= sn_A; core_a++) {
+        CopyOutSmallBlock(roundA, core_a);
     }
 }
 

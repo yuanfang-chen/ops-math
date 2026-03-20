@@ -21,58 +21,57 @@
 namespace NsReduceMeanWithCount {
 
 template <typename T, typename DTYPE>
-__aicore__ inline int64_t ReduceMeanWithCount<T,DTYPE>::GetInputGMPositionOnAxis(
-    const DimCoordInfo* info, int64_t outer_pos, bool& incomplete)
+__aicore__ inline int64_t ReduceMeanWithCount<T,DTYPE>::GetInputGMOffsetByQ(
+    const QCoordInfo* info, int64_t Q, bool& incomplete)
 {
     int64_t pos = 0;
     if (info->dimCount > 0) {
         // 大块坐标最低维可能对应多步
-        int64_t outerDim0Len = ((info->len[0] + info->step0 - 1) / info->step0);
-        int64_t k = outer_pos % outerDim0Len;
-        if (info->incompleteOuterPos > 0 && k == info->incompleteOuterPos) {
+        int64_t es = ((info->len[0] + info->step0 - 1) / info->step0);
+        int64_t indexOnDimES = Q % es;
+        if (info->incompleteOuterPos > 0 && indexOnDimES == info->incompleteOuterPos) {
             incomplete = true;
         }
-        pos += outer_pos % outerDim0Len * info->stride[0];
-        outer_pos /= outerDim0Len;
+        
+        // 因为不会加 dim[es] 中 indexOnDimES = ceil(e/s)（最后一块）的长度
+        // 真正的长度是在更高维加的
+        // 所以不需要特殊处理
+        pos += indexOnDimES * info->strideInputGM[0];
+        Q /= es;
 
         for (int64_t i = 1; i < info->dimCount; i++) {
-            pos += outer_pos % (info->len[i]) * info->stride[i];
-            outer_pos /= info->len[i];
+            pos += (Q % info->len[i]) * info->strideInputGM[i];
+            Q /= info->len[i];
         }
     }
     return pos;
 }
 
 template <typename T, typename DTYPE>
-__aicore__ inline int64_t ReduceMeanWithCount<T,DTYPE>::GetOutGMPositionOnAxis(
-    int64_t outer_pos, bool& incomplete)
+__aicore__ inline int64_t ReduceMeanWithCount<T,DTYPE>::GetOutGMOffsetByQ(
+    int64_t Q, bool& incomplete)
 {
-    const auto &info = tilingData->bigBlockACoordInfo;
-    int64_t pos = 0;
-    if (tilingData->bigBlockACoordInfo.dimCount>0) {
+    const auto &info = tilingData->qACoordInfo;
+    if (tilingData->qACoordInfo.dimCount>0) {
         // 大块坐标最低维可能对应多步
-        int64_t outerDim0Len = ((info.len[0] + info.step0 - 1) / info.step0);
-        int64_t k = outer_pos % outerDim0Len;
-        if (info.incompleteOuterPos > 0 && k == info.incompleteOuterPos) {
+        int64_t es = ((info.len[0] + info.step0 - 1) / info.step0);
+        int64_t indexOnDimES = Q % es;
+        if (info.incompleteOuterPos > 0 && indexOnDimES == info.incompleteOuterPos) {
             incomplete = true;
         }
 
-        pos += outer_pos % outerDim0Len * tilingData->FA * tilingData->s;
-        outer_pos /= outerDim0Len;
-
-        for (int64_t i = 1; i < info.dimCount; i++) {
-            pos += outer_pos % (info.len[i]) * info.stride[i];
-            outer_pos /= info.len[i];
-        }
+        return indexOnDimES * tilingData->sFA + (Q/es) * tilingData->ssFA;
     }
-    return pos;
+    return 0;
 }
 
+// 输出GM上对应QA、QR的小块起始位置，判断该小块是否完整
 template <typename T, typename DTYPE>
-__aicore__ inline int64_t ReduceMeanWithCount<T,DTYPE>::GetGMBeginPosition(
-    const DimCoordInfo* aInfo, const DimCoordInfo* rInfo, int64_t outer_a, int64_t outer_r, bool& incomplete)
+__aicore__ inline int64_t ReduceMeanWithCount<T,DTYPE>::GetInputGMSmallBlockBeginPosition(
+    int64_t GM_Q_A, int64_t GM_Q_R, bool& incomplete
+)
 {
-    return GetInputGMPositionOnAxis(aInfo, outer_a, incomplete) + GetInputGMPositionOnAxis(rInfo, outer_r, incomplete);
+    return GetInputGMOffsetByQ(&tilingData->qACoordInfo, GM_Q_A, incomplete) + GetInputGMOffsetByQ(&tilingData->qRCoordInfo, GM_Q_R, incomplete);
 }
 
 } // namespace NsReduceMeanWithCount

@@ -41,9 +41,9 @@ static constexpr double LAMBDA_2 = 1.0; //性能超参数，搜索确定
 // 每个小块中A轴坐标数量上限
 static constexpr int SMALL_BLOCK_A_COORDS_UPPER = SMALL_BLOCK_SIZE_UPPER/SIZE_OF_HALF;
 
-struct DimCoordInfo {
+struct QCoordInfo {
     int64_t dimCount;
-    int64_t stride[HALF_MAX_DIM_SIZE];
+    int64_t strideInputGM[HALF_MAX_DIM_SIZE];
     int64_t len[HALF_MAX_DIM_SIZE];
     // 原始坐标中，最低维长度，用于数据搬运
     int64_t step0;
@@ -65,41 +65,41 @@ struct ReduceMeanWithCountTilingData {
     //      (A[i*s:(i+1)*s,:,...])
     // 最后一个A'可能不完整，形状如A'[e%s][f][g][...]
     int64_t s;
-    uint64_t F;
-    uint64_t FA;
-    uint64_t e;
+    uint64_t es;
 
 
     // 小块大小在VECTOR_MASK_LENGTH～VECTOR_MASK_LENGTH*2之间
-    uint32_t smallBlockInputLen;
+    uint32_t sF;
     // 对齐VECTOR_W
-    uint32_t smallBlockInputLenAligned;
-    int32_t incompleteSmallBlockInputLen;
-    int8_t incompleteSmallBlockPadLen;
+    uint32_t sF_Aligned;
+    int32_t sF_Incomplete;
+    int8_t sF_IncompletePadLen;
 
 
     // 处理小块归约时，每个块内A坐标对应的归约求和mask
-    uint32_t innerACnt;
-    uint32_t innerACntAligned;
+    uint32_t sFA;
+    uint32_t sFA_Aligned;
+    uint32_t ssFA;
     uint64_t mask[SMALL_BLOCK_A_COORDS_UPPER][2][2];
 
 
 
     // 大块坐标信息
-    DimCoordInfo bigBlockRCoordInfo;
-    DimCoordInfo bigBlockACoordInfo;
+    QCoordInfo qRCoordInfo;
+    QCoordInfo qACoordInfo;
     
-    // 共有多少小块
-    int64_t N_r, N_a;
+    int64_t N_R;
+    int64_t N_A;
 
-    // 单轮移入多少个小块
-    int64_t n_r, n_a;
+    int64_t n_R, bigRoundR;
+    int64_t n_A, bigRoundA;
 
     int64_t rRounds, aRounds;
 
     // 方法A：每个核心移入多少个R块
-    OutTileInfo outRTileInfo;
-    OutTileInfo outATileInfo;
-    int64_t bigCoreCount;
+    int64_t sn_R, bigCoreR;
+
+    // 方法B：每个核心移入多少个A块
+    int64_t sn_A, bigCoreA;
 };
 #endif
