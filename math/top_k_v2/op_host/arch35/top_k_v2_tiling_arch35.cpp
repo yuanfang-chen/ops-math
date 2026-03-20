@@ -1353,7 +1353,6 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
         OP_LOGI("[TopKV2Tiling]", "begin to needSortWithIndex");
         OP_CHECK_IF(sortWithIndex::RadixSortTilingOfIdx(context, topkTilingData, maxCoreNum, &usrSize) != ge::GRAPH_SUCCESS,
             OP_LOGE(context->GetNodeName(), "SortWithIndex Tiling Simt function failed"), return ge::GRAPH_FAILED);
-        
     }
 
     // save tilingdata
