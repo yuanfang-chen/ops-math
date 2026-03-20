@@ -293,7 +293,7 @@ public:
             tiledProcessSize *= 2;
         }
         uint32_t vlSize = vlSize_;
-        uint64_t offset0 = cropOffset_[0][0] % tiledOutShape[2];
+        uint64_t offset0 = cropOffset_[0][0];
         uint64_t offset1;
         uint64_t offset2;
         uint64_t outStride0 = ubOutStride_[0];
@@ -330,7 +330,7 @@ public:
             noBs0Axis = 1;
         }
         if constexpr (BLOCK_DIM_NUM >= 2) {
-            offset1 = cropOffset_[1][0] % tiledOutShape[4];
+            offset1 = cropOffset_[1][0];
             printf("offset0 = %d, offset1 = %d", offset0, offset1);
             outStride4 = ubOutStride_[4];
             outStride5 = ubOutStride_[5];
