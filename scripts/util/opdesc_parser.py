@@ -255,20 +255,27 @@ def _set_options_to_opdesc(op_descs, op_type, soc_ver_compile_options):
 def _trans_soc_ver_to_short(soc_ver: str):
     low_soc_ver = soc_ver.lower()
     if low_soc_ver not in SOC_TO_SHORT_SOC_MAP:
-        print(f'WARNING: caution: {soc_ver} will trans into ascend910, if not your intention,'
-            f'use ascend910b1~4 instead')
-    return SOC_TO_SHORT_SOC_MAP[low_soc_ver]
+        print(f'WARNING: unknown soc version: {soc_ver}, return as is')
+        print(f'[DEBUG] _trans_soc_ver_to_short: {soc_ver} -> {low_soc_ver} (not in map)')
+        return low_soc_ver
+    short_soc = SOC_TO_SHORT_SOC_MAP[low_soc_ver]
+    print(f'[DEBUG] _trans_soc_ver_to_short: {soc_ver} -> {short_soc}')
+    return short_soc
 
 
 def _get_op_custom_options(op_descs: list, auto_gen_dir: str):
+    print(f'[DEBUG] _get_op_custom_options: auto_gen_dir={auto_gen_dir}, op_descs_count={len(op_descs)}')
     if auto_gen_dir is None:
+        print(f'[DEBUG] _get_op_custom_options: auto_gen_dir is None, return')
         return {}
     file = os.path.join(auto_gen_dir, "custom_compile_options.ini")
     if not os.path.exists(file):
         print(f'WARNING: cannot find {auto_gen_dir}/custom_compile_options.ini')
         return {}
+    print(f'[DEBUG] _get_op_custom_options: reading file={file}')
     with open (file, 'r') as fd:
         lines = fd.readlines()
+        print(f'[DEBUG] _get_op_custom_options: lines_count={len(lines)}')
         for line in lines:
             param_list = str.split(line.rstrip('\n'), ',')
             if len(param_list) != 3:
@@ -297,6 +304,7 @@ def _get_op_custom_options(op_descs: list, auto_gen_dir: str):
 
 def get_op_desc(file: str, batch_list: list, iterator_list: list, builder: any,
                 op_type: list, auto_gen_dir: str = None) -> list:
+    print(f'[DEBUG] get_op_desc: file={file}, op_type={op_type}, auto_gen_dir={auto_gen_dir}')
     op_descs = []
     op_match = False
     with open (file, 'r') as fd:
