@@ -338,7 +338,7 @@
       ]
     },
     {
-      "bin_filename": "TransData_hifloat8_ND_NZ_C0_32",
+      "bin_filename": "TransData_hifloat8_ND_NZ",
       "inputs": [
         {
           "name": "src",
@@ -357,7 +357,7 @@
           "name": "dst",
           "index": 0,
           "dtype": "hifloat8",
-          "format": "FRACTAL_NZ_C0_32",
+          "format": "FRACTAL_NZ",
           "paramType": "required",
           "shape": [
             -2
@@ -394,7 +394,7 @@
       ]
     },
     {
-      "bin_filename": "TransData_uint8_ND_NZ_C0_32",
+      "bin_filename": "TransData_uint8_ND_NZ",
       "inputs": [
         {
           "name": "src",
@@ -413,7 +413,7 @@
           "name": "dst",
           "index": 0,
           "dtype": "uint8",
-          "format": "FRACTAL_NZ_C0_32",
+          "format": "FRACTAL_NZ",
           "paramType": "required",
           "shape": [
             -2
