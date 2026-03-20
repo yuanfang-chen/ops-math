@@ -434,7 +434,63 @@ function(gen_onnx_plugin_symbol)
     TARGETS ${ONNX_PLUGIN_NAME}
     LIBRARY DESTINATION ${ONNX_PLUGIN_LIB_INSTALL_DIR}
     )
+endfunction()
 
+function(gen_tf_plugin_symbol)
+  if (NOT TARGET ${TF_PLUGIN_NAME}_obj)
+    return()
+  endif()
+
+  # 获取 OBJECT 库的源文件
+  get_target_property(_tf_plugin_sources ${TF_PLUGIN_NAME}_obj SOURCES)
+
+  # 过滤出真正的可编译源文件（排除头文件）
+  set(_real_sources "")
+  if(_tf_plugin_sources)
+    foreach(_src IN LISTS _tf_plugin_sources)
+      get_filename_component(_ext "${_src}" EXT)
+      string(TOLOWER "${_ext}" _ext_lower)
+      # 只保留 .cpp .cc .c .cxx 等可编译源文件
+      if(_ext_lower MATCHES "\\.(cpp|cc|c|cxx|c\\+\\+)$")
+        list(APPEND _real_sources "${_src}")
+      endif()
+    endforeach()
+  endif()
+
+  # 如果没有真正的源文件，跳过库创建
+  if(NOT _real_sources)
+    message(STATUS "No compilable sources found for ${TF_PLUGIN_NAME}_obj, skipping tf_plugin library creation")
+    message(STATUS "Found files: ${_tf_plugin_sources}")
+    return()
+  endif()
+
+  message(STATUS "Compilable sources for ${TF_PLUGIN_NAME}_obj: ${_real_sources}")
+
+  add_library(
+    ${TF_PLUGIN_NAME} SHARED
+    $<TARGET_OBJECTS:${TF_PLUGIN_NAME}_obj>
+  )
+
+  target_link_libraries(
+    ${TF_PLUGIN_NAME}
+            PRIVATE $<BUILD_INTERFACE:intf_pub_cxx17>
+            c_sec
+            -Wl,--no-as-needed
+            register
+            -Wl,--as-needed
+            -Wl,--whole-archive
+            rt2_registry_static
+            -Wl,--no-whole-archive
+            unified_dlog
+            $<$<CONFIG:Release>:-s>
+  )
+
+  target_link_directories(${TF_PLUGIN_NAME} PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
+
+  install(
+    TARGETS ${TF_PLUGIN_NAME}
+    LIBRARY DESTINATION ${TF_PLUGIN_LIB_INSTALL_DIR}
+    )
 endfunction()
 
 function(gen_norm_symbol)
@@ -447,6 +503,8 @@ function(gen_norm_symbol)
   gen_opapi_symbol()
 
   gen_onnx_plugin_symbol()
+  
+  gen_tf_plugin_symbol()
 endfunction()
 
 function(gen_cust_symbol)
@@ -457,6 +515,10 @@ function(gen_cust_symbol)
   gen_cust_optiling_symbol()
 
   gen_cust_proto_symbol()
+
+  gen_onnx_plugin_symbol()
+
+  gen_tf_plugin_symbol()
 
   gen_aicpu_json_symbol(FALSE)
 
