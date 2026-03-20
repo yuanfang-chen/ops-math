@@ -36,19 +36,14 @@ protected:
 
 TEST_F(StridedSliceV3Infershape, strided_slice_infershape_test1)
 {
-    vector<int64_t> beginValue = {0};
-    vector<int64_t> endValue = {1};
-    vector<int64_t> axesValue = {0};
-    vector<int64_t> stridesValue = {1};
-
+    vector<int64_t> beginValue = {0, 1, 2, 3};
+    vector<int64_t> endValue = {5, 5, 5, 5};
     gert::InfershapeContextPara infershapeContextPara(
         "StridedSliceV3",
         {
-            {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND},
-            {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, beginValue.data()},
-            {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, endValue.data()},
-            {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, axesValue.data()},
-            {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, stridesValue.data()},
+            {{{5, 6, 7, 8, 9}, {5, 6, 7, 8, 9}}, ge::DT_INT64, ge::FORMAT_ND},
+            {{{4}, {4}}, ge::DT_INT64, ge::FORMAT_ND, true, beginValue.data()},
+            {{{4}, {4}}, ge::DT_INT64, ge::FORMAT_ND, true, endValue.data()}},
         },
         {
             {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
