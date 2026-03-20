@@ -544,8 +544,8 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, TopKV2TilingD
         TileMoreCoreModeOfIdx(sortTileInfo, usrSize);
     }
     OP_LOGI(context->GetNodeName(), "ubSize: %ld, ubAglinSize: %ld, dtypeSize: %u, y2DtypeSize=%u,"
-        " sortTileInfo.ubSize=%u, maxCoreNum=%lu.", ubSize, blockUbAglinSize, 
-        sortTileInfo.dtypeSize, sortTileInfo.y2DtypeSize, sortTileInfo.ubSize, maxCoreNum);
+        " sortTileInfo.ubSize=%u, maxCoreNum=%lu, usrSize=%d.", ubSize, blockUbAglinSize, 
+        sortTileInfo.dtypeSize, sortTileInfo.y2DtypeSize, sortTileInfo.ubSize, maxCoreNum, *usrSize);
 
     topkTilingData.set_lastAxisNumForSort(sortAxisNum);
     topkTilingData.set_unsortedDimNumForSort(unSortDimNum);
@@ -555,9 +555,12 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, TopKV2TilingD
     PrintTilingDataOfIdx(sortTileInfo, topkTilingData);
 
     // add sortwithindex workspace
-    int64_t topkValuesGmSize = CeilDiv1(sortAxisNum * unSortDimNum * sortTileInfo.dtypeSize, AGLIN_VALUE);
-    int64_t topkIndicesGmSize = CeilDiv1(sortAxisNum * unSortDimNum * sortTileInfo.y2DtypeSize, AGLIN_VALUE);
+    int64_t topkValuesGmSize = CeilDivMul1<int64_t>(int64_t(sortAxisNum * unSortDimNum * sortTileInfo.dtypeSize), int64_t(AGLIN_VALUE));
+    int64_t topkIndicesGmSize = CeilDivMul1<int64_t>(int64_t(sortAxisNum * unSortDimNum * sortTileInfo.y2DtypeSize), int64_t(AGLIN_VALUE));
     *usrSize = *usrSize + topkValuesGmSize + topkIndicesGmSize;
+    OP_LOGI(context->GetNodeName(),
+        "RadixSortTilingOfIdx final usrSize=%d, topkValuesGmSize: %d, topkIndicesGmSize: %d.",
+        *usrSize, topkValuesGmSize, topkIndicesGmSize);
     return ge::GRAPH_SUCCESS;
 }
 } // namespace sortWithIndex 
