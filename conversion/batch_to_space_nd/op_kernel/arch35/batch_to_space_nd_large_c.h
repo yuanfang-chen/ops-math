@@ -325,6 +325,13 @@ private:
         uint32_t headMode = headCountAxis % ubFactor_;
         uint32_t centerLoop = Ops::Base::CeilDiv(centerCountAxis, ubFactor_);
         uint32_t centerMode = centerCountAxis % ubFactor_;
+        uint32_t centerBSLoop = 1; // 仅下面的场景有用，1当前只为初始化
+        if (tdPtr_->input.blockShape[ubAxis_ - 1] > ubFactor_) {
+            centerBSLoop = centerCountAxis / tdPtr_->input.blockShape[ubAxis_ - 1]; // 这个必然是整除的
+            centerLoop = centerBSLoop *
+                         Ops::Base::CeilDiv(static_cast<uint32_t>(tdPtr_->input.blockShape[ubAxis_ - 1]), ubFactor_);
+            centerMode = tdPtr_->input.blockShape[ubAxis_ - 1] % ubFactor_;
+        }
         uint32_t tailLoop = Ops::Base::CeilDiv(tailCountAxis, ubFactor_);
         uint32_t tailMode = tailCountAxis % ubFactor_;
         uint32_t wLoop = headLoop + centerLoop + tailLoop;
@@ -334,13 +341,14 @@ private:
         // }
         // outerLoop * wLoop 应该等于 tdPtr_->totalCount
         uint32_t wIndex = idx % wLoop;
-        GetCopyInNum(ubAxisInCopyNum, wIndex, headLoop, headMode, centerLoop, centerMode, tailLoop, tailMode);
+        GetCopyInNum(
+            ubAxisInCopyNum, wIndex, headLoop, headMode, centerLoop, centerMode, tailLoop, tailMode, centerBSLoop);
 
         // calc outIndex
         uint32_t totalWIndex = idx / wLoop * tdPtr_->input.outShape[ubAxis_];
         uint32_t tmpCopyNum = 0;
         for (int i = 0; i < wIndex; i++) {
-            GetCopyInNum(tmpCopyNum, i, headLoop, headMode, centerLoop, centerMode, tailLoop, tailMode);
+            GetCopyInNum(tmpCopyNum, i, headLoop, headMode, centerLoop, centerMode, tailLoop, tailMode, centerBSLoop);
             totalWIndex += tmpCopyNum;
         }
 
@@ -353,7 +361,7 @@ private:
 
     __aicore__ inline void GetCopyInNum(
         uint32_t& ubAxisInCopyNum, uint32_t wIndex, uint32_t headLoop, uint32_t headMode, int32_t centerLoop,
-        uint32_t centerMode, uint32_t tailLoop, uint32_t tailMode)
+        uint32_t centerMode, uint32_t tailLoop, uint32_t tailMode, uint32_t centerBSLoop)
     {
         if (wIndex < headLoop) {
             if (headMode != 0 && wIndex == headLoop - 1) {
@@ -363,11 +371,20 @@ private:
             }
         } else if (wIndex >= headLoop && wIndex < headLoop + centerLoop) {
             wIndex -= headLoop;
-            if (centerMode != 0 && wIndex == centerLoop - 1) {
-                ubAxisInCopyNum = centerMode;
-            } else {
-                ubAxisInCopyNum = ubFactor_;
+            if (centerMode != 0) {
+                if (tdPtr_->input.blockShape[ubAxis_ - 1] > ubFactor_) {
+                    if ((wIndex + 1) % centerBSLoop == 0) {
+                        ubAxisInCopyNum = centerMode;
+                        return;
+                    }
+                } else {
+                    if ((wIndex + 1) == centerLoop) {
+                        ubAxisInCopyNum = centerMode;
+                        return;
+                    }
+                }
             }
+            ubAxisInCopyNum = ubFactor_;
         } else {
             wIndex -= headLoop + centerLoop;
             if (tailMode != 0 && wIndex == tailLoop - 1) {
