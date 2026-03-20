@@ -18,6 +18,7 @@
 #include "top_k_constant_var_simd.h"
 
 using namespace AscendC;
+using namespace topkV2;
 template <typename T, typename CONVERT_TYPE, bool IS_DESCEND>
 struct KernelVbsMergeSort {
 public:

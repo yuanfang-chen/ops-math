@@ -39,91 +39,91 @@ __aicore__ inline void SortWithIndexMultiBlock<XType, UnsignedType, IsDescend, X
     GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_ADDR sortedIndex, GM_ADDR workspace, 
     const TopKV2TilingDataSimd* tilingData, TPipe* pipe)
 {
-    SortRadixMoreCore::blockIdx_ = GetBlockIdx();
-    SortRadixMoreCore::pipe_ = pipe;
+    this->blockIdx_ = GetBlockIdx();
+    this->pipe_ = pipe;
     tilingData_ = tilingData;
     ParserTilingData();
-    SortRadixMoreCore::realCoreNum_ = GetBlockNum();
+    this->realCoreNum_ = GetBlockNum();
     if constexpr (sizeof(XRangeType) == sizeof(int64_t)) { 
-        SortRadixMoreCore::factor_ = Sort::CONST_2;
+        this->factor_ = Sort::CONST_2;
     }
     // 输入输出GlobalTensor初始化
-    SortRadixMoreCore::inputXGm_.SetGlobalBuffer((__gm__ XType *)x);
-    RadixSortWithIndexMultiBlock::indexGm_.SetGlobalBuffer((__gm__ IndexType *)index);
-    SortRadixMoreCore::outValueGm_.SetGlobalBuffer((__gm__ XType *)y);
-    RadixSortWithIndexMultiBlock::outIdxGm_.SetGlobalBuffer((__gm__ IndexType *)sortedIndex);
+    this->inputXGm_.SetGlobalBuffer((__gm__ XType *)x);
+    this->indexGm_.SetGlobalBuffer((__gm__ IndexType *)index);
+    this->outValueGm_.SetGlobalBuffer((__gm__ XType *)y);
+    this->outIdxGm_.SetGlobalBuffer((__gm__ IndexType *)sortedIndex);
 
-    uint64_t wkOffset = SortRadixMoreCore::clearCoreSize0_ * SortRadixMoreCore::clearCore0_;
-    uint64_t oneBlockNumB32 = SortRadixMoreCore::oneBlock_ / sizeof(int32_t); // oneBlock_ = 32
+    uint64_t wkOffset = this->clearCoreSize0_ * this->clearCore0_;
+    uint64_t oneBlockNumB32 = this->oneBlock_ / sizeof(int32_t); // oneBlock_ = 32
     if constexpr (sizeof(XRangeType) == sizeof(int64_t)) {
         wkOffset = wkOffset * Sort::CONST_2;
     }
-    wkOffset = SortRadixMoreCore::CeilDivMul(wkOffset, oneBlockNumB32);
-    SortRadixMoreCore::excusiveBinsGmWk_.SetGlobalBuffer((__gm__ uint32_t *)workspace, wkOffset);
+    wkOffset = this->CeilDivMul(wkOffset, oneBlockNumB32);
+    this->excusiveBinsGmWk_.SetGlobalBuffer((__gm__ uint32_t *)workspace, wkOffset);
     wkOffset = wkOffset * sizeof(uint32_t);
 
-    uint64_t histOffset = SortRadixMoreCore::clearCout_ * SortRadixMoreCore::clearSize_ * SortRadixMoreCore::clearCore1_;
+    uint64_t histOffset = this->clearCout_ * this->clearSize_ * this->clearCore1_;
     if constexpr (sizeof(XRangeType) == sizeof(int64_t)) {
         histOffset = histOffset * Sort::CONST_2;
     }
-    histOffset = SortRadixMoreCore::CeilDivMul(histOffset, oneBlockNumB32);
-    SortRadixMoreCore::globalHistGmWk_.SetGlobalBuffer((__gm__ uint32_t *)(workspace + wkOffset), histOffset);
+    histOffset = this->CeilDivMul(histOffset, oneBlockNumB32);
+    this->globalHistGmWk_.SetGlobalBuffer((__gm__ uint32_t *)(workspace + wkOffset), histOffset);
     wkOffset = wkOffset + histOffset * sizeof(uint32_t);
 
-    uint64_t indexDbOffset = SortRadixMoreCore::totalDataNum_ * SortRadixMoreCore::unsortedDimParallel_;
-    indexDbOffset = SortRadixMoreCore::CeilDivMul(indexDbOffset, oneBlockNumB32);
-    RadixSortWithIndexMultiBlock::outIdxDbWK_.SetGlobalBuffer((__gm__ IndexType *)(workspace + wkOffset), indexDbOffset);
+    uint64_t indexDbOffset = this->totalDataNum_ * this->unsortedDimParallel_;
+    indexDbOffset = this->CeilDivMul(indexDbOffset, oneBlockNumB32);
+    this->outIdxDbWK_.SetGlobalBuffer((__gm__ IndexType *)(workspace + wkOffset), indexDbOffset);
     wkOffset = wkOffset + indexDbOffset * sizeof(IndexType);
 
-    uint64_t histTileOffset = SortRadixMoreCore::lastDimTileNum_ * Sort::RADIX_SORT_NUM * SortRadixMoreCore::unsortedDimParallel_;
-    SortRadixMoreCore::histTileGmWk_.SetGlobalBuffer((__gm__ uint16_t *)(workspace + wkOffset), histTileOffset);
+    uint64_t histTileOffset = this->lastDimTileNum_ * Sort::RADIX_SORT_NUM * this->unsortedDimParallel_;
+    this->histTileGmWk_.SetGlobalBuffer((__gm__ uint16_t *)(workspace + wkOffset), histTileOffset);
     wkOffset = wkOffset + histTileOffset * sizeof(uint16_t);
-    SortRadixMoreCore::histCumsumTileGmWk_.SetGlobalBuffer((__gm__ uint16_t *)(workspace + wkOffset), histTileOffset);
+    this->histCumsumTileGmWk_.SetGlobalBuffer((__gm__ uint16_t *)(workspace + wkOffset), histTileOffset);
     wkOffset = wkOffset + histTileOffset * sizeof(uint16_t);
 
-    uint64_t xB8Offset = SortRadixMoreCore::lastDimTileNum_ * SortRadixMoreCore::numTileData_ * SortRadixMoreCore::unsortedDimParallel_;
-    xB8Offset = SortRadixMoreCore::CeilDivMul(xB8Offset, SortRadixMoreCore::oneBlock_);
-    SortRadixMoreCore::xB8GmWk_.SetGlobalBuffer((__gm__ uint8_t *)(workspace + wkOffset), xB8Offset);
+    uint64_t xB8Offset = this->lastDimTileNum_ * this->numTileData_ * this->unsortedDimParallel_;
+    xB8Offset = this->CeilDivMul(xB8Offset, this->oneBlock_);
+    this->xB8GmWk_.SetGlobalBuffer((__gm__ uint8_t *)(workspace + wkOffset), xB8Offset);
     wkOffset = wkOffset + xB8Offset * sizeof(uint8_t);
 
-    uint64_t dbOffset = SortRadixMoreCore::totalDataNum_ * SortRadixMoreCore::unsortedDimParallel_;
-    dbOffset = SortRadixMoreCore::CeilDivMul(dbOffset * sizeof(XType), SortRadixMoreCore::oneBlock_) / sizeof(XType);
-    SortRadixMoreCore::outValueDbWK_.SetGlobalBuffer((__gm__ XType *)(workspace + wkOffset), dbOffset);
+    uint64_t dbOffset = this->totalDataNum_ * this->unsortedDimParallel_;
+    dbOffset = this->CeilDivMul(dbOffset * sizeof(XType), this->oneBlock_) / sizeof(XType);
+    this->outValueDbWK_.SetGlobalBuffer((__gm__ XType *)(workspace + wkOffset), dbOffset);
 
-    SortRadixMoreCore::pipe_->InitBuffer(SortRadixMoreCore::inQueueX_, 1, SortRadixMoreCore::numTileData_ * sizeof(XType));
-    SortRadixMoreCore::pipe_->InitBuffer(RadixSortWithIndexMultiBlock::inQueueIndex_, 1, SortRadixMoreCore::numTileData_ * sizeof(IndexType));
-    SortRadixMoreCore::pipe_->InitBuffer(SortRadixMoreCore::inQueueGlobalHist_, 1, Sort::RADIX_SORT_NUM * sizeof(XRangeType));
-    SortRadixMoreCore::pipe_->InitBuffer(SortRadixMoreCore::outValueQueue_, 1, SortRadixMoreCore::numTileData_);
-    SortRadixMoreCore::pipe_->InitBuffer(SortRadixMoreCore::blockExcusiveInQue_, 1, Sort::RADIX_SORT_NUM * sizeof(uint16_t));
-    SortRadixMoreCore::pipe_->InitBuffer(SortRadixMoreCore::blockHistInQue_, 1, Sort::RADIX_SORT_NUM * sizeof(uint16_t));
-    SortRadixMoreCore::pipe_->InitBuffer(SortRadixMoreCore::blockUbFlagQue_, 1, Sort::RADIX_SORT_NUM * sizeof(XRangeType));
-    SortRadixMoreCore::pipe_->InitBuffer(SortRadixMoreCore::inputB8Que_, 1, SortRadixMoreCore::numTileData_);
-    SortRadixMoreCore::pipe_->InitBuffer(SortRadixMoreCore::outIdxQueue_, 1, SortRadixMoreCore::numTileData_ * sizeof(uint32_t));
-    SortRadixMoreCore::pipe_->InitBuffer(SortRadixMoreCore::tmpUb_, SortRadixMoreCore::tmpUbSize_);
-    SortRadixMoreCore::pipe_->InitBuffer(SortRadixMoreCore::blockHistFlagUbQue_, 1, Sort::RADIX_SORT_NUM * sizeof(XRangeType));
+    this->pipe_->InitBuffer(this->inQueueX_, 1, this->numTileData_ * sizeof(XType));
+    this->pipe_->InitBuffer(this->inQueueIndex_, 1, this->numTileData_ * sizeof(IndexType));
+    this->pipe_->InitBuffer(this->inQueueGlobalHist_, 1, Sort::RADIX_SORT_NUM * sizeof(XRangeType));
+    this->pipe_->InitBuffer(this->outValueQueue_, 1, this->numTileData_);
+    this->pipe_->InitBuffer(this->blockExcusiveInQue_, 1, Sort::RADIX_SORT_NUM * sizeof(uint16_t));
+    this->pipe_->InitBuffer(this->blockHistInQue_, 1, Sort::RADIX_SORT_NUM * sizeof(uint16_t));
+    this->pipe_->InitBuffer(this->blockUbFlagQue_, 1, Sort::RADIX_SORT_NUM * sizeof(XRangeType));
+    this->pipe_->InitBuffer(this->inputB8Que_, 1, this->numTileData_);
+    this->pipe_->InitBuffer(this->outIdxQueue_, 1, this->numTileData_ * sizeof(uint32_t));
+    this->pipe_->InitBuffer(this->tmpUb_, this->tmpUbSize_);
+    this->pipe_->InitBuffer(this->blockHistFlagUbQue_, 1, Sort::RADIX_SORT_NUM * sizeof(XRangeType));
 
-    SortRadixMoreCore::globalHistGmWkTmp_ = SortRadixMoreCore::globalHistGmWk_.template ReinterpretCast<XRangeType>();
-    SortRadixMoreCore::excusiveBinsGmWkTmp_ = SortRadixMoreCore::excusiveBinsGmWk_.template ReinterpretCast<XRangeType>();  
+    this->globalHistGmWkTmp_ = this->globalHistGmWk_.template ReinterpretCast<XRangeType>();
+    this->excusiveBinsGmWkTmp_ = this->excusiveBinsGmWk_.template ReinterpretCast<XRangeType>();  
 }
 
 template <typename XType, typename UnsignedType, bool IsDescend, typename XRangeType, typename IndexType>
 __aicore__ inline void SortWithIndexMultiBlock<XType, UnsignedType, IsDescend, XRangeType, IndexType>::ParserTilingData()
 {
-    SortRadixMoreCore::totalDataNum_ = tilingData_->lastAxisNumForSort;                // h轴大小
-    SortRadixMoreCore::numTileData_ = tilingData_->numTileDataSizeForSort;             // ub循环块大小
-    SortRadixMoreCore::unsortedDimNum_ = tilingData_->unsortedDimNumForSort;           // b轴大小
-    SortRadixMoreCore::unsortedDimParallel_ = tilingData_->unsortedDimParallelForSort; // b轴使用的核数
-    SortRadixMoreCore::lastDimTileNum_ = tilingData_->lastDimTileNumForSort;           // h轴循环次数
-    SortRadixMoreCore::sortLoopTimes_ = tilingData_->sortLoopTimesForSort;             // b轴循环次数
-    SortRadixMoreCore::lastDimRealCore_ = tilingData_->lastDimNeedCoreForSort;         // h轴需要的核数
-    SortRadixMoreCore::tmpUbSize_ = tilingData_->tmpUbSize;                     // 高级api需要用的ub大小
+    this->totalDataNum_ = tilingData_->lastAxisNumForSort;                // h轴大小
+    this->numTileData_ = tilingData_->numTileDataSizeForSort;             // ub循环块大小
+    this->unsortedDimNum_ = tilingData_->unsortedDimNumForSort;           // b轴大小
+    this->unsortedDimParallel_ = tilingData_->unsortedDimParallelForSort; // b轴使用的核数
+    this->lastDimTileNum_ = tilingData_->lastDimTileNumForSort;           // h轴循环次数
+    this->sortLoopTimes_ = tilingData_->sortLoopTimesForSort;             // b轴循环次数
+    this->lastDimRealCore_ = tilingData_->lastDimNeedCoreForSort;         // h轴需要的核数
+    this->tmpUbSize_ = tilingData_->tmpUbSize;                     // 高级api需要用的ub大小
 
-    SortRadixMoreCore::clearCore1_ = tilingData_->keyParams0;     // 用于清零的globalHistGmWk_的核
-    SortRadixMoreCore::clearCore0_ = tilingData_->keyParams1;     // 用于清零excusiveBinsGmWk_的核
-    SortRadixMoreCore::clearSize_ = tilingData_->keyParams2;      // 每次清零的ub大小，按照大的globalHistGmWk_所需ub算
-    SortRadixMoreCore::clearCout_ = tilingData_->keyParams3;      // 清零globalHistGmWk_ ub循环次数
-    SortRadixMoreCore::clearCoreSize0_ = tilingData_->keyParams4; // 清零excusiveBinsGmWk_,每个核处理多少个数
-    SortRadixMoreCore::clearCoreSize1_ = tilingData_->keyParams5; // 清零globalHistGmWk_，每个核处理多少
+    this->clearCore1_ = tilingData_->keyParams0;     // 用于清零的globalHistGmWk_的核
+    this->clearCore0_ = tilingData_->keyParams1;     // 用于清零excusiveBinsGmWk_的核
+    this->clearSize_ = tilingData_->keyParams2;      // 每次清零的ub大小，按照大的globalHistGmWk_所需ub算
+    this->clearCout_ = tilingData_->keyParams3;      // 清零globalHistGmWk_ ub循环次数
+    this->clearCoreSize0_ = tilingData_->keyParams4; // 清零excusiveBinsGmWk_,每个核处理多少个数
+    this->clearCoreSize1_ = tilingData_->keyParams5; // 清零globalHistGmWk_，每个核处理多少
 }
 
 #endif // SORT_WITH_INDEX_MULTI_BLOCK_H

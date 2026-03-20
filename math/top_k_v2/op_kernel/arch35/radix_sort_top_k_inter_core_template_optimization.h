@@ -21,6 +21,7 @@
 #include <algorithm>
 
 using namespace AscendC;
+using namespace topkV2;
 
 // 类比当前文件
 template <typename T, bool IS_LARGEST, bool IS_SORT, typename T_INDEX_TO>
