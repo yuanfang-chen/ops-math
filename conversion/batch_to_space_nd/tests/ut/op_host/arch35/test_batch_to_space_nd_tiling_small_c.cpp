@@ -37,6 +37,11 @@ protected:
         return (size + 31) / 32 * 32;
     }
 
+    std::vector<uint64_t> Shape2Vec(uint64_t shape[], size_t size)
+    {
+        return std::vector<uint64_t>(shape, shape + size);
+    }
+
     void CheckBuffSize(B2SNDSmallCTilingData* data, uint32_t blockShapeDimNum, ge::DataType dataType)
     {
         int dSize = ge::GetSizeByDataType(dataType);
@@ -146,9 +151,9 @@ TEST_F(BatchToSpaceNDTilingSmallCTest, BatchToSpaceNDTilingSmallCTest_fullload)
     EXPECT_EQ(tilingInfo.tilingKey, 0b0'00000010'00000010);
     ASSERT_EQ(tilingInfo.tilingDataSize, sizeof(B2SNDSmallCTilingData));
     B2SNDSmallCTilingData* data = reinterpret_cast<B2SNDSmallCTilingData*>(tilingInfo.tilingData.get());
-    EXPECT_THAT(std::vector<uint64_t>(data->oriInShape, data->oriInShape + 6), ElementsAreArray({2, 3, 5, 3, 5, 4}));
-    EXPECT_THAT(std::vector<uint64_t>(data->oriInShape, data->oriInShape + 6), ElementsAreArray({2, 3, 5, 3, 5, 4}));
-    EXPECT_THAT(std::vector<uint64_t>(*data->crops, (*data->crops) + 4), ElementsAreArray(cropsValues));
+    EXPECT_THAT(Shape2Vec(data->oriInShape, 6), ElementsAreArray({2, 3, 5, 3, 5, 4}));
+    EXPECT_THAT(Shape2Vec(data->croppedInShape, 6), ElementsAreArray({2, 3, 5, 3, 5, 4}));
+    EXPECT_THAT(Shape2Vec(*data->crops, 4), ElementsAreArray(cropsValues));
     EXPECT_EQ(data->coreNum, 1);
     EXPECT_EQ(data->inUbAxis, 0);
     EXPECT_EQ(data->outUbAxis, 2);
@@ -160,7 +165,7 @@ TEST_F(BatchToSpaceNDTilingSmallCTest, BatchToSpaceNDTilingSmallCTest_fullload)
     CheckBuffSize(data, blockShapeValues.size(), dataType);
 }
 
-TEST_F(BatchToSpaceNDTilingSmallCTest, BatchToSpaceNDTilingSmallCTest_cutw)
+TEST_F(BatchToSpaceNDTilingSmallCTest, BatchToSpaceNDTilingSmallCTest_cut_common)
 {
     auto dataType = ge::DT_FLOAT;
     std::vector<int32_t> blockShapeValues = {2, 3};
@@ -184,11 +189,9 @@ TEST_F(BatchToSpaceNDTilingSmallCTest, BatchToSpaceNDTilingSmallCTest_cutw)
     EXPECT_EQ(tilingInfo.tilingKey, 0b0'00000010'00000010);
     ASSERT_EQ(tilingInfo.tilingDataSize, sizeof(B2SNDSmallCTilingData));
     B2SNDSmallCTilingData* data = reinterpret_cast<B2SNDSmallCTilingData*>(tilingInfo.tilingData.get());
-    EXPECT_THAT(
-        std::vector<uint64_t>(data->oriInShape, data->oriInShape + 6), ElementsAreArray({2, 3, 5, 300, 500, 4}));
-    EXPECT_THAT(
-        std::vector<uint64_t>(data->oriInShape, data->oriInShape + 6), ElementsAreArray({2, 3, 5, 300, 500, 4}));
-    EXPECT_THAT(std::vector<uint64_t>(*data->crops, (*data->crops) + 4), ElementsAreArray(cropsValues));
+    EXPECT_THAT(Shape2Vec(data->oriInShape, 6), ElementsAreArray({2, 3, 5, 300, 500, 4}));
+    EXPECT_THAT(Shape2Vec(data->croppedInShape, 6), ElementsAreArray({2, 3, 5, 300, 500, 4}));
+    EXPECT_THAT(Shape2Vec(*data->crops, 4), ElementsAreArray(cropsValues));
     EXPECT_EQ(data->coreNum, 64);
     EXPECT_EQ(data->inUbAxis, 4);
     EXPECT_EQ(data->outUbAxis, 4);
@@ -197,5 +200,43 @@ TEST_F(BatchToSpaceNDTilingSmallCTest, BatchToSpaceNDTilingSmallCTest_cutw)
     EXPECT_EQ(data->ubTotalCount, 6000);
     EXPECT_EQ(data->ubPerCount, 94);
     EXPECT_EQ(tilingInfo.blockNum, 64);
+    CheckBuffSize(data, blockShapeValues.size(), dataType);
+}
+
+TEST_F(BatchToSpaceNDTilingSmallCTest, BatchToSpaceNDTilingSmallCTest_cut_diff)
+{
+    auto dataType = ge::DT_FLOAT;
+    std::vector<int32_t> blockShapeValues = {2, 3};
+    std::vector<int32_t> cropsValues = {0, 0, 0, 0};
+    gert::TilingContextPara tilingContextPara(
+        "BatchToSpaceND",
+        {
+            {{{30, 300, 300, 4}, {30, 300, 300, 4}}, dataType, ge::FORMAT_ND},
+            {{{2}, {2}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
+        },
+        {
+            {{{5, 600, 900, 4}, {5, 600, 900, 4}}, dataType, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    TilingInfo tilingInfo;
+    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
+    ASSERT_TRUE(tilingRet);
+    std::vector<int64_t> expectWorkspaces = {0};
+    EXPECT_EQ(tilingInfo.workspaceSizes, expectWorkspaces);
+    EXPECT_EQ(tilingInfo.tilingKey, 0b0'00000010'00000010);
+    ASSERT_EQ(tilingInfo.tilingDataSize, sizeof(B2SNDSmallCTilingData));
+    B2SNDSmallCTilingData* data = reinterpret_cast<B2SNDSmallCTilingData*>(tilingInfo.tilingData.get());
+    EXPECT_THAT(Shape2Vec(data->oriInShape, 6), ElementsAreArray({2, 3, 5, 300, 300, 4}));
+    EXPECT_THAT(Shape2Vec(data->croppedInShape, 6), ElementsAreArray({2, 3, 5, 300, 300, 4}));
+    EXPECT_THAT(Shape2Vec(*data->crops, 4), ElementsAreArray(cropsValues));
+    EXPECT_EQ(data->coreNum, 63);
+    EXPECT_EQ(data->inUbAxis, 3);
+    EXPECT_EQ(data->outUbAxis, 0);
+    EXPECT_EQ(data->inUbFactor, 3);
+    EXPECT_EQ(data->outUbFactor, 1);
+    EXPECT_EQ(data->ubTotalCount, 1000);
+    EXPECT_EQ(data->ubPerCount, 16);
+    EXPECT_EQ(tilingInfo.blockNum, 63);
     CheckBuffSize(data, blockShapeValues.size(), dataType);
 }
