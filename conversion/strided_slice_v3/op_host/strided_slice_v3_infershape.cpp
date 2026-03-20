@@ -207,6 +207,8 @@ static bool DoInferShape(
             continue;
         }
         int64_t curOutSize = Ops::Base::CeilDiv((endValue - beginValue), stepValue);
+        OP_LOGE(OP_NAME, "curAxisInputSize %lld beginValue %lld endValue %lld stepValue %lld curOutSize %lld.",
+                curAxisInputSize, beginValue, endValue, stepValue, curOutSize);
         if (curOutSize < 0) {
             curOutSize = 0;
         }
