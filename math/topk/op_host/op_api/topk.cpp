@@ -95,12 +95,6 @@ static bool IsAscendCSupport(const aclTensor* self, int64_t k)
     return false;
 }
 
-// 根据芯片类型、k 和 sotrd 判断是否需要额外增加 SortWithIndex
-static bool IsSortWithIndex(int64_t k, bool sorted)
-{
-    return (IsRegBase()) && (k > TWO_THOUSAND) && (sorted == true);
-}
-
 // AICORE算子kernel
 std::tuple<aclTensor*, aclTensor*> TopkV2AiCore(
     const aclTensor* self, const aclTensor* k, int64_t dim, bool largest, bool sorted, aclTensor* values,
@@ -175,7 +169,7 @@ std::tuple<aclTensor*, aclTensor*> Topk(
     const aclTensor* kTensor = executor->ConvertToTensor(kScalar, op::ToOpDataType(ACL_INT32));
     auto valuesOut = executor->AllocTensor(outShape, self->GetDataType(), self->GetStorageFormat());
     aclTensor* indicesOut = nullptr;
-    if ((IsRegBase()) && !IsSortWithIndex(k, sorted)) {
+    if (IsRegBase()) {
         indicesOut = executor->AllocTensor(outShape, indicesDType, self->GetStorageFormat());
     } else {
         indicesOut = executor->AllocTensor(outShape, op::DataType::DT_INT32, self->GetStorageFormat());
@@ -184,8 +178,6 @@ std::tuple<aclTensor*, aclTensor*> Topk(
     if (IsAiCoreSupport(self, k)) {
         if (IsAscendCSupport(self, k)) {
             return TopkV3(self, kTensor, dim, largest, sorted, valuesOut, indicesOut, executor);
-        } else if (IsSortWithIndex(k, sorted)) {
-            return TopKAndSort(self, kTensor, dim, largest, sorted, valuesOut, indicesOut, executor);
         } else {
             if (IsRegBase()) {
                 return TopkV2AiCoreForDavid(
