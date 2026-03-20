@@ -74,7 +74,7 @@ private:
     int64_t outBatchStride = 0;
     event_t eventId0;
     event_t eventId1;
-    static constexpr bool isCastFp32 = AscendC::IsSameType<T, bfloat16_t>::value || AscendC::IsSameType<T, half>::value;
+    static constexpr bool isCastFp32 = AscendC::IsSameType<T, bfloat16_t>::value;
     GlobalTensor<T> mGmX;
     GlobalTensor<T> mGmY;
 };
