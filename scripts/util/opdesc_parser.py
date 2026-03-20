@@ -44,7 +44,18 @@ SOC_TO_SHORT_SOC_MAP = {
     "bs9sx1aa": "bs9sx1a",
     "kirinx90": "kirinx90",
     "kirin9030": "kirin9030",
-    "mc62cm12aa": "mc62cm12a"
+    "mc62cm12aa": "mc62cm12a",
+    "ascend950pr_957b": "ascend950",
+    "ascend950pr_957d": "ascend950",
+    "ascend950pr_950z": "ascend950",
+    "ascend950pr_9589": "ascend950",
+    "ascend950pr_9599": "ascend950",
+    "ascend950pr_958a": "ascend950",
+    "ascend950pr_958b": "ascend950",
+    "ascend950dt_9591": "ascend950",
+    "ascend950pr_957c": "ascend950",
+    "ascend950pr_9579": "ascend950",
+    "ascend950dt_9592": "ascend950"
 }
 CONFLICT_KEYWORDS = {
     "and", "as", "assert", "break", "class", "continue", "def", "del", "elif", "else", 
