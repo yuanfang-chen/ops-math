@@ -837,13 +837,16 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4SIMT()
     // 可用UB大小
     OP_CHECK_IF((ubSize_ < SIMT_DCACHE_SIZE), OP_LOGE(context_, "ub size invalid"), return ge::GRAPH_FAILED);
     uint32_t validBufSize = (ubSize_ - SIMT_DCACHE_SIZE) / SIMT_BUFFER_NUM;
+    uint32_t usedBufSize = std::min(validBufSize, SIMT_MAX_UB_SIZE);
+    auto ret = context_->SetLocalMemorySize(usedBufSize * SIMT_BUFFER_NUM);
+    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context_, "set local memory size failed."), return ret);
 
     // tiling data
     auto tilingData = context_->GetTilingData<B2SNDSimtTilingData>();
     tilingData->input = mergedInput_;
 
     // 按1维分块
-    tilingData->blockSize = std::min(validBufSize, SIMT_MAX_UB_SIZE) / dSize_;
+    tilingData->blockSize = usedBufSize / dSize_;
     // 向下对齐线程数
     uint32_t threadNum = simtMaxThreads_ / SIMT_THREAD_FACTOR;
     tilingData->blockSize = Ops::Base::FloorAlign(tilingData->blockSize, threadNum);
