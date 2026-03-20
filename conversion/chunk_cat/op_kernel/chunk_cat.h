@@ -170,9 +170,9 @@ private:
     {
         if (ubLoopInfo.isAllZero) {
             PipeBarrier<PIPE_V>();
+            SetFlag<HardEvent::MTE3_V>(0);
+            WaitFlag<HardEvent::MTE3_V>(0);
             if constexpr (NEAD_CAST) {
-                SetFlag<HardEvent::MTE3_V>(0);
-                WaitFlag<HardEvent::MTE3_V>(0);
                 uint32_t castCount = ubLoopInfo.currentUbRowFactor * ubLoopInfo.currentUbColFactor;
                 DoCast(ubLoopInfo, castCount);
             } else {
@@ -450,9 +450,9 @@ private:
             }
             DataCopyParams copyParams{blockCount, blockLen, srcGap, dstGap};
             DataCopy(dstLocal[dstOffset], srcLocal[srcOffset], copyParams);
-            srcOffset += ubLoopInfo.inputCol[i] > 0 ? (blockCount * blockLen * srcEleUbBlock_) :
-                         (blockCount * GetAlign(blockLen, srcEleUbBlock_) * srcEleUbBlock_);
-            dstOffset += (blockLen * srcEleUbBlock_);
+            srcOffset += ubLoopInfo.inputCol[i] > 0 ? (colRepeatNum_ * actualCol * TRANS_BLOCK) :
+                         (colRepeatNum_ * GetAlign(actualCol, srcEleUbBlock_) * TRANS_BLOCK);
+            dstOffset += (actualCol * TRANS_BLOCK);
         }
         PipeBarrier<PIPE_V>();
     }
