@@ -15,8 +15,6 @@
 #ifndef RSQRT_GRAD_H_
 #define RSQRT_GRAD_H_
 
-//#include <cmath>
-//#include <iostream>
 #include <math.h>
 
 #include "kernel_operator.h"
@@ -98,7 +96,6 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Init(GM_ADDR y, GM_ADDR dy, GM_A
         pipe.InitBuffer(tmpQueue2, this->tileDataNum * sizeof(float));
         pipe.InitBuffer(tmpQueue3, this->tileDataNum * sizeof(int32_t));
         pipe.InitBuffer(tmpQueue4, this->tileDataNum * sizeof(int32_t));
-        //pipe.InitBuffer(tmpQueue5, this->tileDataNum * sizeof(float));
     } else if constexpr (std::is_same_v<TYPE_Y, half> || std::is_same_v<TYPE_Y, bfloat16_t>) {
         pipe.InitBuffer(tmpQueue0, this->tileDataNum * sizeof(float));
         pipe.InitBuffer(tmpQueue1, this->tileDataNum * sizeof(float));        
@@ -139,20 +136,9 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Compute(int32_t progress)
         inQueueY.FreeTensor(yLocal);
         inQueueDY.FreeTensor(dyLocal);
     } else if constexpr (std::is_same_v<TYPE_Y, int32_t>) {
-        //tbe设计中没有做int32的精度转换，而是将-0.5转换为int32类型处理
-        //AscendC::LocalTensor<int32_t> yLocal = inQueueY.DeQue<int32_t>();
-        //AscendC::LocalTensor<int32_t> dyLocal = inQueueDY.DeQue<int32_t>();
         AscendC::LocalTensor<int32_t> zLocal = outQueueZ.AllocTensor<int32_t>();
-        //方案一
-        //AscendC::Mul(zLocal, yLocal, yLocal, this->processDataNum);
-        //AscendC::Mul(zLocal, zLocal, yLocal, this->processDataNum);
-        //AscendC::Mul(zLocal, zLocal, dyLocal, this->processDataNum);
-        //AscendC::Muls(zLocal, zLocal, static_cast<TYPE_Y>(-0.5), this->processDataNum);
-        //方案二
         AscendC::Duplicate(zLocal, static_cast<TYPE_Y>(-0.5), this->processDataNum);
         outQueueZ.EnQue<int32_t>(zLocal);
-        //inQueueY.FreeTensor(yLocal);
-        //inQueueDY.FreeTensor(dyLocal);
     } else if constexpr (std::is_same_v<TYPE_Y, half> || std::is_same_v<TYPE_Y, bfloat16_t>) {
         AscendC::LocalTensor<TYPE_Y> yLocal = inQueueY.DeQue<TYPE_Y>();
         AscendC::LocalTensor<TYPE_Y> dyLocal = inQueueDY.DeQue<TYPE_Y>();
@@ -179,9 +165,6 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Compute(int32_t progress)
         AscendC::LocalTensor<float> tmp2Local = tmpQueue2.AllocTensor<float>();
         AscendC::LocalTensor<int32_t> tmp3Local = tmpQueue3.AllocTensor<int32_t>();
         AscendC::LocalTensor<int32_t> tmp4Local = tmpQueue4.AllocTensor<int32_t>();
-        //方案一和二不需要
-        //AscendC::LocalTensor<float> tmp5Local = tmpQueue5.AllocTensor<float>();
-        //方案二 end
         AscendC::Cast(tmp0Local, yLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         AscendC::Cast(tmp1Local, tmp0Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         AscendC::Mul(tmp2Local, tmp1Local, tmp1Local, this->processDataNum);
@@ -194,15 +177,11 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Compute(int32_t progress)
         AscendC::Cast(tmp3Local, tmp2Local, AscendC::RoundMode::CAST_TRUNC, this->processDataNum);
         AscendC::Duplicate(tmp4Local, static_cast<int32_t>(255), this->processDataNum);
         AscendC::And(tmp3Local, tmp3Local, tmp4Local, this->processDataNum);
-        //方案一：原有tbe实现
         AscendC::Cast(tmp1Local, tmp3Local, AscendC::RoundMode::CAST_NONE, this->processDataNum); 
-        //impl函数计算 
         //uint8_int8_overflow_proc 
         AscendC::Adds(tmp2Local, tmp1Local, static_cast<float>(128.0), this->processDataNum);
         //tensormodint  tmpscalar=1/256=0.00390625 
         AscendC::Muls(tmp2Local, tmp2Local, static_cast<float>(0.00390625), this->processDataNum);
-        //high_performence tik.vconv接口支持"s322f32" cast_flag为True，不需要执行分支内的计算，所以只需要执行Floor，tmp0Local是计算所需要的临时空间，不需要做精度转换 
-        //对应tbe Floor接口
         AscendC::Cast(tmp4Local, tmp2Local, AscendC::RoundMode::CAST_FLOOR, this->processDataNum);
         AscendC::Duplicate(tmp3Local, static_cast<int32_t>(128), this->processDataNum); 
         AscendC::Mul(tmp4Local, tmp4Local, tmp3Local, this->processDataNum);
@@ -212,14 +191,7 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Compute(int32_t progress)
         AscendC::Adds(tmp2Local, tmp2Local, static_cast<float>(-128.0), this->processDataNum);
         AscendC::Cast(tmp0Local, tmp2Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
         AscendC::Cast(zLocal, tmp0Local, AscendC::RoundMode::CAST_TRUNC, this->processDataNum);
-        //impl end
-        //方案二 逻辑移动的方式
-        //AscendC::Cast(tmp1Local, tmp3Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
-        // AscendC::ShiftLeft(tmp4Local.ReinterpretCast<uint32_t>(), tmp3Local.ReinterpretCast<uint32_t>(), static_cast<uint32_t>(24), this->processDataNum);
-        // AscendC::ShiftRight(tmp3Local, tmp4Local, static_cast<int32_t>(24), this->processDataNum);
-        // AscendC::Cast(tmp0Local, tmp3Local, AscendC::RoundMode::CAST_NONE, this->processDataNum);
-        // AscendC::Cast(zLocal, tmp0Local, AscendC::RoundMode::CAST_TRUNC, this->processDataNum);
-        //方案二结束
+        //uint8_int8_overflow_proc end
         outQueueZ.EnQue<int8_t>(zLocal);
         inQueueY.FreeTensor(yLocal);
         inQueueDY.FreeTensor(dyLocal);
@@ -230,7 +202,6 @@ template <typename TYPE_Y>
 __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Process()
 {
     int32_t loopCount = this->tileNum;
-    //AscendC::printf("this->processDataNum: %d\n", this->processDataNum);
     if constexpr (!std::is_same_v<TYPE_Y, int32_t>) {
         this->processDataNum = this->tileDataNum;
         for (int32_t i = 0; i < loopCount - 1; i++) {
@@ -239,7 +210,6 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Process()
             CopyOut(i);
         }
         this->processDataNum = this->tailDataNum;
-        //AscendC::printf("The last: \n this->processDataNum: %d\n", this->processDataNum);
         CopyIn(loopCount - 1);
         Compute(loopCount - 1);
         CopyOut(loopCount - 1);
@@ -250,7 +220,6 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Process()
             CopyOut(i);
         }
         this->processDataNum = this->tailDataNum;
-        //AscendC::printf("The last: \n this->processDataNum: %d\n", this->processDataNum);
         Compute(loopCount - 1);
         CopyOut(loopCount - 1);
     }

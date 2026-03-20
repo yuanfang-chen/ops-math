@@ -56,8 +56,6 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& u
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     coreNum = ascendcPlatform.GetCoreNumAiv();
     BLOCK_SIZE = Ops::Base::GetUbBlockSize(context);
-    BLOCK_SIZE = 256U;
-    //std::cout << "BLOCK_SIZE:" << BLOCK_SIZE << std::endl;
     OP_CHECK_IF(BLOCK_SIZE == 0, OP_LOGE(context, "BLOCK_SIZE is 0"), return ge::GRAPH_FAILED);
     OP_CHECK_IF(coreNum == 0, OP_LOGE(context, "coreNum is 0"), return ge::GRAPH_FAILED);
     OP_CHECK_IF(ubSize == 0, OP_LOGE(context, "ubSize is 0"), return ge::GRAPH_FAILED);
@@ -87,8 +85,8 @@ static ge::graphStatus GetShapeAttrsInfo(
     uint32_t typeLength = 0;
     ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(0)->GetDataType(), typeLength);
     uint64_t inputLength = inputNum * typeLength;
-    if (inputNum == 0) {
-        OP_LOGE(context, "inputNum is 0");
+    if (inputNum == 0 || BLOCK_SIZE == 0) {
+        OP_LOGE(context, "inputNum or BLOCK_SIZE is 0");
         return ge::GRAPH_FAILED;
     }
     inputBytes = inputLength / inputNum;
@@ -96,6 +94,14 @@ static ge::graphStatus GetShapeAttrsInfo(
     inputLengthAlgin = (((inputLength + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE);
     //buffer 是否开启，每个核上对齐后的数据量小于ub空间时不开启，默认开启
     bufferOpen = 1;
+    if (UB_NUM_INT8_ONE == 0 || UB_NUM_FLOAT16_BF16_ONE == 0) {
+        OP_LOGE(context, "UB_NUM_INT8_ONE or UB_NUM_FLOAT16_BF16_ONE is 0");
+        return ge::GRAPH_FAILED;
+    }
+    if (UB_NUM_INT32_ONE == 0 || UB_NUM_FLOAT_ONE == 0) {
+        OP_LOGE(context, "UB_NUM_INT32_ONE or UB_NUM_FLOAT_ONE is 0");
+        return ge::GRAPH_FAILED;
+    }
     if (context->GetInputDesc(0)->GetDataType() == ge::DT_INT8) {
         if (inputLengthAlgin < coreNum * (((ubSize / BLOCK_SIZE) * BLOCK_SIZE) / UB_NUM_INT8_ONE)) {
             bufferOpen = 0;
@@ -125,16 +131,11 @@ static ge::graphStatus GetShapeAttrsInfo(
             ubDataNumber = UB_NUM_FLOAT_TWO;   
         }
     }
-    //std::cout << "ubDataNumber:" << ubDataNumber << std::endl;
-    if (ubDataNumber == 0 || BLOCK_SIZE == 0) {
-        OP_LOGE(context, "ubDataNumber or BLOCK_SIZE is 0");
+    if (ubDataNumber == 0 || inputBytes == 0) {
+        OP_LOGE(context, "ubDataNumber or inputBytes is 0");
         return ge::GRAPH_FAILED;
     }
     tileBlockNum = (ubSize / BLOCK_SIZE) / ubDataNumber;
-    if (inputBytes == 0) {
-        OP_LOGE(context, "inputBytes is 0");
-        return ge::GRAPH_FAILED;
-    }
     tileDataNum = (tileBlockNum * BLOCK_SIZE) / inputBytes;
     return ge::GRAPH_SUCCESS;
 }
@@ -214,16 +215,6 @@ static ge::graphStatus RsqrtGradTilingFunc(gert::TilingContext* context)
     tiling->bufferOpen = static_cast<uint64_t>(bufferOpen);
 
     context->SetBlockDim(coreNum);
-    // std::cout << "*****Tiling Print*****" << std::endl;
-    // std::cout << "tiling->smallCoreDataNum:" << tiling->smallCoreDataNum << std::endl;
-    // std::cout << "tiling->bigCoreDataNum:" << tiling->bigCoreDataNum << std::endl;
-    // std::cout << "tiling->tileDataNum:" << tiling->tileDataNum << std::endl;
-    // std::cout << "tiling->smallTailDataNum:" << tiling->smallTailDataNum << std::endl;
-    // std::cout << "tiling->bigTailDataNum:" << tiling->bigTailDataNum << std::endl;
-    // std::cout << "tiling->finalSmallTileNum:" << tiling->finalSmallTileNum << std::endl;
-    // std::cout << "tiling->finalBigTileNum:" << tiling->finalBigTileNum << std::endl;
-    // std::cout << "tiling->tailBlockNum:" << tiling->tailBlockNum << std::endl;
-    // std::cout << "tiling->bufferOpen:" << tiling->bufferOpen << std::endl;
     uint64_t tilingKey = 0;
     tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
     context->SetTilingKey(tilingKey);
