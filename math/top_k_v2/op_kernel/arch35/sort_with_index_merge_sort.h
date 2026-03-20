@@ -13,8 +13,8 @@
  * \brief radix_sort_with_index kernel entry
  */
 
-#ifndef SORT_WITH_INDEX_MERGE_SORT_H
-#define SORT_WITH_INDEX_MERGE_SORT_H
+#ifndef SORT_WITH_INDEX_MERGE_SORT_TOP_K_H
+#define SORT_WITH_INDEX_MERGE_SORT_TOP_K_H
 
 #include "../../sort_with_index/arch35/merge_sort_with_index.h"
 
@@ -27,7 +27,8 @@ public:
     __aicore__ inline SortWithIndexMergeSort(){}
     __aicore__ inline void Init(GM_ADDR inputValue, GM_ADDR presetIndex, GM_ADDR value, GM_ADDR indices,
                                 GM_ADDR workSpace, const TILING_DATA_TYPE* tilingData, TPipe* pipe);
-}
+    __aicore__ inline void InitTilingData(const TILING_DATA_TYPE* tilingData);
+};
 
 template <typename T, typename CONVERT_TYPE, typename TILING_DATA_TYPE, bool IS_LARGEST, typename INDEX_TYPE>
 __aicore__ inline void SortWithIndexMergeSort<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_LARGEST, INDEX_TYPE>::Init(
@@ -35,26 +36,29 @@ __aicore__ inline void SortWithIndexMergeSort<T, CONVERT_TYPE, TILING_DATA_TYPE,
     const TILING_DATA_TYPE* tilingData, TPipe* pipe)
 {
     InitTilingData(tilingData);
-    MergeSort::InitBuffers(inputValue, value, indices, workSpace, pipe);
-    MergeSort::presetIndexGm_.SetGlobalBuffer((__gm__ INDEX_TYPE*)(presetIndex));
+    this->InitBuffers(inputValue, value, indices, workSpace, pipe);
+    this->presetIndexGm_.SetGlobalBuffer((__gm__ INDEX_TYPE*)(presetIndex));
     // vbs init
-    MergeSortWithIndex::vbsSortMe.SetPipe(pipe);
-    MergeSortWithIndex::vbsSortMe.MergeSortInitBuffer(MergeSort::numTileData_, MergeSort::oneCoreRowNum_, MergeSort::mergSortAcApiNeedBufferSize_);
+    this->vbsSortMe.SetPipe(pipe);
+    this->vbsSortMe.MergeSortInitBuffer(
+        this->numTileData_,
+        this->oneCoreRowNum_,
+        this->mergSortAcApiNeedBufferSize_);
 }
 
 template <typename T, typename CONVERT_TYPE, typename TILING_DATA_TYPE, bool IS_LARGEST, typename INDEX_TYPE>
 __aicore__ inline void SortWithIndexMergeSort<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_LARGEST, INDEX_TYPE>::InitTilingData(const TILING_DATA_TYPE* tilingData)
 {
     // 尾轴size 512
-    MergeSort::outputLastDimValue_ = tilingData->outputLastDimValueForSort;
-    MergeSort::numTileData_ = tilingData->numTileDataSizeForSort;
-    MergeSort::unsortedDimNum_ = tilingData->unsortedDimNumForSort;
-    MergeSort::sortLoopTimes_ = tilingData->sortLoopTimesForSort;
-    MergeSort::unsortedDimParallel_ = tilingData->unsortedDimParallelForSort;
-    MergeSort::oneCoreRowNum_ = tilingData->oneCoreRowNumForSort;
+    this->outputLastDimValue_ = tilingData->outputLastDimValueForSort;
+    this->numTileData_ = tilingData->numTileDataSizeForSort;
+    this->unsortedDimNum_ = tilingData->unsortedDimNumForSort;
+    this->sortLoopTimes_ = tilingData->sortLoopTimesForSort;
+    this->unsortedDimParallel_ = tilingData->unsortedDimParallelForSort;
+    this->oneCoreRowNum_ = tilingData->oneCoreRowNumForSort;
     // 高阶API需要的临时空间大小
-    MergeSort::mergSortAcApiNeedBufferSize_ = tilingData->mergSortAcApiNeedBufferSizeForSort;
-    MergeSort::radixSortApiNeedSpace_ = tilingData->sortAcApiNeedBufferSizeForSort;
+    this->mergSortAcApiNeedBufferSize_ = tilingData->mergSortAcApiNeedBufferSizeForSort;
+    this->radixSortApiNeedSpace_ = tilingData->sortAcApiNeedBufferSizeForSort;
 }
     
-#endif // SORT_WITH_INDEX_MERGE_SORT_H
+#endif // SORT_WITH_INDEX_MERGE_SORT_TOP_K_H

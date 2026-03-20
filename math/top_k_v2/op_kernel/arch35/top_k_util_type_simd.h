@@ -15,6 +15,9 @@
 #define UTIL_TYPE_SIMD_H
 #include "kernel_operator.h"
 #include "top_k_constant_var_simd.h"
+
+using namespace topkV2;
+
 template <typename Tp, Tp v>
 struct integral_constant {
     static constexpr Tp value = v;

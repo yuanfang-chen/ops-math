@@ -555,45 +555,10 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, TopKV2TilingD
     PrintTilingDataOfIdx(sortTileInfo, topkTilingData);
 
     // add sortwithindex workspace
-    int64_t topkValuesGmSize = Ops::Base::CeilAlign(sortAxisNum * unSortDimNum * sortTileInfo.dtypeSize,
-        topkV2DataInfo::AGLIN_FACTOR);
-    int64_t topkIndicesGmSize = Ops::Base::CeilAlign(sortAxisNum * unSortDimNum * sortTileInfo.y2DtypeSize,
-        topkV2DataInfo::AGLIN_FACTOR);
+    int64_t topkValuesGmSize = CeilDiv1(sortAxisNum * unSortDimNum * sortTileInfo.dtypeSize, AGLIN_VALUE);
+    int64_t topkIndicesGmSize = CeilDiv1(sortAxisNum * unSortDimNum * sortTileInfo.y2DtypeSize, AGLIN_VALUE);
     *usrSize = *usrSize + topkValuesGmSize + topkIndicesGmSize;
     return ge::GRAPH_SUCCESS;
 }
-
-ge::graphStatus SortWithIndexTilingSimt(gert::TilingContext* context, int32_t maxCoreNum)
-{
-    return RadixSortTilingOfIdx(context, maxCoreNum);
-}
-
-static ge::graphStatus Tiling4SortWithIndex(gert::TilingContext* context)
-{
-    auto compile_info = reinterpret_cast<const SortWithIndexCompileInfo*>(context->GetCompileInfo());
-    OP_CHECK_NULL_WITH_CONTEXT(context, compile_info);
-
-    OP_LOGD(context->GetNodeName(), "AscendC SortWithIndex simt tiling");
-    OP_CHECK_IF(SortWithIndexTilingSimt(context, compile_info->core_num) != ge::GRAPH_SUCCESS,
-            OP_LOGE(context->GetNodeName(), "The simt tiling function failed"), return ge::GRAPH_FAILED);
-
-    return ge::GRAPH_SUCCESS;
-}
-
-static ge::graphStatus TilingPrepare4SortWithIndex(gert::TilingParseContext* context)
-{
-    OP_LOGD(context->GetNodeName(), "AscendC Tiling starting GRAPH_SUCCESS");
-    auto compileInfo = context->GetCompiledInfo<SortWithIndexCompileInfo>();
-    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
-    auto platformInfo = context->GetPlatformInfo();
-    OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
-    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
-    compileInfo->core_num = ascendcPlatform.GetCoreNumAiv();
-    OP_CHECK_IF((compileInfo->core_num <= 0),
-        OP_LOGE(context->GetNodeName(), "The core num is invaild."), return ge::GRAPH_FAILED);
-    return ge::GRAPH_SUCCESS;
-}
-
-IMPL_OP_OPTILING(SortWithIndex).Tiling(Tiling4SortWithIndex).TilingParse<SortWithIndexCompileInfo>(TilingPrepare4SortWithIndex);
 } // namespace sortWithIndex 
 } // namespace optiling
