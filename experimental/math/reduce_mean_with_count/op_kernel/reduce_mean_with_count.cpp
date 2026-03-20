@@ -23,6 +23,6 @@ __global__ __aicore__ void reduce_mean_with_count(GM_ADDR x, GM_ADDR count, GM_A
     GET_TILING_DATA_WITH_STRUCT(ReduceMeanWithCountTilingData, tilingData, tiling);
 
     NsReduceMeanWithCount::ReduceMeanWithCount<D_T_X> op;
-    op.Init<METHOD>(x, count, count_sum, y, workspace, tiling);
-    op.Process<METHOD>();
+    op.InitA(x, count, count_sum, y, workspace, &tilingData);
+    op.ProcessA();
 }

@@ -16,6 +16,7 @@
 #define __REDUCE_MEAN_WITH_COUNT_H__
 
 #include "kernel_operator.h"
+#include <cstdint>
 #include "kernel_tiling/kernel_tiling.h"
 #include "reduce_mean_with_count_tiling_data.h"
 #include "reduce_mean_with_count_tiling_key.h"
@@ -32,13 +33,11 @@ class ReduceMeanWithCount {
 public:
     __aicore__ inline ReduceMeanWithCount(){};
 
-    template <int METHOD>
-    __aicore__ inline void Init(
+    __aicore__ inline void InitA(
         GM_ADDR x, GM_ADDR count, GM_ADDR count_sum, GM_ADDR y, GM_ADDR workspace,
         const ReduceMeanWithCountTilingData* tilingData);
 
-    template <int METHOD>
-    __aicore__ inline void Process();
+    __aicore__ inline void ProcessA();
 
 private:
 

@@ -16,8 +16,6 @@
 #ifndef __REDUCE_MEAN_WITH_COUNT_TILLING_DATA_H__
 #define __REDUCE_MEAN_WITH_COUNT_TILLING_DATA_H__
 
-#include <cstdint>
-
 static constexpr int64_t MAX_DIM_SIZE = 8;
 static constexpr int64_t HALF_MAX_DIM_SIZE = (MAX_DIM_SIZE+1)/2;
 

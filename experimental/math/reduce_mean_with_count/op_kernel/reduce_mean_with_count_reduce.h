@@ -24,9 +24,9 @@ namespace NsReduceMeanWithCount {
 template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceInsideCore()
 {
-    AscendC::LocalTensor<T> xLocal = inputQueueX_.DeQue();
-    AscendC::LocalTensor<T> countLocal = inputQueueCount_.DeQue();
-    AscendC::LocalTensor<T> countSumLocal = inputQueueCountSum_.DeQue();
+    AscendC::LocalTensor<T> xLocal = inputQueueX_.DeQue<T>();
+    AscendC::LocalTensor<T> countLocal = inputQueueCount_.DeQue<T>();
+    AscendC::LocalTensor<T> countSumLocal = inputQueueCountSum_.DeQue<T>();
 
     AscendC::LocalTensor<DTYPE> tempTensor1 = calcTmp1.Get<DTYPE>();
     AscendC::LocalTensor<DTYPE> tempTensor2 = calcTmp2.Get<DTYPE>();
@@ -99,7 +99,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessSingleReduce(
         for (int32_t QR = 0; QR < sn_R; QR++) {
             // 对每个inner_a进行归约
             for (int32_t innerA = 0; innerA < fa; ++innerA) {
-                AscendC::WholeReduceSum(
+                AscendC::WholeReduceSum<DTYPE>(
                     reducedTempTensor[reducedTempTensorOffset + innerA],  // dst
                     smallBlock[smallBlockOffset],                          // src
                     tilingData->mask[innerA][0],                           // mask

@@ -39,7 +39,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInA(int32_t roundA, in
     // 计算本轮Q_R坐标集合，方法A中每个核心的平均分配Q_R
     const int64_t roundQ_R_Len = roundR < tilingData->bigRoundR ? tilingData->n_R : (tilingData->n_R - 1);
 
-    int64_t coreBeginR = blockIdx * (tilingData->n_R - 1) + std::min(blockIdx, tilingData->bigCoreR);
+    int64_t coreBeginR = blockIdx * (tilingData->n_R - 1) + AscendC::Std::min(blockIdx, tilingData->bigCoreR);
     sn_R = blockIdx < GetBlockNum() ? tilingData->sn_R : (tilingData->sn_R - 1);
     int64_t coreQ_r_Begin = roundR * tilingData->n_R + coreBeginR;
 
@@ -68,11 +68,11 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInSmallBlock(
     int64_t gmBeginPosition = GetInputGMSmallBlockBeginPosition(GM_Q_A, GM_Q_R, incomplete);
 
     int64_t coreSF = incomplete ? this->tilingData->sF_Incomplete : this->tilingData->sF;
-    DataCopyExtParams dataCopyExtParams{1, coreSF * sizeof(T), 0, 0, 0};
+    DataCopyExtParams dataCopyExtParams{1, static_cast<uint32_t>(coreSF * sizeof(T)), 0, 0, 0};
     DataCopyPadExtParams<T> dataCopyPadExtParams{
         !incomplete,
         0,                                                      // left
-        incomplete ? this->tilingData->sF_IncompletePadLen : 0, // right
+        static_cast<uint8_t>(incomplete ? this->tilingData->sF_IncompletePadLen : 0), // right
         static_cast<T>(0)};
     int64_t localBeginPosition = (core_Q_A * sn_R + core_Q_R) * this->tilingData->sF_Aligned;
 
@@ -113,18 +113,18 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOutSmallBlock(int64_t 
     size_t length = incomplete ? tilingData->sF_Incomplete : tilingData->sF;
     
     AscendC::LocalTensor<DTYPE> reduceLocalMemory = calcTmpReduce.Get<DTYPE>()[localBeginPosition];
-    DataCopyExtParams dataCopyExtParams{1, length * sizeof(T), 0, 0, 0};
+    DataCopyExtParams dataCopyExtParams{1, static_cast<uint32_t>(length * sizeof(T)), 0, 0, 0};
     DataCopyPadExtParams<T> dataCopyPadExtParams{false, 0, 0, static_cast<T>(0)};
 
     if constexpr (!std::is_same<T,DTYPE>::value) {
         AscendC::LocalTensor<T> castTmp1Local = castTmp1.Get<T>();
-        AscendC::Cast(castTmp1Local, reduceLocalMemory, CAST_ODD, length);
+        AscendC::Cast(castTmp1Local, reduceLocalMemory, RoundMode::CAST_ODD, length);
 
-        AscendC::DataCopyPad(
-            yGM[yGMOffset], castTmp1Local, dataCopyExtParams, dataCopyPadExtParams);
+        // AscendC::DataCopyPad(
+        //     yGM[yGMOffset], castTmp1Local, dataCopyExtParams, dataCopyPadExtParams);
     } else {
-        AscendC::DataCopyPad(
-            yGM[yGMOffset], reduceLocalMemory, dataCopyExtParams, dataCopyPadExtParams);
+        // AscendC::DataCopyPad(
+        //     yGM[yGMOffset], reduceLocalMemory, dataCopyExtParams, dataCopyPadExtParams);
     }
 
 }
