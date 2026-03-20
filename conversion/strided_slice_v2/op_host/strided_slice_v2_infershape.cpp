@@ -45,7 +45,7 @@ static int64_t CalcMaxShapeSize(int64_t begin_shape_size, int64_t end_shape_size
 
     shape_max = std::max(begin_shape_size, shape_max);
     shape_max = std::max(end_shape_size, shape_max);
-    OP_LOGD(
+    OP_LOGE(
         OP_NAME, "begin_shape_size:%ld, end_shape_size:%ld, shape_max:%ld.", begin_shape_size, end_shape_size,
         shape_max);
     return shape_max;
@@ -64,10 +64,10 @@ static void PositiveAxisImpl(int32_t inputDims, const gert::Tensor* axesTensor, 
         int32_t value = static_cast<int32_t>(data[i]);
         if (value >= 0 && value < inputDims) {
             newAxes.push_back(value);
-            OP_LOGD(OP_NAME, "add new axes value:%d", value);
+            OP_LOGE(OP_NAME, "add new axes value:%d", value);
         } else if (value < 0 && value >= -inputDims) {
             newAxes.push_back(value + inputDims);
-            OP_LOGD(OP_NAME, "add new axes value plus:%d", value + inputDims);
+            OP_LOGE(OP_NAME, "add new axes value plus:%d", value + inputDims);
         }
     }
 }
@@ -78,6 +78,7 @@ static std::vector<int64_t> ConstructValidAxis(const gert::Tensor* axesTensor, i
     if (!axesTensor || axesTensor->GetShapeSize() == 0) {
         newAxes.resize(inputDims);
         std::iota(newAxes.begin(), newAxes.end(), 0);
+        OP_LOGE(OP_NAME, "std::iota for %d", inputDims);
         return newAxes;
     }
 
@@ -118,7 +119,7 @@ static int64_t GetConstIndexValue(const gert::Tensor* tensor, int32_t idx, int64
         return defaultValue;
     }
 
-    OP_LOGD(OP_NAME, "const tensor[%d] is %ld.", idx, value);
+    OP_LOGE(OP_NAME, "const tensor[%d] is %ld.", idx, value);
     return value;
 }
 
@@ -136,7 +137,7 @@ static void ConstructStrideList(
     InitListWithDimNum(list_strides, dimNum, 1);
 
     if (!strideTensor) {
-        OP_LOGD(OP_NAME, "Stride tensor is null. Set stride as 1.");
+        OP_LOGE(OP_NAME, "Stride tensor is null. Set stride as 1.");
         return;
     }
 
@@ -147,8 +148,9 @@ static void ConstructStrideList(
     for (int32_t i = 0; i < axesSize && i < strideSize; i++) {
         int64_t axesValue = axes[i];
         list_strides.SetDim(axesValue, GetConstIndexValue(strideTensor, i));
+        OP_LOGE(OP_NAME, "[ConstructStrideList]dim idx %lld, dim val %lld", axesValue, GetConstIndexValue(strideTensor, i));
     }
-    OP_LOGD(OP_NAME, "strideSize:%d, axesSize:%d.", strideSize, axesSize);
+    OP_LOGE(OP_NAME, "strideSize:%d, axesSize:%d.", strideSize, axesSize);
 }
 
 static void ConstructBeginList(
@@ -167,8 +169,9 @@ static void ConstructBeginList(
         int64_t axesValue = axes[i];
         int64_t inputDim = xShape->GetDim(axesValue);
         beginList.SetDim(axesValue, GetConstIndexValue(beginTensor, i, inputDim));
+        OP_LOGE(OP_NAME, "[ConstructBeginList]dim idx %lld, dim val %lld", axesValue, GetConstIndexValue(beginTensor, i, inputDim));
     }
-    OP_LOGD(OP_NAME, "dimNum:%d, beginsSize:%d, axesSize:%d.", dimNum, beginsSize, axesSize);
+    OP_LOGE(OP_NAME, "dimNum:%d, beginsSize:%d, axesSize:%d.", dimNum, beginsSize, axesSize);
 }
 
 static void ConstructEndList(
@@ -188,8 +191,9 @@ static void ConstructEndList(
         int64_t axesValue = axes[i];
         int64_t inputDim = xShape->GetDim(axesValue);
         endList.SetDim(axesValue, GetConstIndexValue(endTensor, i, inputDim));
+        OP_LOGE(OP_NAME, "[ConstructEndList]dim idx %lld, dim val %lld", axesValue, GetConstIndexValue(endTensor, i, inputDim));
     }
-    OP_LOGD(OP_NAME, "dimNum:%d, endSize:%d, axesSize:%d.", dimNum, endSize, axesSize);
+    OP_LOGE(OP_NAME, "dimNum:%d, endSize:%d, axesSize:%d.", dimNum, endSize, axesSize);
 }
 
 static ge::graphStatus InferShape4StridedSliceV2(gert::InferShapeContext* context)
@@ -219,8 +223,8 @@ static ge::graphStatus InferShape4StridedSliceV2(gert::InferShapeContext* contex
     const gert::Tensor* tensor_strides = context->GetOptionalInputTensor(IDX_STRIDES);
     ConstructStrideList(tensor_strides, input_dim_num, new_axis, input_params.strides);
 
-    OP_LOGI(
-        context, "shape_x:%s, shape_begin:%s, shape_end:%s.",
+    OP_LOGE(
+        OP_NAME, "shape_x:%s, shape_begin:%s, shape_end:%s.",
         Ops::Base::ToString(*shape_x).c_str(), Ops::Base::ToString(*shape_begin).c_str(),
         Ops::Base::ToString(*shape_end).c_str());
 
@@ -228,7 +232,7 @@ static ge::graphStatus InferShape4StridedSliceV2(gert::InferShapeContext* contex
     int64_t shape_max = CalcMaxShapeSize(shape_begin->GetDim(0), shape_end->GetDim(0));
     // Necessary input valid check
     if (shape_max == static_cast<int64_t>(-1)) {
-        OP_LOGD(OP_NAME, "max shape is -1.");
+        OP_LOGE(OP_NAME, "max shape is -1.");
         shape_y->SetDimNum(0);
         shape_y->AppendDim(UNKNOWN_DIM_NUM);
         return GRAPH_SUCCESS;
@@ -241,9 +245,9 @@ static ge::graphStatus InferShape4StridedSliceV2(gert::InferShapeContext* contex
     bool valid_end = GetValueList(input_params.end);
     bool valid_strides = GetValueList(input_params.strides);
 
-    OP_LOGD(OP_NAME, "begin_list:%s, valid_begin:%d.", Ops::Base::ToString(input_params.begin).c_str(), valid_begin);
-    OP_LOGD(OP_NAME, "end_list:%s, valid_end:%d.", Ops::Base::ToString(input_params.end).c_str(), valid_end);
-    OP_LOGD(
+    OP_LOGE(OP_NAME, "begin_list:%s, valid_begin:%d.", Ops::Base::ToString(input_params.begin).c_str(), valid_begin);
+    OP_LOGE(OP_NAME, "end_list:%s, valid_end:%d.", Ops::Base::ToString(input_params.end).c_str(), valid_end);
+    OP_LOGE(
         OP_NAME, "stride_list:%s, valid_strides:%d.", Ops::Base::ToString(input_params.strides).c_str(), valid_strides);
 
     // Check (begin, end) shape size same
@@ -280,7 +284,7 @@ static ge::graphStatus InferShape4StridedSliceV2(gert::InferShapeContext* contex
         return GRAPH_FAILED;
     }
 
-    OP_LOGD(context, "output_shape:%s", Ops::Base::ToString(*shape_y).c_str());
+    OP_LOGE(OP_NAME, "output_shape:%s", Ops::Base::ToString(*shape_y).c_str());
     return GRAPH_SUCCESS;
 }
 
