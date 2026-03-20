@@ -184,7 +184,7 @@ __aicore__ inline void StatelessRandomNormalV3<T>::Process()
         LocalTensor<T> typedOutput = outQue_.AllocTensor<T>();
         Float32Conversion(typedOutput, normalFloatResult, currUbTilingSize_);
         outQue_.EnQue(typedOutput);
-        PipBarrier<PIPE_ALL>();
+        PipeBarrier<PIPE_ALL>();
         // Step 4: CopyIn mean/stdev（搬运阶段，仅 Tensor 场景执行）
         CopyInMeanStdev(currUbTilingSize_);
 
