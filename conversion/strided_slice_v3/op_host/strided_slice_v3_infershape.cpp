@@ -207,6 +207,13 @@ static bool DoInferShape(
             continue;
         }
         int64_t curOutSize = Ops::Base::CeilDiv((endValue - beginValue), stepValue);
+        OP_LOGE(OP_NAME, "curAxisInputSize %ld beginValue %ld endValue %ld stepValue %ld curOutSize %ld.",
+                curAxisInputSize, beginValue, endValue, stepValue, curOutSize);
+//        vector<int64_t> beginValue = {9};
+//        vector<int64_t> endValue = {-5};
+//        vector<int64_t> axesValue = {0};
+//        vector<int64_t> stridesValue = {17};
+//        beginValue 9 endValue 2147483649-5=2147483644 stepValue 17 curOutSize 126322567.
         if (curOutSize < 0) {
             curOutSize = 0;
         }
