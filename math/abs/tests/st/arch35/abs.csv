@@ -1,0 +1,194 @@
+,testcase_name,op_name,stc_inputs,stc_outputs,dyn_inputs,other_compilation_params,input_data_ranges,stc_input_dtypes,dyn_input_dtypes,output_dtypes,stc_input_formats,output_formats,multicore_tail,ub_tail,ub_cal_num,full_core,one_core,inf_nan,align16,shape_size,empty_tensor
+0,abs_fuzz_0,abs,"[[30, 16, 8, 44]]","[[30, 16, 8, 44]]","[[-1, -1, -1, -1]]",{},"(-128, 127)",['int8'],['int8'],['int8'],['ND'],['ND'],TRUE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,mid,FALSE
+1,abs_fuzz_1,abs,"[[20, 18, 29]]","[[20, 18, 29]]","[[-1, -1, -1]]",{},"(-65500.0, 65500.0)",['float16'],['float16'],['float16'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,FALSE,mid,FALSE
+2,abs_fuzz_2,abs,"[[32, 32, 28, 38, 40]]","[[32, 32, 28, 38, 40]]","[[-1, -1, -1, -1, -1]]",{},"(-1, 1)",['int32'],['int32'],['int32'],['ND'],['ND'],TRUE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,mid,FALSE
+3,abs_fuzz_3,abs,"[[41, 45]]","[[41, 45]]","[[-1, -1]]",{},"(-2147483648, 2147483647)",['int32'],['int32'],['int32'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,FALSE,mid,FALSE
+4,abs_fuzz_4,abs,[[18]],[[18]],[[-1]],{},"(-3.4028235e+38, 3.4028235e+38)",['float32'],['float32'],['float32'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+5,abs_fuzz_5,abs,"[[22, 17]]","[[22, 17]]","[[-1, -1]]",{},"(-2147483648, 2147483647)",['int32'],['int32'],['int32'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+6,abs_fuzz_6,abs,"[[6, 50, 14, 16]]","[[6, 50, 14, 16]]","[[-1, -1, -1, -1]]",{},"(-3.389531389251505e+38, 3.389531389251505e+38)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],TRUE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,mid,FALSE
+7,abs_fuzz_7,abs,"[[4, 9, 33]]","[[4, 9, 33]]","[[-1, -1, -1]]",{},"(-1, 1)",['float16'],['float16'],['float16'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,mid,FALSE
+8,abs_fuzz_8,abs,"[[33, 21, 38]]","[[33, 21, 38]]","[[-1, -1, -1]]",{},"(-1, 1)",['int16'],['int16'],['int16'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,FALSE,mid,FALSE
+9,abs_fuzz_9,abs,"[[5, 11, 24, 14, 35]]","[[5, 11, 24, 14, 35]]","[[-1, -1, -1, -1, -1]]",{},"(-128, 127)",['int8'],['int8'],['int8'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,mid,FALSE
+10,abs_fuzz_10,abs,"[[43, 14, 21, 14, 21, 22]]","[[43, 14, 21, 14, 21, 22]]","[[-1, -1, -1, -1, -1, -1]]",{},"(-3.389531389251505e+38, 3.389531389251505e+38)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,FALSE,mid,FALSE
+11,abs_fuzz_11,abs,"[[6, 1, 17, 10, 16]]","[[6, 1, 17, 10, 16]]","[[-1, -1, -1, -1, -1]]",{},"(-1, 1)",['int64'],['int64'],['int64'],['ND'],['ND'],TRUE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,mid,FALSE
+12,abs_fuzz_12,abs,"[[32, 14, 19, 12, 33]]","[[32, 14, 19, 12, 33]]","[[-1, -1, -1, -1, -1]]",{},"(-32768, 32767)",['int16'],['int16'],['int16'],['ND'],['ND'],TRUE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,mid,FALSE
+13,abs_fuzz_13,abs,"[[35, 19]]","[[35, 19]]","[[-1, -1]]",{},"(-32768, 32767)",['int16'],['int16'],['int16'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+14,abs_fuzz_14,abs,"[[16, 19, 24, 49, 9]]","[[16, 19, 24, 49, 9]]","[[-1, -1, -1, -1, -1]]",{},"(-65500.0, 65500.0)",['float16'],['float16'],['float16'],['ND'],['ND'],TRUE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,mid,FALSE
+15,abs_fuzz_15,abs,"[[17, 26, 41]]","[[17, 26, 41]]","[[-1, -1, -1]]",{},"(-1, 1)",['int8'],['int8'],['int8'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,FALSE,mid,FALSE
+16,abs_fuzz_16,abs,"[[25, 15, 34, 21, 30]]","[[25, 15, 34, 21, 30]]","[[-1, -1, -1, -1, -1]]",{},"(-1, 1)",['int64'],['int64'],['int64'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,FALSE,mid,FALSE
+17,abs_fuzz_17,abs,"[[37, 17, 7, 34, 8, 49]]","[[37, 17, 7, 34, 8, 49]]","[[-1, -1, -1, -1, -1, -1]]",{},"(-1, 1)",['int16'],['int16'],['int16'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,mid,FALSE
+18,abs_fuzz_18,abs,[[36]],[[36]],[[-1]],{},"(-128, 127)",['int8'],['int8'],['int8'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+19,abs_fuzz_19,abs,"[[17, 23]]","[[17, 23]]","[[-1, -1]]",{},"(-9223372036854775808, 9223372036854775807)",['int64'],['int64'],['int64'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+20,abs_fuzz_20,abs,"[[47, 40, 8, 35]]","[[47, 40, 8, 35]]","[[-1, -1, -1, -1]]",{},"(-3.4028235e+38, 3.4028235e+38)",['float32'],['float32'],['float32'],['ND'],['ND'],TRUE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,mid,FALSE
+21,abs_fuzz_21,abs,[[1]],[[1]],[[-1]],{},"(-1, 1)",['int16'],['int16'],['int16'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,TRUE,FALSE,FALSE,small,FALSE
+22,abs_fuzz_22,abs,"[[10, 48]]","[[10, 48]]","[[-1, -1]]",{},"(-9223372036854775808, 9223372036854775807)",['int64'],['int64'],['int64'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+23,abs_fuzz_23,abs,"[[2, 11]]","[[2, 11]]","[[-1, -1]]",{},"(-1, 1)",['int32'],['int32'],['int32'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+24,abs_fuzz_24,abs,"[[24, 29, 22, 19, 21]]","[[24, 29, 22, 19, 21]]","[[-1, -1, -1, -1, -1]]",{},"(-1, 1)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,mid,FALSE
+25,abs_fuzz_25,abs,"[[46, 43]]","[[46, 43]]","[[-1, -1]]",{},"(-3.4028235e+38, 3.4028235e+38)",['float32'],['float32'],['float32'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,FALSE,mid,FALSE
+26,abs_fuzz_26,abs,"[[43, 3]]","[[43, 3]]","[[-1, -1]]",{},"(-32768, 32767)",['int16'],['int16'],['int16'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+27,abs_fuzz_27,abs,"[[13, 37]]","[[13, 37]]","[[-1, -1]]",{},"(-3.389531389251505e+38, 3.389531389251505e+38)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+28,abs_fuzz_28,abs,"[[6, 38]]","[[6, 38]]","[[-1, -1]]",{},"(-1, 1)",['int8'],['int8'],['int8'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+29,abs_fuzz_29,abs,"[[42, 8, 9, 43, 35, 1, 5]]","[[42, 8, 9, 43, 35, 1, 5]]","[[-1, -1, -1, -1, -1, -1, -1]]",{},"(-2147483648, 2147483647)",['int32'],['int32'],['int32'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,mid,FALSE
+30,abs_fuzz_30,abs,"[[23, 45]]","[[23, 45]]","[[-1, -1]]",{},"(-1, 1)",['int16'],['int16'],['int16'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,mid,FALSE
+31,abs_fuzz_31,abs,[[33]],[[33]],[[-1]],{},"(-3.389531389251505e+38, 3.389531389251505e+38)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+32,abs_fuzz_32,abs,"[[34, 1, 1, 8]]","[[34, 1, 1, 8]]","[[-1, -1, -1, -1]]",{},"(-1, 1)",['int16'],['int16'],['int16'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+33,abs_fuzz_33,abs,"[[20, 45]]","[[20, 45]]","[[-1, -1]]",{},"(-1, 1)",['float32'],['float32'],['float32'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+34,abs_fuzz_34,abs,"[[30, 31]]","[[30, 31]]","[[-1, -1]]",{},"(-2147483648, 2147483647)",['int32'],['int32'],['int32'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+35,abs_fuzz_35,abs,"[[43, 48]]","[[43, 48]]","[[-1, -1]]",{},"(-3.4028235e+38, 3.4028235e+38)",['float32'],['float32'],['float32'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,mid,FALSE
+36,abs_fuzz_36,abs,"[[17, 12, 7, 4]]","[[17, 12, 7, 4]]","[[-1, -1, -1, -1]]",{},"(-3.4028235e+38, 3.4028235e+38)",['float32'],['float32'],['float32'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,mid,FALSE
+37,abs_fuzz_37,abs,"[[3, 24, 29, 29, 38]]","[[3, 24, 29, 29, 38]]","[[-1, -1, -1, -1, -1]]",{},"(-9223372036854775808, 9223372036854775807)",['int64'],['int64'],['int64'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,mid,FALSE
+38,abs_fuzz_38,abs,"[[10, 36]]","[[10, 36]]","[[-1, -1]]",{},"(-9223372036854775808, 9223372036854775807)",['int64'],['int64'],['int64'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+39,abs_fuzz_39,abs,[[18]],[[18]],[[-1]],{},"(-1, 1)",['int64'],['int64'],['int64'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+40,abs_fuzz_40,abs,"[[28, 38, 28, 23, 45]]","[[28, 38, 28, 23, 45]]","[[-1, -1, -1, -1, -1]]",{},"(-1, 1)",['float16'],['float16'],['float16'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,mid,FALSE
+41,abs_fuzz_41,abs,"[[28, 28]]","[[28, 28]]","[[-1, -1]]",{},"(-1, 1)",['int8'],['int8'],['int8'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+42,abs_fuzz_42,abs,[[35]],[[35]],[[-1]],{},"(-1, 1)",['int16'],['int16'],['int16'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+43,abs_fuzz_43,abs,[[27]],[[27]],[[-1]],{},"(-1, 1)",['float16'],['float16'],['float16'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+44,abs_fuzz_44,abs,"[[30, 13]]","[[30, 13]]","[[-1, -1]]",{},"(-1, 1)",['int8'],['int8'],['int8'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+45,abs_fuzz_45,abs,"[[14, 36]]","[[14, 36]]","[[-1, -1]]",{},"(-1, 1)",['float16'],['float16'],['float16'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+46,abs_fuzz_46,abs,"[[31, 44]]","[[31, 44]]","[[-1, -1]]",{},"(-1, 1)",['int8'],['int8'],['int8'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,mid,FALSE
+47,abs_fuzz_47,abs,"[[3, 32]]","[[3, 32]]","[[-1, -1]]",{},"(-3.389531389251505e+38, 3.389531389251505e+38)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+48,abs_fuzz_48,abs,"[[49, 33]]","[[49, 33]]","[[-1, -1]]",{},"(-3.4028235e+38, 3.4028235e+38)",['float32'],['float32'],['float32'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,mid,FALSE
+49,abs_fuzz_49,abs,"[[30, 8]]","[[30, 8]]","[[-1, -1]]",{},"(-2147483648, 2147483647)",['int32'],['int32'],['int32'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+50,abs_fuzz_50,abs,[[16]],[[16]],[[-1]],{},"(-2147483648, 2147483647)",['int32'],['int32'],['int32'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+51,abs_fuzz_51,abs,"[[37, 2]]","[[37, 2]]","[[-1, -1]]",{},"(-1, 1)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+52,abs_fuzz_52,abs,"[[11, 32]]","[[11, 32]]","[[-1, -1]]",{},"(-1, 1)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+53,abs_fuzz_53,abs,"[[7, 11, 20]]","[[7, 11, 20]]","[[-1, -1, -1]]",{},"(-1, 1)",['int32'],['int32'],['int32'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,mid,FALSE
+54,abs_fuzz_54,abs,"[[34, 13]]","[[34, 13]]","[[-1, -1]]",{},"(-1, 1)",['int16'],['int16'],['int16'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,FALSE,small,FALSE
+55,abs_fuzz_55,abs,"[[36, 45]]","[[36, 45]]","[[-1, -1]]",{},"(-1, 1)",['int8'],['int8'],['int8'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,mid,FALSE
+56,abs_fuzz_56,abs,[[32]],[[32]],[[-1]],{},"(-1, 1)",['int16'],['int16'],['int16'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+57,abs_fuzz_57,abs,"[[44, 14]]","[[44, 14]]","[[-1, -1]]",{},"(-3.4028235e+38, 3.4028235e+38)",['float32'],['float32'],['float32'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+58,abs_fuzz_58,abs,"[[30, 25]]","[[30, 25]]","[[-1, -1]]",{},"(-65500.0, 65500.0)",['float16'],['float16'],['float16'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+59,abs_fuzz_59,abs,"[[3, 34, 22]]","[[3, 34, 22]]","[[-1, -1, -1]]",{},"(-1, 1)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,mid,FALSE
+60,abs_fuzz_60,abs,"[[20, 19]]","[[20, 19]]","[[-1, -1]]",{},"(-9223372036854775808, 9223372036854775807)",['int64'],['int64'],['int64'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,FALSE,small,FALSE
+61,abs_fuzz_61,abs,"[[7, 48, 3]]","[[7, 48, 3]]","[[-1, -1, -1]]",{},"(-1, 1)",['int16'],['int16'],['int16'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,mid,FALSE
+62,abs_fuzz_62,abs,"[[24, 40, 1]]","[[24, 40, 1]]","[[-1, -1, -1]]",{},"(-1, 1)",['float32'],['float32'],['float32'],['ND'],['ND'],TRUE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,small,FALSE
+63,abs_fuzz_63,abs,[[16]],[[16]],[[-1]],{},"(-3.4028235e+38, 3.4028235e+38)",['float32'],['float32'],['float32'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+64,abs_fuzz_64,abs,"[[46, 24]]","[[46, 24]]","[[-1, -1]]",{},"(-1, 1)",['int64'],['int64'],['int64'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,mid,FALSE
+65,abs_fuzz_65,abs,"[[11, 16]]","[[11, 16]]","[[-1, -1]]",{},"(-1, 1)",['float16'],['float16'],['float16'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+66,abs_fuzz_66,abs,"[[20, 32]]","[[20, 32]]","[[-1, -1]]",{},"(-1, 1)",['float16'],['float16'],['float16'],['ND'],['ND'],TRUE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,small,FALSE
+67,abs_fuzz_67,abs,"[[4, 16]]","[[4, 16]]","[[-1, -1]]",{},"(-3.389531389251505e+38, 3.389531389251505e+38)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],TRUE,TRUE,TRUE,TRUE,FALSE,FALSE,TRUE,small,FALSE
+68,abs_fuzz_68,abs,[[48]],[[48]],[[-1]],{},"(-1, 1)",['int64'],['int64'],['int64'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+69,abs_fuzz_69,abs,[[32]],[[32]],[[-1]],{},"(-3.389531389251505e+38, 3.389531389251505e+38)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+70,abs_fuzz_70,abs,"[[32, 1, 28]]","[[32, 1, 28]]","[[-1, -1, -1]]",{},"(-32768, 32767)",['int16'],['int16'],['int16'],['ND'],['ND'],TRUE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,small,FALSE
+71,abs_fuzz_71,abs,"[[16, 13]]","[[16, 13]]","[[-1, -1]]",{},"(-1, 1)",['float32'],['float32'],['float32'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+72,abs_fuzz_72,abs,"[[20, 7, 9]]","[[20, 7, 9]]","[[-1, -1, -1]]",{},"(-32768, 32767)",['int16'],['int16'],['int16'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,mid,FALSE
+73,abs_fuzz_73,abs,"[[34, 44]]","[[34, 44]]","[[-1, -1]]",{},"(-9223372036854775808, 9223372036854775807)",['int64'],['int64'],['int64'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,mid,FALSE
+74,abs_fuzz_74,abs,"[[21, 24, 2]]","[[21, 24, 2]]","[[-1, -1, -1]]",{},"(-1, 1)",['float32'],['float32'],['float32'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,mid,FALSE
+75,abs_fuzz_75,abs,"[[19, 20]]","[[19, 20]]","[[-1, -1]]",{},"(-3.4028235e+38, 3.4028235e+38)",['float32'],['float32'],['float32'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,FALSE,small,FALSE
+76,abs_fuzz_76,abs,"[[16, 9, 9]]","[[16, 9, 9]]","[[-1, -1, -1]]",{},"(-1, 1)",['int8'],['int8'],['int8'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,mid,FALSE
+77,abs_fuzz_77,abs,"[[16, 36]]","[[16, 36]]","[[-1, -1]]",{},"(-1, 1)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],TRUE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,small,FALSE
+78,abs_fuzz_78,abs,[[1]],[[1]],[[-1]],{},"(-1, 1)",['float16'],['float16'],['float16'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,TRUE,FALSE,FALSE,small,FALSE
+79,abs_fuzz_79,abs,"[[45, 42]]","[[45, 42]]","[[-1, -1]]",{},"(-1, 1)",['int32'],['int32'],['int32'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,mid,FALSE
+80,abs_fuzz_80,abs,"[[28, 32]]","[[28, 32]]","[[-1, -1]]",{},"(-1, 1)",['int32'],['int32'],['int32'],['ND'],['ND'],TRUE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,small,FALSE
+81,abs_fuzz_81,abs,"[[6, 21, 29]]","[[6, 21, 29]]","[[-1, -1, -1]]",{},"(-1, 1)",['float16'],['float16'],['float16'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,mid,FALSE
+82,abs_fuzz_82,abs,[[32]],[[32]],[[-1]],{},"(-65500.0, 65500.0)",['float16'],['float16'],['float16'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+83,abs_fuzz_83,abs,"[[49, 16]]","[[49, 16]]","[[-1, -1]]",{},"(-2147483648, 2147483647)",['int32'],['int32'],['int32'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+84,abs_fuzz_84,abs,[[1]],[[1]],[[-1]],{},"(-1, 1)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,TRUE,FALSE,FALSE,small,FALSE
+85,abs_fuzz_85,abs,"[[48, 19]]","[[48, 19]]","[[-1, -1]]",{},"(-1, 1)",['float32'],['float32'],['float32'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+86,abs_fuzz_86,abs,[[1]],[[1]],[[-1]],{},"(-1, 1)",['float32'],['float32'],['float32'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,TRUE,FALSE,FALSE,small,FALSE
+87,abs_fuzz_87,abs,"[[50, 19]]","[[50, 19]]","[[-1, -1]]",{},"(-1, 1)",['int8'],['int8'],['int8'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,FALSE,small,FALSE
+88,abs_fuzz_88,abs,[[1]],[[1]],[[-1]],{},"(-128, 127)",['int8'],['int8'],['int8'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,TRUE,FALSE,FALSE,small,FALSE
+89,abs_fuzz_89,abs,"[[10, 1, 24, 1]]","[[10, 1, 24, 1]]","[[-1, -1, -1, -1]]",{},"(-32768, 32767)",['int16'],['int16'],['int16'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+90,abs_fuzz_90,abs,"[[44, 28]]","[[44, 28]]","[[-1, -1]]",{},"(-1, 1)",['int16'],['int16'],['int16'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,mid,FALSE
+91,abs_fuzz_91,abs,"[[50, 8]]","[[50, 8]]","[[-1, -1]]",{},"(-1, 1)",['int64'],['int64'],['int64'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+92,abs_fuzz_92,abs,"[[22, 26]]","[[22, 26]]","[[-1, -1]]",{},"(-3.389531389251505e+38, 3.389531389251505e+38)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,FALSE,small,FALSE
+93,abs_fuzz_93,abs,"[[18, 5, 28]]","[[18, 5, 28]]","[[-1, -1, -1]]",{},"(-9223372036854775808, 9223372036854775807)",['int64'],['int64'],['int64'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,mid,FALSE
+94,abs_fuzz_94,abs,"[[10, 38]]","[[10, 38]]","[[-1, -1]]",{},"(-2147483648, 2147483647)",['int32'],['int32'],['int32'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,FALSE,small,FALSE
+95,abs_fuzz_95,abs,"[[12, 16]]","[[12, 16]]","[[-1, -1]]",{},"(-9223372036854775808, 9223372036854775807)",['int64'],['int64'],['int64'],['ND'],['ND'],TRUE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,small,FALSE
+96,abs_fuzz_96,abs,"[[1, 16, 15, 1]]","[[1, 16, 15, 1]]","[[-1, -1, -1, -1]]",{},"(-1, 1)",['float16'],['float16'],['float16'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+97,abs_fuzz_97,abs,[[48]],[[48]],[[-1]],{},"(-128, 127)",['int8'],['int8'],['int8'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+98,abs_fuzz_98,abs,"[[2, 28, 18]]","[[2, 28, 18]]","[[-1, -1, -1]]",{},"(-1, 1)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,mid,FALSE
+99,abs_fuzz_99,abs,"[[32, 16]]","[[32, 16]]","[[-1, -1]]",{},"(-128, 127)",['int8'],['int8'],['int8'],['ND'],['ND'],TRUE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,small,FALSE
+100,abs_fuzz_100,abs,"[[28, 27, 3]]","[[28, 27, 3]]","[[-1, -1, -1]]",{},"(-3.4028235e+38, 3.4028235e+38)",['float32'],['float32'],['float32'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,mid,FALSE
+101,abs_fuzz_101,abs,"[[20, 3, 24]]","[[20, 3, 24]]","[[-1, -1, -1]]",{},"(-1, 1)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,mid,FALSE
+102,abs_fuzz_102,abs,"[[16, 5]]","[[16, 5]]","[[-1, -1]]",{},"(-128, 127)",['int8'],['int8'],['int8'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+103,abs_fuzz_103,abs,"[[4, 6, 44]]","[[4, 6, 44]]","[[-1, -1, -1]]",{},"(-1, 1)",['int32'],['int32'],['int32'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,mid,FALSE
+104,abs_fuzz_104,abs,"[[1, 48, 31]]","[[1, 48, 31]]","[[-1, -1, -1]]",{},"(-1, 1)",['int8'],['int8'],['int8'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,mid,FALSE
+105,abs_fuzz_105,abs,"[[1, 12, 37]]","[[1, 12, 37]]","[[-1, -1, -1]]",{},"(-1, 1)",['float16'],['float16'],['float16'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,FALSE,small,FALSE
+106,abs_fuzz_106,abs,"[[11, 24, 4]]","[[11, 24, 4]]","[[-1, -1, -1]]",{},"(-1, 1)",['float16'],['float16'],['float16'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,mid,FALSE
+107,abs_fuzz_107,abs,[[1]],[[1]],[[-1]],{},"(-1, 1)",['int32'],['int32'],['int32'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,TRUE,FALSE,FALSE,small,FALSE
+108,abs_fuzz_108,abs,"[[16, 4]]","[[16, 4]]","[[-1, -1]]",{},"(-2147483648, 2147483647)",['int32'],['int32'],['int32'],['ND'],['ND'],TRUE,TRUE,TRUE,TRUE,FALSE,FALSE,TRUE,small,FALSE
+109,abs_fuzz_109,abs,"[[31, 38]]","[[31, 38]]","[[-1, -1]]",{},"(-1, 1)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,mid,FALSE
+110,abs_fuzz_110,abs,[[39]],[[39]],[[-1]],{},"(-1, 1)",['float16'],['float16'],['float16'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+111,abs_fuzz_111,abs,"[[41, 14]]","[[41, 14]]","[[-1, -1]]",{},"(-1, 1)",['float32'],['float32'],['float32'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,FALSE,small,FALSE
+112,abs_fuzz_112,abs,"[[47, 7]]","[[47, 7]]","[[-1, -1]]",{},"(-3.4028235e+38, 3.4028235e+38)",['float32'],['float32'],['float32'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+113,abs_fuzz_113,abs,[[39]],[[39]],[[-1]],{},"(-1, 1)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+114,abs_fuzz_114,abs,"[[8, 38]]","[[8, 38]]","[[-1, -1]]",{},"(-3.4028235e+38, 3.4028235e+38)",['float32'],['float32'],['float32'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+115,abs_fuzz_115,abs,[[29]],[[29]],[[-1]],{},"(-1, 1)",['int64'],['int64'],['int64'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+116,abs_fuzz_116,abs,[[39]],[[39]],[[-1]],{},"(-1, 1)",['int8'],['int8'],['int8'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+117,abs_fuzz_117,abs,[[48]],[[48]],[[-1]],{},"(-3.4028235e+38, 3.4028235e+38)",['float32'],['float32'],['float32'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+118,abs_fuzz_118,abs,[[17]],[[17]],[[-1]],{},"(-3.4028235e+38, 3.4028235e+38)",['float32'],['float32'],['float32'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+119,abs_fuzz_119,abs,"[[18, 41]]","[[18, 41]]","[[-1, -1]]",{},"(-32768, 32767)",['int16'],['int16'],['int16'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+120,abs_fuzz_120,abs,"[[10, 22]]","[[10, 22]]","[[-1, -1]]",{},"(-1, 1)",['int64'],['int64'],['int64'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+121,abs_fuzz_121,abs,[[33]],[[33]],[[-1]],{},"(-2147483648, 2147483647)",['int32'],['int32'],['int32'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+122,abs_fuzz_122,abs,"[[20, 3, 16]]","[[20, 3, 16]]","[[-1, -1, -1]]",{},"(-1, 1)",['int32'],['int32'],['int32'],['ND'],['ND'],TRUE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,small,FALSE
+123,abs_fuzz_123,abs,"[[4, 47]]","[[4, 47]]","[[-1, -1]]",{},"(-1, 1)",['int8'],['int8'],['int8'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+124,abs_fuzz_124,abs,"[[18, 25]]","[[18, 25]]","[[-1, -1]]",{},"(-1, 1)",['float16'],['float16'],['float16'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+125,abs_fuzz_125,abs,[[16]],[[16]],[[-1]],{},"(-1, 1)",['int16'],['int16'],['int16'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+126,abs_fuzz_126,abs,"[[44, 10]]","[[44, 10]]","[[-1, -1]]",{},"(-2147483648, 2147483647)",['int32'],['int32'],['int32'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+127,abs_fuzz_127,abs,"[[8, 8]]","[[8, 8]]","[[-1, -1]]",{},"(-1, 1)",['int32'],['int32'],['int32'],['ND'],['ND'],TRUE,TRUE,TRUE,TRUE,FALSE,FALSE,TRUE,small,FALSE
+128,abs_fuzz_128,abs,"[[34, 25]]","[[34, 25]]","[[-1, -1]]",{},"(-1, 1)",['int64'],['int64'],['int64'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+129,abs_fuzz_129,abs,[[15]],[[15]],[[-1]],{},"(-1, 1)",['int16'],['int16'],['int16'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+130,abs_fuzz_130,abs,"[[2, 45]]","[[2, 45]]","[[-1, -1]]",{},"(-3.389531389251505e+38, 3.389531389251505e+38)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+131,abs_fuzz_131,abs,[[48]],[[48]],[[-1]],{},"(-1, 1)",['int64'],['int64'],['int64'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+132,abs_fuzz_132,abs,"[[1, 20, 38]]","[[1, 20, 38]]","[[-1, -1, -1]]",{},"(-1, 1)",['int16'],['int16'],['int16'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,FALSE,small,FALSE
+133,abs_fuzz_133,abs,[[32]],[[32]],[[-1]],{},"(-1, 1)",['int8'],['int8'],['int8'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+134,abs_fuzz_134,abs,"[[29, 33]]","[[29, 33]]","[[-1, -1]]",{},"(-1, 1, nan, -0.0, inf)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,TRUE,FALSE,small,FALSE
+135,abs_fuzz_135,abs,"[[12, 32]]","[[12, 32]]","[[-1, -1]]",{},"(-1, 1, nan, -0.0, inf)",['float32'],['float32'],['float32'],['ND'],['ND'],TRUE,FALSE,TRUE,TRUE,FALSE,TRUE,TRUE,small,FALSE
+136,abs_fuzz_136,abs,"[[6, 6, 49]]","[[6, 6, 49]]","[[-1, -1, -1]]",{},"(-1, 1, nan, -0.0, inf)",['float16'],['float16'],['float16'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,TRUE,FALSE,mid,FALSE
+137,abs_fuzz_137,abs,"[[3, 8, 18]]","[[3, 8, 18]]","[[-1, -1, -1]]",{},"(-1, 1, nan, -0.0, inf)",['float32'],['float32'],['float32'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,TRUE,TRUE,small,FALSE
+138,abs_fuzz_138,abs,"[[16, 20]]","[[16, 20]]","[[-1, -1]]",{},"(-1, 1, nan, -0.0, inf)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],TRUE,FALSE,TRUE,TRUE,FALSE,TRUE,TRUE,small,FALSE
+139,abs_fuzz_139,abs,[[48]],[[48]],[[-1]],{},"(-128, 127)",['int8'],['int8'],['int8'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+140,abs_fuzz_140,abs,"[[2, 28, 18]]","[[2, 28, 18]]","[[-1, -1, -1]]",{},"(-1, 1)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,mid,FALSE
+141,abs_fuzz_141,abs,"[[32, 16]]","[[32, 16]]","[[-1, -1]]",{},"(-128, 127)",['int8'],['int8'],['int8'],['ND'],['ND'],TRUE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,small,FALSE
+142,abs_fuzz_142,abs,"[[28, 27, 3]]","[[28, 27, 3]]","[[-1, -1, -1]]",{},"(-3.4028235e+38, 3.4028235e+38)",['float32'],['float32'],['float32'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,mid,FALSE
+143,abs_fuzz_143,abs,"[[45, 49]]","[[45, 49]]","[[-1, -1]]",{},"(-1, 1, nan, -0.0, inf)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,TRUE,FALSE,mid,FALSE
+144,abs_fuzz_144,abs,"[[24, 10]]","[[24, 10]]","[[-1, -1]]",{},"(-1, 1, nan, -0.0, inf)",['float32'],['float32'],['float32'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,TRUE,TRUE,small,FALSE
+145,abs_fuzz_145,abs,"[[42, 24]]","[[42, 24]]","[[-1, -1]]",{},"(-1, 1, nan, -0.0, inf)",['float32'],['float32'],['float32'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,TRUE,TRUE,mid,FALSE
+146,abs_fuzz_146,abs,"[[20, 3, 24]]","[[20, 3, 24]]","[[-1, -1, -1]]",{},"(-1, 1)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,mid,FALSE
+147,abs_fuzz_147,abs,"[[17, 30, 1]]","[[17, 30, 1]]","[[-1, -1, -1]]",{},"(-1, 1, nan, -0.0, inf)",['float16'],['float16'],['float16'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,TRUE,FALSE,small,FALSE
+148,abs_fuzz_148,abs,"[[16, 5]]","[[16, 5]]","[[-1, -1]]",{},"(-128, 127)",['int8'],['int8'],['int8'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+149,abs_fuzz_149,abs,"[[4, 6, 44]]","[[4, 6, 44]]","[[-1, -1, -1]]",{},"(-1, 1)",['int32'],['int32'],['int32'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,mid,FALSE
+150,abs_fuzz_150,abs,"[[1, 48, 31]]","[[1, 48, 31]]","[[-1, -1, -1]]",{},"(-1, 1)",['int8'],['int8'],['int8'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,mid,FALSE
+151,abs_fuzz_151,abs,"[[1, 12, 37]]","[[1, 12, 37]]","[[-1, -1, -1]]",{},"(-1, 1)",['float16'],['float16'],['float16'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,FALSE,small,FALSE
+152,abs_fuzz_152,abs,"[[10, 6, 16]]","[[10, 6, 16]]","[[-1, -1, -1]]",{},"(-1, 1, nan, -0.0, inf)",['float16'],['float16'],['float16'],['ND'],['ND'],TRUE,FALSE,TRUE,TRUE,FALSE,TRUE,TRUE,small,FALSE
+153,abs_fuzz_153,abs,[[1]],[[1]],[[-1]],{},"(-1, 1, nan, -0.0, inf)",['float32'],['float32'],['float32'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,TRUE,TRUE,FALSE,small,FALSE
+154,abs_fuzz_154,abs,"[[19, 16, 6]]","[[19, 16, 6]]","[[-1, -1, -1]]",{},"(-1, 1, nan, -0.0, inf)",['float16'],['float16'],['float16'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,TRUE,TRUE,mid,FALSE
+155,abs_fuzz_155,abs,[[1]],[[1]],[[-1]],{},"(-1, 1, nan, -0.0, inf)",['float16'],['float16'],['float16'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,TRUE,TRUE,FALSE,small,FALSE
+156,abs_fuzz_156,abs,"[[4, 18, 14]]","[[4, 18, 14]]","[[-1, -1, -1]]",{},"(-1, 1, nan, -0.0, inf)",['float16'],['float16'],['float16'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,TRUE,TRUE,mid,FALSE
+157,abs_fuzz_157,abs,"[[11, 24, 4]]","[[11, 24, 4]]","[[-1, -1, -1]]",{},"(-1, 1)",['float16'],['float16'],['float16'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,mid,FALSE
+158,abs_fuzz_158,abs,"[[8, 8]]","[[8, 8]]","[[-1, -1]]",{},"(-1, 1, nan, -0.0, inf)",['float16'],['float16'],['float16'],['ND'],['ND'],TRUE,TRUE,TRUE,TRUE,FALSE,TRUE,TRUE,small,FALSE
+159,abs_fuzz_159,abs,[[1]],[[1]],[[-1]],{},"(-1, 1)",['int32'],['int32'],['int32'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,TRUE,FALSE,FALSE,small,FALSE
+160,abs_fuzz_160,abs,"[[48, 18]]","[[48, 18]]","[[-1, -1]]",{},"(-1, 1, nan, -0.0, inf)",['float16'],['float16'],['float16'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,TRUE,TRUE,small,FALSE
+161,abs_fuzz_161,abs,"[[16, 4]]","[[16, 4]]","[[-1, -1]]",{},"(-2147483648, 2147483647)",['int32'],['int32'],['int32'],['ND'],['ND'],TRUE,TRUE,TRUE,TRUE,FALSE,FALSE,TRUE,small,FALSE
+162,abs_fuzz_162,abs,"[[31, 38]]","[[31, 38]]","[[-1, -1]]",{},"(-1, 1)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,mid,FALSE
+163,abs_fuzz_163,abs,[[39]],[[39]],[[-1]],{},"(-1, 1)",['float16'],['float16'],['float16'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+164,abs_fuzz_164,abs,"[[41, 14]]","[[41, 14]]","[[-1, -1]]",{},"(-1, 1)",['float32'],['float32'],['float32'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,FALSE,small,FALSE
+165,abs_fuzz_165,abs,"[[47, 7]]","[[47, 7]]","[[-1, -1]]",{},"(-3.4028235e+38, 3.4028235e+38)",['float32'],['float32'],['float32'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+166,abs_fuzz_166,abs,[[39]],[[39]],[[-1]],{},"(-1, 1)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+167,abs_fuzz_167,abs,"[[8, 38]]","[[8, 38]]","[[-1, -1]]",{},"(-3.4028235e+38, 3.4028235e+38)",['float32'],['float32'],['float32'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+168,abs_fuzz_168,abs,[[29]],[[29]],[[-1]],{},"(-1, 1)",['int64'],['int64'],['int64'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+169,abs_fuzz_169,abs,[[39]],[[39]],[[-1]],{},"(-1, 1)",['int8'],['int8'],['int8'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+170,abs_fuzz_170,abs,[[48]],[[48]],[[-1]],{},"(-3.4028235e+38, 3.4028235e+38)",['float32'],['float32'],['float32'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+171,abs_fuzz_171,abs,[[26]],[[26]],[[-1]],{},"(-1, 1, nan, -0.0, inf)",['float16'],['float16'],['float16'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,TRUE,FALSE,small,FALSE
+172,abs_fuzz_172,abs,[[17]],[[17]],[[-1]],{},"(-3.4028235e+38, 3.4028235e+38)",['float32'],['float32'],['float32'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+173,abs_fuzz_173,abs,"[[18, 41]]","[[18, 41]]","[[-1, -1]]",{},"(-32768, 32767)",['int16'],['int16'],['int16'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+174,abs_fuzz_174,abs,"[[10, 22]]","[[10, 22]]","[[-1, -1]]",{},"(-1, 1)",['int64'],['int64'],['int64'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+175,abs_fuzz_175,abs,[[48]],[[48]],[[-1]],{},"(-1, 1, nan, -0.0, inf)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,TRUE,TRUE,small,FALSE
+176,abs_fuzz_176,abs,[[33]],[[33]],[[-1]],{},"(-2147483648, 2147483647)",['int32'],['int32'],['int32'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+177,abs_fuzz_177,abs,"[[20, 3, 16]]","[[20, 3, 16]]","[[-1, -1, -1]]",{},"(-1, 1)",['int32'],['int32'],['int32'],['ND'],['ND'],TRUE,FALSE,TRUE,TRUE,FALSE,FALSE,TRUE,small,FALSE
+178,abs_fuzz_178,abs,[[28]],[[28]],[[-1]],{},"(-1, 1, nan, -0.0, inf)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,TRUE,FALSE,small,FALSE
+179,abs_fuzz_179,abs,"[[4, 47]]","[[4, 47]]","[[-1, -1]]",{},"(-1, 1)",['int8'],['int8'],['int8'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+180,abs_fuzz_180,abs,"[[18, 25]]","[[18, 25]]","[[-1, -1]]",{},"(-1, 1)",['float16'],['float16'],['float16'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+181,abs_fuzz_181,abs,[[16]],[[16]],[[-1]],{},"(-1, 1)",['int16'],['int16'],['int16'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+182,abs_fuzz_182,abs,"[[44, 10]]","[[44, 10]]","[[-1, -1]]",{},"(-2147483648, 2147483647)",['int32'],['int32'],['int32'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+183,abs_fuzz_183,abs,"[[14, 30]]","[[14, 30]]","[[-1, -1]]",{},"(-1, 1, nan, -0.0, inf)",['float32'],['float32'],['float32'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,TRUE,FALSE,small,FALSE
+184,abs_fuzz_184,abs,"[[8, 8]]","[[8, 8]]","[[-1, -1]]",{},"(-1, 1)",['int32'],['int32'],['int32'],['ND'],['ND'],TRUE,TRUE,TRUE,TRUE,FALSE,FALSE,TRUE,small,FALSE
+185,abs_fuzz_185,abs,"[[34, 25]]","[[34, 25]]","[[-1, -1]]",{},"(-1, 1)",['int64'],['int64'],['int64'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+186,abs_fuzz_186,abs,[[15]],[[15]],[[-1]],{},"(-1, 1)",['int16'],['int16'],['int16'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+187,abs_fuzz_187,abs,"[[23, 15]]","[[23, 15]]","[[-1, -1]]",{},"(-1, 1, nan, -0.0, inf)",['float32'],['float32'],['float32'],['ND'],['ND'],FALSE,FALSE,TRUE,FALSE,FALSE,TRUE,FALSE,small,FALSE
+188,abs_fuzz_188,abs,[[31]],[[31]],[[-1]],{},"(-1, 1, nan, -0.0, inf)",['float32'],['float32'],['float32'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,TRUE,FALSE,small,FALSE
+189,abs_fuzz_189,abs,"[[2, 45]]","[[2, 45]]","[[-1, -1]]",{},"(-3.389531389251505e+38, 3.389531389251505e+38)",['bfloat16'],['bfloat16'],['bfloat16'],['ND'],['ND'],TRUE,FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,small,FALSE
+190,abs_fuzz_190,abs,[[48]],[[48]],[[-1]],{},"(-1, 1)",['int64'],['int64'],['int64'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
+191,abs_fuzz_191,abs,"[[1, 20, 38]]","[[1, 20, 38]]","[[-1, -1, -1]]",{},"(-1, 1)",['int16'],['int16'],['int16'],['ND'],['ND'],FALSE,FALSE,TRUE,TRUE,FALSE,FALSE,FALSE,small,FALSE
+192,abs_fuzz_192,abs,[[32]],[[32]],[[-1]],{},"(-1, 1)",['int8'],['int8'],['int8'],['ND'],['ND'],TRUE,TRUE,TRUE,FALSE,FALSE,FALSE,TRUE,small,FALSE
