@@ -612,7 +612,7 @@ void BatchToSpaceNDTiling::SmallCDoubleTiling(
     uint32_t inputElements, size_t yAxisPerm[], B2SNDSmallCTilingData* tilingData)
 {
     size_t rank = blockShapeDimNum_ + mergedInput_.rank;
-    uint64_t (&axisSizeList)[] = tilingData->croppedInShape;
+    uint64_t* axisSizeList = tilingData->croppedInShape;
 
     uint64_t allElements = 1;
     for (size_t i = 0; i < rank; ++i) {
