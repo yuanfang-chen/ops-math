@@ -54,10 +54,10 @@ static ge::graphStatus Tiling4ChunkCat(gert::TilingContext* context)
     uint32_t outUbSize = 0;
     if (inputDataType != outputDataType) {
         inUbSize = (ubSize + RESERVE_UB) / 3;
-        outUbSize = ubSize - inUbSize;
+        outUbSize = inUbSize * 2;
     } else {
         inUbSize = (ubSize + RESERVE_UB) / 2;
-        outUbSize = ubSize - inUbSize;
+        outUbSize = inUbSize;
     }
 
     // chunk pad
