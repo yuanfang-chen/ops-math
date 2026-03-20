@@ -33,26 +33,28 @@ protected:
 
 TEST_F(StridedSliceV2Infershape, strided_slice_infershape_test1)
 {
-   vector<int64_t> beginValue = {0};
-   vector<int64_t> endValue = {1};
-   vector<int64_t> stridesValue = {1};
+   vector<int64_t> beginValue = {0, 1, 2, 3};
+   vector<int64_t> endValue = {5, 5, 5, 5};
+   vector<int64_t> axeValue = {0, 1, 2, 3};
+   vector<int64_t> stridesValue = {1, 1, 1, 1};
    gert::InfershapeContextPara infershapeContextPara(
        "StridedSliceV2",
        {
-           {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND},
-           {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, beginValue.data()},
-           {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, endValue.data()},
-           {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, stridesValue.data()},
+           {{{5, 6, 7, 8, 9}, {5, 6, 7, 8, 9}}, ge::DT_INT64, ge::FORMAT_ND},
+           {{{4}, {4}}, ge::DT_INT64, ge::FORMAT_ND, true, beginValue.data()},
+           {{{4}, {4}}, ge::DT_INT64, ge::FORMAT_ND, true, endValue.data()},
+           {{{4}, {4}}, ge::DT_INT64, ge::FORMAT_ND, true, axeValue.data()},
+           {{{4}, {4}}, ge::DT_INT64, ge::FORMAT_ND, true, stridesValue.data()},
        },
        {
            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
        },
        {
-           {"begin_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
-           {"end_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
-           {"ellipsis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
-           {"new_axis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
-           {"shrink_axis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0)},
+           {"begin_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0b0010)},
+           {"end_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0b0010)},
+           {"ellipsis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0b0100)},
+           {"new_axis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0b1101)},
+           {"shrink_axis_mask", Ops::Math::AnyValue::CreateFrom<int64_t>(0b0111)},
        }
    );
    std::vector<std::vector<int64_t>> expectOutputShape = {{1}};
