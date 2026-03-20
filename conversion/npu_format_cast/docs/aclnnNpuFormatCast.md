@@ -91,7 +91,7 @@ aclnnStatus aclnnNpuFormatCast(
             <td>输入</td>
             <td>转换的源Tensor。</td>
             <td>-</td>
-            <td>INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16<sup>2</sup>、FLOAT8_E4M3FN、FlOAT8_E4M3FN<sup>2</sup>、FLOAT4_E2M1<sup>2</sup></td>
+            <td>INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16<sup>2</sup>、FLOAT8_E4M3FN、FlOAT8_E4M3FN<sup>2</sup>、FLOAT4_E2M1<sup>2</sup>、HIFLOAT8<sup>2</sup></td>
             <td>ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D、NCL<sup>2</sup></td>
             <td>2-6</td>
             <td>-</td>
@@ -100,20 +100,20 @@ aclnnStatus aclnnNpuFormatCast(
             <td>dstFormat（int）</td>
             <td>输入</td>
             <td>输出张量的数据格式。</td>
-            <td>-</td>
-            <td>None</td>
+            <td>支持取值2(ACL_FORMAT_ND)、29(ACL_FORMAT_NZ)、30(ACL_FORMAT_NCDHW)、32(ACL_FORMAT_NDC1HWC0)、33(ACL_FRACTAL_Z_3D)</td>
+            <td>INT32</td>
             <td>ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D</td>
-            <td>None</td>
+            <td>-</td>
             <td>-</td>
         </tr>
         <tr>
             <td>additionalDtype（int）</td>
             <td>可选输入</td>
             <td>转换为FRACTAL_NZ数据格式时，推断C0大小所使用的基本数据类型</td>
+            <td>支持取值1(ACL_FLOAT16)、27(ACL_BF16)、2(INT8)、36(ACL_FLOAT8_E4M3FN)、34(ACL_HIFLOAT8)</td>
+            <td>INT32</td>
             <td>-</td>
-            <td>ACL_FLOAT16(1)、ACL_BF16(27)、INT8(2)、ACL_FLOAT8_E4M3FN(36)</td>
-            <td>None</td>
-            <td>None</td>
+            <td>-</td>
             <td>-</td>
         </tr>
         <tr>
@@ -121,8 +121,8 @@ aclnnStatus aclnnNpuFormatCast(
             <td>输出</td>
             <td>用于输出dstTensor的shape数组的指针。该指针指向的内存由本接口申请，调用者释放。</td>
             <td>-</td>
-            <td>None</td>
-            <td>None</td>
+            <td>-</td>
+            <td>-</td>
             <td>4-8</td>
             <td>-</td>
         </tr>
@@ -131,19 +131,19 @@ aclnnStatus aclnnNpuFormatCast(
             <td>输出</td>
             <td>用于输出dstTensor的shape数组大小的指针。</td>
             <td>-</td>
-            <td>None</td>
-            <td>None</td>
-            <td>None</td>
+            <td>-</td>
+            <td>-</td>
+            <td>-</td>
             <td>-</td>
         </tr>
         <tr>
             <td>actualFormat（int*）</td>
             <td>输出</td>
             <td>用于输出dstTensor实际数据格式的指针。</td>
+            <td>指向一个int类型变量，用于接收支持取值dstTensor实际采用的数据格式枚举值,2(ACL_FORMAT_ND)、29(ACL_FORMAT_FRACTAL_NZ)、30(ACL_FORMAT_NCDHW)、32(ACL_FORMAT_NDC1HWC0)、33(ACL_FRACTAL_Z_3D)、50(ACL_FORMAT_FRACTAL_NZ_C0_16)<sup>2</sup>、51(ACL_FORMAT_FRACTAL_NZ_C0_32)<sup>2</sup></td>
+            <td>INT32*</td>
             <td>-</td>
-            <td>None</td>
-            <td>ACL_FORMAT_ND(2)、ACL_FORMAT_FRACTAL_NZ(29)、ACL_FORMAT_NCDHW(30)、ACL_FORMAT_NDC1HWC0(32)、ACL_FRACTAL_Z_3D(33)、ACL_FORMAT_FRACTAL_NZ_C0_16(50)<sup>2</sup>、ACL_FORMAT_FRACTAL_NZ_C0_32(51)<sup>2</sup></td>
-            <td>None</td>
+            <td>-</td>
             <td>-</td>
         </tr>
     </tbody>
@@ -179,13 +179,13 @@ aclnnStatus aclnnNpuFormatCast(
       <tr>
         <td rowspan="5"> ACLNN_ERR_PARAM_INVALID </td>
         <td rowspan="5"> 161002 </td>
-        <td>srcTensor的数据格式非ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D、NCL，数据类型非INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16、FLOAT8_E4M3FN、FLOAT4_E2M1。</td>
+        <td>srcTensor的数据格式非ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D、NCL，数据类型非INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16、FLOAT8_E4M3FN、FLOAT4_E2M1、HIFLOAT8。</td>
       </tr>
       <tr>
         <td>dstFormat的数据格式非ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D</td>
       </tr>
       <tr>
-        <td>additionalDtype的数据类型非ACL_FLOAT16(1)、ACL_BF16(27)、INT8(2)、ACL_FLOAT8_E4M3FN(36)。</td>
+        <td>additionalDtype的数据类型非ACL_FLOAT16(1)、ACL_BF16(27)、INT8(2)、ACL_FLOAT8_E4M3FN(36)、ACL_HIFLOAT8(34)。</td>
       </tr>
       <tr>
         <td>srcTensor的view shape维度不在[2, 6]的范围</td>
@@ -237,7 +237,7 @@ aclnnStatus aclnnNpuFormatCast(
             <td>输入</td>
             <td>输入张量，输入的数据只支持连续的Tensor。</td>
             <td>-</td>
-            <td>INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16<sup>2</sup>、FlOAT8_E4M3FN<sup>2</sup>、FLOAT4_E2M1<sup>2</sup></td>
+            <td>INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16<sup>2</sup>、FlOAT8_E4M3FN<sup>2</sup>、FLOAT4_E2M1<sup>2</sup>、HIFLOAT8<sup>2</sup></td>
             <td>ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D、NCL<sup>2</sup></td>
             <td>2-6</td>
             <td>-</td>
@@ -247,7 +247,7 @@ aclnnStatus aclnnNpuFormatCast(
             <td>输入</td>
             <td>转换后的目标张量，只支持连续的Tensor。</td>
             <td>-</td>
-            <td>INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16<sup>2</sup>、FLOAT8_E4M3FN、FlOAT8_E4M3FN<sup>2</sup>、FLOAT4_E2M1<sup>2</sup></td>
+            <td>INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16<sup>2</sup>、FLOAT8_E4M3FN、FlOAT8_E4M3FN<sup>2</sup>、FLOAT4_E2M1<sup>2</sup>、HIFLOAT8<sup>2</sup></td>
             <td>ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D、ACL_FORMAT_FRACTAL_NZ_C0_16(50)<sup>2</sup>、ACL_FORMAT_FRACTAL_NZ_C0_32(51)<sup>2</sup></td>
             <td>4-8</td>
             <td>-</td>
@@ -257,9 +257,9 @@ aclnnStatus aclnnNpuFormatCast(
             <td>输入</td>
             <td>需要在Device侧申请的workspace的大小。</td>
             <td>-</td>
-            <td>None</td>
-            <td>None</td>
-            <td>None</td>
+            <td>-</td>
+            <td>-</td>
+            <td>-</td>
             <td>-</td>
         </tr>
         <tr>
@@ -267,9 +267,9 @@ aclnnStatus aclnnNpuFormatCast(
             <td>输入</td>
             <td>包含算子计算流程的op执行器。</td>
             <td>-</td>
-            <td>None</td>
-            <td>None</td>
-            <td>None</td>
+            <td>-</td>
+            <td>-</td>
+            <td>-</td>
             <td>-</td>
         </tr>
     </tbody>
@@ -307,10 +307,10 @@ aclnnStatus aclnnNpuFormatCast(
       <tr>
         <td rowspan="4"> ACLNN_ERR_PARAM_INVALID </td>
         <td rowspan="4"> 161002 </td>
-        <td>srcTensor的数据类型非INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16、FLOAT8_E4M3FN、FLOAT4_E2M1，数据格式非ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D、NCL。</td>
+        <td>srcTensor的数据类型非INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16、FLOAT8_E4M3FN、FLOAT4_E2M1、HIFLOAT8，数据格式非ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D、NCL。</td>
       </tr>
       <tr>
-        <td>dstTensor的数据类型非INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16、FLOAT8_E4M3FN、FLOAT4_E2M1，数据格式非ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D。</td>
+        <td>dstTensor的数据类型非INT8、UINT8、INT32、UINT32、FLOAT、FLOAT16、BFLOAT16、FLOAT8_E4M3FN、FLOAT4_E2M1、HIFLOAT8，数据格式非ND、NZ、NCDHW、NDC1HWC0、FRACTAL_Z_3D。</td>
       </tr>
       <tr>
         <td>srcTensor、dstTensor传入非连续的Tensor。</td>
@@ -400,6 +400,7 @@ aclnnStatus aclnnNpuFormatCast(
       | BFLOAT16     | ACL_FORMAT_FRACTAL_NZ(29) | ACL_BF16(27)   | ACL_FORMAT_FRACTAL_NZ(29) |
       | FLOAT8_E4M3FN     | ACL_FORMAT_FRACTAL_NZ(29) | ACL_FLOAT8_E4M3FN(36)   | ACL_FORMAT_FRACTAL_NZ(29) |
       | FLOAT4_E2M1 | ACL_FORMAT_FRACTAL_NZ(29) | ACL_FLOAT8_E4M3FN(36)   | ACL_FORMAT_FRACTAL_NZ(29) |
+      | HIFLOAT8     | ACL_FORMAT_FRACTAL_NZ(29) | ACL_HIFLOAT8(34)   | ACL_FORMAT_FRACTAL_NZ(29) |
 
     - aclnnNpuFormatCastGetWorkspaceSize接口：
 
@@ -412,6 +413,7 @@ aclnnStatus aclnnNpuFormatCast(
       | BFLOAT16  | BFLOAT16          | ACL_FORMAT_FRACTAL_NZ(29)       |
       | FLOAT8_E4M3FN  | FLOAT8_E4M3FN          | ACL_FORMAT_FRACTAL_NZ(29)       |
       | FLOAT4_E2M1  | FLOAT4_E2M1          | ACL_FORMAT_FRACTAL_NZ_C0_32(51)       |
+      | HIFLOAT8  | HIFLOAT8          | ACL_FORMAT_FRACTAL_NZ(29)       |
 
     - C0计算方法：$C0=\frac{32B}{size\ of\ additionalDtype}$
 
@@ -421,6 +423,7 @@ aclnnStatus aclnnNpuFormatCast(
       | ACL_FLOAT16(1)  | 16 |
       | ACL_BF16(27)    | 16 |
       | ACL_FLOAT8_E4M3FN(36)    | 32 |
+      | ACL_HIFLOAT8(34)    | 32 |
 
     - 当前不支持的特殊场景:
       - srcTensor的数据类型和additionalDtype相同，且类型为FLOAT16或BFLOAT16时，若维度表示为[k, n], 则k为1场景暂不支持。
