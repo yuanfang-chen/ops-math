@@ -445,6 +445,47 @@ function(gen_norm_symbol)
   gen_opapi_symbol()
 
   gen_onnx_plugin_symbol()
+  
+  gen_tf_plugin_symbol()
+endfunction()
+
+function(gen_tf_plugin_symbol)
+  if (NOT TARGET ${TF_PLUGIN_NAME}_obj)
+    return()
+  endif()
+
+  # 检查 OBJECT 库是否有源文件
+  get_target_property(_tf_plugin_sources ${TF_PLUGIN_NAME}_obj SOURCES)
+  if(NOT _tf_plugin_sources)
+    message(STATUS "No sources found for ${TF_PLUGIN_NAME}_obj, skipping tf_plugin library creation")
+    return()
+  endif()
+
+  add_library(
+    ${TF_PLUGIN_NAME} SHARED
+    $<$<TARGET_EXISTS:${TF_PLUGIN_NAME}_obj>:$<TARGET_OBJECTS:${TF_PLUGIN_NAME}_obj>>
+  )
+
+  target_link_libraries(
+    ${TF_PLUGIN_NAME}
+    PRIVATE $<BUILD_INTERFACE:intf_pub_cxx17>
+            c_sec
+            -Wl,--no-as-needed
+            register
+            -Wl,--as-needed
+            -Wl,--whole-archive
+            rt2_registry_static
+            -Wl,--no-whole-archive
+            unified_dlog
+            $<$<CONFIG:Release>:-s>
+    )
+
+  target_link_directories(${TF_PLUGIN_NAME} PRIVATE ${ASCEND_DIR}/${SYSTEM_PREFIX}/lib64)
+
+  install(
+    TARGETS ${TF_PLUGIN_NAME}
+    LIBRARY DESTINATION ${TF_PLUGIN_LIB_INSTALL_DIR}
+  )
 endfunction()
 
 function(gen_cust_symbol)
@@ -455,6 +496,10 @@ function(gen_cust_symbol)
   gen_cust_optiling_symbol()
 
   gen_cust_proto_symbol()
+
+  gen_onnx_plugin_symbol()
+
+  gen_tf_plugin_symbol()
 
   gen_aicpu_json_symbol(FALSE)
 
