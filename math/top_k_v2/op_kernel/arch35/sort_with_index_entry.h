@@ -13,16 +13,19 @@
  * \brief sort_with_index cc impl
  */
 
+#ifndef SORT_WITH_INDEX_ENTRY_H
+#define SORT_WITH_INDEX_ENTRY_H
+
 #include "sort_with_index_merge_sort.h"
 #include "sort_with_index_multi_block.h"
 #include "sort_with_index_single_block.h"
 
 using namespace AscendC;
 
-const uint32_t SMALL_SIZE_MODE = 1;
+const uint32_t SORT_WITH_INDEX_SMALL_SIZE_MODE = 1;
 
 template <typename XType, typename ConvertType, typename UnsignedType, typename IndexType>
-__aicore__ inline void generateOpObject(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_ADDR sortedIndex, GM_ADDR globalWorkGm,
+__aicore__ inline void generateOpObjectForTopK(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_ADDR sortedIndex, GM_ADDR globalWorkGm,
                                         const TopKV2TilingDataSimd* tilingData, TPipe* tPipe)
 {
     bool isDescend = tilingData->isLargest > 0 ? true : false;
@@ -30,7 +33,7 @@ __aicore__ inline void generateOpObject(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_
     bool isSingleBlock = tilingData->lastDimNeedCoreForSort == 1 ? true : false;
     uint32_t modeType = tilingData->modeTypeForSort;
     TPipe pipe;
-    if (isSingleBlock && SMALL_SIZE_MODE == modeType) {
+    if (isSingleBlock && SORT_WITH_INDEX_SMALL_SIZE_MODE == modeType) {
         if (isDescend) {
             SortWithIndexSingleBlock<XType, true, IndexType> radixSort;
             radixSort.Init(x, index, y, sortedIndex, globalWorkGm, tilingData, tPipe);
@@ -69,52 +72,54 @@ __aicore__ inline void generateOpObject(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_
 
 // todo MergeSort适配Int64
 template <typename XType, typename ConvertType, typename IndexType>
-__aicore__ inline void generateMergeSortObject(GM_ADDR x, GM_ADDR index, GM_ADDR values, GM_ADDR indices, GM_ADDR globalWorkGm,
+__aicore__ inline void generateMergeSortObjectForTopK(GM_ADDR x, GM_ADDR index, GM_ADDR values, GM_ADDR indices, GM_ADDR globalWorkGm,
                                                const TopKV2TilingDataSimd* tilingData, TPipe* tPipe)
 {
     bool isDescend = (tilingData->isLargest > 0) ? true : false;
     TPipe pipe;
     if (isDescend) {
-        SortWithIndexMergeSort<XType, ConvertType, SortWithIndexTilingDataSimt, true, IndexType> mergeSort;
+        SortWithIndexMergeSort<XType, ConvertType, TopKV2TilingDataSimd, true, IndexType> mergeSort;
         mergeSort.Init(x, index, values, indices, globalWorkGm, tilingData, tPipe);
         mergeSort.ProcessSort();
     } else {
-        SortWithIndexMergeSort<XType, ConvertType, SortWithIndexTilingDataSimt, false, IndexType> mergeSort;
+        SortWithIndexMergeSort<XType, ConvertType, TopKV2TilingDataSimd, false, IndexType> mergeSort;
         mergeSort.Init(x, index, values, indices, globalWorkGm, tilingData, tPipe);
         mergeSort.ProcessSort();
     }
 }
 
-void sort_with_index(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_ADDR sortedIndex, GM_ADDR workspace,
+template <typename T_INDEX_TO>
+__aicore__ void sortwithindexForTopK(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_ADDR sortedIndex, GM_ADDR workspace,
                      const TopKV2TilingDataSimd* tilingData, TPipe* tPipe)
 {
     if (tilingData->tilingKeyForSort == 1001) {
-        generateOpObject<int8_t, uint8_t, uint8_t, DTYPE_INDEX>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
+        generateOpObjectForTopK<int8_t, uint8_t, uint8_t, T_INDEX_TO>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
     } else if (tilingData->tilingKeyForSort == 1002) {
-        generateOpObject<int16_t, uint16_t, uint16_t, DTYPE_INDEX>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
+        generateOpObjectForTopK<int16_t, uint16_t, uint16_t, T_INDEX_TO>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
     } else if (tilingData->tilingKeyForSort == 1003) {
-        generateOpObject<int32_t, uint32_t, uint32_t, DTYPE_INDEX>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
+        generateOpObjectForTopK<int32_t, uint32_t, uint32_t, T_INDEX_TO>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
     } else if (tilingData->tilingKeyForSort == 1004) {
-        generateOpObject<int64_t, uint64_t, uint64_t, DTYPE_INDEX>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
+        generateOpObjectForTopK<int64_t, uint64_t, uint64_t, T_INDEX_TO>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
     } else if (tilingData->tilingKeyForSort == 2001) {
-        generateOpObject<uint8_t, uint8_t, uint8_t, DTYPE_INDEX>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
+        generateOpObjectForTopK<uint8_t, uint8_t, uint8_t, T_INDEX_TO>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
     } else if (tilingData->tilingKeyForSort == 2004) {
-        generateOpObject<uint64_t, uint64_t, uint64_t, DTYPE_INDEX>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
+        generateOpObjectForTopK<uint64_t, uint64_t, uint64_t, T_INDEX_TO>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
     } else if (tilingData->tilingKeyForSort == 2003) {
-        generateOpObject<uint32_t, uint32_t, uint32_t, DTYPE_INDEX>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
+        generateOpObjectForTopK<uint32_t, uint32_t, uint32_t, T_INDEX_TO>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
     } else if (tilingData->tilingKeyForSort == 2002) {
-        generateOpObject<uint16_t, uint16_t, uint16_t, DTYPE_INDEX>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
+        generateOpObjectForTopK<uint16_t, uint16_t, uint16_t, T_INDEX_TO>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
     } else if (tilingData->tilingKeyForSort == 3003) {
-        generateOpObject<float, float, uint32_t, DTYPE_INDEX>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
+        generateOpObjectForTopK<float, float, uint32_t, T_INDEX_TO>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
     } else if (tilingData->tilingKeyForSort == 3002) {
-        generateOpObject<half, half, uint16_t, DTYPE_INDEX>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
+        generateOpObjectForTopK<half, half, uint16_t, T_INDEX_TO>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
     } else if (tilingData->tilingKeyForSort == 4002) {
-        generateOpObject<bfloat16_t, float, uint16_t, DTYPE_INDEX>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
+        generateOpObjectForTopK<bfloat16_t, float, uint16_t, T_INDEX_TO>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
     } else if (tilingData->tilingKeyForSort == 13003) {
-        generateMergeSortObject<float, float, DTYPE_INDEX>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
+        generateMergeSortObjectForTopK<float, float, T_INDEX_TO>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
     } else if (tilingData->tilingKeyForSort == 13002) {
-        generateMergeSortObject<half, half, DTYPE_INDEX>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
+        generateMergeSortObjectForTopK<half, half, T_INDEX_TO>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
     } else if (tilingData->tilingKeyForSort == 14002) {
-        generateMergeSortObject<bfloat16_t, float, DTYPE_INDEX>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
+        generateMergeSortObjectForTopK<bfloat16_t, float, T_INDEX_TO>(x, index, y, sortedIndex, workspace, tilingData, tPipe);
     }
 }
+#endif

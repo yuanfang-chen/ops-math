@@ -270,11 +270,11 @@ __aicore__ inline void generateMergeTopKObject(
     bool isLargest = (tilingData.isLargest > 0) ? true : false;
     TPipe pipe;
     if (isLargest) {
-        MergeSort<T, CONVERT_TYPE, TopKV2TilingDataSimd, true, INDEX_DTYPE> mergeSort;
+        topkV2::MergeSort<T, CONVERT_TYPE, TopKV2TilingDataSimd, true, INDEX_DTYPE> mergeSort;
         mergeSort.Init(x, values, indices, globalWorkGm, &tilingData, &pipe);
         mergeSort.ProcessSort();
     } else {
-        MergeSort<T, CONVERT_TYPE, TopKV2TilingDataSimd, false, INDEX_DTYPE> mergeSort;
+        topkV2::MergeSort<T, CONVERT_TYPE, TopKV2TilingDataSimd, false, INDEX_DTYPE> mergeSort;
         mergeSort.Init(x, values, indices, globalWorkGm, &tilingData, &pipe);
         mergeSort.ProcessSort();
     }
@@ -294,56 +294,56 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
     #if ORIG_DTYPE_X == DT_INT64
         TILING_KEY_IS(TOPK_COMMON_TILING_KEY_INT64);
         #if TILING_KEY_VAR == TOPK_COMMON_TILING_KEY_INT64
-            generateOpObject<int64_t, uint64_t, B64_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+            generateOpObject<int64_t, uint64_t, topkV2::B64_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
         #endif
     #endif
 
     #if ORIG_DTYPE_X == DT_INT32
         TILING_KEY_IS(TOPK_COMMON_TILING_KEY_INT32);
         #if TILING_KEY_VAR == TOPK_COMMON_TILING_KEY_INT32
-            generateOpObject<int32_t, uint32_t, B32_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+            generateOpObject<int32_t, uint32_t, topkV2::B32_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
         #endif
     #endif
 
     #if ORIG_DTYPE_X == DT_INT16
         TILING_KEY_IS(TOPK_COMMON_TILING_KEY_INT16);
         #if TILING_KEY_VAR == TOPK_COMMON_TILING_KEY_INT16
-            generateOpObject<int16_t, uint16_t, B16_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+            generateOpObject<int16_t, uint16_t, topkV2::B16_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
         #endif
     #endif
 
     #if ORIG_DTYPE_X == DT_INT8
         TILING_KEY_IS(TOPK_COMMON_TILING_KEY_INT8);
         #if TILING_KEY_VAR == TOPK_COMMON_TILING_KEY_INT8
-            generateOpObject<int8_t, uint8_t, B8_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+            generateOpObject<int8_t, uint8_t, topkV2::B8_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
         #endif
     #endif
 
     #if ORIG_DTYPE_X == DT_UINT64
         TILING_KEY_IS(TOPK_COMMON_TILING_KEY_UINT64);
         #if TILING_KEY_VAR == TOPK_COMMON_TILING_KEY_UINT64
-            generateOpObject<uint64_t, uint64_t, B64_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+            generateOpObject<uint64_t, uint64_t, topkV2::B64_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
         #endif
     #endif
 
     #if ORIG_DTYPE_X == DT_UINT32
         TILING_KEY_IS(TOPK_COMMON_TILING_KEY_UINT32);   
         #if TILING_KEY_VAR == TOPK_COMMON_TILING_KEY_UINT32
-            generateOpObject<uint32_t, uint32_t, B32_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+            generateOpObject<uint32_t, uint32_t, topkV2::B32_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
         #endif
     #endif
 
     #if ORIG_DTYPE_X == DT_UINT16
         TILING_KEY_IS(TOPK_COMMON_TILING_KEY_UINT16);
         #if TILING_KEY_VAR == TOPK_COMMON_TILING_KEY_UINT16
-            generateOpObject<uint16_t, uint16_t, B16_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+            generateOpObject<uint16_t, uint16_t, topkV2::B16_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
         #endif
     #endif
     
     #if ORIG_DTYPE_X == DT_UINT8
         TILING_KEY_IS(TOPK_COMMON_TILING_KEY_UINT8);
         #if TILING_KEY_VAR == TOPK_COMMON_TILING_KEY_UINT8
-            generateOpObject<uint8_t, uint8_t, B8_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+            generateOpObject<uint8_t, uint8_t, topkV2::B8_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
         #endif
     #endif
 
@@ -352,7 +352,7 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
         TILING_KEY_IS(TOPK_MERGE_SORT_TILING_KEY_FLOAT);
 
         #if TILING_KEY_VAR == TOPK_COMMON_TILING_KEY_FLOAT
-            generateOpObject<float, uint32_t, B32_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+            generateOpObject<float, uint32_t, topkV2::B32_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
         #elif TILING_KEY_VAR == TOPK_MERGE_SORT_TILING_KEY_FLOAT
             generateMergeTopKObject<float, float, DTYPE_INDICES>(x, values, indices, globalWorkGm, tiling);
         #endif
@@ -363,7 +363,7 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
         TILING_KEY_IS(TOPK_MERGE_SORT_TILING_KEY_FLOAT16);
 
         #if TILING_KEY_VAR == TOPK_COMMON_TILING_KEY_FLOAT16
-            generateOpObject<half, uint16_t, B16_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+            generateOpObject<half, uint16_t, topkV2::B16_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
         #elif TILING_KEY_VAR == TOPK_MERGE_SORT_TILING_KEY_FLOAT16
             generateMergeTopKObject<half, half, DTYPE_INDICES>(x, values, indices, globalWorkGm, tiling);
         #endif
@@ -374,7 +374,7 @@ extern "C" __global__ __aicore__ void top_k_v2(GM_ADDR x, GM_ADDR k, GM_ADDR val
         TILING_KEY_IS(TOPK_MERGE_SORT_TILING_KEY_BF16);
 
         #if TILING_KEY_VAR == TOPK_COMMON_TILING_KEY_BF16
-            generateOpObject<bfloat16_t, uint16_t, B16_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
+            generateOpObject<bfloat16_t, uint16_t, topkV2::B16_BITE_SIZE, DTYPE_INDICES>(x, k, values, indices, globalWorkGm, tiling);
         #elif TILING_KEY_VAR == TOPK_MERGE_SORT_TILING_KEY_BF16
             generateMergeTopKObject<bfloat16_t, float, DTYPE_INDICES>(x, values, indices, globalWorkGm, tiling);
         #endif
