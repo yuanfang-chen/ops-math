@@ -21,6 +21,6 @@ if (UT_TEST_ALL OR OP_KERNEL_UT)
     # param2: 支持的芯片型号 (如 Ascend910A, Ascend910B 等，请根据你的实际环境填写)
     # param3: 预编译宏选项 (如果你的算子使用了宏控制类型，需要传；否则留空 "")
     # param4: 刚刚收集的依赖文件
-    AddOpTestCase(rsqrt_grad "Ascend910B" "" "${rsqrt_grad_tiling_files}")
+    AddOpTestCase(rsqrt_grad "Ascend910b" "-DDTYPE_X=float" "${rsqrt_grad_tiling_files}")
     
 endif()

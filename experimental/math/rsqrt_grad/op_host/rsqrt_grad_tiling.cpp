@@ -22,11 +22,13 @@
 
 namespace optiling {
 
-#define UB_DATA_NUM_HALF 16U
-#define UB_DATA_NUM_INT8 20U
-#define BLOCK_SIZE 32 
-
-struct RsqrtGradCompileInfo {};
+    #define UB_DATA_NUM_HALF 12U
+    #define UB_DATA_NUM_INT8 22U
+    #define UB_DATA_NUM_INT32 2U
+    #define UB_DATA_NUM_FLOAT 6U
+    #define BLOCK_SIZE 32 
+    struct RsqrtGradCompileInfo {};
+    
 //workspace定义必须在前
 static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
 {
@@ -63,14 +65,21 @@ static ge::graphStatus RsqrtGradTilingFunc(gert::TilingContext* context)
     ge::DataType dataType = context->GetInputDesc(0)->GetDataType();
     ge::TypeUtils::GetDataTypeLength(dataType,typeLength);
 
-    uint64_t ubDataNumber=3;
+    int32_t ubDataNumber;
     if (dataType == ge::DT_FLOAT16 || dataType ==ge::DT_BF16)
     {
-    ubDataNumber = UB_DATA_NUM_HALF;
+        ubDataNumber = UB_DATA_NUM_HALF;
     }
     else if(dataType == ge::DT_INT8)
     {
-    ubDataNumber = UB_DATA_NUM_INT8;
+        ubDataNumber = UB_DATA_NUM_INT8;
+    }
+    else if(dataType == ge::DT_INT32)
+    {
+        ubDataNumber = UB_DATA_NUM_INT32;
+    }
+    else{
+        ubDataNumber = UB_DATA_NUM_FLOAT;
     }
     uint64_t tileBlockNum=(ubSize/BLOCK_SIZE)/ubDataNumber;
     uint64_t tileDataNum=(tileBlockNum*BLOCK_SIZE)/typeLength;

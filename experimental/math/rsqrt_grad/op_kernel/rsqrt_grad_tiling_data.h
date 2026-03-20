@@ -18,13 +18,13 @@
 
 struct RsqrtGradTilingData {
 
-    uint32_t smallCoreDataNum;
-    uint32_t smallTailDataNum;
-    uint32_t bigCoreDataNum;
-    uint32_t bigTailDataNum;
-    uint32_t tailBlockNum;
-    uint32_t tileDataNum;
-    uint32_t finalbigTileNum;
-    uint32_t finalsmallTileNum;
+    uint64_t smallCoreDataNum;
+    uint64_t smallTailDataNum;
+    uint64_t bigCoreDataNum;
+    uint64_t bigTailDataNum;
+    uint64_t tailBlockNum;
+    uint64_t tileDataNum;
+    uint64_t finalbigTileNum;
+    uint64_t finalsmallTileNum;
 };
 #endif
