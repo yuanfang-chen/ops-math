@@ -36,7 +36,7 @@ public:
     constexpr static int64_t ALIGN_BYTE_32 = 32;
     constexpr static int32_t DOUBLE_BUFFER = 2;
     constexpr static float ZERO_VALUE = 0.0;
-    constexpr static uint64_t CACHE_LINE_SIZE = 128; // H轴最小切分单位 128B
+    constexpr static uint64_t H_CUT_BLOCK_SIZE = 128; // H轴最小切分单位 128B
     constexpr static uint64_t TEMP_BUF_SIZE = 4096;  // 4KB 用于二分累加
     constexpr static uint64_t CS_BUF_SIZE = 32;      // cumSum临时分配空间
     constexpr static uint64_t BLOCK_UB_SIZE = ALIGN_BYTE_32 / sizeof(T);
@@ -151,8 +151,8 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::Init(
     pipe_.InitBuffer(outQue_, 1, tiling_->outputSize);
     pipe_.InitBuffer(groupIdxQue_, 1, groupedIdxSize_);
     pipe_.InitBuffer(tempBufBuf_, tiling_->useTempBuf);
-    pipe_.InitBuffer(tempResBuf_, CACHE_LINE_SIZE);
-    pipe_.InitBuffer(computeBuf_, CACHE_LINE_SIZE);
+    pipe_.InitBuffer(tempResBuf_, H_CUT_BLOCK_SIZE * 2);
+    pipe_.InitBuffer(computeBuf_, H_CUT_BLOCK_SIZE * 2);
     
     if (blockIdx_ >= tiling_->blockTailStartIndex) {
             BlockStartIdx_ = tiling_->blockTailStartIndex * tiling_->blockFactor + 
@@ -232,14 +232,14 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::Process()
         }
         // 3.2 判断当前 H 块是否为尾块，计算当前 H 块长度（元素数）
         bool isHTail = (currHIdx == cutHDim_ - 1);
-        int64_t currHLen = isHTail ? hTailFactor_ : (CACHE_LINE_SIZE / sizeof(T));
+        int64_t currHLen = isHTail ? hTailFactor_ : (H_CUT_BLOCK_SIZE / sizeof(T));
 
         // 3.3 计算当前块大小（元素数）
         int64_t currBlockSize = currRowWidth * utils::CeilAlign<int64_t>(currHLen * sizeof(T), ALIGN_BYTE_32) / sizeof(T);
         // 3.4 根据 UB 容量选择处理方式
         if (currRowWidth == 0) {
             // 空行
-            int64_t outputDataOffset = currRowIdx * inputCol_ + currHIdx * CACHE_LINE_SIZE / sizeof(T);
+            int64_t outputDataOffset = currRowIdx * inputCol_ + currHIdx * H_CUT_BLOCK_SIZE / sizeof(T);
             ProcessZeroG(outputDataOffset, currHLen);
             currBlockIdx += 1; 
             i += 1;
@@ -259,14 +259,14 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::Process()
             int64_t processHLen = 0;
             CalcMaxHLen(currRowWidth, currHIdx, maxProcessBlocks, processHBlocks, processHLen);
             int64_t processHLenAlign = utils::CeilAlign<int64_t>(processHLen, BLOCK_UB_SIZE);
-            int64_t dataCopyOffset = currRowCumSum * inputCol_ + currHIdx * CACHE_LINE_SIZE / sizeof(T);
+            int64_t dataCopyOffset = currRowCumSum * inputCol_ + currHIdx * H_CUT_BLOCK_SIZE / sizeof(T);
             CopyDataIn(processHLen * sizeof(T), currRowWidth, dataCopyOffset);
             uint32_t srcShape[2] = {static_cast<uint32_t>(currRowWidth), static_cast<uint32_t>(processHLenAlign)};
             LocalTensor<PromoteDataT> outputTensor = outQue_.AllocTensor<PromoteDataT>();
             ReduceSum<PromoteDataT, AscendC::Pattern::Reduce::RA, true>(outputTensor, xTensor_, srcShape, false);
             outQue_.EnQue<PromoteDataT>(outputTensor);
             outputTensor = outQue_.DeQue<PromoteDataT>();
-            int64_t outputDataOffset = currRowIdx * inputCol_ + currHIdx * CACHE_LINE_SIZE / sizeof(T);
+            int64_t outputDataOffset = currRowIdx * inputCol_ + currHIdx * H_CUT_BLOCK_SIZE / sizeof(T);
             CopyDataOut(outputDataOffset, outputTensor, processHLen);
             xQue_.FreeTensor(xTensor_);
             outQue_.FreeTensor(outputTensor);
@@ -275,7 +275,7 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::Process()
         } else {
             // ===== 分支3: 单块处理 =====
             int64_t currHLenAlign = utils::CeilAlign<int64_t>(currHLen, BLOCK_UB_SIZE);
-            int64_t dataCopyOffset = currRowCumSum * inputCol_ + currHIdx * CACHE_LINE_SIZE / sizeof(T);
+            int64_t dataCopyOffset = currRowCumSum * inputCol_ + currHIdx * H_CUT_BLOCK_SIZE / sizeof(T);
             
             CopyDataIn(currHLen * sizeof(T), currRowWidth, dataCopyOffset);
             uint32_t srcShape[2] = {static_cast<uint32_t>(currRowWidth), static_cast<uint32_t>(currHLenAlign)};
@@ -283,7 +283,7 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::Process()
             ReduceSum<PromoteDataT, AscendC::Pattern::Reduce::RA, true>(outputTensor, xTensor_, srcShape, false);
             outQue_.EnQue<PromoteDataT>(outputTensor);
             outputTensor = outQue_.DeQue<PromoteDataT>();
-            int64_t outputDataOffset = currRowIdx * inputCol_ + currHIdx * CACHE_LINE_SIZE / sizeof(T);
+            int64_t outputDataOffset = currRowIdx * inputCol_ + currHIdx * H_CUT_BLOCK_SIZE / sizeof(T);
             CopyDataOut(outputDataOffset, outputTensor, currHLen);
             xQue_.FreeTensor(xTensor_);
             outQue_.FreeTensor(outputTensor);
@@ -291,6 +291,7 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::Process()
             currBlockIdx += 1;
             i += 1;
         }
+        PipeBarrier<PIPE_ALL>();
     }
 }
 
@@ -312,7 +313,7 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::BinaryReduceSum(int64_t cu
 {
     int64_t singleHAlign = utils::CeilAlign<int64_t>(singleH, BLOCK_UB_SIZE);  // 32字节对齐
     int64_t i = 0;
-    int64_t copyAddr = currRowCumSum * inputCol_ + currHIdx * CACHE_LINE_SIZE / sizeof(T);
+    int64_t copyAddr = currRowCumSum * inputCol_ + currHIdx * H_CUT_BLOCK_SIZE / sizeof(T);
     int64_t cacheStride_ = 0;
     // 1.前bisectionTail_块切分的G相同
     for (; i < bisectionTail_; i++) {
@@ -373,7 +374,7 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::BinaryReduceSum(int64_t cu
     int64_t tmpBufOffest = (cacheCount_ - 1) * cacheStride_;
 
     LocalTensor<PromoteDataT> ubRes = tempBuf_[tmpBufOffest];
-    int64_t outputDataOffset = currRowIdx * inputCol_ + currHIdx * CACHE_LINE_SIZE / sizeof(T);
+    int64_t outputDataOffset = currRowIdx * inputCol_ + currHIdx * H_CUT_BLOCK_SIZE / sizeof(T);
     CopyDataOut(outputDataOffset, ubRes, singleH);
 
     eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
@@ -416,8 +417,8 @@ template <typename T, typename U>
 __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::CalcMaxHLen(int64_t currRowWidth, int64_t currHIdx, int64_t maxProcessBlocks,
                                                                     int64_t& processHBlocks, int64_t& processHLen)
 {
-    constexpr int64_t hBlockLen = CACHE_LINE_SIZE / sizeof(T);  // 每个 H 块的长度（元素数）
-    int64_t maxUbBlocks = inUbSize_ / (currRowWidth * hBlockLen);
+    constexpr int64_t hBlockLen = H_CUT_BLOCK_SIZE / sizeof(T);  // 每个 H 块的长度（元素数）
+    int64_t maxUbBlocks = inUbSize_ / (currRowWidth * hBlockLen * sizeof(PromoteDataT));
     processHBlocks = maxUbBlocks < maxProcessBlocks ? maxUbBlocks : maxProcessBlocks;
     bool includesTail = (currHIdx + processHBlocks == cutHDim_);
 
@@ -474,7 +475,7 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::CopyDataIn(int64_t burstLe
         xQue_.EnQue<T>(xTensor_);
     } else {
         LocalTensor<T> inputLocal = xTensor_.template ReinterpretCast<T>();
-        int64_t inputOffset = utils::CeilAlign(burstNum * burstLen, ALIGN_BYTE_32) / sizeof(T);
+        int64_t inputOffset = burstNum * utils::CeilAlign(burstLen, ALIGN_BYTE_32) / sizeof(T);
         DataCopyPad(inputLocal[inputOffset], xGm_[srcGmOffset], copyInParams, dataCopyPadExtParams);
 
         event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
@@ -511,9 +512,6 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::CopyDataOut(int64_t output
     DataCopyExtParams copyOutParams = {1, 1, 0, 0, 0};
     copyOutParams.blockLen = dimH * sizeof(T);
     if constexpr (IsSameType<PromoteDataT, T>::value) {
-        event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
-        SetFlag<HardEvent::V_MTE3>(eventId);
-        WaitFlag<HardEvent::V_MTE3>(eventId);
         DataCopyPad(yGm_[outputDataOffset], ubRes, copyOutParams);
     } else {
         LocalTensor<T> outputLocal = ubRes.template ReinterpretCast<T>();
@@ -523,6 +521,9 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::CopyDataOut(int64_t output
         WaitFlag<HardEvent::V_MTE3>(eventId);
         DataCopyPad(yGm_[outputDataOffset], outputLocal, copyOutParams);
     }
+    event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
+    SetFlag<HardEvent::MTE3_V>(eventId);
+    WaitFlag<HardEvent::MTE3_V>(eventId);
 }
 
 }
