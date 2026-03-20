@@ -240,7 +240,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore()
                 workGlobalMemory[smallBlockSize*((blockIdx-i)/2)],
                 reduceLocalMemory,
                 smallBlockSize);
-            AscendC::DisableDmaAtomic();
+            AscendC::SetAtomicNone();
 
             finished = true;
         }
