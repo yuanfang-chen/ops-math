@@ -212,8 +212,7 @@ cannsim record --help
 ```
   
 查询工具 report 子命令的帮助信息： 
- 
- 
+
  ``` 
  cannsim report --help 
  ``` 
