@@ -95,16 +95,6 @@ void PadV3GradACTiling::EmptyTensorCollapse()
     tilingData_->leftPad[0] = 0;
     tilingData_->rightPad[0] = 0;
 }
-void PadV3GradACTiling::EmptyTensorCollapseMode()
-{
-    dimNum_ = 1;
-    tilingData_->inShape[0] = 0;
-    tilingData_->outShape[0] = 0;
-    tilingData_->inStride[0] = 1;
-    tilingData_->outStride[0] = 1;
-    tilingData_->leftPad[0] = 0;
-    tilingData_->rightPad[0] = 0;
-}
 
 ge::graphStatus PadV3GradACTiling::ComputeAfterPaddingsAndStrides()
 {
@@ -271,7 +261,7 @@ ge::graphStatus PadV3GradACTiling::DoTilingModeEdge()
         OP_LOGE(context_, "PadV3GradACTiling Edge ComputeAfterPaddingsAndStrides error."), return ge::GRAPH_FAILED);
     if (isEmptyTensor_) 
     {
-        EmptyTensorCollapseMode();
+        EmptyTensorCollapse();
     }
     DoTilingWithSIMTEdge();
     return ge::GRAPH_SUCCESS;
@@ -286,7 +276,7 @@ ge::graphStatus PadV3GradACTiling::DoTilingModeMirror()
         OP_LOGE(context_, "PadV3GradACTiling Mirror ComputeAfterPaddingsAndStrides error."), return ge::GRAPH_FAILED);
     if (isEmptyTensor_) 
     {
-        EmptyTensorCollapseMode();
+        EmptyTensorCollapse();
     }
     DoTilingWithSIMTMirror();
     return ge::GRAPH_SUCCESS;
@@ -301,7 +291,7 @@ ge::graphStatus PadV3GradACTiling::DoTilingModeCircular()
         OP_LOGE(context_, "PadV3GradACTiling Circular ComputeAfterPaddingsAndStrides error."), return ge::GRAPH_FAILED);
     if (isEmptyTensor_) 
     {
-        EmptyTensorCollapseMode();
+        EmptyTensorCollapse();
     }
     DoTilingWithSIMTCircular();
     return ge::GRAPH_SUCCESS;
