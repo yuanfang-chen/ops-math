@@ -66,7 +66,7 @@ protected:
             xInner.insert(i);
         }
         for (size_t i = xAxisToYAxis[data->outUbAxis] + 1; i < rank; ++i) {
-            yInner.insert(i);
+            yInner.insert(yAxisPerm[i]);
         }
         std::set_difference(
             yInner.begin(), yInner.end(), xInner.begin(), xInner.end(), std::inserter(xOutter, xOutter.begin()));
@@ -76,14 +76,15 @@ protected:
         // 切同一根轴，则切的大小要相等
         if (data->inUbAxis == data->outUbAxis) {
             EXPECT_EQ(data->inUbFactor, data->outUbFactor);
-        }
-        // 检查切分轴不是另一侧的内轴
-        // 切分轴是0轴，且满切的情况除外
-        if (!(data->outUbAxis == 0 && data->outUbFactor == data->croppedInShape[data->outUbAxis])) {
-            EXPECT_THAT(xInner, Not(Contains(data->outUbAxis)));
-        }
-        if (!(data->inUbAxis == 0 && data->inUbFactor == data->croppedInShape[data->inUbAxis])) {
-            EXPECT_THAT(yInner, Not(Contains(data->inUbAxis)));
+        } else {
+            // 检查切分轴不是另一侧的内轴
+            // 切分轴是0轴，且满切的情况除外
+            if (!(xAxisToYAxis[data->outUbAxis] == 0 && data->outUbFactor == data->croppedInShape[data->outUbAxis])) {
+                EXPECT_THAT(xInner, Not(Contains(data->outUbAxis)));
+            }
+            if (!(data->inUbAxis == 0 && data->inUbFactor == data->croppedInShape[data->inUbAxis])) {
+                EXPECT_THAT(yInner, Not(Contains(data->inUbAxis)));
+            }
         }
 
         // 计算输入需要bufsize
