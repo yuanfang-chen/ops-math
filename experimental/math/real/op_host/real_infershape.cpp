@@ -10,7 +10,7 @@
 
 /*!
  * \file real_infershape.cpp
- * \brief
+ * \brief real operator infershape
  */
 #include "register/op_impl_registry.h"
 #include "infershape_elewise_util.h"
