@@ -78,7 +78,7 @@ static ge::graphStatus GetShapeInfo(
     
     auto outY = context->GetOutputShape(OUTPUT_INDEX_Y);
     OP_CHECK_NULL_WITH_CONTEXT(context, outY);
-    auto outShapeY = Ops::Math::OpTiling::EnsureNotScalar(outY->GetStorageShape());
+    // auto outShapeY = Ops::Math::OpTiling::EnsureNotScalar(outY->GetStorageShape());
 
     // shape校验
     OP_CHECK_IF(
@@ -345,11 +345,11 @@ static void BitsetToMask(
 static void BitsetToMask2(
     const std::bitset<SMALL_BLOCK_LEN_UPPER> &r_coord_bitset,
     const std::bitset<SMALL_BLOCK_LEN_UPPER> &a_coord_bitset,
-    uint64_t &lenForACoords,
+    uint32_t *lenForACoords,
     uint64_t mask[][2][2]
 )
 {
-    lenForACoords = a_coord_bitset.count();
+    *lenForACoords = a_coord_bitset.count();
     const std::bitset<SMALL_BLOCK_LEN_UPPER> low64{std::numeric_limits<uint64_t>::max()};
     // HACK g++/clang++
     for(size_t shift=a_coord_bitset._Find_first(), i=0;
@@ -360,11 +360,11 @@ static void BitsetToMask2(
     }
 }
 
-static void FillMask(
+static void FillMaskAndACoordLen(
     int64_t dim_e,
     int64_t s,
     const MergedDimInfo &dimInfo,
-    uint64_t &lenForACoords,
+    uint32_t *lenForACoords,
     uint64_t mask[][2][2]
 )
 {
@@ -391,6 +391,7 @@ static void FillMask(
 }
 
 static void FillBlockCoordInfo(
+    size_t elementSize,
     int64_t dim_e,
     int64_t s,
     const MergedDimInfo &dimInfo,
@@ -399,11 +400,13 @@ static void FillBlockCoordInfo(
 {
     out->bigBlockRCoordInfo.dimCount=0;
     out->bigBlockRCoordInfo.step0=1;
+    out->bigBlockRCoordInfo.incompleteOuterPos=0;
 
     out->bigBlockACoordInfo.dimCount=0;
     out->bigBlockACoordInfo.step0=1;
+    out->bigBlockACoordInfo.incompleteOuterPos=0;
 
-    int64_t n_R=1, n_A=1;
+    int64_t N_r=1, N_a=1;
 
     size_t stride = 1;
     if(static_cast<uint64_t>(dim_e) < dimInfo.dimSize) {
@@ -415,16 +418,25 @@ static void FillBlockCoordInfo(
         DimCoordInfo *coordInfo;
 
         if(dimInfo.isR[dim_e]) {
-            n_R *= Ops::Base::CeilDiv<int64_t>(dimInfo.dim[dim_e], s);
+            N_r *= Ops::Base::CeilDiv<int64_t>(dimInfo.dim[dim_e], s);
             coordInfo = &out->bigBlockRCoordInfo;
         } else {
-            n_A *= Ops::Base::CeilDiv<int64_t>(dimInfo.dim[dim_e], s);
+            N_a *= Ops::Base::CeilDiv<int64_t>(dimInfo.dim[dim_e], s);
             coordInfo = &out->bigBlockACoordInfo;
         }
 
         coordInfo->stride[coordInfo->dimCount] = stride;
         coordInfo->len[coordInfo->dimCount] = dimInfo.dim[dim_e];
         coordInfo->step0 = s;
+
+        if(coordInfo->len[0] % s != 0) {
+            // 不完整块
+            coordInfo->incompleteOuterPos = coordInfo->len[0] / s;
+            out->incompleteSmallBlockInputLen = coordInfo->len[0] % s * stride;
+
+            const int vectorElementLen = VECTOR_SIZE_W / elementSize;
+            out->incompleteSmallBlockPadLen = vectorElementLen - out->incompleteSmallBlockInputLen % vectorElementLen;
+        }
         coordInfo->dimCount++;
 
         stride *= dimInfo.dim[dim_e];
@@ -432,10 +444,10 @@ static void FillBlockCoordInfo(
         // 其他维
         for(size_t i=dim_e+1; i<dimInfo.dimSize; i++) {
             if(dimInfo.isR[dim_e]) {
-                n_R *= dimInfo.dim[i];
+                N_r *= dimInfo.dim[i];
                 coordInfo = &out->bigBlockRCoordInfo;
             } else {
-                n_A *= dimInfo.dim[i];
+                N_a *= dimInfo.dim[i];
                 coordInfo = &out->bigBlockACoordInfo;
             }
             
@@ -450,8 +462,8 @@ static void FillBlockCoordInfo(
         // 一小块处理完成，不处理大块坐标
     }
 
-    out->N_r = n_R;
-    out->N_a = n_A;
+    out->N_r = N_r;
+    out->N_a = N_a;
 }
 
 static ge::graphStatus SearchSmallBlocksDimInfo(
@@ -490,15 +502,31 @@ static ge::graphStatus SearchSmallBlocksDimInfo(
             now_F, e, maxScore, res_F, res_dim_e, res_s);
     }
 
-    out->smallBlockMaxDimStep = res_s;
-    out->smallBlockLen = res_s * res_F;
-    out->smallBlockMaxDimStride = res_F;
-    out->smallBlockMaxDimLen = dimInfo.dim[res_dim_e];
+    out->s = res_s;
+    OP_CHECK_IF(
+        ge::MulOverflow(res_s, res_F, out->smallBlockInputLen),
+        OP_LOGE(
+            "SearchSmallBlocksDimInfo",
+            "ReduceMeanWithCount: res_s*res_F too large"),
+        return ge::GRAPH_FAILED);
+    out->smallBlockInputLenAligned = Ops::Base::CeilAlign<int32_t>(out->smallBlockInputLen, VECTOR_SIZE_W / elementSize);
+    out->F = res_F;
+    out->e = dimInfo.dim[res_dim_e];
+
+    int64_t FA=1;
+
+    for(size_t i=0; i<static_cast<size_t>(res_dim_e) && i<dimInfo.dimSize; i++) {
+        FA *= dimInfo.dim[i];
+    }
+
+    out->FA = FA;
     
     // mask已经清空过了
-    FillMask(res_dim_e, res_s, dimInfo, out->lenForACoords, out->mask);
+    FillMaskAndACoordLen(res_dim_e, res_s, dimInfo, &out->innerACnt, out->mask);
 
-    FillBlockCoordInfo(res_dim_e, res_s, dimInfo, out);
+    out->innerACnt = Ops::Base::CeilAlign<int32_t>(out->innerACnt, VECTOR_SIZE_W);
+
+    FillBlockCoordInfo(elementSize, res_dim_e, res_s, dimInfo, out);
 
     return ge::GRAPH_SUCCESS;
 }
@@ -506,7 +534,7 @@ static ge::graphStatus SearchSmallBlocksDimInfo(
 // 顺序算R剩余K个，然后二叉树归约R
 static double LossA(uint64_t K, uint64_t N_r, uint64_t N_a, uint64_t C, uint64_t n_r) {
     uint64_t n_a = Ops::Base::FloorDiv(C, n_r);
-    return (Ops::Base::CeilDiv(n_r, K) + log2(K)) *
+    return (n_r + log2(K)) *
         Ops::Base::CeilDiv(N_r, n_r) *
         Ops::Base::CeilDiv(N_a, n_a) *
         n_a;
@@ -520,7 +548,7 @@ static double LossB(uint64_t K, uint64_t N_r, uint64_t N_a, uint64_t C, uint64_t
         Ops::Base::CeilDiv(n_a, K);
 }
 
-static int64_t GoNext(int64_t k, int64_t x) {
+static inline int64_t GoNext(int64_t k, int64_t x) {
     return k / (k/x);
 }
 static void SearchBigBlocksTileInfo(
@@ -534,7 +562,7 @@ static void SearchBigBlocksTileInfo(
     // TODO 计算 C
     // C：在UB多只能存放 C 个小块
     // 需要完成核函数
-    int64_t C=ubSize / elementSize / (out->smallBlockLen);
+    int64_t C=ubSize / elementSize / (out->smallBlockInputLen);
     
     int64_t N_r = out->N_r;
     int64_t N_a = out->N_a;
@@ -557,17 +585,57 @@ static void SearchBigBlocksTileInfo(
             // 相同情况用B，因为归约利用率低
             if(lossB < minLoss) {
                 minLoss = lossB;
-                currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_A;
+                currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_B;
                 best_n_r = n_r;
             }
         }
+
+        int64_t next_n_r = n_r + 1;
+        if(n_r < N_r) {
+            next_n_r = GoNext(N_r, n_r);
+        }
+        if(n_r < C) {
+            next_n_r = std::min(next_n_r, GoNext(C, n_r));
+        }
+        n_r = next_n_r;
     }
     
     optimumMethod = currentMethod;
-    out->tileLenR = best_n_r;
-    out->tileLenA = std::min(N_a, Ops::Base::FloorDiv(C, best_n_r));
+    out->n_r = best_n_r;
+    out->rRounds = Ops::Base::CeilDiv<int64_t>(N_r, best_n_r);
+    out->n_a = std::min(N_a, Ops::Base::FloorDiv(C, best_n_r));
+    out->aRounds = Ops::Base::CeilDiv<int64_t>(N_a, out->n_a);
+    if(currentMethod == REDUCE_MEAN_WITH_COUNT_MEHOD_A) {
+        int64_t bigCoreCount = best_n_r % coreNum;
+        out->bigCoreCount = bigCoreCount>0 ? bigCoreCount : coreNum;
+
+        out->outRTileInfo.bigCoreFullTileLen = Ops::Base::CeilDiv<int64_t>(best_n_r, coreNum);
+        out->outRTileInfo.bigCoreIncompleteTileLen = Ops::Base::CeilDiv<int64_t>(N_r % best_n_r, coreNum);
+        out->outRTileInfo.incompleteRound = Ops::Base::FloorDiv(N_r, best_n_r);
+
+        out->outATileInfo.bigCoreFullTileLen = out->n_a;
+        out->outATileInfo.bigCoreIncompleteTileLen = N_a % out->n_a;
+        out->outATileInfo.incompleteRound = Ops::Base::FloorDiv(N_a, out->n_a);
+    } else if(currentMethod == REDUCE_MEAN_WITH_COUNT_MEHOD_B) {
+        // TODO
+    }
+    
 }
 
+static void AllocateWorkSpace(gert::TilingContext* context)
+{
+    //TODO
+    size_t usrSize = 256; // 设置用户需要使用的workspace大小为256字节。
+    // 如需要使用系统workspace需要调用GetLibApiWorkSpaceSize获取系统workspace的大小。
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
+    uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
+
+    // 通过框架获取workspace的指针，GetWorkspaceSizes入参为所需workspace的块数。当前限制使用一块。
+    size_t *currentWorkspace = context->GetWorkspaceSizes(1); 
+
+    // 设置总的workspace的数值大小，总的workspace空间由框架来申请并管理。
+    currentWorkspace[0] = usrSize + sysWorkspaceSize;
+}
 
 // tiling 分发入口
 static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* context)
@@ -621,6 +689,9 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     SearchBigBlocksTileInfo(elementSize, coreNum, ubSize, tiling, optimumMethod);
 
     context->SetBlockDim(coreNum);
+
+    // 分配GlobalMemory
+    AllocateWorkSpace(context);
     
     // 计算 tilingKey
     uint64_t tilingKey = 0;
