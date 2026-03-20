@@ -763,8 +763,7 @@ public:
                  tiledInShape_[indexMap_[axis2]] > cropOffset_[indexMap_[axis2]][1]) ? 1 : 0;
                 loopParams.loop1SrcStride = ubOutStride_[axis2 - 2] * sizeof(T);
                 loopParams.loop1DstStride = outStride_[axis2 - 2] * sizeof(T);
-                uint64_t tempFactor = ubOutStride_[axis2 - 1] / ubOutStride_[axis1 - 2];
-                //uint64_t tempBlockCount = copyOutParams.blockCount;
+                uint64_t tempFactor = ubOutStride_[axis2] / ubOutStride_[axis1 - 2];
                 uint64_t tempLoopSize = ubOutStride_[0] * tiledInShape_[indexMap_[0]] / ubOutStride_[axis2 - 2];
                 loopParams.loop1Size = tempLoopSize;
                 LoopModeParams loopParamsM;
