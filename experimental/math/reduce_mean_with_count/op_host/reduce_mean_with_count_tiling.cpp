@@ -560,9 +560,10 @@ static double LossB(uint64_t K, uint64_t N_r, uint64_t N_a, uint64_t C, uint64_t
 }
 
 static inline int64_t GoNext(int64_t k, int64_t x) {
-    return k / (k/x);
+    return (k / (k/x))+1;
 }
 static void SearchBigBlocksTileInfo(
+    gert::TilingContext* context,
     size_t elementSize,
     uint64_t coreNum,
     uint64_t ubSize,
@@ -570,6 +571,7 @@ static void SearchBigBlocksTileInfo(
     int &optimumMethod
 )
 {
+    OP_LOGD(context, "SearchBigBlocksTileInfo begin");
     // TODO 计算 C
     // C：在UB多只能存放 C 个小块
     // 需要完成核函数
@@ -628,22 +630,24 @@ static void SearchBigBlocksTileInfo(
     } else if(currentMethod == REDUCE_MEAN_WITH_COUNT_MEHOD_B) {
         // TODO
     }
-    
+    OP_LOGD(context, "SearchBigBlocksTileInfo M=%d, N_r=%lld, n_R=%lld", optimumMethod, N_r, best_n_r);
 }
 
-static void AllocateWorkSpace(gert::TilingContext* context)
+static ge::graphStatus AllocateWorkSpace(gert::TilingContext* context)
 {
     //TODO
-    size_t usrSize = 256; // 设置用户需要使用的workspace大小为256字节。
+    size_t usrSize = 1024; // 设置用户需要使用的workspace大小为256字节。
     // 如需要使用系统workspace需要调用GetLibApiWorkSpaceSize获取系统workspace的大小。
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
 
     // 通过框架获取workspace的指针，GetWorkspaceSizes入参为所需workspace的块数。当前限制使用一块。
     size_t *currentWorkspace = context->GetWorkspaceSizes(1); 
+    OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
 
     // 设置总的workspace的数值大小，总的workspace空间由框架来申请并管理。
     currentWorkspace[0] = usrSize + sysWorkspaceSize;
+    return ge::GRAPH_SUCCESS;
 }
 
 // tiling 分发入口
@@ -695,17 +699,19 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
 
     // 搜索大分块
     int optimumMethod;
-    SearchBigBlocksTileInfo(elementSize, coreNum, ubSize, tiling, optimumMethod);
+    SearchBigBlocksTileInfo(context, elementSize, coreNum, ubSize, tiling, optimumMethod);
 
     context->SetBlockDim(coreNum);
 
-    // 分配GlobalMemory
+    // // 分配GlobalMemory
     AllocateWorkSpace(context);
     
     // 计算 tilingKey
     uint64_t tilingKey = 0;
     tilingKey = GET_TPL_TILING_KEY(dataType, static_cast<uint64_t>(optimumMethod));
     context->SetTilingKey(tilingKey);
+
+    OP_LOGD(context, "TileFinished");
 
     return ge::GRAPH_SUCCESS;
 }
