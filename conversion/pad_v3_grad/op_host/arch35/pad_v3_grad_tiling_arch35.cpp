@@ -411,10 +411,10 @@ ge::graphStatus PadV3GradACTiling::GetShapeAttrsInfo()
     // padv3 mode可选，默认constant; mirrorpad mode必选
     if (mode) 
     {
-        if (!strcmp(mode, "edge")) {
+        if (!strcmp(mode, "constant")) {
+            padMode_ = TPL_MODE_CONSTANT;
+        } else if (!strcmp(mode, "edge")) {
             padMode_ = TPL_MODE_EDGE;
-        } else if (!strcmp(mode, "reflect")) {
-            padMode_ = TPL_MODE_REFLECT;
         } else if (!strcmp(mode, "symmetric")) {
             padMode_ = TPL_MODE_SYMMETRIC;
         } else if (!strcmp(mode, "circular")) {

@@ -95,7 +95,7 @@ private:
     uint32_t cacheLineSize_{256};
     PadV3GradACTilingData* tilingData_;
     uint64_t tilingKey_;
-    uint8_t padMode_{TPL_MODE_CONSTANT};
+    uint8_t padMode_{TPL_MODE_REFLECT};
     bool isBigShape_{false};
 
     uint8_t dimNum_{1};
