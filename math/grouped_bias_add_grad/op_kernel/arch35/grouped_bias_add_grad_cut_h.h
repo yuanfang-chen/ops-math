@@ -306,13 +306,14 @@ __aicore__ inline void GroupedBiasAddGradSplitH<T, U>::Process()
                 uint32_t srcShape[2] = {static_cast<uint32_t>(g_), static_cast<uint32_t>(hMainAlign)};
                 ReduceSum<PromoteDataT, AscendC::Pattern::Reduce::RA, true>(outputRes_, xTensor_, srcShape, false);
 
-                event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
-                SetFlag<HardEvent::V_MTE2>(eventId);
-                WaitFlag<HardEvent::V_MTE2>(eventId);
+                event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+                SetFlag<HardEvent::V_MTE3>(eventId);
+                WaitFlag<HardEvent::V_MTE3>(eventId);
 
                 xQue_.FreeTensor(xTensor_);
                 int64_t outputDataOffset = startIndex_ + gId_ * inputShape_[1] + j * hMainLen_;
                 CopyDataOut(outputDataOffset, outputRes_, hMainLen_);
+                PipeBarrier<PIPE_ALL>();
             }
             if (hTailLen_ > 0) {
                 // 处理尾块，如果只有一块，直接当尾块
@@ -322,13 +323,14 @@ __aicore__ inline void GroupedBiasAddGradSplitH<T, U>::Process()
                 uint32_t srcShape[2] = {static_cast<uint32_t>(g_), static_cast<uint32_t>(hTailAlign)};
                 ReduceSum<PromoteDataT, AscendC::Pattern::Reduce::RA, true>(outputRes_, xTensor_, srcShape, false);
 
-                event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
-                SetFlag<HardEvent::V_MTE2>(eventId);
-                WaitFlag<HardEvent::V_MTE2>(eventId);
+                event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+                SetFlag<HardEvent::V_MTE3>(eventId);
+                WaitFlag<HardEvent::V_MTE3>(eventId);
 
                 xQue_.FreeTensor(xTensor_);
                 int64_t outputDataOffset = startIndex_ + gId_ * inputShape_[1] + (loops_ - 1) * hMainLen_;
                 CopyDataOut(outputDataOffset, outputRes_, hTailLen_);
+                PipeBarrier<PIPE_ALL>();
             }
         }
         event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
@@ -342,8 +344,11 @@ template<typename T, typename U>
 __aicore__ inline void GroupedBiasAddGradSplitH<T, U>::ProcessZeroG(int64_t outputDataOffset, int64_t dimH)
 {
     Duplicate<PromoteDataT>(outputRes_, ZERO_VALUE, dimH);
+    event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+    SetFlag<HardEvent::V_MTE3>(eventId);
+    WaitFlag<HardEvent::V_MTE3>(eventId);
     CopyDataOut(outputDataOffset, outputRes_, dimH);
-    event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
+    eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
     SetFlag<HardEvent::MTE3_V>(eventId);
     WaitFlag<HardEvent::MTE3_V>(eventId);
 }
@@ -433,9 +438,6 @@ __aicore__ inline void GroupedBiasAddGradSplitH<T, U>::CopyDataOut(int64_t outpu
     copyOutParams.blockLen = dimH * sizeof(T);
     // DataCopy
     if constexpr (IsSameType<PromoteDataT, T>::value) {
-        event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
-        SetFlag<HardEvent::V_MTE3>(eventId);
-        WaitFlag<HardEvent::V_MTE3>(eventId);
         DataCopyPad(gradBiasGm_[outputDataOffset], ubRes, copyOutParams);
     } else {
         LocalTensor<T> outputLocal = ubRes.template ReinterpretCast<T>();
@@ -445,6 +447,9 @@ __aicore__ inline void GroupedBiasAddGradSplitH<T, U>::CopyDataOut(int64_t outpu
         WaitFlag<HardEvent::V_MTE3>(eventId);
         DataCopyPad(gradBiasGm_[outputDataOffset], outputLocal, copyOutParams);
     }
+    event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
+    SetFlag<HardEvent::MTE3_V>(eventId);
+    WaitFlag<HardEvent::MTE3_V>(eventId);
 }
 
 template<typename T, typename U>
