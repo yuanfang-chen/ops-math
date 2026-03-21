@@ -26,12 +26,17 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
     const ReduceMeanWithCountTilingData* tilingData)
 {
     const int64_t blockIdx = AscendC::GetBlockIdx();
+
+    yGM.SetGlobalBuffer((__gm__ T*)y);
+    if(blockIdx==0) {
+        AscendC::Fill<T>(yGM, tilingData->sssFA, static_cast<T>(0));
+    }
+
     const size_t kLargerSize = AscendC::Std::max(sizeof(T), sizeof(DTYPE));
 
     xGm.SetGlobalBuffer((__gm__ T*)x);
     countGm.SetGlobalBuffer((__gm__ T*)count);
     countSumGm.SetGlobalBuffer((__gm__ T*)count_sum);
-    yGM.SetGlobalBuffer((__gm__ T*)y);
 
     syncGlobalMemory.SetGlobalBuffer((__gm__ int32_t*) workspace);
     workGlobalMemory.SetGlobalBuffer((__gm__ DTYPE*) (workspace+tilingData->ib));
@@ -80,7 +85,9 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessA()
         for (int r = 0; r < tilingData->rRounds; r++) {
             CopyInA(a, r);
             ReduceInsideCore();
-            ReduceBetweenCore();
+            if(GetBlockNum()>1) {
+                ReduceBetweenCore();
+            }
             if (GetBlockIdx() == 0) {
                 CopyOutA(a);
             }

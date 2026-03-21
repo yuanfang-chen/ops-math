@@ -80,7 +80,7 @@ struct ReduceMeanWithCountTilingData {
     uint32_t ssFA;
     uint64_t mask[SMALL_BLOCK_A_COORDS_UPPER][2][2];
 
-
+    uint64_t sssFA;
 
     // 大块坐标信息
     QCoordInfo qRCoordInfo;

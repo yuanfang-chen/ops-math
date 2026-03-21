@@ -122,6 +122,7 @@ struct MergedDimInfo {
     size_t dimSize=0;
     std::array<size_t, MAX_DIM_SIZE_X> dim;
     std::array<bool, MAX_DIM_SIZE_X> isR;
+    size_t sssFA;
 };
 
 
@@ -153,6 +154,7 @@ static ge::graphStatus MergeAxes(
     std::sort(rectifiedAxes.begin(), rectifiedAxes.begin()+axesSize);
 
     out.dimSize=0;
+    out.sssFA=1;
 
     for(size_t i=1; i<axesSize; i++) {
         OP_CHECK_IF(
@@ -215,6 +217,7 @@ static ge::graphStatus MergeAxes(
         }
         out.dim[newDimSize] = len;
         out.isR[newDimSize] = out.isR[k];
+        if(out.isR[k]) out.sssFA*=len;
         newDimSize++;
     }
     out.dimSize = newDimSize;
@@ -640,8 +643,12 @@ static void SearchBigBlocksTileInfo(
 
 static ge::graphStatus AllocateWorkSpace(gert::TilingContext* context, int32_t coreNum, int elementSize, ReduceMeanWithCountTilingData *data)
 {
+    if(coreNum<=1) {
+        return ge::GRAPH_SUCCESS;
+    }
+
     // 核数 * 32Bytes * eventID_max + blockIdx_max * 32Bytes + 32Bytes
-    size_t syncIBSize = coreNum * 32 * 2+ coreNum * 32 + 32;
+    size_t syncIBSize = coreNum * 32 * 2 + coreNum * 32 + 32;
 
     data->ib = syncIBSize;
 
@@ -711,9 +718,14 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     int optimumMethod;
     SearchBigBlocksTileInfo(context, elementSize, coreNum, ubSize, tiling, optimumMethod);
 
-    context->SetBlockDim(std::min<uint32_t>(coreNum, static_cast<uint32_t>(tiling->n_R)));
+    coreNum = static_cast<int32_t>(std::min(tiling->n_R, static_cast<int64_t>(coreNum)));
 
-    // // 分配GlobalMemory
+    context->SetBlockDim(coreNum);
+
+    // 处理y的初始化
+    tiling->sssFA = mergedDimInfo.sssFA;
+
+    // 分配GlobalMemory
     OP_CHECK_IF(
         AllocateWorkSpace(context, coreNum, elementSize, tiling) != ge::GRAPH_SUCCESS,
         OP_LOGE(context, "AllocateWorkSpace error"),

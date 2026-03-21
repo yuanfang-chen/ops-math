@@ -217,9 +217,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore()
 
     bool finished = false;
 
-    size_t availableCores = AscendC::Std::min(tilingData->n_R, GetBlockNum());
 
-    for(size_t i=1; i*2<availableCores; i<<=1) {
+    for(size_t i=1; i*2<GetBlockNum(); i<<=1) {
         
         // 搬入
         if(i>1 && !finished) {
@@ -248,7 +247,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore()
                 auto sync_buf = syncLocalMemory.AllocTensor<int32_t>();
                 AscendC::IBSet(syncGlobalMemory, sync_buf, blockIdx, 0);
                 syncLocalMemory.FreeTensor(sync_buf);
-            } else if(blockIdx+i < availableCores){
+            } else if(blockIdx+i < GetBlockNum()){
                 // 等待另一核心
                 auto sync_buf = syncLocalMemory.AllocTensor<int32_t>();
                 AscendC::IBWait(syncGlobalMemory, sync_buf, blockIdx+i, 0);
@@ -265,6 +264,23 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore()
             reduceInGlobalMemory,
             smallBlockSize
         );
+        {
+            auto sync_buf = syncLocalMemory.AllocTensor<int32_t>();
+            AscendC::IBSet(syncGlobalMemory, sync_buf, blockIdx, 1);
+            syncLocalMemory.FreeTensor(sync_buf);
+        }
+    } else {
+        // 屏障
+        {
+            auto sync_buf = syncLocalMemory.AllocTensor<int32_t>();
+            AscendC::IBWait(syncGlobalMemory, sync_buf, blockIdx-1, 1);
+            syncLocalMemory.FreeTensor(sync_buf);
+        }
+        {
+            auto sync_buf = syncLocalMemory.AllocTensor<int32_t>();
+            AscendC::IBSet(syncGlobalMemory, sync_buf, blockIdx, 1);
+            syncLocalMemory.FreeTensor(sync_buf);
+        }
     }
 }
 

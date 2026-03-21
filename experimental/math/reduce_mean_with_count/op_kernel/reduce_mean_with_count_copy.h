@@ -71,7 +71,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInSmallBlock(
     DataCopyExtParams dataCopyExtParams{1, static_cast<uint32_t>(coreSF * sizeof(T)), 0, 0, 0};
     DataCopyPadExtParams<T> dataCopyPadExtParams{
         !incomplete,
-        0,                                                      // left
+        0,                                                                            // left
         static_cast<uint8_t>(incomplete ? this->tilingData->sF_IncompletePadLen : 0), // right
         static_cast<T>(0)};
     int64_t localBeginPosition = (core_Q_A * sn_R + core_Q_R) * this->tilingData->sF_Aligned;
@@ -83,11 +83,11 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInSmallBlock(
     AscendC::DataCopyPad(
         count_sum[localBeginPosition], countSumGm[gmBeginPosition], dataCopyExtParams, dataCopyPadExtParams);
 
-    if(incomplete) {
+    if (incomplete) {
         size_t incompleteAligned = this->tilingData->sF_Incomplete + this->tilingData->sF_IncompletePadLen;
         size_t begin = localBeginPosition + incompleteAligned;
         size_t len = this->tilingData->sF_Aligned - incompleteAligned;
-        if(len>0) {
+        if (len > 0) {
             AscendC::Duplicate<T>(x[begin], 0, len);
             AscendC::Duplicate<T>(count[begin], 0, len);
             AscendC::Duplicate<T>(count_sum[begin], 1, len);
@@ -95,7 +95,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInSmallBlock(
     } else {
         size_t begin = localBeginPosition + this->tilingData->sF;
         size_t len = this->tilingData->sF_Aligned - this->tilingData->sF;
-        if(len>0) {
+        if (len > 0) {
             AscendC::Duplicate<T>(x[begin], 0, len);
             AscendC::Duplicate<T>(count[begin], 0, len);
             AscendC::Duplicate<T>(count_sum[begin], 1, len);
@@ -111,21 +111,22 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOutSmallBlock(int64_t 
 
     int64_t localBeginPosition = core_a * tilingData->sF_Aligned;
     size_t length = incomplete ? tilingData->sF_Incomplete : tilingData->sF;
-    
+
     AscendC::LocalTensor<DTYPE> reduceLocalMemory = calcTmpReduce.Get<DTYPE>()[localBeginPosition];
     DataCopyExtParams dataCopyExtParams{1, static_cast<uint32_t>(length * sizeof(T)), 0, 0, 0};
 
-    if constexpr (!std::is_same<T,DTYPE>::value) {
+    if constexpr (!std::is_same<T, DTYPE>::value) {
         AscendC::LocalTensor<T> castTmp1Local = castTmp1.Get<T>();
         AscendC::Cast(castTmp1Local, reduceLocalMemory, RoundMode::CAST_ODD, length);
 
-        AscendC::DataCopyPad(
-            yGM[yGMOffset], castTmp1Local, dataCopyExtParams);
+        AscendC::SetAtomicAdd<DTYPE>();
+        AscendC::DataCopyPad(yGM[yGMOffset], castTmp1Local, dataCopyExtParams);
+        AscendC::SetAtomicNone();
     } else {
-        AscendC::DataCopyPad(
-            yGM[yGMOffset], reduceLocalMemory, dataCopyExtParams);
+        AscendC::SetAtomicAdd<DTYPE>();
+        AscendC::DataCopyPad(yGM[yGMOffset], reduceLocalMemory, dataCopyExtParams);
+        AscendC::SetAtomicNone();
     }
-
 }
 
 template <typename T, typename DTYPE>
