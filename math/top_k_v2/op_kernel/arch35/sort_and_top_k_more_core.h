@@ -165,16 +165,16 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::GetValueR
     {
         return;
     }
-    int64_t sortOutValueGMOffset = sortOutGmOffset;
-    int64_t outValueGmOffset = outGmOffset;
+    int64_t sortOutValueGMOffset;
+    int64_t outValueGmOffset;
     uint32_t tileDataSize = tileDataSize_;
+    LocalTensor<T1> topkResTensor = topkResQueue_.AllocTensor<T1>();
     for (uint32_t i = 0; i < dataCopyLoopTimes; i++) {
-        LocalTensor<T1> topkResTensor = topkResQueue_.AllocTensor<T1>();
         if (hasLastTile &&  i == dataCopyLoopTimes - 1) {
             tileDataSize = topKRealValue_ % tileDataSize_;
         }
-        sortOutValueGMOffset += i * tileDataSize_;
-        outValueGmOffset += i * tileDataSize_;
+        sortOutValueGMOffset = sortOutGmOffset + i * tileDataSize_;
+        outValueGmOffset = outGmOffset + i * tileDataSize_;
         DataCopyPadExtParams<T1> padParams{ false, 0, 0, 0 };
         DataCopyExtParams dataCopyParam;
         dataCopyParam.blockCount = 1;
@@ -185,8 +185,8 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::GetValueR
         topkResQueue_.EnQue(topkResTensor);
         topkResTensor = topkResQueue_.DeQue<T1>();
         DataCopyPad(this->outValueGm_[outValueGmOffset], topkResTensor, dataCopyParam);
-        topkResQueue_.FreeTensor(topkResTensor);
     }
+    topkResQueue_.FreeTensor(topkResTensor);
 }
 
 template <typename T1, typename T2, typename UT, typename T3, uint64_t isDescend>
@@ -199,16 +199,16 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::GetIndexR
     }
     GlobalTensor<T2> sortOutIdxTmpGM_ = sortOutIdxGM_.template ReinterpretCast<T2>();
     GlobalTensor<T2> outIdxTmpGm_ = this->outIdxGm_.template ReinterpretCast<T2>();
-    int64_t sortOutIdxGMOffset = sortOutGmOffset;
-    int64_t outIdxTmpGmOffset = outGmOffset;
+    int64_t sortOutIdxGMOffset;
+    int64_t outIdxTmpGmOffset;
     uint32_t tileDataSize = tileDataSize_;
-    for (uint32_t i = 0; i < dataCopyLoopTimes; i++) {
-        LocalTensor<T2> topkResTensor = topkResQueue_.AllocTensor<T2>();
+    LocalTensor<T2> topkResTensor = topkResQueue_.AllocTensor<T2>();
+    for (uint32_t i = 0; i < dataCopyLoopTimes; i++) { 
         if (hasLastTile &&  i == dataCopyLoopTimes - 1) {
             tileDataSize = topKRealValue_ % tileDataSize_;
         }
-        sortOutIdxGMOffset += i * tileDataSize_;
-        outIdxTmpGmOffset += i * tileDataSize_;
+        sortOutIdxGMOffset = sortOutGmOffset + i * tileDataSize_;
+        outIdxTmpGmOffset = outGmOffset + i * tileDataSize_;
         DataCopyPadExtParams<T2> padParams{ false, 0, 0, 0 };
         DataCopyExtParams dataCopyParam;
         dataCopyParam.blockCount = 1;
@@ -219,8 +219,8 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::GetIndexR
         topkResQueue_.EnQue(topkResTensor);
         topkResTensor = topkResQueue_.DeQue<T2>();
         DataCopyPad(outIdxTmpGm_[outIdxTmpGmOffset], topkResTensor, dataCopyParam);
-        topkResQueue_.FreeTensor(topkResTensor);
     }
+    topkResQueue_.FreeTensor(topkResTensor);
 }
 
 template <typename T1, typename T2, typename UT, typename T3, uint64_t isDescend>
