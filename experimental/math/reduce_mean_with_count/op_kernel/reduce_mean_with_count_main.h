@@ -67,6 +67,8 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
 
     const int64_t totalSmallBlockOutputLen = tilingData->sFA_Aligned * tilingData->n_A;
     pipe_.InitBuffer(outputQueueY_, DOUBLE_BUFFER_NUM, totalSmallBlockOutputLen * sizeof(T));
+
+    this->tilingData = tilingData;
 }
 
 template <typename T, typename DTYPE>
