@@ -89,6 +89,7 @@ struct ReduceMeanWithCountTilingData {
     int64_t N_R;
     int64_t N_A;
 
+    //nR：每一轮的R块数量
     int64_t n_R, n_R_small, bigRoundR;
     int64_t n_A, n_A_small, bigRoundA;
 

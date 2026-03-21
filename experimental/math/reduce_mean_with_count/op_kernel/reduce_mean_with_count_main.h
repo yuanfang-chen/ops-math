@@ -61,7 +61,6 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
     //     // TODO
     //     coreUBLen = tilingData->n_A * tilingData->n_R * tilingData->sF_Aligned;
     // }
-
     pipe_.InitBuffer(inputQueueX_, DOUBLE_BUFFER_NUM, coreUBLen * sizeof(T));
     pipe_.InitBuffer(inputQueueCount_, DOUBLE_BUFFER_NUM, coreUBLen * sizeof(T));
     pipe_.InitBuffer(inputQueueCountSum_, DOUBLE_BUFFER_NUM, coreUBLen * sizeof(T));
@@ -88,15 +87,15 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
 template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessA()
 {
-    for (int a = 0; a < tilingData->aRounds; a++) {
-        for (int r = 0; r < tilingData->rRounds; r++) {
-            CopyInA(a, r);
+    for (int roundA = 0; roundA < tilingData->aRounds; roundA++) {
+        for (int roundR = 0; roundR < tilingData->rRounds; roundR++) {
+            CopyInA(roundA, roundR);
             ReduceInsideCore();
             if(GetBlockNum()>1) {
-                ReduceBetweenCore(r);
+                ReduceBetweenCore(roundR);
             }
             if (GetBlockIdx() == 0) {
-                CopyOutA(a);
+                CopyOutA(roundA);
             }
         }
     }
