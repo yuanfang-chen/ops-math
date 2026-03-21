@@ -33,7 +33,9 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
     countSumGm.SetGlobalBuffer((__gm__ T*)count_sum);
     yGM.SetGlobalBuffer((__gm__ T*)y);
 
-    workGlobalMemory.SetGlobalBuffer((__gm__ DTYPE*)workspace);
+    syncGlobalMemory.SetGlobalBuffer((__gm__ int32_t*) workspace);
+    workGlobalMemory.SetGlobalBuffer((__gm__ DTYPE*) (workspace+tilingData->ib));
+    pipe_.InitBuffer(syncLocalMemory, SINGLE_BUFFER_NUM, sizeof(int32_t));
 
     // 每个小块大小都是 tilingData->smallBlockInputLenAligned
     int64_t coreUBLen;

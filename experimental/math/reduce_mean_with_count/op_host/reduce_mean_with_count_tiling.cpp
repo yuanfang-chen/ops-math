@@ -641,7 +641,7 @@ static void SearchBigBlocksTileInfo(
 static ge::graphStatus AllocateWorkSpace(gert::TilingContext* context, int32_t coreNum, int elementSize, ReduceMeanWithCountTilingData *data)
 {
     // 核数 * 32Bytes * eventID_max + blockIdx_max * 32Bytes + 32Bytes
-    size_t syncIBSize = coreNum * 32 * (coreNum/2) + coreNum * 32 + 32;
+    size_t syncIBSize = coreNum * 32+ coreNum * 32 + 32;
 
     data->ib = syncIBSize;
 

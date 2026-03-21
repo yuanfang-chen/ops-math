@@ -94,6 +94,9 @@ private:
 
     AscendC::GlobalTensor<DTYPE> workGlobalMemory;
 
+    AscendC::GlobalTensor<int32_t> syncGlobalMemory;
+    TQue<QuePosition::VECIN, SINGLE_BUFFER_NUM> syncLocalMemory;
+
     const ReduceMeanWithCountTilingData* tilingData;
     int64_t sn_A;
     int64_t sn_R;

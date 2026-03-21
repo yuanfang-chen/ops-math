@@ -211,7 +211,6 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore()
     AscendC::GlobalTensor<DTYPE> reduceInGlobalMemory = workGlobalMemory[globalMemoryBegin];
     AscendC::LocalTensor<DTYPE> reduceLocalMemory = calcTmpReduce.Get<DTYPE>();
 
-    AscendC::SyncAll();
     if((blockIdx&1) == 0){
         AscendC::DataCopy(reduceInGlobalMemory, reduceLocalMemory, smallBlockSize);
     }
@@ -221,8 +220,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore()
     for(size_t i=1; i<=GetBlockNum(); i<<=1) {
         
         // 搬入
-        if(i>1) {
-            AscendC::SyncAll();
+        if(i>1 && !finished) {
             if(blockIdx & i) {
                 AscendC::DataCopy(
                     reduceLocalMemory,
@@ -233,20 +231,31 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore()
         }
 
         // 搬出
-        AscendC::SyncAll();
-        if((blockIdx & i)==1 && !finished) {
-            AscendC::SetAtomicAdd<DTYPE>();
-            AscendC::DataCopy(
-                workGlobalMemory[smallBlockSize*((blockIdx-i)/2)],
-                reduceLocalMemory,
-                smallBlockSize);
-            AscendC::SetAtomicNone();
+        if(!finished) {
+            if((blockIdx & i)==1) {
+                AscendC::SetAtomicAdd<DTYPE>();
+                AscendC::DataCopy(
+                    workGlobalMemory[smallBlockSize*((blockIdx-i)/2)],
+                    reduceLocalMemory,
+                    smallBlockSize);
+                AscendC::SetAtomicNone();
 
-            finished = true;
+                finished = true;
+
+                // 通知另一核心
+                auto sync_buf = syncLocalMemory.AllocTensor<int32_t>();
+                AscendC::IBSet(syncGlobalMemory, sync_buf, blockIdx-i, 0);
+                syncLocalMemory.FreeTensor(sync_buf);
+            } else if(blockIdx+i < GetBlockNum()){
+                // 等待另一核心
+                auto sync_buf = syncLocalMemory.AllocTensor<int32_t>();
+                AscendC::IBWait(syncGlobalMemory, sync_buf, blockIdx+i, 0);
+                syncLocalMemory.FreeTensor(sync_buf);
+            }
         }
+        
     }
 
-    AscendC::SyncAll();
     // 搬入
     if(blockIdx==0) {
         AscendC::DataCopy(
