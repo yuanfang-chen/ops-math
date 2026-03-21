@@ -217,7 +217,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore()
 
     bool finished = false;
 
-    for(size_t i=1; i<=GetBlockNum(); i<<=1) {
+    for(size_t i=1; i<tilingData->n_R; i<<=1) {
         
         // 搬入
         if(i>1 && !finished) {
@@ -246,7 +246,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore()
                 auto sync_buf = syncLocalMemory.AllocTensor<int32_t>();
                 AscendC::IBSet(syncGlobalMemory, sync_buf, blockIdx-i, 0);
                 syncLocalMemory.FreeTensor(sync_buf);
-            } else if(blockIdx+i < GetBlockNum()){
+            } else if(blockIdx+i < tilingData->n_R){
                 // 等待另一核心
                 auto sync_buf = syncLocalMemory.AllocTensor<int32_t>();
                 AscendC::IBWait(syncGlobalMemory, sync_buf, blockIdx+i, 0);

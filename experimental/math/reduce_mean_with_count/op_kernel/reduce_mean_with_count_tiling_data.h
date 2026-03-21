@@ -94,11 +94,11 @@ struct ReduceMeanWithCountTilingData {
 
     int64_t rRounds, aRounds;
 
-    // 方法A：每个核心移入多少个R块
+    // 每轮多少个R块
     int64_t sn_R, bigCoreR;
     uint64_t ib; //核间同步字节大小
 
-    // 方法B：每个核心移入多少个A块
+    // 每轮多少个A块
     int64_t sn_A, bigCoreA;
 };
 #endif
