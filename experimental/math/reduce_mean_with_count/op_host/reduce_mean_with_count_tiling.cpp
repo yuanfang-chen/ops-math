@@ -638,7 +638,7 @@ static void SearchBigBlocksTileInfo(
     } else if(currentMethod == REDUCE_MEAN_WITH_COUNT_MEHOD_B) {
         // TODO
     }
-    printf("SearchBigBlocksTileInfo M=%d, N_r=%lld, n_R=%lld", optimumMethod, N_r, best_n_r);
+    printf("SearchBigBlocksTileInfo M=%d, N_r=%ld, n_R=%ld\n", optimumMethod, N_r, best_n_r);
 }
 
 static ge::graphStatus AllocateWorkSpace(gert::TilingContext* context, int32_t coreNum, int elementSize, ReduceMeanWithCountTilingData *data)
