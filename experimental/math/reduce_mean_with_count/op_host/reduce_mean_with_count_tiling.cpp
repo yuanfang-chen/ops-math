@@ -638,10 +638,15 @@ static void SearchBigBlocksTileInfo(
     OP_LOGD(context, "SearchBigBlocksTileInfo M=%d, N_r=%lld, n_R=%lld", optimumMethod, N_r, best_n_r);
 }
 
-static ge::graphStatus AllocateWorkSpace(gert::TilingContext* context)
+static ge::graphStatus AllocateWorkSpace(gert::TilingContext* context, int32_t coreNum, int elementSize, ReduceMeanWithCountTilingData *data)
 {
-    //TODO
-    size_t usrSize = 1024; // 设置用户需要使用的workspace大小为256字节。
+    // 核数 * 32Bytes * eventID_max + blockIdx_max * 32Bytes + 32Bytes
+    size_t syncIBSize = coreNum * 32 * (coreNum/2) + coreNum * 32 + 32;
+
+    data->ib = syncIBSize;
+
+    size_t syncTmpSize = coreNum * data->sFA_Aligned * elementSize;
+    
     // 如需要使用系统workspace需要调用GetLibApiWorkSpaceSize获取系统workspace的大小。
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
@@ -651,7 +656,7 @@ static ge::graphStatus AllocateWorkSpace(gert::TilingContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
 
     // 设置总的workspace的数值大小，总的workspace空间由框架来申请并管理。
-    currentWorkspace[0] = usrSize + sysWorkspaceSize;
+    currentWorkspace[0] = syncIBSize + syncTmpSize + sysWorkspaceSize;
     return ge::GRAPH_SUCCESS;
 }
 
