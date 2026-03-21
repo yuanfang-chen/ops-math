@@ -5,7 +5,7 @@
 - 前提条件：调用项目算子前，请先参考[环境与源码准备](../install/quick_install.md)完成基础环境搭建和源码下载。
 - 算子范围：可调用的项目算子范围参见[算子列表](../op_list.md)，算子对应的aclnn接口参见[aclnn列表](../op_api_list.md)。
 - build.sh：基于build.sh实现算子调用，命令选项可通过`bash build.sh --help`查看，参数介绍参考[build参数说明](../install/build.md)。
-  
+- 算子调用方式：目前算子支持aclnn API（推荐）和图模式调用，调用原理和流程详见[算子调用方式](op_invocation.md)。
 
 ## 源码编译
 
@@ -272,7 +272,7 @@
 
 ## 本地验证 
 
-通过项目根目录build.sh执行算子和UT用例。目前算子支持API方式（aclnn接口）和图模式调用，**推荐aclnn调用**。
+通过项目根目录build.sh执行算子样例和UT用例。目前算子支持aclnn API（推荐）和图模式调用，调用原理和流程详见[算子调用方式](op_invocation.md)。
 
 ### 执行算子样例
 

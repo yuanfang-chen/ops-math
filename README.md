@@ -30,7 +30,7 @@ ops-math是[CANN](https://hiascend.com/software/cann) （Compute Architecture fo
 若您已学习完**快速入门**章节，对本项目有一定认知，并希望**深入了解和体验项目**，请访问下述详细教程。
 
 1. [算子列表](docs/zh/op_list.md)：提供全量算子信息，方便您查看算子分类和功能。
-2. [算子调用](docs/zh/invocation/quick_op_invocation.md)：提供多种算子编译和运行方法（包括执行算子样例和UT）等。
+2. [算子调用](docs/zh/invocation/quick_op_invocation.md)：提供多种源码编译和执行算子样例（包括执行UT）等。
 3. [算子开发](docs/zh/develop/aicore_develop_guide.md)：提供详细算子开发指南，从零学习创建算子工程、实现Tiling和Kernel核心交付件等。
 4. [算子调试调优](docs/zh/debug/op_debug_prof.md)：提供常见算子调试和调优方法，如DumpTensor、msProf、Simulator等。
 
