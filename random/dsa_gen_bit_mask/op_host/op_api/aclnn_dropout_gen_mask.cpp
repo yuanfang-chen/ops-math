@@ -13,6 +13,7 @@
  * \brief
  */
 
+#include "acl/acl_rt.h"
 #include "aclnn_dropout_gen_mask.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "aclnn_kernels/cast.h"
@@ -251,12 +252,15 @@ static const aclTensor* ComputeMaskV2Tensor(
         CHECK_RET(concatTensor != nullptr, nullptr);
         return l0op::DSAGenBitMaskTensor(shapeSize * UINT8_BIT_NUMBER, seedTensor, concatTensor, dropout, executor);
     } else {
-        auto seedVal = reinterpret_cast<int64_t>(seedTensor->GetData());
+        int64_t seedVal = 0;
+        aclrtMemcpy(&seedVal, sizeof(int64_t), seedTensor->GetData(), sizeof(int64_t), ACL_MEMCPY_DEVICE_TO_HOST);
         FVector<int64_t> seedVector = {seedVal};
         auto seed0Tensor = executor->ConvertToTensor(seedVector.data(), seedVector.size(), op::DataType::DT_INT64);
         FVector<int64_t> seed1Vector = {0};
         auto seed1Tensor = executor->ConvertToTensor(seed1Vector.data(), seed1Vector.size(), op::DataType::DT_INT64);
-        auto offsetVal = reinterpret_cast<int64_t>(offsetTensor->GetData());
+        int64_t offsetVal = 0;
+        aclrtMemcpy(&offsetVal, sizeof(int64_t), offsetTensor->GetData(), sizeof(int64_t), ACL_MEMCPY_DEVICE_TO_HOST);
+        offsetVal += offset;
         FVector<int64_t> offsetVector = {0, offsetVal};
         auto offset1Tensor = executor->ConvertToTensor(offsetVector.data(), offsetVector.size(), op::DataType::DT_INT64);
         FVector<float> probVector = {static_cast<float>(1 - prob)};

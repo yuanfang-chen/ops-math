@@ -7,6 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#include "acl/acl_rt.h"
 #include "aclnn_multinomial.h"
 #include "multinomial_with_replacement.h"
 #include "math/reduce_sum/op_api/reduce_sum_op.h"
@@ -178,8 +179,10 @@ const aclTensor *GetRandomUniformReplaceMentTensor(int64_t numsamples,
   const aclTensor* randomUniform = nullptr;
   if (GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND950) {
       int64_t alg = 1;
-      auto seedVal = reinterpret_cast<uint64_t>(seed->GetData());
-      auto offsetVal = reinterpret_cast<uint64_t>(offset->GetData());
+      uint64_t seedVal = 0;
+      aclrtMemcpy(&seedVal, sizeof(uint64_t), seed->GetData(), sizeof(uint64_t), ACL_MEMCPY_DEVICE_TO_HOST);
+      uint64_t offsetVal = 0;
+      aclrtMemcpy(&offsetVal, sizeof(uint64_t), offset->GetData(), sizeof(uint64_t), ACL_MEMCPY_DEVICE_TO_HOST);
       op::Shape shape;
       op::ToShape(randAShapeArray->GetData(), randAShapeArray->Size(), shape);
       auto randAShapeTensor = executor->AllocTensor(shape, op::DataType::DT_FLOAT, op::Format::FORMAT_ND);
@@ -284,8 +287,10 @@ const aclTensor *GetRandomUniformNoReplaceMentTensor(const aclTensor *selfContig
   const aclTensor* randomUniform = nullptr;
   if (GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND950) {
       int64_t alg = 1;
-      auto seedVal = reinterpret_cast<uint64_t>(seed->GetData());
-      auto offsetVal = reinterpret_cast<uint64_t>(offset->GetData());
+      uint64_t seedVal = 0;
+      aclrtMemcpy(&seedVal, sizeof(uint64_t), seed->GetData(), sizeof(uint64_t), ACL_MEMCPY_DEVICE_TO_HOST);
+      uint64_t offsetVal = 0;
+      aclrtMemcpy(&offsetVal, sizeof(uint64_t), offset->GetData(), sizeof(uint64_t), ACL_MEMCPY_DEVICE_TO_HOST);
       randomUniform = l0op::StatelessRandomUniformV2(selfContiguous, seedVal, offsetVal, alg, executor);
   } else {
       // concat seed/offset for DSA path

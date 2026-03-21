@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include "acl/acl_rt.h"
 #include "aclnn_normal.h"
 #include "math/add/op_api/add.h"
 #include "math/mul/op_api/mul.h"
@@ -304,12 +305,15 @@ aclnnStatus aclnnInplaceNormalTensorGetWorkspaceSize(
         const aclTensor* algTensor = (uniqueExecutor.get())->ConvertToTensor(algScalar, op::ToOpDataType(ACL_INT32));
 
         // seed转化为key
-        auto seed = reinterpret_cast<int64_t>(seedTensor->GetData());
+        int64_t seed = 0;
+        aclrtMemcpy(&seed, sizeof(int64_t), seedTensor->GetData(), sizeof(int64_t), ACL_MEMCPY_DEVICE_TO_HOST);
         FVector<int64_t, op::MAX_DIM_NUM> key_vec = {seed};
         auto keyArr = (uniqueExecutor.get())->AllocIntArray(key_vec.data(), key_vec.size());
 
-        // offset转化为counter
-        auto offsetVal = reinterpret_cast<int64_t>(offsetTensor->GetData());
+        // offset转化为counter，累加标量 offset
+        int64_t offsetVal = 0;
+        aclrtMemcpy(&offsetVal, sizeof(int64_t), offsetTensor->GetData(), sizeof(int64_t), ACL_MEMCPY_DEVICE_TO_HOST);
+        offsetVal += offset;
         FVector<int64_t, op::MAX_DIM_NUM> counter_vec = {0, offsetVal};
         auto counterArr = (uniqueExecutor.get())->AllocIntArray(counter_vec.data(), counter_vec.size());
 
