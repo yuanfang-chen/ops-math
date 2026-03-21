@@ -92,7 +92,7 @@ extern "C" __global__ __aicore__ void pad_v3_grad_replicate(
         op.Process();
     }
     if (TILING_KEY_IS(2100)) {
-        PadV3GradReplicateSmallHLargeWF16<half> op;
+        PadV3GradReplicateSmallHLargeW<half> op;
         op.Init(tilingData, x, paddings, y, workspace);
         op.InitBuffer(&pipe);
         op.Process();
@@ -110,7 +110,7 @@ extern "C" __global__ __aicore__ void pad_v3_grad_replicate(
         op.Process();
     }
     if (TILING_KEY_IS(2010)) {
-        PadV3GradReplicateLargeHSmallWF16<half> op;
+        PadV3GradReplicateLargeHSmallW<half> op;
         op.Init(tilingData, x, paddings, y, workspace);
         op.InitBuffer(&pipe);
         op.Process();
