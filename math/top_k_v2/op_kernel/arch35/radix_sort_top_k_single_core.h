@@ -159,13 +159,17 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
     workSpaceOffset = workSpaceOffset * sizeof(T_INDEX);
 
     if (IS_SORT) {
-        uint64_t topkIndicesGmOffset = this->lastAxisNum_ * this->unsortedDimNum_;
-        topkIndicesGmOffset = CeilAlignDivMul<uint64_t>(int64_t(topkIndicesGmOffset * sizeof(T_INDEX_TO)), int64_t(oneBlock_));
+        // sort 尾轴的大小
+        uint32_t lastAxisNumForSort = tilingData->lastAxisNumForSort;
+        // sort 外轴的大小
+        uint32_t unsortedDimNumForSort = tilingData->unsortedDimNumForSort;
+        uint64_t topkIndicesGmOffset = lastAxisNumForSort * unsortedDimNumForSort;
+        topkIndicesGmOffset = CeilAlignDivMul<uint64_t>(int64_t(topkIndicesGmOffset * sizeof(T_INDEX_TO)), int64_t(oneBlock_)) / sizeof(T_INDEX_TO);
         topkIndicesGm_.SetGlobalBuffer(reinterpret_cast<__gm__ T_INDEX_TO*>(workSpace + workSpaceOffset), topkIndicesGmOffset);
         topkIndicesGmAddr_ = workSpace + workSpaceOffset;
         workSpaceOffset += topkIndicesGmOffset * sizeof(T_INDEX_TO);
 
-        uint64_t topkValuesGmOffset = this->lastAxisNum_ * this->unsortedDimNum_;
+        uint64_t topkValuesGmOffset = lastAxisNumForSort * unsortedDimNumForSort;
         topkValuesGmOffset = CeilAlignDivMul<uint64_t>(int64_t(topkValuesGmOffset * sizeof(T)), int64_t(oneBlock_)) / sizeof(T);
         topkValuesGm_.SetGlobalBuffer(reinterpret_cast<__gm__ T*>(workSpace + workSpaceOffset), topkValuesGmOffset);
         topkValuesGmAddr_ = workSpace + workSpaceOffset;
