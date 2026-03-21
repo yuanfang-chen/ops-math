@@ -714,7 +714,11 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     context->SetBlockDim(coreNum);
 
     // // 分配GlobalMemory
-    AllocateWorkSpace(context);
+    OP_CHECK_IF(
+        AllocateWorkSpace(context, coreNum, elementSize, tiling) != != ge::GRAPH_SUCCESS,
+        OP_LOGE(context, "AllocateWorkSpace error"),
+        return ge::GRAPH_FAILED
+    );
     
     // 计算 tilingKey
     uint64_t tilingKey = 0;
