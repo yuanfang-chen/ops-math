@@ -7,6 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#include "acl/acl_rt.h"
 #include "aclnn_uniform.h"
 #include "random/stateless_random_uniform_v2/op_api/stateless_random_uniform_v2.h"
 #include "random/stateless_random_uniform_v3/op_api/stateless_random_uniform_v3.h"
@@ -242,11 +243,14 @@ aclnnStatus aclnnInplaceUniformTensorGetWorkspaceSize(
         computeOut = l0op::DSARandomUniformTensor(
             inputShapeArray, seedTensor, concatTensor, fromScalar, toScalar, uniqueExecutor.get());
     } else {
-        // 获取seed
-        auto seed = reinterpret_cast<uint64_t>(seedTensor->GetData());
+        // 从 device 侧读取 seed 值
+        uint64_t seed = 0;
+        aclrtMemcpy(&seed, sizeof(uint64_t), seedTensor->GetData(), sizeof(uint64_t), ACL_MEMCPY_DEVICE_TO_HOST);
 
-        // 获取offsetVal
-        auto offsetVal = reinterpret_cast<uint64_t>(offsetTensor->GetData());
+        // 从 device 侧读取 offset 值，并累加标量 offset
+        uint64_t offsetVal = 0;
+        aclrtMemcpy(&offsetVal, sizeof(uint64_t), offsetTensor->GetData(), sizeof(uint64_t), ACL_MEMCPY_DEVICE_TO_HOST);
+        offsetVal += offset;
 
         if (selfRef->GetDataType() != DataType::DT_DOUBLE) {
             int32_t uniformV3ScaleMode = 0;
