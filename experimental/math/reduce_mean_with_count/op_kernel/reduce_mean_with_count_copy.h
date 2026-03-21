@@ -32,12 +32,12 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInA(int32_t roundA, in
     // 要求不同核间尽可能并行放R
 
     // 计算本轮Q_A坐标，方法A中每个核心的Q_A坐标集合相同
-    const int64_t roundQ_A_Len = roundA < tilingData->bigRoundA ? tilingData->n_A : (tilingData->n_A - 1);
+    const int64_t roundQ_A_Len = roundA < tilingData->bigRoundA ? tilingData->n_A : tilingData->n_A_small;
     sn_A = roundQ_A_Len;
     int64_t coreQ_a_Begin = roundA * tilingData->n_A;
 
     // 计算本轮Q_R坐标集合，方法A中每个核心的平均分配Q_R
-    const int64_t roundQ_R_Len = roundR < tilingData->bigRoundR ? tilingData->n_R : (tilingData->n_R - 1);
+    const int64_t roundQ_R_Len = roundR < tilingData->bigRoundR ? tilingData->n_R : tilingData->n_R_small;
 
     int64_t coreBeginR = blockIdx * (tilingData->n_R - 1) + AscendC::Std::min(blockIdx, tilingData->bigCoreR);
     sn_R = blockIdx < GetBlockNum() ? tilingData->sn_R : (tilingData->sn_R - 1);

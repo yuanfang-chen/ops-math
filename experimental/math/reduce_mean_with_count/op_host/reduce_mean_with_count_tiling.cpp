@@ -617,18 +617,21 @@ static void SearchBigBlocksTileInfo(
     out->n_R = best_n_r;
     out->rRounds = Ops::Base::CeilDiv<int64_t>(N_r, best_n_r);
     out->bigRoundR = Ops::Base::FloorDiv<int64_t>(N_r, best_n_r);
+    out->n_R_small = N_r % out->n_R;
+
     out->n_A = std::min(N_a, Ops::Base::FloorDiv(C, best_n_r));
     out->aRounds = Ops::Base::CeilDiv<int64_t>(N_a, out->n_A);
     out->bigRoundA = Ops::Base::FloorDiv<int64_t>(N_a, out->n_A);
+    out->n_A_small = N_a % out->n_A;
+
     if(currentMethod == REDUCE_MEAN_WITH_COUNT_MEHOD_A) {
         int64_t bigCoreCount = best_n_r % coreNum;
-        out->bigCoreR = bigCoreCount>0 ? bigCoreCount : coreNum;
 
         out->sn_R = Ops::Base::CeilDiv<int64_t>(best_n_r, coreNum);
-        out->bigCoreR = Ops::Base::FloorDiv(N_r, best_n_r);
+        out->bigCoreR = bigCoreCount>0 ? bigCoreCount : coreNum;
 
         out->sn_A = out->n_A;
-        out->bigCoreA = Ops::Base::FloorDiv(N_a, out->n_A);
+        out->bigCoreA = coreNum;
     } else if(currentMethod == REDUCE_MEAN_WITH_COUNT_MEHOD_B) {
         // TODO
     }

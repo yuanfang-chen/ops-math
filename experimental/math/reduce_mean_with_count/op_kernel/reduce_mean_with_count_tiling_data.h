@@ -89,8 +89,8 @@ struct ReduceMeanWithCountTilingData {
     int64_t N_R;
     int64_t N_A;
 
-    int64_t n_R, bigRoundR;
-    int64_t n_A, bigRoundA;
+    int64_t n_R, n_R_small, bigRoundR;
+    int64_t n_A, n_A_small, bigRoundA;
 
     int64_t rRounds, aRounds;
 
