@@ -572,10 +572,10 @@ static void SearchBigBlocksTileInfo(
 )
 {
     OP_LOGD(context, "SearchBigBlocksTileInfo begin");
-    // TODO 计算 C
+    // TODO 当前是快速估算
     // C：在UB多只能存放 C 个小块
     // 需要完成核函数
-    int64_t C=ubSize / elementSize / 16;
+    int64_t C=ubSize / elementSize / 2 / 16;
     
     int64_t N_r = out->N_R;
     int64_t N_a = out->N_A;
