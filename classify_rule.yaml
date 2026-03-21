@@ -105,6 +105,11 @@ HPTG3@ops-math:
         - ops/ops-math/math/bincount/op_host/config/ascend950/
         - ops/ops-math/math/bincount/op_kernel/arch35/
         - ops/ops-math/math/bincount/op_kernel/bincount.cpp
+        - ops/ops-math/conversion/clip_by_value/op_host/arch35/clip_by_value_single_dim_tiling.cpp
+        - ops/ops-math/conversion/clip_by_value/op_host/arch35/clip_by_value_tiling.cpp
+        - ops/ops-math/conversion/clip_by_value/op_host/arch35/clip_by_value_ub_broadcast_tiling.cpp
+        - ops/ops-math/conversion/clip_by_value_v2/op_host/arch35/clip_by_value_v2_tiling.cpp
+
       opensource_style: null
       kernel_style: null
     unrelease:
@@ -646,9 +651,6 @@ conversion@ops-math:
         - ops/ops-math/conversion/coalesce_sparse/op_graph/
         - ops/ops-math/conversion/space_to_depth/README.md
         - ops/ops-math/conversion/space_to_depth/op_graph/
-        - ops/ops-math/conversion/unsqueezev2/README.md
-        - ops/ops-math/conversion/unsqueezev2/op_host/
-        - ops/ops-math/conversion/unsqueezev2/op_graph/
         - ops/ops-math/conversion/trans_data/docs/
         - ops/ops-math/conversion/trans_data/op_api/
         - ops/ops-math/conversion/trans_data/README.md
@@ -724,8 +726,6 @@ conversion@ops-math:
         - ops/ops-math/conversion/assign/tests/
         - ops/ops-math/conversion/feeds_repeat/examples/
         - ops/ops-math/conversion/feeds_repeat/tests/
-        - ops/ops-math/conversion/pack/examples/
-        - ops/ops-math/conversion/pack/tests/
         - ops/ops-math/conversion/strided_slice_grad/examples/
         - ops/ops-math/conversion/strided_slice_grad/tests/
         - ops/ops-math/conversion/pad_v4_grad/examples/
@@ -787,8 +787,6 @@ conversion@ops-math:
         - ops/ops-math/conversion/strided_slice_v3/tests/
         - ops/ops-math/conversion/coalesce_sparse/examples/
         - ops/ops-math/conversion/coalesce_sparse/tests/
-        - ops/ops-math/conversion/unsqueezev2/examples/
-        - ops/ops-math/conversion/unsqueezev2/tests/
         - ops/ops-math/conversion/trans_data/examples/
         - ops/ops-math/conversion/trans_data/tests/
         - ops/ops-math/conversion/diag_flat/examples/
