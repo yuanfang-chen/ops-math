@@ -201,11 +201,12 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduceA()
 
 // 结果存放在reducedTempTensor中，长度为n_a * tilingData->innerACntAligned
 template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore()
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore(int roundR)
 {
     size_t blockIdx = GetBlockIdx();
     size_t smallBlockSize = tilingData->n_A * tilingData->sFA_Aligned;
     size_t globalMemoryBegin = smallBlockSize*(blockIdx/2);
+    const int64_t roundQ_R_Len = roundR < tilingData->bigRoundR ? tilingData->n_R : tilingData->n_R_small;
 
     // 长度为 n_a*I_a*ceil(K/2)
     AscendC::GlobalTensor<DTYPE> reduceInGlobalMemory = workGlobalMemory[globalMemoryBegin];
@@ -215,9 +216,11 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore()
         AscendC::DataCopy(reduceInGlobalMemory, reduceLocalMemory, smallBlockSize);
     }
 
-    bool finished = false;
 
+    size_t availableCores = AscendC::Std::min(GetBlockNum(), roundQ_R_Len);
+    bool finished = blockIdx>=availableCores;
 
+    if(!finished)
     for(size_t i=1; i*2<GetBlockNum(); i<<=1) {
         
         // 搬入
@@ -243,14 +246,17 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore()
 
                 finished = true;
 
-                // 本核心任务完成
-                auto sync_buf = syncLocalMemory.AllocTensor<int32_t>();
-                AscendC::IBSet(syncGlobalMemory, sync_buf, blockIdx, 0);
-                syncLocalMemory.FreeTensor(sync_buf);
-            } else if(blockIdx+i < GetBlockNum()){
+            } else if(blockIdx+i < availableCores){
                 // 等待另一核心
                 auto sync_buf = syncLocalMemory.AllocTensor<int32_t>();
                 AscendC::IBWait(syncGlobalMemory, sync_buf, blockIdx+i, 0);
+                syncLocalMemory.FreeTensor(sync_buf);
+            }
+
+            if(blockIdx>0) {
+                // 本核心任务完成
+                auto sync_buf = syncLocalMemory.AllocTensor<int32_t>();
+                AscendC::IBSet(syncGlobalMemory, sync_buf, blockIdx, 0);
                 syncLocalMemory.FreeTensor(sync_buf);
             }
         }
@@ -276,7 +282,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore()
             AscendC::IBWait(syncGlobalMemory, sync_buf, blockIdx-1, 1);
             syncLocalMemory.FreeTensor(sync_buf);
         }
-        {
+        if(blockIdx+1<availableCores) {
             auto sync_buf = syncLocalMemory.AllocTensor<int32_t>();
             AscendC::IBSet(syncGlobalMemory, sync_buf, blockIdx, 1);
             syncLocalMemory.FreeTensor(sync_buf);

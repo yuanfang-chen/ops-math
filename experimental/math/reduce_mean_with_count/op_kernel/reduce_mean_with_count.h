@@ -47,7 +47,7 @@ private:
 
     __aicore__ inline void SmallReduce();
     __aicore__ inline void BigReduceA();
-    __aicore__ inline void ReduceBetweenCore();
+    __aicore__ inline void ReduceBetweenCore(int32_t roundR);
 
     // SmallReduce的辅助方法
     __aicore__ inline void ProcessSingleReduce(

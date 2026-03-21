@@ -28,9 +28,16 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
     const int64_t blockIdx = AscendC::GetBlockIdx();
 
     yGM.SetGlobalBuffer((__gm__ T*)y);
+    syncGlobalMemory.SetGlobalBuffer((__gm__ int32_t*) workspace);
     if(blockIdx==0) {
         AscendC::Fill<T>(yGM, tilingData->sssFA, static_cast<T>(0));
+        AscendC::Fill<int32_t>(syncGlobalMemory, tilingData->ib/sizeof(int32_t), static_cast<int32_t>(0));
     }
+
+
+    AscendC::TEventID eventIdMTE3ToMTE2 = GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE3_MTE2);
+    AscendC::SetFlag<AscendC::HardEvent::MTE3_MTE2>(eventIdMTE3ToMTE2);
+    AscendC::WaitFlag<AscendC::HardEvent::MTE3_MTE2>(eventIdMTE3ToMTE2);
 
     const size_t kLargerSize = AscendC::Std::max(sizeof(T), sizeof(DTYPE));
 
@@ -86,7 +93,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessA()
             CopyInA(a, r);
             ReduceInsideCore();
             if(GetBlockNum()>1) {
-                ReduceBetweenCore();
+                ReduceBetweenCore(r);
             }
             if (GetBlockIdx() == 0) {
                 CopyOutA(a);
