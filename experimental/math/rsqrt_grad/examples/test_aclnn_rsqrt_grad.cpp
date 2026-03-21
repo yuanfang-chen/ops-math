@@ -11,7 +11,7 @@
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
-#include "aclnn_rsqrt_grad.h" // 自定义 rsqrt_grad 的 aclnn 头文件
+#include "aclnn_rsqrt_grad.h" //  rsqrt_grad 的 aclnn 头文件
 
 #define CHECK_RET(cond, return_expr) \
   do {                               \
@@ -35,7 +35,6 @@ int64_t GetShapeSize(const std::vector<int64_t>& shape) {
 int Init(int32_t deviceId, aclrtStream* stream) {
   // 固定写法，资源初始化
   auto ret = aclInit(nullptr);
-  // 注意：如果您的环境已有默认的acl.json配置文件，可将nullptr替换为实际路径，如 "acl.json"
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
   ret = aclrtSetDevice(deviceId);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSetDevice failed. ERROR: %d\n", ret); return ret);

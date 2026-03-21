@@ -8,10 +8,6 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-/*!
- * \file rsqrt_grad_tiling_key.h
- * \brief rsqrt_grad tiling key declare
- */
 
 #ifndef __RSQRT_GRAD_TILING_KEY_H__
 #define __RSQRT_GRAD_TILING_KEY_H__

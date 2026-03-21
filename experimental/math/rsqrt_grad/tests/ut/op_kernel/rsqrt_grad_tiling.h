@@ -8,7 +8,6 @@
 * See LICENSE in the root of the software repository for the full text of the License.
 */
 
-
 #ifndef _RSQRT_GRAD_TILING_H_
 #define _RSQRT_GRAD_TILING_H_
 

@@ -8,10 +8,6 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-/*!
- * \file rsqrt_grad_tiling_data.h
- * \brief tiling data struct
- */
 
 #ifndef __RSQRT_GRAD_TILLING_DATA_H__
 #define __RSQRT_GRAD_TILLING_DATA_H__

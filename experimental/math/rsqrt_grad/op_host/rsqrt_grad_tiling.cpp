@@ -111,7 +111,7 @@ static ge::graphStatus RsqrtGradTilingFunc(gert::TilingContext* context)
     uint64_t smallCoreDataNum = (everyCoreInputBlockNum * BLOCK_SIZE)/typeLength;
     uint64_t finalsmallTileNum=(smallCoreDataNum%tileDataNum==0)?smallTileNum:smallTileNum+1;
     uint64_t smallTailDataNum=smallCoreDataNum-smallTileNum*tileDataNum;
-    smallTailDataNum = (smallTailDataNum == 0) ? tileDataNum : smallTailDataNum;//注意这一点
+    smallTailDataNum = (smallTailDataNum == 0) ? tileDataNum : smallTailDataNum;
 
     uint64_t bigCoreInputBlockNum=(totalBlockNum%coreNum==0)?everyCoreInputBlockNum:everyCoreInputBlockNum+1;
     uint64_t bigTileNum=bigCoreInputBlockNum/tileBlockNum;
@@ -141,8 +141,6 @@ static ge::graphStatus RsqrtGradTilingFunc(gert::TilingContext* context)
 
 
 }
-
-
 
 static ge::graphStatus TilingParseForRsqrtGrad([[maybe_unused]] gert::TilingParseContext* context)
 {   

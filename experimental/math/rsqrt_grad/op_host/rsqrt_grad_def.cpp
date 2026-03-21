@@ -40,5 +40,5 @@ public:
         this->AICore().AddConfig("ascend310b");
     }
 };
-OP_ADD(RsqrtGrad); // 添加算子信息库,暂时这些
+OP_ADD(RsqrtGrad); // 添加算子信息库
 } // namespace ops

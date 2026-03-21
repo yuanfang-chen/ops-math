@@ -8,10 +8,6 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-/*!
- * \file rsqrt_grad.cpp
- * \brief
- */
 
 #include "rsqrt_grad.h"
 
