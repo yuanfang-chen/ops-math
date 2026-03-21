@@ -35,16 +35,6 @@
           "paramType": "required"
         },
         {
-          "name": "alg",
-          "index": 3,
-          "dtype": "int32",
-          "format": "ND",
-          "shape": [
-            -2
-          ],
-          "paramType": "required"
-        },
-        {
           "name": "mean",
           "index": 4,
           "dtype": "float32",
@@ -112,16 +102,6 @@
           "name": "counter",
           "index": 2,
           "dtype": "uint64",
-          "format": "ND",
-          "shape": [
-            -2
-          ],
-          "paramType": "required"
-        },
-        {
-          "name": "alg",
-          "index": 3,
-          "dtype": "int32",
           "format": "ND",
           "shape": [
             -2
@@ -203,16 +183,6 @@
           "paramType": "required"
         },
         {
-          "name": "alg",
-          "index": 3,
-          "dtype": "int32",
-          "format": "ND",
-          "shape": [
-            -2
-          ],
-          "paramType": "required"
-        },
-        {
           "name": "mean",
           "index": 4,
           "dtype": "float32",
@@ -280,16 +250,6 @@
           "name": "counter",
           "index": 2,
           "dtype": "uint64",
-          "format": "ND",
-          "shape": [
-            -2
-          ],
-          "paramType": "required"
-        },
-        {
-          "name": "alg",
-          "index": 3,
-          "dtype": "int32",
           "format": "ND",
           "shape": [
             -2
@@ -371,16 +331,6 @@
           "paramType": "required"
         },
         {
-          "name": "alg",
-          "index": 3,
-          "dtype": "int32",
-          "format": "ND",
-          "shape": [
-            -2
-          ],
-          "paramType": "required"
-        },
-        {
           "name": "mean",
           "index": 4,
           "dtype": "float32",
@@ -448,16 +398,6 @@
           "name": "counter",
           "index": 2,
           "dtype": "uint64",
-          "format": "ND",
-          "shape": [
-            -2
-          ],
-          "paramType": "required"
-        },
-        {
-          "name": "alg",
-          "index": 3,
-          "dtype": "int32",
           "format": "ND",
           "shape": [
             -2
