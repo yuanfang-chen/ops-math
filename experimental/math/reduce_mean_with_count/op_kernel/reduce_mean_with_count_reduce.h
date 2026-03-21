@@ -244,9 +244,9 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore()
 
                 finished = true;
 
-                // 通知另一核心
+                // 本核心任务完成
                 auto sync_buf = syncLocalMemory.AllocTensor<int32_t>();
-                AscendC::IBSet(syncGlobalMemory, sync_buf, blockIdx-i, 0);
+                AscendC::IBSet(syncGlobalMemory, sync_buf, blockIdx, 0);
                 syncLocalMemory.FreeTensor(sync_buf);
             } else if(blockIdx+i < availableCores){
                 // 等待另一核心
