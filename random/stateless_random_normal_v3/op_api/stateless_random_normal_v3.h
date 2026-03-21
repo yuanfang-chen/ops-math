@@ -15,7 +15,7 @@
 
 namespace l0op {
 const aclTensor* StatelessRandomNormalV3(
-    const aclTensor* result, const aclIntArray* key, const aclIntArray* counter, const aclTensor* alg,
+    const aclTensor* result, const aclIntArray* key, const aclIntArray* counter,
     const aclTensor* mean, const aclTensor* stdev, aclOpExecutor* executor);
 }
 
