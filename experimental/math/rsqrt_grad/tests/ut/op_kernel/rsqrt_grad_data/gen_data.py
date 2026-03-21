@@ -33,11 +33,11 @@ def gen_data_and_golden(shape_str, d_type="float"):
     y = np.random.uniform(-5, 10, shape).astype(np_type)
     grad_y = np.random.uniform(-5, 10, shape).astype(np_type)
 
-    golden = (y * y * y * dy * (-0.5)).astype(np_type)
+    golden = (y * y * y * grad_y * (-0.5)).astype(np_type)
 
     y.astype(np_type).tofile(f"{d_type}_input_y_rsqrt_grad.bin")
     grad_y.astype(np_type).tofile(f"{d_type}_input_grad_y_rsqrt_grad.bin")
-    grad_x_golden.astype(np_type).tofile(f"{d_type}_golden_rsqrt_grad.bin")
+    golden.astype(np_type).tofile(f"{d_type}_golden_rsqrt_grad.bin")
 
 
 if __name__ == "__main__":

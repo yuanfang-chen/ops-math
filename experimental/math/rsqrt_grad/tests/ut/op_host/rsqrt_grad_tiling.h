@@ -8,10 +8,6 @@
 * See LICENSE in the root of the software repository for the full text of the License.
 */
 
-/*!
-* \file sqrt_tiling_def.h
-* \brief
-*/
 
 #ifndef RSQRT_GRAD_TILING_H
 #define RSQRT_GRAD_TILING_H

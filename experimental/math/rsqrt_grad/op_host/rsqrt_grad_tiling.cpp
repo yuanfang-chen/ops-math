@@ -19,14 +19,14 @@
 #include "op_host/tiling_templates_registry.h"
 #include "../op_kernel/rsqrt_grad_tiling_data.h"
 #include "../op_kernel/rsqrt_grad_tiling_key.h"
+#include "util/platform_util.h"
 
 namespace optiling {
 
-    #define UB_DATA_NUM_HALF 12U
+    #define UB_DATA_NUM_HALF 10U
     #define UB_DATA_NUM_INT8 22U
-    #define UB_DATA_NUM_INT32 2U
+    #define UB_DATA_NUM_INT32 6U
     #define UB_DATA_NUM_FLOAT 6U
-    #define BLOCK_SIZE 32 
     struct RsqrtGradCompileInfo {};
     
 //workspace定义必须在前
@@ -39,6 +39,7 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
         1); // 通过框架获取workspace的指针，GetWorkspaceSizes入参为所需workspace的块数。当前限制使用一块。
     currentWorkspace[0] = usrSize + sysWorkspaceSize;
     return ge::GRAPH_SUCCESS;
+
 }
 // tiling 分发入口
 static ge::graphStatus RsqrtGradTilingFunc(gert::TilingContext* context)
@@ -53,10 +54,13 @@ static ge::graphStatus RsqrtGradTilingFunc(gert::TilingContext* context)
 
     //获取硬件状态信息
     uint64_t ubSize;
+    uint64_t BLOCK_SIZE = Ops::Base::GetUbBlockSize(context);
     auto PlatformInfo =platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     PlatformInfo.GetCoreMemSize(platform_ascendc::CoreMemType::UB,ubSize);
     auto coreNum=PlatformInfo.GetCoreNum();
-    OP_CHECK_IF(coreNum<=0,OP_LOGE(context,"coreNum is nullptr"),return ge::GRAPH_FAILED);
+    OP_CHECK_IF(ubSize<=0, OP_LOGE(context, "ubSize error"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(coreNum<=0,OP_LOGE(context,"coreNum error"),return ge::GRAPH_FAILED);
+    OP_CHECK_IF(BLOCK_SIZE<=0, OP_LOGE(context, "BLOCK_SIZE error"), return ge::GRAPH_FAILED);
 
     //获取输入信息
     auto inputShapePtr = context->GetInputShape(0);
@@ -81,6 +85,9 @@ static ge::graphStatus RsqrtGradTilingFunc(gert::TilingContext* context)
     else{
         ubDataNumber = UB_DATA_NUM_FLOAT;
     }
+
+    OP_CHECK_IF(ubDataNumber == 0,OP_LOGE(context,"ubDataNumber is 0"),return ge::GRAPH_FAILED);
+    OP_CHECK_IF(typeLength == 0, OP_LOGE(context, "typeLength is 0"), return ge::GRAPH_FAILED);
     uint64_t tileBlockNum=(ubSize/BLOCK_SIZE)/ubDataNumber;
     uint64_t tileDataNum=(tileBlockNum*BLOCK_SIZE)/typeLength;
 
@@ -90,15 +97,16 @@ static ge::graphStatus RsqrtGradTilingFunc(gert::TilingContext* context)
 
     if(inputNum<=tileDataNum)
     {
-    coreNum=1;
+        coreNum=1;
     }
     else
     {
-    coreNum = (static_cast<uint64_t>(coreNum)<totalBlockNum)?coreNum:totalBlockNum;
+        coreNum = (static_cast<uint64_t>(coreNum)<totalBlockNum)?coreNum:totalBlockNum;
     }
     uint64_t everyCoreInputBlockNum =totalBlockNum/coreNum;
     uint64_t tailBlockNum=totalBlockNum%coreNum;
 
+    OP_CHECK_IF(tileBlockNum == 0,OP_LOGE(context,"tileBlockNum is 0"),return ge::GRAPH_FAILED);
     uint64_t smallTileNum = everyCoreInputBlockNum / tileBlockNum;
     uint64_t smallCoreDataNum = (everyCoreInputBlockNum * BLOCK_SIZE)/typeLength;
     uint64_t finalsmallTileNum=(smallCoreDataNum%tileDataNum==0)?smallTileNum:smallTileNum+1;

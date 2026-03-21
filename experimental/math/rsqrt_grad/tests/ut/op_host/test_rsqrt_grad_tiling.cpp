@@ -1,6 +1,15 @@
+ /**
+  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+  * CANN Open Software License Agreement Version 2.0 (the "License").
+  * Please refer to the License for details. You may not use this file except in compliance with the License.
+  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+  * See LICENSE in the root of the software repository for the full text of the License.
+  */
+ 
 #include <iostream>
 #include <gtest/gtest.h>
-// 请将这里的头文件替换为你 RsqrtGrad 实际的头文件路径
 #include "rsqrt_grad_tiling.h" 
 #include "../../../op_kernel/rsqrt_grad_tiling_data.h"
 #include "../../../op_kernel/rsqrt_grad_tiling_key.h"
@@ -44,7 +53,7 @@ TEST_F(RsqrtGradTiling, ascend9101_test_tiling_fp16_004)
     std::vector<size_t> expectWorkspaces = {16777216}; 
 
     // 注意：末尾要留一个空格，确保字符串完全匹配
-    string expectTilingData = "256 256 256 256 0 10912 1 1 "; 
+    string expectTilingData = "256 256 256 256 0 13088 1 1 "; 
 
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }

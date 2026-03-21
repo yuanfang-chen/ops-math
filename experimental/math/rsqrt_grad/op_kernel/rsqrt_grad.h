@@ -146,27 +146,7 @@
             inQueueY.FreeTensor(yLocal);
             inQueueGradY.FreeTensor(grad_yLocal);
          }
-         else if constexpr (std::is_same_v<TYPE_Y, half>) {
-            AscendC::LocalTensor<TYPE_Y> yLocal = inQueueY.DeQue<TYPE_Y>();
-            AscendC::LocalTensor<TYPE_GRAD_Y> grad_yLocal = inQueueGradY.DeQue<TYPE_GRAD_Y>();
-            AscendC::LocalTensor<TYPE_GRAD_X> grad_xLocal = outQueueGradX.AllocTensor<TYPE_GRAD_X>();
-            AscendC::LocalTensor<float> expr1 = calcBuf1.Get<float>();
-            AscendC::LocalTensor<float> expr2 = calcBuf2.Get<float>();
-
-
-            AscendC::Cast(expr1, yLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
-            AscendC::Mul(expr2, expr1, expr1, this->processDataNum); // y^2
-            AscendC::Mul(expr2, expr2, expr1, this->processDataNum); // y^2
-            AscendC::Cast(expr1, grad_yLocal, AscendC::RoundMode::CAST_NONE, this->processDataNum);
-            AscendC::Mul(expr2, expr2, expr1, this->processDataNum); // y^3 * grad_y
-            AscendC::Muls(expr2, expr2, static_cast<float>(-0.5), this->processDataNum); 
-            AscendC::Cast(grad_xLocal, expr2, AscendC::RoundMode::CAST_RINT, this->processDataNum);
-            outQueueGradX.EnQue(grad_xLocal);
-            inQueueY.FreeTensor(yLocal);
-            inQueueGradY.FreeTensor(grad_yLocal);
-         }
-         else if constexpr(std::is_same_v<TYPE_Y, bfloat16_t>)
-         {
+         else if constexpr (std::is_same_v<TYPE_Y, half> || std::is_same_v<TYPE_Y, bfloat16_t>) {
             AscendC::LocalTensor<TYPE_Y> yLocal = inQueueY.DeQue<TYPE_Y>();
             AscendC::LocalTensor<TYPE_GRAD_Y> grad_yLocal = inQueueGradY.DeQue<TYPE_GRAD_Y>();
             AscendC::LocalTensor<TYPE_GRAD_X> grad_xLocal = outQueueGradX.AllocTensor<TYPE_GRAD_X>();
@@ -219,17 +199,21 @@
             outQueueGradX.EnQue(grad_xLocal);
             inQueueY.FreeTensor(yLocal);
             inQueueGradY.FreeTensor(grad_yLocal);
-
              
          }
-         else {
-
+         else
+         {
             AscendC::LocalTensor<TYPE_GRAD_X> grad_xLocal = outQueueGradX.AllocTensor<TYPE_GRAD_X>();
-            AscendC::Duplicate(grad_xLocal, static_cast<int32_t>(-0.5), this->processDataNum);
+            AscendC::LocalTensor<TYPE_GRAD_Y> grad_yLocal = inQueueGradY.DeQue<TYPE_GRAD_Y>();
+            AscendC::Muls(grad_xLocal,grad_yLocal,static_cast<int32_t>(-0.5), this->processDataNum);
             outQueueGradX.EnQue(grad_xLocal);
+            inQueueGradY.FreeTensor(grad_yLocal);
 
+         
 
          }
+   
+   
  
      }
      

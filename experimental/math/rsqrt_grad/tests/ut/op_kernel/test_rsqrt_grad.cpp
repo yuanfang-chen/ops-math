@@ -7,7 +7,7 @@
 * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 * See LICENSE in the root of the software repository for the full text of the License.
 */
-
+// #error "WSH，我确实被编译器读取到了！"
 #include <array>
 #include <vector>
 #include "gtest/gtest.h"
@@ -56,24 +56,13 @@ inline T1 CeilAlign(T1 a, T2 b)
     return (a + b - 1) / b * b;
 }
 
-struct RsqrtGradTilingData {
-
-    uint32_t smallCoreDataNum;
-    uint32_t smallTailDataNum;
-    uint32_t bigCoreDataNum;
-    uint32_t bigTailDataNum;
-    uint32_t tailBlockNum;
-    uint32_t tileDataNum;
-    uint32_t finalbigTileNum;
-    uint32_t finalsmallTileNum;
-};
 
 TEST_F(RsqrtGradTest, test_case_float_1)
 {
     uint32_t blockDim = 1;
     system("cd ./rsqrt_grad_data/ && python3 gen_data.py '(1024)' 'float'");
     uint32_t dataCount = 1024;
-    size_t inputByteSize = dataCount * sizeof(float_t);
+    size_t inputByteSize = dataCount * sizeof(float);
 
     std::string y_fileName = "./rsqrt_grad_data/float_input_y_rsqrt_grad.bin";
     std::string grad_y_fileName = "./rsqrt_grad_data/float_input_grad_y_rsqrt_grad.bin";
@@ -84,7 +73,7 @@ TEST_F(RsqrtGradTest, test_case_float_1)
     ReadFile(y_fileName, inputByteSize, y, inputByteSize);
     ReadFile(grad_y_fileName, inputByteSize, grad_y, inputByteSize);
 
-    size_t outputByteSize = dataCount * sizeof(float_t);
+    size_t outputByteSize = dataCount * sizeof(float);
     uint8_t* grad_x = (uint8_t*)AscendC::GmAlloc(CeilAlign(outputByteSize, 32));
 
     size_t workspaceSize = 32 * 1024 * 1024;
@@ -101,7 +90,6 @@ TEST_F(RsqrtGradTest, test_case_float_1)
     tilingData->finalsmallTileNum = 1;
     tilingData->finalbigTileNum = 1;
     tilingData->tailBlockNum = 0;
-    tilingData->bufferOpen = 1;
 
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
     auto func = rsqrt_grad<ELEMENTWISE_TPL_SCH_MODE_0>;

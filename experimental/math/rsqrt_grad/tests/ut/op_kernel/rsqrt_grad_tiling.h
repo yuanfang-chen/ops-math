@@ -8,10 +8,6 @@
 * See LICENSE in the root of the software repository for the full text of the License.
 */
 
-/*!
-* \file rsqrt_grad_tiling.h
-* \brief
-*/
 
 #ifndef _RSQRT_GRAD_TILING_H_
 #define _RSQRT_GRAD_TILING_H_
@@ -22,7 +18,6 @@
 #include "kernel_tiling/kernel_tiling.h"
 #include "../../../op_kernel/rsqrt_grad.h"
 
-using namespace NsRsqrtGrad;
 
 #define __aicore__
 #ifdef __NPU_TILING__
