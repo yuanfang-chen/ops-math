@@ -44,8 +44,8 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInA(int32_t roundA, in
     int64_t coreQ_r_Begin = roundR * tilingData->n_R + coreBeginR;
 
     // 拼为连续的小块
-    for (int64_t i = 0; i <= sn_A; i++) {
-        for (int64_t j = 0; j <= sn_R; j++) {
+    for (int64_t i = 0; i < sn_A; i++) {
+        for (int64_t j = 0; j < sn_R; j++) {
             CopyInSmallBlock(xLocal, countLocal, countSumLocal, coreQ_a_Begin + i, coreQ_r_Begin + j, i, j);
         }
     }
