@@ -62,31 +62,31 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
     U m1, U s1, U m2, U s2, __gm__ T* x, __ubuf__ T* y)
 {
     for (uint64_t idx = Simt::GetThreadIdx(); idx < curCoreElement; idx += Simt::GetThreadNum()) {
-        U index = U(startIdx + idx);
+        U yIdx = U(startIdx + idx);
         U xIdx = 0;
         U xStride = 1;
-        U yIdx = index;
-        // 计算remain_shape
-        U tmp = Simt::UintDiv(yIdx, m0, s0); // U tmp = yIdx / channel_ ;
+        // tmp = yIdx / channel_ ;
+        U tmp = Simt::UintDiv(yIdx, m0, s0);
         U cOut = yIdx - tmp * channel;
-        yIdx = tmp;   // yt
-        xIdx += cOut; // xIdx
+        yIdx = tmp;
+        xIdx += cOut;
         xStride *= channel;
-        U bIdx = 0; // xb=0
+        U bIdx = 0;
         U bStride = batchSize;
 
-        tmp = Simt::UintDiv(yIdx, m1, s1);  // tmp = yIdx / yShape1;
-        U indexDivH = yIdx - tmp * yShape1; // indexDivH
+        tmp = Simt::UintDiv(yIdx, m1, s1);
+        U indexDivH = yIdx - tmp * yShape1;
         indexDivH += crops0;
-        U xCol = Simt::UintDiv(indexDivH, m2, s2); //  U xCol = indexDivH / bShape0; 表示在原来输入中第几列,xs_j
-        U indexDivB = indexDivH - xCol * bShape0;  // bs_j
+        // xCol = indexDivH / bShape0;
+        U xCol = Simt::UintDiv(indexDivH, m2, s2);
+        U indexDivB = indexDivH - xCol * bShape0;
         yIdx = tmp;
         xIdx += xCol * xStride;
         xStride *= xShape1;
         bIdx += indexDivB * bStride;
 
         xIdx += yIdx * xStride + bIdx * xStride;
-        y[index] = x[xIdx];
+        y[idx] = x[xIdx];
     }
 }
 
@@ -97,34 +97,32 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
     __ubuf__ T* y)
 {
     for (uint64_t idx = Simt::GetThreadIdx(); idx < curCoreElement; idx += Simt::GetThreadNum()) {
-        U index = U(startIdx + idx);
+        U yIdx = U(startIdx + idx);
         U xIdx = 0;
         U xStride = 1;
-        U yIdx = index;
-        // 计算remain_shape
-        U tmp = Simt::UintDiv(yIdx, m0, s0); // U tmp = yIdx / channel_ ;
+        U tmp = Simt::UintDiv(yIdx, m0, s0);
         U cOut = yIdx - tmp * channel;
-        yIdx = tmp;   // yt
-        xIdx += cOut; // xIdx
+        yIdx = tmp;
+        xIdx += cOut;
         xStride *= channel;
-        U bIdx = 0; // xb=0
+        U bIdx = 0;
         U bStride = batchSize;
 
-        tmp = Simt::UintDiv(yIdx, m3, s3);  // tmp = yIdx / yShape2;
-        U indexDivH = yIdx - tmp * yShape2; // indexDivH
+        tmp = Simt::UintDiv(yIdx, m3, s3);
+        U indexDivH = yIdx - tmp * yShape2;
         indexDivH += crops1;
-        U xCol = Simt::UintDiv(indexDivH, m4, s4); //  U xCol = indexDivH / bShape1; 表示在原来输入中第几列,xs_j
-        U indexDivB = indexDivH - xCol * bShape1;  // bs_j
+        U xCol = Simt::UintDiv(indexDivH, m4, s4);
+        U indexDivB = indexDivH - xCol * bShape1;
         yIdx = tmp;
         xIdx += xCol * xStride;
         xStride *= xShape2;
         bIdx += indexDivB * bStride;
         bStride *= bShape1;
 
-        tmp = Simt::UintDiv(yIdx, m1, s1); // tmp = yIdx / yShape1;
-        indexDivH = yIdx - tmp * yShape1;  // indexDivH
+        tmp = Simt::UintDiv(yIdx, m1, s1);
+        indexDivH = yIdx - tmp * yShape1;
         indexDivH += crops0;
-        xCol = Simt::UintDiv(indexDivH, m2, s2); //  U xCol = indexDivH / bShape0; 表示在原来输入中第几列,xs_j
+        xCol = Simt::UintDiv(indexDivH, m2, s2);
         indexDivB = indexDivH - xCol * bShape0;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -132,7 +130,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
 
         xIdx += yIdx * xStride + bIdx * xStride;
-        y[index] = x[xIdx];
+        y[idx] = x[xIdx];
     }
 }
 
@@ -143,34 +141,33 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
     U s3, U m4, U s4, U m5, U s5, U m6, U s6, __gm__ T* x, __ubuf__ T* y)
 {
     for (uint64_t idx = Simt::GetThreadIdx(); idx < curCoreElement; idx += Simt::GetThreadNum()) {
-        U index = U(startIdx + idx);
+        U yIdx = U(startIdx + idx);
         U xIdx = 0;
         U xStride = 1;
-        U yIdx = index;
-        // 计算remain_shape
-        U tmp = Simt::UintDiv(yIdx, m0, s0); // U tmp = yIdx / channel_ ;
+
+        U tmp = Simt::UintDiv(yIdx, m0, s0);
         U cOut = yIdx - tmp * channel;
-        yIdx = tmp;   // yt
-        xIdx += cOut; // xIdx
+        yIdx = tmp;
+        xIdx += cOut;
         xStride *= channel;
-        U bIdx = 0; // xb=0
+        U bIdx = 0;
         U bStride = batchSize;
 
-        tmp = Simt::UintDiv(yIdx, m5, s5);  // tmp = yIdx / yShape3;
-        U indexDivH = yIdx - tmp * yShape3; // indexDivH
+        tmp = Simt::UintDiv(yIdx, m5, s5);
+        U indexDivH = yIdx - tmp * yShape3;
         indexDivH += crops2;
-        U xCol = Simt::UintDiv(indexDivH, m6, s6); //  U xCol = indexDivH / bShape2; 表示在原来输入中第几列,xs_j
-        U indexDivB = indexDivH - xCol * bShape2;  // bs_j
+        U xCol = Simt::UintDiv(indexDivH, m6, s6);
+        U indexDivB = indexDivH - xCol * bShape2;
         yIdx = tmp;
         xIdx += xCol * xStride;
         xStride *= xShape3;
         bIdx += indexDivB * bStride;
         bStride *= bShape2;
 
-        tmp = Simt::UintDiv(yIdx, m3, s3); // tmp = yIdx / yShape2;
-        indexDivH = yIdx - tmp * yShape2;  // indexDivH
+        tmp = Simt::UintDiv(yIdx, m3, s3);
+        indexDivH = yIdx - tmp * yShape2;
         indexDivH += crops1;
-        xCol = Simt::UintDiv(indexDivH, m4, s4); //  U xCol = indexDivH / bShape1; 表示在原来输入中第几列,xs_j
+        xCol = Simt::UintDiv(indexDivH, m4, s4);
         indexDivB = indexDivH - xCol * bShape1;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -178,10 +175,10 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
         bStride *= bShape1;
 
-        tmp = Simt::UintDiv(yIdx, m1, s1); // tmp = yIdx / yShape1;
-        indexDivH = yIdx - tmp * yShape1;  // indexDivH
+        tmp = Simt::UintDiv(yIdx, m1, s1);
+        indexDivH = yIdx - tmp * yShape1;
         indexDivH += crops0;
-        xCol = Simt::UintDiv(indexDivH, m2, s2); //  U xCol = indexDivH / bShape0; 表示在原来输入中第几列,xs_j
+        xCol = Simt::UintDiv(indexDivH, m2, s2);
         indexDivB = indexDivH - xCol * bShape0;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -189,7 +186,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
 
         xIdx += yIdx * xStride + bIdx * xStride;
-        y[index] = x[xIdx];
+        y[idx] = x[xIdx];
     }
 }
 
@@ -201,23 +198,22 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
     U s8, __gm__ T* x, __ubuf__ T* y)
 {
     for (uint64_t idx = Simt::GetThreadIdx(); idx < curCoreElement; idx += Simt::GetThreadNum()) {
-        U index = U(startIdx + idx);
+        U yIdx = U(startIdx + idx);
         U xIdx = 0;
         U xStride = 1;
-        U yIdx = index;
-        // 计算remain_shape
-        U tmp = Simt::UintDiv(yIdx, m0, s0); // U tmp = yIdx / channel_ ;
+
+        U tmp = Simt::UintDiv(yIdx, m0, s0);
         U cOut = yIdx - tmp * channel;
-        yIdx = tmp;   // yt
-        xIdx += cOut; // xIdx
+        yIdx = tmp;
+        xIdx += cOut;
         xStride *= channel;
-        U bIdx = 0; // xb=0
+        U bIdx = 0;
         U bStride = batchSize;
 
-        tmp = Simt::UintDiv(yIdx, m7, s7);  // tmp = yIdx / yShape4;
-        U indexDivH = yIdx - tmp * yShape4; // indexDivH
+        tmp = Simt::UintDiv(yIdx, m7, s7);
+        U indexDivH = yIdx - tmp * yShape4;
         indexDivH += crops3;
-        U xCol = Simt::UintDiv(indexDivH, m8, s8); //  U xCol = indexDivH / bShape3; 表示在原来输入中第几列,xs_j
+        U xCol = Simt::UintDiv(indexDivH, m8, s8);
         U indexDivB = indexDivH - xCol * bShape3;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -225,10 +221,10 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
         bStride *= bShape3;
 
-        tmp = Simt::UintDiv(yIdx, m5, s5); // tmp = yIdx / yShape3;
-        indexDivH = yIdx - tmp * yShape3;  // indexDivH
+        tmp = Simt::UintDiv(yIdx, m5, s5);
+        indexDivH = yIdx - tmp * yShape3;
         indexDivH += crops2;
-        xCol = Simt::UintDiv(indexDivH, m6, s6); //  U xCol = indexDivH / bShape2; 表示在原来输入中第几列,xs_j
+        xCol = Simt::UintDiv(indexDivH, m6, s6);
         indexDivB = indexDivH - xCol * bShape2;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -236,10 +232,10 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
         bStride *= bShape2;
 
-        tmp = Simt::UintDiv(yIdx, m3, s3); // tmp = yIdx / yShape2;
-        indexDivH = yIdx - tmp * yShape2;  // indexDivH
+        tmp = Simt::UintDiv(yIdx, m3, s3);
+        indexDivH = yIdx - tmp * yShape2;
         indexDivH += crops1;
-        xCol = Simt::UintDiv(indexDivH, m4, s4); //  U xCol = indexDivH / bShape1; 表示在原来输入中第几列,xs_j
+        xCol = Simt::UintDiv(indexDivH, m4, s4);
         indexDivB = indexDivH - xCol * bShape1;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -247,10 +243,10 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
         bStride *= bShape1;
 
-        tmp = Simt::UintDiv(yIdx, m1, s1); // tmp = yIdx / yShape1;
-        indexDivH = yIdx - tmp * yShape1;  // indexDivH
+        tmp = Simt::UintDiv(yIdx, m1, s1);
+        indexDivH = yIdx - tmp * yShape1;
         indexDivH += crops0;
-        xCol = Simt::UintDiv(indexDivH, m2, s2); //  U xCol = indexDivH / bShape0; 表示在原来输入中第几列,xs_j
+        xCol = Simt::UintDiv(indexDivH, m2, s2);
         indexDivB = indexDivH - xCol * bShape0;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -258,7 +254,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
 
         xIdx += yIdx * xStride + bIdx * xStride;
-        y[index] = x[xIdx];
+        y[idx] = x[xIdx];
     }
 }
 
@@ -266,27 +262,26 @@ template <typename T, typename U>
 __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtComputeDimFive(
     U batchSize, U channel, uint64_t curCoreElement, U startIdx, U yShape1, U xShape1, U bShape0, U crops0, U yShape2,
     U xShape2, U bShape1, U crops1, U yShape3, U xShape3, U bShape2, U crops2, U yShape4, U xShape4, U bShape3,
-    U crops3, U yShape5, U xShape5, U bShape4, U crops4,U m0, U s0, U m1, U s1, U m2, U s2, U m3, U s3, U m4, U s4, U m5, U s5, U m6, U s6, U m7, U s7, U m8,
-    U s8, U m9, U s9, U m10, U s10,__gm__ T* x, __ubuf__ T* y)
+    U crops3, U yShape5, U xShape5, U bShape4, U crops4, U m0, U s0, U m1, U s1, U m2, U s2, U m3, U s3, U m4, U s4,
+    U m5, U s5, U m6, U s6, U m7, U s7, U m8, U s8, U m9, U s9, U m10, U s10, __gm__ T* x, __ubuf__ T* y)
 {
     for (uint64_t idx = Simt::GetThreadIdx(); idx < curCoreElement; idx += Simt::GetThreadNum()) {
-        U index = U(startIdx + idx);
+        U yIdx = U(startIdx + idx);
         U xIdx = 0;
         U xStride = 1;
-        U yIdx = index;
-        // 计算remain_shape
-        U tmp = Simt::UintDiv(yIdx, m0, s0); // U tmp = yIdx / channel_ ;
+
+        U tmp = Simt::UintDiv(yIdx, m0, s0);
         U cOut = yIdx - tmp * channel;
-        yIdx = tmp;   // yt
-        xIdx += cOut; // xIdx
+        yIdx = tmp;
+        xIdx += cOut;
         xStride *= channel;
-        U bIdx = 0; // xb=0
+        U bIdx = 0;
         U bStride = batchSize;
 
-        tmp = Simt::UintDiv(yIdx, m9, s9);  // tmp = yIdx / yShape4;
-        U indexDivH = yIdx - tmp * yShape5; // indexDivH
+        tmp = Simt::UintDiv(yIdx, m9, s9);
+        U indexDivH = yIdx - tmp * yShape5;
         indexDivH += crops4;
-        U xCol = Simt::UintDiv(indexDivH, m10, s10); //  U xCol = indexDivH / bShape3; 表示在原来输入中第几列,xs_j
+        U xCol = Simt::UintDiv(indexDivH, m10, s10);
         U indexDivB = indexDivH - xCol * bShape4;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -294,10 +289,10 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
         bStride *= bShape4;
 
-        tmp = Simt::UintDiv(yIdx, m7, s7);  // tmp = yIdx / yShape4;
-        indexDivH = yIdx - tmp * yShape4; // indexDivH
+        tmp = Simt::UintDiv(yIdx, m7, s7);
+        indexDivH = yIdx - tmp * yShape4;
         indexDivH += crops3;
-        xCol = Simt::UintDiv(indexDivH, m8, s8); //  U xCol = indexDivH / bShape3; 表示在原来输入中第几列,xs_j
+        xCol = Simt::UintDiv(indexDivH, m8, s8);
         indexDivB = indexDivH - xCol * bShape3;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -305,10 +300,10 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
         bStride *= bShape3;
 
-        tmp = Simt::UintDiv(yIdx, m5, s5); // tmp = yIdx / yShape3;
-        indexDivH = yIdx - tmp * yShape3;  // indexDivH
+        tmp = Simt::UintDiv(yIdx, m5, s5);
+        indexDivH = yIdx - tmp * yShape3;
         indexDivH += crops2;
-        xCol = Simt::UintDiv(indexDivH, m6, s6); //  U xCol = indexDivH / bShape2; 表示在原来输入中第几列,xs_j
+        xCol = Simt::UintDiv(indexDivH, m6, s6);
         indexDivB = indexDivH - xCol * bShape2;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -316,10 +311,10 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
         bStride *= bShape2;
 
-        tmp = Simt::UintDiv(yIdx, m3, s3); // tmp = yIdx / yShape2;
-        indexDivH = yIdx - tmp * yShape2;  // indexDivH
+        tmp = Simt::UintDiv(yIdx, m3, s3);
+        indexDivH = yIdx - tmp * yShape2;
         indexDivH += crops1;
-        xCol = Simt::UintDiv(indexDivH, m4, s4); //  U xCol = indexDivH / bShape1; 表示在原来输入中第几列,xs_j
+        xCol = Simt::UintDiv(indexDivH, m4, s4);
         indexDivB = indexDivH - xCol * bShape1;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -327,10 +322,10 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
         bStride *= bShape1;
 
-        tmp = Simt::UintDiv(yIdx, m1, s1); // tmp = yIdx / yShape1;
-        indexDivH = yIdx - tmp * yShape1;  // indexDivH
+        tmp = Simt::UintDiv(yIdx, m1, s1);
+        indexDivH = yIdx - tmp * yShape1;
         indexDivH += crops0;
-        xCol = Simt::UintDiv(indexDivH, m2, s2); //  U xCol = indexDivH / bShape0; 表示在原来输入中第几列,xs_j
+        xCol = Simt::UintDiv(indexDivH, m2, s2);
         indexDivB = indexDivH - xCol * bShape0;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -338,7 +333,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
 
         xIdx += yIdx * xStride + bIdx * xStride;
-        y[index] = x[xIdx];
+        y[idx] = x[xIdx];
     }
 }
 
@@ -346,27 +341,27 @@ template <typename T, typename U>
 __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtComputeDimSix(
     U batchSize, U channel, uint64_t curCoreElement, U startIdx, U yShape1, U xShape1, U bShape0, U crops0, U yShape2,
     U xShape2, U bShape1, U crops1, U yShape3, U xShape3, U bShape2, U crops2, U yShape4, U xShape4, U bShape3,
-    U crops3, U yShape5, U xShape5, U bShape4, U crops4, U yShape6, U xShape6, U bShape5, U crops5, U m0, U s0, U m1, U s1, U m2, U s2, U m3, U s3, U m4, U s4, U m5, U s5, U m6, U s6, U m7, U s7, U m8,
-    U s8, U m9, U s9, U m10, U s10,U m11, U s11,U m12, U s12,__gm__ T* x, __ubuf__ T* y)
+    U crops3, U yShape5, U xShape5, U bShape4, U crops4, U yShape6, U xShape6, U bShape5, U crops5, U m0, U s0, U m1,
+    U s1, U m2, U s2, U m3, U s3, U m4, U s4, U m5, U s5, U m6, U s6, U m7, U s7, U m8, U s8, U m9, U s9, U m10, U s10,
+    U m11, U s11, U m12, U s12, __gm__ T* x, __ubuf__ T* y)
 {
     for (uint64_t idx = Simt::GetThreadIdx(); idx < curCoreElement; idx += Simt::GetThreadNum()) {
-        U index = U(startIdx + idx);
+        U yIdx = U(startIdx + idx);
         U xIdx = 0;
         U xStride = 1;
-        U yIdx = index;
-        // 计算remain_shape
-        U tmp = Simt::UintDiv(yIdx, m0, s0); // U tmp = yIdx / channel_ ;
+
+        U tmp = Simt::UintDiv(yIdx, m0, s0);
         U cOut = yIdx - tmp * channel;
-        yIdx = tmp;   // yt
-        xIdx += cOut; // xIdx
+        yIdx = tmp;
+        xIdx += cOut;
         xStride *= channel;
-        U bIdx = 0; // xb=0
+        U bIdx = 0;
         U bStride = batchSize;
 
-        tmp = Simt::UintDiv(yIdx, m11, s11);  // tmp = yIdx / yShape4;
-        U indexDivH = yIdx - tmp * yShape6; // indexDivH
+        tmp = Simt::UintDiv(yIdx, m11, s11);
+        U indexDivH = yIdx - tmp * yShape6;
         indexDivH += crops5;
-        U xCol = Simt::UintDiv(indexDivH, m12, s12); //  U xCol = indexDivH / bShape3; 表示在原来输入中第几列,xs_j
+        U xCol = Simt::UintDiv(indexDivH, m12, s12);
         U indexDivB = indexDivH - xCol * bShape5;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -374,10 +369,10 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
         bStride *= bShape5;
 
-        tmp = Simt::UintDiv(yIdx, m9, s9);  // tmp = yIdx / yShape4;
-        indexDivH = yIdx - tmp * yShape5; // indexDivH
+        tmp = Simt::UintDiv(yIdx, m9, s9);
+        indexDivH = yIdx - tmp * yShape5;
         indexDivH += crops4;
-        xCol = Simt::UintDiv(indexDivH, m10, s10); //  U xCol = indexDivH / bShape3; 表示在原来输入中第几列,xs_j
+        xCol = Simt::UintDiv(indexDivH, m10, s10);
         indexDivB = indexDivH - xCol * bShape4;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -385,10 +380,10 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
         bStride *= bShape4;
 
-        tmp = Simt::UintDiv(yIdx, m7, s7);  // tmp = yIdx / yShape4;
-        indexDivH = yIdx - tmp * yShape4; // indexDivH
+        tmp = Simt::UintDiv(yIdx, m7, s7);
+        indexDivH = yIdx - tmp * yShape4;
         indexDivH += crops3;
-        xCol = Simt::UintDiv(indexDivH, m8, s8); //  U xCol = indexDivH / bShape3; 表示在原来输入中第几列,xs_j
+        xCol = Simt::UintDiv(indexDivH, m8, s8);
         indexDivB = indexDivH - xCol * bShape3;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -396,10 +391,10 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
         bStride *= bShape3;
 
-        tmp = Simt::UintDiv(yIdx, m5, s5); // tmp = yIdx / yShape3;
-        indexDivH = yIdx - tmp * yShape3;  // indexDivH
+        tmp = Simt::UintDiv(yIdx, m5, s5);
+        indexDivH = yIdx - tmp * yShape3;
         indexDivH += crops2;
-        xCol = Simt::UintDiv(indexDivH, m6, s6); //  U xCol = indexDivH / bShape2; 表示在原来输入中第几列,xs_j
+        xCol = Simt::UintDiv(indexDivH, m6, s6);
         indexDivB = indexDivH - xCol * bShape2;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -407,10 +402,10 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
         bStride *= bShape2;
 
-        tmp = Simt::UintDiv(yIdx, m3, s3); // tmp = yIdx / yShape2;
-        indexDivH = yIdx - tmp * yShape2;  // indexDivH
+        tmp = Simt::UintDiv(yIdx, m3, s3);
+        indexDivH = yIdx - tmp * yShape2;
         indexDivH += crops1;
-        xCol = Simt::UintDiv(indexDivH, m4, s4); //  U xCol = indexDivH / bShape1; 表示在原来输入中第几列,xs_j
+        xCol = Simt::UintDiv(indexDivH, m4, s4);
         indexDivB = indexDivH - xCol * bShape1;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -418,10 +413,10 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
         bStride *= bShape1;
 
-        tmp = Simt::UintDiv(yIdx, m1, s1); // tmp = yIdx / yShape1;
-        indexDivH = yIdx - tmp * yShape1;  // indexDivH
+        tmp = Simt::UintDiv(yIdx, m1, s1);
+        indexDivH = yIdx - tmp * yShape1;
         indexDivH += crops0;
-        xCol = Simt::UintDiv(indexDivH, m2, s2); //  U xCol = indexDivH / bShape0; 表示在原来输入中第几列,xs_j
+        xCol = Simt::UintDiv(indexDivH, m2, s2);
         indexDivB = indexDivH - xCol * bShape0;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -429,7 +424,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
 
         xIdx += yIdx * xStride + bIdx * xStride;
-        y[index] = x[xIdx];
+        y[idx] = x[xIdx];
     }
 }
 
@@ -437,27 +432,28 @@ template <typename T, typename U>
 __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtComputeDimSeven(
     U batchSize, U channel, uint64_t curCoreElement, U startIdx, U yShape1, U xShape1, U bShape0, U crops0, U yShape2,
     U xShape2, U bShape1, U crops1, U yShape3, U xShape3, U bShape2, U crops2, U yShape4, U xShape4, U bShape3,
-    U crops3, U yShape5, U xShape5, U bShape4, U crops4, U yShape6, U xShape6, U bShape5, U crops5,U yShape7, U xShape7, U bShape6, U crops6, U m0, U s0, U m1, U s1, U m2, U s2, U m3, U s3, U m4, U s4, U m5, U s5, U m6, U s6, U m7, U s7, U m8,
-    U s8, U m9, U s9, U m10, U s10,U m11, U s11,U m12, U s12,U m13, U s13,U m14, U s14,__gm__ T* x, __ubuf__ T* y)
+    U crops3, U yShape5, U xShape5, U bShape4, U crops4, U yShape6, U xShape6, U bShape5, U crops5, U yShape7,
+    U xShape7, U bShape6, U crops6, U m0, U s0, U m1, U s1, U m2, U s2, U m3, U s3, U m4, U s4, U m5, U s5, U m6, U s6,
+    U m7, U s7, U m8, U s8, U m9, U s9, U m10, U s10, U m11, U s11, U m12, U s12, U m13, U s13, U m14, U s14,
+    __gm__ T* x, __ubuf__ T* y)
 {
     for (uint64_t idx = Simt::GetThreadIdx(); idx < curCoreElement; idx += Simt::GetThreadNum()) {
-        U index = U(startIdx + idx);
+        U yIdx = U(startIdx + idx);
         U xIdx = 0;
         U xStride = 1;
-        U yIdx = index;
-        // 计算remain_shape
-        U tmp = Simt::UintDiv(yIdx, m0, s0); // U tmp = yIdx / channel_ ;
+
+        U tmp = Simt::UintDiv(yIdx, m0, s0);
         U cOut = yIdx - tmp * channel;
-        yIdx = tmp;   // yt
-        xIdx += cOut; // xIdx
+        yIdx = tmp;
+        xIdx += cOut;
         xStride *= channel;
-        U bIdx = 0; // xb=0
+        U bIdx = 0;
         U bStride = batchSize;
 
-        tmp = Simt::UintDiv(yIdx, m13, s13);  // tmp = yIdx / yShape4;
-        U indexDivH = yIdx - tmp * yShape7; // indexDivH
+        tmp = Simt::UintDiv(yIdx, m13, s13);
+        U indexDivH = yIdx - tmp * yShape7;
         indexDivH += crops6;
-        U xCol = Simt::UintDiv(indexDivH, m14, s14); //  U xCol = indexDivH / bShape3; 表示在原来输入中第几列,xs_j
+        U xCol = Simt::UintDiv(indexDivH, m14, s14);
         U indexDivB = indexDivH - xCol * bShape6;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -465,10 +461,10 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
         bStride *= bShape6;
 
-        tmp = Simt::UintDiv(yIdx, m11, s11);  // tmp = yIdx / yShape4;
-        indexDivH = yIdx - tmp * yShape6; // indexDivH
+        tmp = Simt::UintDiv(yIdx, m11, s11);
+        indexDivH = yIdx - tmp * yShape6;
         indexDivH += crops5;
-        xCol = Simt::UintDiv(indexDivH, m12, s12); //  U xCol = indexDivH / bShape3; 表示在原来输入中第几列,xs_j
+        xCol = Simt::UintDiv(indexDivH, m12, s12);
         indexDivB = indexDivH - xCol * bShape5;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -476,10 +472,10 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
         bStride *= bShape5;
 
-        tmp = Simt::UintDiv(yIdx, m9, s9);  // tmp = yIdx / yShape4;
-        indexDivH = yIdx - tmp * yShape5; // indexDivH
+        tmp = Simt::UintDiv(yIdx, m9, s9);
+        indexDivH = yIdx - tmp * yShape5;
         indexDivH += crops4;
-        xCol = Simt::UintDiv(indexDivH, m10, s10); //  U xCol = indexDivH / bShape3; 表示在原来输入中第几列,xs_j
+        xCol = Simt::UintDiv(indexDivH, m10, s10);
         indexDivB = indexDivH - xCol * bShape4;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -487,10 +483,10 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
         bStride *= bShape4;
 
-        tmp = Simt::UintDiv(yIdx, m7, s7);  // tmp = yIdx / yShape4;
-        indexDivH = yIdx - tmp * yShape4; // indexDivH
+        tmp = Simt::UintDiv(yIdx, m7, s7);
+        indexDivH = yIdx - tmp * yShape4;
         indexDivH += crops3;
-        xCol = Simt::UintDiv(indexDivH, m8, s8); //  U xCol = indexDivH / bShape3; 表示在原来输入中第几列,xs_j
+        xCol = Simt::UintDiv(indexDivH, m8, s8);
         indexDivB = indexDivH - xCol * bShape3;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -498,10 +494,10 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
         bStride *= bShape3;
 
-        tmp = Simt::UintDiv(yIdx, m5, s5); // tmp = yIdx / yShape3;
-        indexDivH = yIdx - tmp * yShape3;  // indexDivH
+        tmp = Simt::UintDiv(yIdx, m5, s5);
+        indexDivH = yIdx - tmp * yShape3;
         indexDivH += crops2;
-        xCol = Simt::UintDiv(indexDivH, m6, s6); //  U xCol = indexDivH / bShape2; 表示在原来输入中第几列,xs_j
+        xCol = Simt::UintDiv(indexDivH, m6, s6);
         indexDivB = indexDivH - xCol * bShape2;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -509,10 +505,10 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
         bStride *= bShape2;
 
-        tmp = Simt::UintDiv(yIdx, m3, s3); // tmp = yIdx / yShape2;
-        indexDivH = yIdx - tmp * yShape2;  // indexDivH
+        tmp = Simt::UintDiv(yIdx, m3, s3);
+        indexDivH = yIdx - tmp * yShape2;
         indexDivH += crops1;
-        xCol = Simt::UintDiv(indexDivH, m4, s4); //  U xCol = indexDivH / bShape1; 表示在原来输入中第几列,xs_j
+        xCol = Simt::UintDiv(indexDivH, m4, s4);
         indexDivB = indexDivH - xCol * bShape1;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -520,10 +516,10 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
         bStride *= bShape1;
 
-        tmp = Simt::UintDiv(yIdx, m1, s1); // tmp = yIdx / yShape1;
-        indexDivH = yIdx - tmp * yShape1;  // indexDivH
+        tmp = Simt::UintDiv(yIdx, m1, s1);
+        indexDivH = yIdx - tmp * yShape1;
         indexDivH += crops0;
-        xCol = Simt::UintDiv(indexDivH, m2, s2); //  U xCol = indexDivH / bShape0; 表示在原来输入中第几列,xs_j
+        xCol = Simt::UintDiv(indexDivH, m2, s2);
         indexDivB = indexDivH - xCol * bShape0;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -531,7 +527,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         bIdx += indexDivB * bStride;
 
         xIdx += yIdx * xStride + bIdx * xStride;
-        y[index] = x[xIdx];
+        y[idx] = x[xIdx];
     }
 }
 
