@@ -575,7 +575,7 @@ static void SearchBigBlocksTileInfo(
     // TODO 计算 C
     // C：在UB多只能存放 C 个小块
     // 需要完成核函数
-    int64_t C=ubSize / elementSize / (out->sF);
+    int64_t C=ubSize / elementSize / 16;
     
     int64_t N_r = out->N_R;
     int64_t N_a = out->N_A;
@@ -616,8 +616,10 @@ static void SearchBigBlocksTileInfo(
     optimumMethod = currentMethod;
     out->n_R = best_n_r;
     out->rRounds = Ops::Base::CeilDiv<int64_t>(N_r, best_n_r);
+    out->bigRoundR = Ops::Base::FloorDiv<int64_t>(N_r, best_n_r);
     out->n_A = std::min(N_a, Ops::Base::FloorDiv(C, best_n_r));
     out->aRounds = Ops::Base::CeilDiv<int64_t>(N_a, out->n_A);
+    out->bigRoundA = Ops::Base::FloorDiv<int64_t>(N_a, out->n_A);
     if(currentMethod == REDUCE_MEAN_WITH_COUNT_MEHOD_A) {
         int64_t bigCoreCount = best_n_r % coreNum;
         out->bigCoreR = bigCoreCount>0 ? bigCoreCount : coreNum;
