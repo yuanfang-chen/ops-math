@@ -711,7 +711,7 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     int optimumMethod;
     SearchBigBlocksTileInfo(context, elementSize, coreNum, ubSize, tiling, optimumMethod);
 
-    context->SetBlockDim(coreNum);
+    context->SetBlockDim(std::min<uint32_t>(coreNum, static_cast<uint32_t>(tiling->n_R)));
 
     // // 分配GlobalMemory
     OP_CHECK_IF(
