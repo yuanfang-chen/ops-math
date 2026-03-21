@@ -288,6 +288,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore(int round
             syncLocalMemory.FreeTensor(sync_buf);
         }
     }
+    AscendC::SyncAll();
 }
 
 } // namespace NsReduceMeanWithCount
