@@ -547,6 +547,7 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, TopKV2TilingD
         " sortTileInfo.ubSize=%u, maxCoreNum=%lu, usrSize=%d.", ubSize, blockUbAglinSize, 
         sortTileInfo.dtypeSize, sortTileInfo.y2DtypeSize, sortTileInfo.ubSize, maxCoreNum, *usrSize);
 
+    topkTilingData.set_tilingKeyForSort(tilingKey);
     topkTilingData.set_lastAxisNumForSort(sortAxisNum);
     topkTilingData.set_unsortedDimNumForSort(unSortDimNum);
     topkTilingData.set_oneCoreRowNumForSort(sortTileInfo.oneCoreRowNum);
