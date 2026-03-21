@@ -9,7 +9,7 @@
 */
 
 /*!
-* \file satteless_random_normal_v3_tiling_arch35.cpp
+* \file stateless_random_normal_v3_tiling_arch35.cpp
 * \brief
 */
 
@@ -28,13 +28,13 @@ namespace optiling {
 static constexpr uint16_t INPUT_IDX_SHAPE = 0;
 static constexpr uint16_t INPUT_IDX_KEY = 1;
 static constexpr uint16_t INPUT_IDX_COUNTER = 2;
-static constexpr uint16_t INPUT_IDX_ALG = 3;
-static constexpr uint16_t INPUT_IDX_MEAN = 4;
-static constexpr uint16_t INPUT_IDX_STDEV = 5;
+static constexpr uint16_t INPUT_IDX_MEAN = 3;
+static constexpr uint16_t INPUT_IDX_STDEV = 4;
 static constexpr uint16_t OUTPUT_IDX_Y = 0;
 static constexpr uint16_t CORE_ALIGN_SIZE = 512;
 static constexpr uint32_t MEAN_SCALAR_FLAG = 1;
 static constexpr uint32_t STDEV_SCALAR_FLAG = 2;
+static constexpr uint32_t BASE_SPLIT_UB_NUM = 5;
 // ========== 仅需配置校验规则+特定字段回调函数 ==========
 OpTilingConfig StatelessRandomNormalV3Tiling::BuildOpConfig()
 {
@@ -44,16 +44,12 @@ OpTilingConfig StatelessRandomNormalV3Tiling::BuildOpConfig()
             {0, {{ge::DT_INT32, ge::DT_INT64}, -1, {1}, nullptr}},  // shape
             {1, {{ge::DT_UINT64}, 1, {}, nullptr}}, // key
             {2, {{ge::DT_UINT64}, -1, {}, nullptr}}, // counter
-            {3, {{ge::DT_INT32}, 1, {}, nullptr}}, // alg
-            {4, {{ge::DT_FLOAT}, -1, {}, nullptr}},   // mean (scalar or tensor)
-            {5, {{ge::DT_FLOAT}, -1, {}, nullptr}},  // stdev (scalar or tensor)
+            {3, {{ge::DT_FLOAT}, -1, {}, nullptr}},   // mean (scalar or tensor)
+            {4, {{ge::DT_FLOAT}, -1, {}, nullptr}},  // stdev (scalar or tensor)
         };
     config.outputCheckRules = {
-        // 输出索引:  dtype列表，shapeSize，dim_num
         {0, {{ge::DT_FLOAT, ge::DT_BF16, ge::DT_FLOAT16}, -1, {1,2,3,4,5,6,7,8}, nullptr}}
     };  // y
-
-    // 获取output_size：从输出shape获取
     config.getOutputSize = [](gert::TilingContext* ctx, int64_t& shapeSize) -> ge::graphStatus {
         auto outputShape = ctx->GetOutputShape(OUTPUT_IDX_Y);
         OP_CHECK_NULL_WITH_CONTEXT(ctx, outputShape);
@@ -61,18 +57,13 @@ OpTilingConfig StatelessRandomNormalV3Tiling::BuildOpConfig()
         return ge::GRAPH_SUCCESS;
     };
 
-    // 获取key[2]：从attr1(seed) counter[4] attr(seed2)
     config.getKeyAndCounter = [](gert::TilingContext* ctx, uint32_t key[2], uint32_t counter[4]) -> ge::graphStatus {
         return RandomUtils::GetKeyAndCounterFromTensor<INPUT_IDX_KEY, INPUT_IDX_COUNTER>(ctx, key, counter);
     };
 
-    // 根据 mean/stdev 是否为 Tensor 动态计算 UB buffer 数量
-    // 基础 5 个 buffer: philoxQueBuf_ + philoxQueBufY_ + uniformResult_ + outQue_(slot0) + outQue_(slot1)
-    // Tensor 场景下需要额外的独立 buffer 用于 CopyIn mean/stdev 数据
     config.getBufferNum = [](gert::TilingContext* ctx, int64_t& bufNum) -> ge::graphStatus {
         auto outputDesc = ctx->GetOutputDesc(OUTPUT_IDX_Y);
         OP_CHECK_NULL_WITH_CONTEXT(ctx, outputDesc);
-        static constexpr uint32_t BASE_SPLIT_UB_NUM = 5;
         uint32_t extraBufNum = 0;
 
         auto meanTensor = ctx->GetInputTensor(INPUT_IDX_MEAN);
@@ -134,6 +125,6 @@ static ge::graphStatus TilingStatelessRandomNormalV3(gert::TilingContext* tiling
 IMPL_OP_OPTILING(StatelessRandomNormalV3)
     .Tiling(TilingStatelessRandomNormalV3)
     .TilingParse<RandomOperatorCompileInfo>(TilingPrepare4StatelessRandomNormalV3Tiling)
-    .TilingInputsDataDependency({INPUT_IDX_KEY, INPUT_IDX_COUNTER, INPUT_IDX_ALG});
+    .TilingInputsDataDependency({INPUT_IDX_KEY, INPUT_IDX_COUNTER});
 
 } // namespace optiling
