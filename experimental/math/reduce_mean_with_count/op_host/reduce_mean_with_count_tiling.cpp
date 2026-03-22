@@ -153,6 +153,7 @@ struct MergedDimInfo {
     size_t dimSize=0;
     std::array<size_t, MAX_DIM_SIZE_X> dim;
     std::array<bool, MAX_DIM_SIZE_X> isR;
+    size_t totalLen;
     size_t ylen;
 };
 
@@ -242,7 +243,7 @@ static ge::graphStatus MergeAxes(
     }
 
     // 再次合并
-    size_t newDimSize = 0;
+    size_t newDimSize = 0, totalLen=1;
     for(size_t i=0; i<out.dimSize; ) {
         int k=i++;
         
@@ -258,9 +259,11 @@ static ge::graphStatus MergeAxes(
         out.dim[newDimSize] = len;
         out.isR[newDimSize] = out.isR[k];
         if(!out.isR[k]) out.ylen*=len;
+        totalLen*=len;
         newDimSize++;
     }
     out.dimSize = newDimSize;
+    out.totalLen = totalLen;
 
     return ge::GRAPH_SUCCESS;
 }
@@ -367,7 +370,7 @@ static void SearchS(
         std::max<int64_t>(e/2,1)
     );
 
-    for(; now_s <= s_upper; now_s++) {
+    for(; now_s < s_upper; now_s++) {
         double vectorScore = CalcVectorScore(now_s, now_F, e, elementSizeD);
         double totalScore = cacheScore + vectorScore;
         if(totalScore >= maxScore) {
@@ -392,6 +395,11 @@ static SmallBlockInfo SearchSmallBlockInfo(
 )
 {
     SmallBlockInfo out;
+    out.s=1;
+    out.dim_e = dimInfo.dimSize;
+    out.f = dimInfo.totalLen;
+    
+
     const int kSmallBlockLenUpper = SMALL_BLOCK_SIZE_UPPER / elementSizeT;
     const int kSmallBlockLenLower = SMALL_BLOCK_SIZE_LOWER / elementSizeT;
 
@@ -420,14 +428,21 @@ static SmallBlockInfo SearchSmallBlockInfo(
             now_F, e, maxScore, out.f, out.dim_e, out.s);
     }
 
-    out.sfa=1;
-    for(size_t i=0; i<dimInfo.dimSize; i++) {
-        if(dimInfo.isR[i]) {
-            N_r *= dimInfo.dim[i];
+    if(static_cast<uint64_t>(out.dim_e) < dimInfo.dimSize) {
+        // 存在大块坐标
+
+        if(dimInfo.isR[out.dim_e]) {
+            N_r *= Ops::Base::CeilDiv<int64_t>(dimInfo.dim[out.dim_e], out.s);
         } else {
-            N_a *= dimInfo.dim[i];
-            if(i < static_cast<size_t>(out.dim_e)) {
-                out.sfa *= dimInfo.dim[i];
+            N_a *= Ops::Base::CeilDiv<int64_t>(dimInfo.dim[out.dim_e], out.s);
+        }
+
+        // 其他维
+        for(size_t i=out.dim_e+1; i<dimInfo.dimSize; i++) {
+            if(dimInfo.isR[out.dim_e]) {
+                N_r *= dimInfo.dim[i];
+            } else {
+                N_a *= dimInfo.dim[i];
             }
         }
     }
