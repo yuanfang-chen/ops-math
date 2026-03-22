@@ -622,7 +622,7 @@ static void BitsetToMask(
     std::bitset<SMALL_BLOCK_LEN_UPPER> bitset2{bitset};
     for(size_t i=0; i<4; i++) {
         int t = maxLen - i*64;
-        uint64_t mask2 = t<64 ? (1ULL << t) : -1ULL;
+        uint64_t mask2 = t<64 ? (t>0 ?(1ULL << t)-1:0ULL) : -1ULL;
         mask_flat[i] = (bitset2&low64).to_ullong() & mask2;
         bitset2 >>= std::numeric_limits<uint64_t>::digits;
     }
@@ -703,9 +703,6 @@ static void FillTilingInfo(
             coordInfo = &axis.R_QAxis;
         } else {
             coordInfo = &axis.A_QAxis;
-
-            axis.A_QAxis.out_stride[coordInfo->dimCount] = out_stride;
-            out_stride *= dimInfo.dim[dim_e];
         }
 
         // 因为不会加 dim[es] 中 i_{dim[es]} = ceil(e/s)（最后一块）的长度
