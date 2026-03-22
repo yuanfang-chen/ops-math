@@ -21,8 +21,6 @@
 #include "opdev/platform.h"
 #include "op_api/aclnn_check.h"
 
-#define NUM_512 512
-
 using namespace op;
 namespace l0op {
 

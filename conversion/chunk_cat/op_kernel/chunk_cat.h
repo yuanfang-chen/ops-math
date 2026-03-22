@@ -315,8 +315,7 @@ private:
         tensorInfo.chunkRow = tensorInfo.chunkDimSize / tensorInfo.chunkCol;
         tensorInfo.chunkRowAlign = GetAlign(tensorInfo.chunkDimSize, tensorInfo.chunkCol) / tensorInfo.chunkCol;
         int64_t localOffsetIncrement = isAllAlign_ ? ubLoopInfo.currentUbRowFactor * tensorInfo.splitCol :
-                                         (isHalfAlign_ ? TRANS_BLOCK * HALF * tensorInfo.splitCol :
-                                                         TRANS_BLOCK * srcEleUbBlock_ * tensorInfo.splitCol);
+            (isHalfAlign_ ? TRANS_BLOCK * HALF * tensorInfo.splitCol : TRANS_BLOCK * srcEleUbBlock_ * tensorInfo.splitCol);
         if (ubLoopInfo.rowStart >= tensorInfo.chunkRowAlign) {
             ubLoopInfo.inputCol[ubLoopInfo.count] = tensorInfo.splitCol;
             ubLoopInfo.totalUbColAlign += tensorInfo.splitCol;
@@ -419,8 +418,7 @@ private:
             uint16_t actualCol = ubLoopInfo.inputCol[i] > 0 ? ubLoopInfo.inputCol[i] : -ubLoopInfo.inputCol[i];
             uint16_t blockLen = actualCol * TRANS_BLOCK / srcEleUbBlock_;
             uint16_t srcGap = ubLoopInfo.inputCol[i] > 0 ? 0 :
-                              (GetAlign(-ubLoopInfo.inputCol[i], srcEleUbBlock_) + ubLoopInfo.inputCol[i]) *
-                              TRANS_BLOCK / srcEleUbBlock_;
+                (GetAlign(-ubLoopInfo.inputCol[i], srcEleUbBlock_) + ubLoopInfo.inputCol[i]) * TRANS_BLOCK / srcEleUbBlock_;
             uint16_t dstGap = GetAlign(ubLoopInfo.totalUbCol, dstEleUbBlock_) * TRANS_BLOCK / srcEleUbBlock_ - blockLen;
             if constexpr (NO_NEED_ALIGN) {
                 dstGap = ubLoopInfo.totalUbCol * TRANS_BLOCK / srcEleUbBlock_ - blockLen;
