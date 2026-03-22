@@ -587,7 +587,7 @@ static void DuplicateBitset(
     size_t current_len
 )
 {
-    size_t copy_count = current_len-1;
+    size_t copy_count = current_len;
     size_t half_copy_count = copy_count >> 1;
 
     size_t j=1;

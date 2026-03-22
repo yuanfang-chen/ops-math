@@ -63,7 +63,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInSmallBlock(
     AscendC::LocalTensor<T>& count_sum,
     int64_t GM_offset, int64_t local_offset, int64_t local_len, int64_t sfAligned)
 {
-    DataCopyExtParams dataCopyExtParams{1, static_cast<uint32_t>(local_len), 0, 0, 0};
+    DataCopyExtParams dataCopyExtParams{1, static_cast<uint32_t>(local_len*sizeof(T)), 0, 0, 0};
     uint8_t unaligned = local_len % VECTOR_SIZE_W / sizeof(T);
     uint8_t right_padding = unaligned ? VECTOR_SIZE_W / sizeof(T) - local_len : 0;
     DataCopyPadExtParams<T> dataCopyPadExtParams{
