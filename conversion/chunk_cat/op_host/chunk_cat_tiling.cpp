@@ -18,12 +18,11 @@
 
 namespace optiling {
 
-constexpr uint32_t UB_BLOCK_SIZE = 32;
-constexpr uint32_t TRANS_BLOCK = 16;
-constexpr uint32_t RESERVE_UB = 256;
-constexpr uint32_t HALF = 2;
-constexpr uint32_t ONETHIRD = 3;
-constexpr uint32_t DOUBLE = 2;
+constexpr uint32_t UB_BLOCK_SIZE = 32; // UB块大小
+constexpr uint32_t TRANS_BLOCK = 16; // 转置行数
+constexpr uint32_t RESERVE_UB = 256; // 接口获取UB的预留空间
+constexpr uint32_t HALF = 2; // 半对齐/UB对半切分
+constexpr uint32_t ONETHIRD = 3; // UB对三切分
 
 static const std::set<ge::DataType> supportedDtype =
     {ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16};
@@ -96,11 +95,10 @@ ge::graphStatus ChunkCatTiling::GetInputInfo()
     srcEleUbBlock_ = UB_BLOCK_SIZE / srcDtypeSize_;
     if (inputDataType != outputDataType) {
         inUbSize_ = (ubSize_ + RESERVE_UB) / ONETHIRD;
-        outUbSize_ = inUbSize_ * DOUBLE;
     } else {
         inUbSize_ = (ubSize_ + RESERVE_UB) / HALF;
-        outUbSize_ = inUbSize_;
     }
+    outUbSize_ = (ubSize_ + RESERVE_UB) - inUbSize_ ;
     return ge::GRAPH_SUCCESS;
 }
 
