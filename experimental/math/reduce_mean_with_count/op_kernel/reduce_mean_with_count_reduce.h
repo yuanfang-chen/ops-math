@@ -85,7 +85,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::SmallReduce(const Method1Bl
     const int32_t sfa_Aligned = tilingData->arsFAxis.sfa_AlignedToVectorW;
     const int32_t sf_Aligned = tilingData->arsFAxis.sf_AlignedToVectorW;
     
-    if (sf_Aligned <= VECTOR_OP_MASK_LENGTH) {
+    if (sf_Aligned <= VECTOR_OP_MASK_LENGTH / sizeof(DTYPE) * 2) {
         ProcessSingleReduce(sfa, sfa_Aligned, sf_Aligned, block);
     } else {
         ProcessDoubleReduce(sfa, sfa_Aligned, sf_Aligned, block);
