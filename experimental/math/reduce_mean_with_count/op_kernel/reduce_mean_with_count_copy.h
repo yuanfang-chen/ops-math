@@ -124,11 +124,12 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOutA(const Method1Bloc
     size_t pos = toAPos(block, tilingData->method1BlockAxis);
     uint64_t local_begin = 0;
     PhysicalAddressBlock out;
+    DataCopyExtParams dataCopyExtParams{1, 0, 0, 0, 0};
 
     for (int64_t core_a = 0; core_a < block.snA; core_a++, pos++) {
         out = toPhysicalAddressBlockOutput(pos, tilingData->arsFAxis);
-
-        AscendC::DataCopy(yGM[out.begin], outputLocal[local_begin], out.len);
+        dataCopyExtParams.blockLen = out.len;
+        AscendC::DataCopyPad(yGM[out.begin], outputLocal[local_begin], dataCopyExtParams);
         
         local_begin += tilingData->arsFAxis.sfa_AlignedToVectorW;
     }
