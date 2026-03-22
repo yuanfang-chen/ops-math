@@ -64,7 +64,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInSmallBlock(
     int64_t GM_offset, int64_t local_offset, int64_t local_len, int64_t sfAligned)
 {
     DataCopyExtParams dataCopyExtParams{1, static_cast<uint32_t>(local_len*sizeof(T)), 0, 0, 0};
-    uint8_t unaligned = local_len % VECTOR_SIZE_W / sizeof(T);
+    uint8_t unaligned = local_len % (VECTOR_SIZE_W / sizeof(T));
     uint8_t right_padding = unaligned ? VECTOR_SIZE_W / sizeof(T) - local_len : 0;
     DataCopyPadExtParams<T> dataCopyPadExtParams{
         unaligned!=0,
@@ -80,12 +80,12 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInSmallBlock(
     AscendC::DataCopyPad(count_sum[local_offset], countSumGm[GM_offset], dataCopyExtParams, dataCopyPadExtParams);
 
     if (local_len + right_padding < sfAligned) {
-        size_t begin = local_offset + local_len + right_padding;
-        size_t len = sfAligned - begin;
-        if (len > 0) {
-            AscendC::Duplicate<T>(x[begin], 0, len);
-            AscendC::Duplicate<T>(count[begin], 0, len);
-            AscendC::Duplicate<T>(count_sum[begin], 1, len);
+        size_t len1 =  local_len + right_padding;
+        size_t len2 = sfAligned - len1;
+        size_t begin = local_offset + len1;
+        AscendC::Duplicate<T>(x[begin], 0, len2);
+        AscendC::Duplicate<T>(count[begin], 0, len2);
+        AscendC::Duplicate<T>(count_sum[begin], 1, len2);
         }
     }
 }
@@ -128,7 +128,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOutA(const Method1Bloc
 
     for (int64_t core_a = 0; core_a < block.snA; core_a++, pos++) {
         out = toPhysicalAddressBlockOutput(pos, tilingData->arsFAxis);
-        dataCopyExtParams.blockLen = out.len;
+        dataCopyExtParams.blockLen = out.len*sizeof(T);
         AscendC::DataCopyPad(yGM[out.begin], outputLocal[local_begin], dataCopyExtParams);
         
         local_begin += tilingData->arsFAxis.sfa_AlignedToVectorW;
