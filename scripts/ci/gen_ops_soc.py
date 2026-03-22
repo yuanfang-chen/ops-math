@@ -223,7 +223,6 @@ def grouped(repository_path, soc, group_size):
                 full_path = os.path.join(root, file)
                 op_name = file.replace('_def.cpp', '')
 
-                # 提取 AICore 配置
                 ai_core_configs = extract_ai_core_configs(full_path)
                 current_path = full_path
                 for _ in range(3):
