@@ -167,6 +167,15 @@ static aclnnStatus SplitToChunkCat(const aclTensorList* tensors, int64_t dim, in
             tensorListA.emplace_back(contiguous);
         }
     }
+    if (tensorListA.size() == 1) {
+        auto tensorList = executor->AllocTensorList(tensorListA.data(), tensorListA.size());
+        auto concatTensor = l0op::ChunkCat(tensorList, dim, numchunks, outType, executor);
+        CHECK_RET(concatTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        CHECK_RET(CheckShapeAndScalarSame(concatTensor, out), ACLNN_ERR_PARAM_INVALID);
+        auto viewCopyResult = l0op::ViewCopy(concatTensor, out, executor);
+        CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        return ACLNN_SUCCESS;
+    }
     while (tensorListA.size() > 1) {
         op::FVector<const aclTensor*> tensorListOnce;
         op::FVector<const aclTensor*> tensorListB;
