@@ -30,11 +30,22 @@ __aicore__ inline static int64_t GetPhysicalOffsetByQAxis(uint64_t Q, const QAxi
     return res;
 }
 
-__aicore__ inline static int64_t GetPhysicalOffsetByARPos(ARPos pos, const ARsFAxis &axis)
+__aicore__ inline static int64_t GetPhysicalOutputOffsetByAAxis(uint64_t A, const AQAxis &axis)
+{
+    int64_t res = 0;
+    for (int64_t i = 0; i < axis.dimCount; i++) {
+        res += (A % axis.len[i]) * axis.out_stride[i];
+        A /= axis.len[i];
+    }
+    return res;    
+}
+
+__aicore__ inline static int64_t GetPhysicalInputOffsetByARPos(ARPos pos, const ARsFAxis &axis)
 {
     return GetPhysicalOffsetByQAxis(pos.A, axis.A_QAxis) + 
         GetPhysicalOffsetByQAxis(pos.R, axis.R_QAxis);
 }
+
 
 __aicore__ inline static PhysicalAddressBlock toPhysicalAddressBlockInput(
     const ARPos &pos, const ARsFAxis &axis
@@ -45,8 +56,8 @@ __aicore__ inline static PhysicalAddressBlock toPhysicalAddressBlockInput(
         GetPhysicalOffsetByQAxis(pos.R, axis.R_QAxis);
     bool isIncomplete = 
         (axis.isAIncomplete || axis.isRIncomplete) &&
-        (res.begin / axis.F % axis.e + axis.s > axis.e);
-    res.len = axis.sF[isIncomplete];
+        (res.begin / axis.f % axis.e + axis.s > axis.e);
+    res.len = axis.sf[isIncomplete];
     return res;
 }
 
@@ -55,12 +66,12 @@ __aicore__ inline static PhysicalAddressBlock toPhysicalAddressBlockOutput(
 )
 {
     PhysicalAddressBlock res;
-    res.begin = GetPhysicalOffsetByQAxis(pos.A, axis.A_QAxis);
+    res.begin = GetPhysicalOutputOffsetByAAxis(pos.A, axis.A_QAxis);
 
     bool isAIncomplete = 
         (axis.isAIncomplete) &&
-        (res.begin / axis.F % axis.e + axis.s > axis.e);
-    res.len = axis.sFA[isAIncomplete];
+        (pos.A % axis.A_QAxis.len[0] + 1 == pos.A % axis.A_QAxis.len[0]);
+    res.len = axis.sfa[isAIncomplete];
     return res;
 }
 
@@ -71,30 +82,18 @@ __aicore__ inline static PhysicalAddressBlock toPhysicalAddressBlockStorage(
 )
 {
     PhysicalAddressBlock res;
-    res.begin = (pos.R * s_nA + pos.A) * axis.sF_AlignedToVectorW;
+    res.begin = (pos.R * s_nA + pos.A) * axis.sf_AlignedToVectorW;
+    
+    
     bool isAIncomplete = 
         (axis.isAIncomplete) &&
-        (res.begin / axis.F % axis.e + axis.s > axis.e);
-    res.len = axis.sF[isAIncomplete];
-    return res;
-}
-
-__aicore__ inline static PhysicalAddressBlock toPhysicalAddressBlockStorageReducedAlignA(
-    const ARPos &pos, const Method1BlockAxis &axis1, const ARsFAxis &axis
-)
-{
-    PhysicalAddressBlock res;
-    // 大R轮大核
-    res.begin = pos.A * axis.sFA_AlignedToVectorW;
-    bool isAIncomplete = 
-        (axis.isAIncomplete) &&
-        (res.begin / axis.F % axis.e + axis.s > axis.e);
-    res.len = axis.sFA[isAIncomplete];
+        (pos.A % axis.A_QAxis.len[0] + 1 == pos.A % axis.A_QAxis.len[0]);
+    res.len = axis.sf[isAIncomplete];
     return res;
 }
 
 __aicore__ inline static ARPos toARPos(
-    const Method1Block &block, const Method1BlockAxis &axis1
+    const Method1Block &block, const Method1BlockAxis &axis1, int64_t n_R
 )
 {
     uint64_t A;
@@ -117,9 +116,26 @@ __aicore__ inline static ARPos toARPos(
     R = axis1.RCountForCore[isBigRRound][kSmall] * block.blockIdx + 
         axis1.RCountForCore[isBigRRound][kBigIncrement] *
         AscendC::Std::min(nBigCores, block.blockIdx) +
-        block.roundR * axis1.RCountForCompleteRound;
+        block.roundR * n_R;
     
     return ARPos{A,R};
+}
+
+__aicore__ inline static uint64_t toAPos(
+    const Method1Block &block, const Method1BlockAxis &axis1
+) {
+    uint64_t A;
+
+    const int64_t nBigARounds = axis1.nBigARounds;
+    int isBigARound = block.roundA < nBigARounds;
+
+    constexpr int kSmall = 0, kBigIncrement = 1;
+
+    A = axis1.ACountForRound[kSmall] * block.roundA +
+        axis1.ACountForRound[kBigIncrement] * 
+        AscendC::Std::min(nBigARounds, block.roundA);
+    
+    return A;
 }
 
 }

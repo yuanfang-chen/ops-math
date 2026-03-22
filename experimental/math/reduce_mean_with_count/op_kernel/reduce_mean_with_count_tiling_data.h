@@ -36,5 +36,6 @@ struct ReduceMeanWithCountTilingData {
     Method1BlockAxis method1BlockAxis;
     int32_t ib;
     int64_t N_r, N_a;
+    int64_t ylen;
 };
 #endif

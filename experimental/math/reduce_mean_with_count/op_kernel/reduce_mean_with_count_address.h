@@ -47,8 +47,8 @@ struct Method1Block {
     uint64_t roundA;
     uint64_t roundR;
     int32_t blockIdx;
-    int32_t sn_A; //<当前核心计算的A数量
-    int32_t sn_R; //<当前核心计算的R数量
+    int32_t snA; //<当前轮计算的A数量
+    int32_t snR; //<当前轮当前核心计算的R数量
 };
 
 struct QAxis {
@@ -58,20 +58,22 @@ struct QAxis {
 
     int64_t totalQ;
 };
+struct AQAxis : public QAxis {
+    int64_t out_stride[HALF_MAX_DIM_SIZE]; //stride[0]是stride[d]*s
+};
 
 struct ARsFAxis {
-    QAxis A_QAxis;
+    AQAxis A_QAxis;
     QAxis R_QAxis;
 
     // 完整小块、不完整小块
     int sf[2];
     int sf_AlignedToVectorW;
-    int fa[2];
-    int fa_AlignedToVectorW;
-    int sfa;
-    int ssfa;
+    int sfa[2];
+    int sfa_AlignedToVectorW;
 
-    int32_t F, fa;
+    int32_t f, fa;
+
     int32_t e, s, es;
 
     uint64_t mask[SMALL_BLOCK_A_COORDS_UPPER][2][2];
@@ -93,21 +95,17 @@ struct Method1BlockAxis {
     // 大R轮次：[小核snR, 大核snR增量]
     int64_t RCountForCore[2][2];
 
-    // 非最后一轮R都是大轮次，最后一轮可能不是
-    int64_t RCountForCompleteRound;
-    // R可能过小，导致一些核心没有
-    int64_t RCountForInCompleteRound;
-
     int64_t ARounds, RRounds;
     inline int64_t get_s_nA(const Method1Block &block) const {
         return ACountForRound[0] + (block.roundA < nBigARounds ? ACountForRound[1]:0);
     }
     inline int64_t get_s_nR(const Method1Block &block) const {
         int isBigRRound = block.roundR < nBigRRounds;
+
         int64_t smallRRoundCount = RCountForCore[isBigARound][0];
         int64_t bigRRoundCount = smallRRoundCount + RCountForCore[isBigARound][1];
 
-        return RCountForCore[0] + (block.blockIdx < nBigCores ? smallRRoundCount:bigRRoundCount);
+        return block.blockIdx < nBigCores ? smallRRoundCount: bigRRoundCount;
     }
 
 };

@@ -47,18 +47,14 @@ private:
     __aicore__ inline void CalcMeanWithCount(const Method1Block &block);
     __aicore__ inline void SmallReduce(const Method1Block &block);
     __aicore__ inline void BigReduceA(const Method1Block &block);
-    __aicore__ inline void ReduceBetweenCore(const Method1Block &block);
+    __aicore__ inline void ReduceBetweenCore(const Method1Block &block, uint64_t availableCores);
 
 
     // SmallReduce的辅助方法
     __aicore__ inline void ProcessSingleReduce(
-        AscendC::LocalTensor<DTYPE>& smallBlock,
-        AscendC::LocalTensor<DTYPE>& reducedTempTensor,
         int32_t fa, int32_t faAligned, int32_t sfAligned, const Method1Block &block);
     
     __aicore__ inline void ProcessDoubleReduce(
-        AscendC::LocalTensor<DTYPE>& smallBlock,
-        AscendC::LocalTensor<DTYPE>& reducedTempTensor,
         int32_t fa, int32_t faAligned, int32_t sfAligned, const Method1Block &block);
 
 private:
@@ -68,8 +64,11 @@ private:
     __aicore__ inline void CopyInSmallBlock(
         AscendC::LocalTensor<T>& x, AscendC::LocalTensor<T>& count, AscendC::LocalTensor<T>& count_sum,
         int64_t GM_offset, int64_t local_offset, int64_t local_len, int64_t sfAligned);
-    __aicore__ inline void CopyOutSmallBlock(AscendC::LocalTensor<T>& y,
-        int64_t GM_offset, int64_t local_offset, int64_t local_len);
+    __aicore__ inline void CopyOutSmallBlock(
+        AscendC::LocalTensor<DTYPE> reduceLocalMemory,
+        AscendC::LocalTensor<T>& y,
+        int64_t GM_offset, int64_t local_offset, int64_t local_len
+    );
     __aicore__ inline int64_t GetOutGMOffsetByQ(int64_t Q, bool& incomplete);
     __aicore__ inline int64_t GetInputGMSmallBlockBeginPosition(int64_t GM_Q_A, int64_t GM_Q_R, bool& incomplete);
 private:
@@ -77,15 +76,16 @@ private:
     TQue<QuePosition::VECIN, DOUBLE_BUFFER_NUM> inputQueueX_;
     TQue<QuePosition::VECIN, DOUBLE_BUFFER_NUM> inputQueueCount_;
     TQue<QuePosition::VECIN, DOUBLE_BUFFER_NUM> inputQueueCountSum_;
+    TQue<QuePosition::VECIN, DOUBLE_BUFFER_NUM> outputQueueY_;
 
-    TBuf<QuePosition::VECCALC> castTmp1; 
-    TBuf<QuePosition::VECCALC> castTmp2;
-    TBuf<QuePosition::VECCALC> castTmp3;
-
-    TBuf<QuePosition::VECCALC> calcTmp1;
+    TBuf<QuePosition::VECCALC> calcTmp1; 
     TBuf<QuePosition::VECCALC> calcTmp2;
-    TBuf<QuePosition::VECCALC> calcTmpReduce;
-
+    TBuf<QuePosition::VECCALC> calcTmp3;
+    TBuf<QuePosition::VECCALC> calcTmp4;
+    TBuf<QuePosition::VECCALC> calcTmp5;
+    TBuf<QuePosition::VECCALC> calcTmp6;
+    TBuf<QuePosition::VECCALC> calcTmp7;
+    TBuf<QuePosition::VECCALC> calcTmp8;
 
     AscendC::GlobalTensor<T> xGm;
     AscendC::GlobalTensor<T> countGm;

@@ -33,10 +33,10 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInA(const Method1Block
 
     PhysicalAddressBlock inputAddressBlock, storageAddressBlock;
 
-    for (uint64_t r = 0; r < block.sn_R; r++) {
-        for (uint64_t a = 0; a < block.sn_A; a++) {
+    for (uint64_t r = 0; r < block.snR; r++) {
+        for (uint64_t a = 0; a < block.snA; a++) {
             inputAddressBlock = toPhysicalAddressBlockInput(ARPos{inputPos.A+a, inputPos.R+r}, tilingData->arsFAxis);
-            storageAddressBlock = toPhysicalAddressBlockStorage(ARPos{a,r}, block.sn_A, tilingData->arsFAxis);
+            storageAddressBlock = toPhysicalAddressBlockStorage(ARPos{a,r}, block.snA, tilingData->arsFAxis);
 
             CopyInSmallBlock(
                 xLocal,
@@ -45,7 +45,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInA(const Method1Block
                 inputAddressBlock.begin,
                 storageAddressBlock.begin,
                 storageAddressBlock.len,
-                tilingData->arsFAxis.sF_AlignedToVectorW
+                tilingData->arsFAxis.sf_AlignedToVectorW
             );
         }
     }
@@ -91,47 +91,18 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInSmallBlock(
 }
 
 template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOutSmallBlock(
-    AscendC::LocalTensor<T>& y,
-    int64_t GM_offset, int64_t local_offset, int64_t local_len
-)
-{
-    bool incomplete = false;
-    int64_t yGMOffset = GetOutGMOffsetByQ(GM_Q_A, incomplete);
-
-    int64_t localBeginPosition = core_a * tilingData->sF_Aligned;
-    size_t length = incomplete ? tilingData->sF_Incomplete : tilingData->sF;
-
-    DataCopyExtParams dataCopyExtParams{1, static_cast<uint32_t>(length * sizeof(T)), 0, 0, 0};
-
-    if constexpr (!std::is_same<T, DTYPE>::value) {
-        AscendC::LocalTensor<T> castTmp1Local = castTmp1.Get<T>();
-        AscendC::Cast(castTmp1Local, reduceLocalMemory, RoundMode::CAST_ODD, length);
-
-        AscendC::SetAtomicAdd<DTYPE>();
-        AscendC::DataCopyPad(yGM[yGMOffset], castTmp1Local, dataCopyExtParams);
-        AscendC::SetAtomicNone();
-    } else {
-        AscendC::SetAtomicAdd<DTYPE>();
-        AscendC::DataCopyPad(yGM[yGMOffset], reduceLocalMemory, dataCopyExtParams);
-        AscendC::SetAtomicNone();
-    }
-    AscendC::TEventID eventIdMTE3ToMTE2 = GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE3_MTE2);
-    AscendC::SetFlag<AscendC::HardEvent::MTE3_MTE2>(eventIdMTE3ToMTE2);
-    AscendC::WaitFlag<AscendC::HardEvent::MTE3_MTE2>(eventIdMTE3ToMTE2);
-}
-
-template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOutA(const Method1Block &block)
 {
     ARPos pos = toARPos(block, tilingData->method1BlockAxis);
-    PhysicalAddressBlock storage, out;
-    AscendC::LocalTensor<DTYPE> reduceLocalMemory = calcTmpReduce.Get<DTYPE>();
+    uint64_t local_begin = 0;
+    PhysicalAddressBlock out;
+    AscendC::LocalTensor<DTYPE> reduceLocalMemory = calcTmp8.Get<DTYPE>();
 
-    for (int64_t core_a = 0; core_a <= block.sn_A; core_a++, pos.A++) {
-        storage = toPhysicalAddressBlockStorageReducedAlignA(pos, tilingData->method1BlockAxis, tilingData->arsFAxis);
+    for (int64_t core_a = 0; core_a <= block.snA; core_a++, pos.A++) {
         out = toPhysicalAddressBlockOutput(pos, tilingData->arsFAxis);
-        CopyOutSmallBlock(reduceLocalMemory, out.begin, storage.begin, storage.len);
+        CopyOutSmallBlock(reduceLocalMemory, out.begin, local_begin, out.len);
+        
+        local_begin += tilingData->arsFAxis.sfa_AlignedToVectorW;
     }
 }
 
