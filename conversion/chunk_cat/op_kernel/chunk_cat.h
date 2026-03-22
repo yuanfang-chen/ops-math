@@ -1,5 +1,22 @@
+/**
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
+ /*!
+ * \file chunk_cat.h
+ * \brief
+ */
+
 #include "kernel_operator.h"
 #include "kernel_operator_list_tensor_intf.h"
+#include "chunk_cat_tiling_data.h"
+
 using namespace AscendC;
 constexpr uint32_t UB_BLOCK_SIZE = 32;
 constexpr uint32_t TRANS_BLOCK = 16;
@@ -42,9 +59,6 @@ public:
     {
         blockIdx_ = GetBlockIdx();
         int32_t usedCoreNum = GetBlockNum();
-        // if (blockIdx_ != 1) {
-        //     return;
-        // }
         // 获取tiling信息
         isAllAlign_ = tilingData.isAllAlign;
         isHalfAlign_ = tilingData.isHalfAlign;
@@ -82,9 +96,6 @@ public:
 
     __aicore__ inline void Process()
     {
-        // if (blockIdx_ != 1) {
-        //     return;
-        // }
         int64_t rowLoop = GetAlign(currentBlockRowFactor_, ubRowFactor_) / ubRowFactor_;
         int64_t colLoop = GetAlign(currentBlockColFactor_, ubColFactor_) / ubColFactor_;
         int64_t rowTail = currentBlockRowFactor_ % ubRowFactor_;
@@ -136,10 +147,10 @@ private:
             CopyInChunk(totalCol, localOffset, ubLoopInfo, tensorInfo);
 
             if (ubLoopInfo.count > 31) {
-                // 提前做部分concat，逻辑待完善
+                // 提前做部分concat
                 if (!ubLoopInfo.isAllZero) {
-                    SetFlag<HardEvent::MTE2_V>(0);
-                    WaitFlag<HardEvent::MTE2_V>(0);
+                    SetFlag<HardEvent::MTE2_V>(event_);
+                    WaitFlag<HardEvent::MTE2_V>(event_);
                     if (isAllAlign_) {
                         UBRearrange4Concat(ubLoopInfo, srcLocal_, dstLocalT1_);
                         DataCopy(srcLocal_, dstLocalT1_, ubLoopInfo.currentUbRowFactor * ubLoopInfo.totalUbCol);
@@ -153,8 +164,8 @@ private:
                         // 6、跨block对齐转置
                         Trans2<true>(ubLoopInfo, dstLocalT1_, srcLocal_);
                     }
-                    SetFlag<HardEvent::V_MTE2>(0);
-                    WaitFlag<HardEvent::V_MTE2>(0);
+                    SetFlag<HardEvent::V_MTE2>(event_);
+                    WaitFlag<HardEvent::V_MTE2>(event_);
                 }
                 ubLoopInfo.inputCol[0] = ubLoopInfo.totalUbCol;
                 ubLoopInfo.count = 1;
@@ -170,8 +181,8 @@ private:
     {
         if (ubLoopInfo.isAllZero) {
             PipeBarrier<PIPE_V>();
-            SetFlag<HardEvent::MTE3_V>(0);
-            WaitFlag<HardEvent::MTE3_V>(0);
+            SetFlag<HardEvent::MTE3_V>(event_);
+            WaitFlag<HardEvent::MTE3_V>(event_);
             if constexpr (NEAD_CAST) {
                 uint32_t castCount = ubLoopInfo.currentUbRowFactor * GetAlign(ubLoopInfo.currentUbColFactor, dstEleUbBlock_);
                 DoCast(ubLoopInfo, castCount);
@@ -180,8 +191,8 @@ private:
             }
         }
         else if (ubLoopInfo.count == 1 && ubLoopInfo.currentUbColFactor % srcEleUbBlock_ == 0) {
-            SetFlag<HardEvent::MTE2_V>(0);
-            WaitFlag<HardEvent::MTE2_V>(0);
+            SetFlag<HardEvent::MTE2_V>(event_);
+            WaitFlag<HardEvent::MTE2_V>(event_);
             if constexpr (NEAD_CAST) {
                 uint32_t castCount = ubLoopInfo.currentUbRowFactor * ubLoopInfo.currentUbColFactor;
                 DoCast(ubLoopInfo, castCount);
@@ -194,8 +205,8 @@ private:
         } else {
             ComputeNotAlign(ubLoopInfo);
         }
-        SetFlag<HardEvent::V_MTE3>(0);
-        WaitFlag<HardEvent::V_MTE3>(0);
+        SetFlag<HardEvent::V_MTE3>(event_);
+        WaitFlag<HardEvent::V_MTE3>(event_);
     }
 
     __aicore__ inline void CopyCout(const UbLoopInfo& ubLoopInfo)
@@ -206,21 +217,21 @@ private:
         DataCopyExtParams copyParamsOut{blockCount, blockLen, 0, dstStride, 0};
         int64_t dstOffset = ubLoopInfo.ubRowGroup * ubRowFactor_ * outputCol_ + ubLoopInfo.ubColGroup * ubColFactor_;
         DataCopyPad(dstGlobal_[dstOffset], dstLocal_, copyParamsOut);
-        SetFlag<HardEvent::MTE3_MTE2>(0);
-        WaitFlag<HardEvent::MTE3_MTE2>(0);
+        SetFlag<HardEvent::MTE3_MTE2>(event_);
+        WaitFlag<HardEvent::MTE3_MTE2>(event_);
     }
 
     __aicore__ inline int64_t GetAlign(int64_t value, int64_t align)
     {
-        return (value + align - 1) / align * align;
+        return align == 0 ? value : (value + align - 1) / align * align;
     }
 
     __aicore__ inline void dupToZero()
     {
         T1 inputVal(0.0);
         Duplicate<T1>(srcLocal_, inputVal, srcLocal_.GetSize());
-        SetFlag<HardEvent::V_MTE2>(0);
-        WaitFlag<HardEvent::V_MTE2>(0);
+        SetFlag<HardEvent::V_MTE2>(event_);
+        WaitFlag<HardEvent::V_MTE2>(event_);
     }
 
     __aicore__ inline bool IsTensorInRange(int64_t totalCol, const UbLoopInfo& ubLoopInfo, const TensorInfo& tensorInfo)
@@ -534,8 +545,8 @@ private:
 
     __aicore__ inline void ComputeAllAlign(const UbLoopInfo& ubLoopInfo)
     {
-        SetFlag<HardEvent::MTE2_V>(0);
-        WaitFlag<HardEvent::MTE2_V>(0);
+        SetFlag<HardEvent::MTE2_V>(event_);
+        WaitFlag<HardEvent::MTE2_V>(event_);
         UBRearrange4Concat(ubLoopInfo, srcLocal_, dstLocalT1_);
         if constexpr (NEAD_CAST) {
             DataCopy(srcLocal_, dstLocalT1_, ubLoopInfo.currentUbRowFactor * ubLoopInfo.currentUbColFactor);
@@ -547,8 +558,8 @@ private:
 
     __aicore__ inline void ComputeNotAlign(const UbLoopInfo& ubLoopInfo)
     {
-        SetFlag<HardEvent::MTE2_V>(0);
-        WaitFlag<HardEvent::MTE2_V>(0);
+        SetFlag<HardEvent::MTE2_V>(event_);
+        WaitFlag<HardEvent::MTE2_V>(event_);
         // 3、ub重排
         UBRearrange4Trans(ubLoopInfo, srcLocal_, dstLocalT1_);
         // 4、跨block对齐转置
@@ -568,7 +579,6 @@ private:
     }
 
 private:
-    TPipe *pipe_;
     bool isAllAlign_{false};
     bool isHalfAlign_{false};
     int64_t blockIdx_{0};
@@ -591,6 +601,8 @@ private:
     int64_t currentBlockColFactor_{0};
     int64_t colRepeatNum_{0};
 
+    TPipe *pipe_;
+    TEventID event_{0};
     TensorDesc<T1> desc_;
     ListTensorDesc inputList_;
     GlobalTensor<T2> dstGlobal_;
