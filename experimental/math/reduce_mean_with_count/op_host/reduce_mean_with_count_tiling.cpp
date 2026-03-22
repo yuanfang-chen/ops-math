@@ -662,7 +662,6 @@ static void FillMask(
 
 static void FillTilingInfo(
     int elementSizeT,
-    int elementSizeD,
     const SmallBlockInfo &smallBlockInfo,
     const BigBlockInfo &bigBlockInfo,
     const MergedDimInfo &dimInfo,
@@ -737,16 +736,12 @@ static void FillTilingInfo(
     const int incompleteLen = dimInfo.dim[smallBlockInfo.dim_e] % smallBlockInfo.s;
     axis.sf[kComplete] = completeLen * smallBlockInfo.f;
     axis.sf[kIncomplete] = incompleteLen * smallBlockInfo.f;
-    axis.sf_AlignedToVectorWT = Ops::Base::CeilAlign(axis.sf[kComplete],
+    axis.sf_AlignedToVectorW = Ops::Base::CeilAlign(axis.sf[kComplete],
         VECTOR_OP_DATABLOCK_SIZE / elementSizeT);
-    axis.sf_AlignedToVectorWD = Ops::Base::CeilAlign(axis.sf[kComplete],
-        VECTOR_OP_DATABLOCK_SIZE / elementSizeD);
     axis.sfa[kComplete] = completeLen * axis.A_QAxis.out_stride[0];
     axis.sfa[kIncomplete] = incompleteLen * axis.A_QAxis.out_stride[0];
-    axis.sfa_AlignedToVectorWT = Ops::Base::CeilAlign(axis.sfa[kComplete],
+    axis.sfa_AlignedToVectorW = Ops::Base::CeilAlign(axis.sfa[kComplete],
         VECTOR_OP_DATABLOCK_SIZE / elementSizeT);
-    axis.sfa_AlignedToVectorWD = Ops::Base::CeilAlign(axis.sfa[kComplete],
-        VECTOR_OP_DATABLOCK_SIZE / elementSizeD);
     axis.f = smallBlockInfo.f;
     axis.e = dimInfo.dim[smallBlockInfo.dim_e];
     axis.s = smallBlockInfo.s;
@@ -764,7 +759,6 @@ static void FillTilingInfo(
 
 static void FillMethodATilingInfo(
     int elementSizeT,
-    int elementSizeD,
     int64_t coreNum,
     ReduceMeanWithCountTilingData *out
 )
@@ -781,8 +775,7 @@ static void FillMethodATilingInfo(
     axis1.ACountForRound[kSmall] = axis1.ACountForRound[0] ? axis1.ACountForRound[0] : out->n_a;
     axis1.ACountForRound[kBigIncrement] = out->n_a - axis1.ACountForRound[0];
 
-    axis1.ACountForBigRoundAlignedToVectorWT = Ops::Base::CeilAlign<int64_t>(out->n_a, VECTOR_SIZE_W / elementSizeT);
-    axis1.ACountForBigRoundAlignedToVectorWD = Ops::Base::CeilAlign<int64_t>(out->n_a, VECTOR_SIZE_W / elementSizeD);
+    axis1.ACountForBigRoundAlignedToVectorW = Ops::Base::CeilAlign<int64_t>(out->n_a, VECTOR_SIZE_W / elementSizeT);
 
     int64_t RCountForSmallRound = (out->N_r % out->n_r);
     RCountForSmallRound = RCountForSmallRound ? RCountForSmallRound : out->n_r;
@@ -951,8 +944,8 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
         );
     }
 
-    FillTilingInfo(elementSizeT, elementSizeD, smallBlockInfo, bigBlockInfo, mergedDimInfo, tiling);
-    FillMethodATilingInfo(elementSizeT, elementSizeD, coreNum, tiling);
+    FillTilingInfo(elementSizeT, smallBlockInfo, bigBlockInfo, mergedDimInfo, tiling);
+    FillMethodATilingInfo(elementSizeT, coreNum, tiling);
 
     OP_LOGD(context, "TileFinished");
 

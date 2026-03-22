@@ -41,7 +41,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
     if(blockIdx==0) {
         AscendC::Fill<T>(yGM, tilingData->ylen, 0);
     }
-    AscendC::Fill<int32_t>(syncGlobalMemory, tilingData->ib/sizeof(int32_t), 0);
+    AscendC::Fill(syncGlobalMemory, tilingData->ib/sizeof(int32_t), 0);
     
     AscendC::TEventID eventIdMTE3ToMTE2 = GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE3_MTE2);
     AscendC::SetFlag<AscendC::HardEvent::MTE3_MTE2>(eventIdMTE3ToMTE2);

@@ -66,11 +66,9 @@ struct ARsFAxis {
 
     // 完整小块、不完整小块
     int sf[2];
-    int sf_AlignedToVectorWT;
-    int sf_AlignedToVectorWD;
+    int sf_AlignedToVectorW;
     int sfa[2];
-    int sfa_AlignedToVectorWT;
-    int sfa_AlignedToVectorWD;
+    int sfa_AlignedToVectorW;
 
     int32_t f;
 
@@ -87,8 +85,7 @@ struct Method1BlockAxis {
 
     // [小轮次A，大轮次A增量]
     int64_t ACountForRound[2];
-    int64_t ACountForBigRoundAlignedToVectorWT;
-    int64_t ACountForBigRoundAlignedToVectorWD;
+    int64_t ACountForBigRoundAlignedToVectorW;
 
     // 小R轮次：[小核snR, 大核snR增量] R可能过小，导致一些核心没有任务
     // 大R轮次：[小核snR, 大核snR增量]
