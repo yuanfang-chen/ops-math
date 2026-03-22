@@ -92,20 +92,6 @@ struct Method1BlockAxis {
     // 小R轮次：[小核snR, 大核snR增量] R可能过小，导致一些核心没有任务
     // 大R轮次：[小核snR, 大核snR增量]
     int64_t RCountForCore[2][2];
-
-    inline int64_t get_s_nA(const Method1Block &block) const {
-        return ACountForRound[0] + (block.roundA < static_cast<uint64_t>(nBigARounds) ? ACountForRound[1]:0);
-    }
-    inline int64_t get_s_nR(const Method1Block &block) const {
-        const int kSmall = 0, kBig=1;
-        int isBigRRound = block.roundR < static_cast<uint64_t>(nBigRRounds) ? kBig: kSmall;
-
-        int64_t smallRRoundCount = RCountForCore[isBigRRound][0];
-        int64_t bigRRoundCount = smallRRoundCount + RCountForCore[isBigRRound][1];
-
-        return block.blockIdx < nBigCores ? smallRRoundCount: bigRRoundCount;
-    }
-
 };
 
 
