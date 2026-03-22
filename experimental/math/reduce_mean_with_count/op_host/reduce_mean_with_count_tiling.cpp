@@ -615,16 +615,16 @@ static void BitsetToMask(
     const std::bitset<SMALL_BLOCK_LEN_UPPER> &low64,
     const std::bitset<SMALL_BLOCK_LEN_UPPER> &bitset,
     uint64_t mask[2][2],
-    const int maxLen
+    int maxLen
 )
 {
     uint64_t *mask_flat = &mask[0][0];
     std::bitset<SMALL_BLOCK_LEN_UPPER> bitset2{bitset};
     for(size_t i=0; i<4; i++) {
-        int t = maxLen - i*64;
-        uint64_t mask2 = t<64 ? (t>0 ?(1ULL << t)-1:0ULL) : -1ULL;
+        uint64_t mask2 = maxLen<64 ? (maxLen>0 ? (1ULL << maxLen)-1 : 0ULL) : -1ULL;
         mask_flat[i] = (bitset2&low64).to_ullong() & mask2;
         bitset2 >>= std::numeric_limits<uint64_t>::digits;
+        maxLen-=64;
     }
 }
 
