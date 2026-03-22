@@ -55,7 +55,8 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
-static void MergeDims(std::vector<int32_t>& shape, std::vector<int32_t>& multiples)
+static void MergeDims(std::vector<int32_t>& shape, std::vector<int32_t>& multiples,
+                      int32_t elemBytes)
 {
     bool changed = true;
     while (changed) {
@@ -69,6 +70,17 @@ static void MergeDims(std::vector<int32_t>& shape, std::vector<int32_t>& multipl
                 break;
             }
         }
+    }
+    constexpr int32_t BLOCK_ALIGN = 32;
+    while (shape.size() >= 2) {
+        int32_t lastIdx = static_cast<int32_t>(shape.size()) - 1;
+        if (shape[lastIdx] * elemBytes % BLOCK_ALIGN == 0) { break; }
+        int32_t secLast = lastIdx - 1;
+        if (multiples[secLast] != 1) { break; }
+        shape[lastIdx] = shape[secLast] * shape[lastIdx];
+        multiples[lastIdx] = multiples[lastIdx];
+        shape.erase(shape.begin() + secLast);
+        multiples.erase(multiples.begin() + secLast);
     }
     std::vector<int32_t> newShape;
     std::vector<int32_t> newMult;
@@ -93,7 +105,7 @@ static void ComputeTilingParams(TileTilingData& tilingData, const std::vector<in
 {
     std::vector<int32_t> shape = origShape;
     std::vector<int32_t> multiples = origMult;
-    MergeDims(shape, multiples);
+    MergeDims(shape, multiples, elemBytes);
 
     int32_t ndim = static_cast<int32_t>(shape.size());
     tilingData.numDims = ndim;
