@@ -33,9 +33,10 @@ static constexpr double LAMBDA_2 = 1.0; //性能超参数，搜索确定
 
 struct ReduceMeanWithCountTilingData {
     ARsFAxis arsFAxis;
-    Method1BlockAxis method1BlockAxis;
     int32_t ib;
     int64_t N_r, N_a;
+    int64_t n_r, n_a;
     int64_t ylen;
+    Method1BlockAxis method1BlockAxis;
 };
 #endif

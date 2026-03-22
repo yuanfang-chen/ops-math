@@ -212,7 +212,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduceA(const Method1Blo
 template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore(const Method1Block &block, uint64_t availableCores)
 {
-    size_t N_A = tilingData->arsFAxis.A_QAxis.totalQ;
+    size_t N_A = tilingData->N_a;
     size_t blockIdx = block.blockIdx;
     size_t smallBlockSize = block.snA * tilingData->arsFAxis.sfa_AlignedToVectorW;
 

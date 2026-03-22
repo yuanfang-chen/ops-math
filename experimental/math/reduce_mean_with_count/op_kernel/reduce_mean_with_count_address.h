@@ -21,7 +21,7 @@ static constexpr int64_t HALF_MAX_DIM_SIZE = (MAX_DIM_SIZE+1)/2;
 
 static constexpr int SIZE_OF_HALF = 2;
 
-// 小块大小范围
+// 小块大小范围（字节）
 static constexpr int SMALL_BLOCK_SIZE_LOWER = 256;
 static constexpr int SMALL_BLOCK_SIZE_UPPER = 512;
 static constexpr int SMALL_BLOCK_LEN_UPPER = SMALL_BLOCK_SIZE_UPPER/SIZE_OF_HALF;
@@ -55,8 +55,6 @@ struct QAxis {
     int8_t dimCount;
     int64_t stride[HALF_MAX_DIM_SIZE]; //stride[0]是stride[d]*s
     int64_t len[HALF_MAX_DIM_SIZE]; //len[0]是 floor(d/s)
-
-    int64_t totalQ;
 };
 struct AQAxis : public QAxis {
     int64_t out_stride[HALF_MAX_DIM_SIZE]; //stride[0]是stride[d]*s
@@ -68,11 +66,13 @@ struct ARsFAxis {
 
     // 完整小块、不完整小块
     int sf[2];
-    int sf_AlignedToVectorW;
+    int sf_AlignedToVectorWT;
+    int sf_AlignedToVectorWD;
     int sfa[2];
-    int sfa_AlignedToVectorW;
+    int sfa_AlignedToVectorWT;
+    int sfa_AlignedToVectorWD;
 
-    int32_t f, fa;
+    int32_t f;
 
     int32_t e, s, es;
 
@@ -83,19 +83,17 @@ struct ARsFAxis {
 };
 
 struct Method1BlockAxis {
-    int64_t nBigARounds;
-    int64_t nBigRRounds;
     int64_t nBigCores;
 
     // [小轮次A，大轮次A增量]
     int64_t ACountForRound[2];
-    int64_t ACountForBigRoundAlignedToVectorW;
+    int64_t ACountForBigRoundAlignedToVectorWT;
+    int64_t ACountForBigRoundAlignedToVectorWD;
 
     // 小R轮次：[小核snR, 大核snR增量] R可能过小，导致一些核心没有任务
     // 大R轮次：[小核snR, 大核snR增量]
     int64_t RCountForCore[2][2];
 
-    int64_t ARounds, RRounds;
     inline int64_t get_s_nA(const Method1Block &block) const {
         return ACountForRound[0] + (block.roundA < nBigARounds ? ACountForRound[1]:0);
     }
