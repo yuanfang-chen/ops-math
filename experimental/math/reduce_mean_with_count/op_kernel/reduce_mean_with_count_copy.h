@@ -97,7 +97,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::Accumulate(const Method1Bl
 
     uint64_t dst_begin = 0, src_begin = 0;
     for (int64_t core_a = 0; core_a < block.snA; core_a++) {
-        AscendC::Add(accumulatedResult[dst_begin], accumulatedResult[dst_begin], reducedTempTensor[src_begin], tilingData->arsFAxis.sfa[0]+tilingData->arsFAxis.sfa[1]);
+        AscendC::Add(accumulatedResult[dst_begin], accumulatedResult[dst_begin], reducedTempTensor[src_begin], tilingData->arsFAxis.sfa[0]);
         dst_begin += tilingData->arsFAxis.sfa_AlignedToVectorW;
         src_begin += block.snR * tilingData->arsFAxis.sfa_AlignedToVectorW;
     }
