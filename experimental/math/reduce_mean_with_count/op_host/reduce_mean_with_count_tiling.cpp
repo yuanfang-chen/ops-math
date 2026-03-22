@@ -367,7 +367,7 @@ static void SearchS(
         std::max<int64_t>(e/2,1)
     );
 
-    for(; now_s < s_upper; now_s++) {
+    for(; now_s <= s_upper; now_s++) {
         double vectorScore = CalcVectorScore(now_s, now_F, e, elementSizeD);
         double totalScore = cacheScore + vectorScore;
         if(totalScore >= maxScore) {
