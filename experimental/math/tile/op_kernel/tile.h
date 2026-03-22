@@ -314,7 +314,8 @@ __aicore__ inline void TileOpImpl<T>::ProcessPerRow(int32_t maxBatch, int32_t in
         bool isRepeat = false;
         int32_t repeatSrcGm = 0;
         int32_t curSrc = SrcOff(outer);
-        if (outer > 0 && innerMult == 1) {
+        bool rowAligned = (outputInnerDim % alignElems == 0);
+        if (outer > 0) {
             for (int32_t dim = 0; dim < numDims - 1; dim++) {
                 int32_t period = 1;
                 for (int32_t dd = dim; dd < numDims - 1; dd++) { period *= outputShape[dd]; }
@@ -322,9 +323,14 @@ __aicore__ inline void TileOpImpl<T>::ProcessPerRow(int32_t maxBatch, int32_t in
                 for (int32_t dd = dim; dd < numDims - 1; dd++) { inputPeriod *= inputShape[dd]; }
                 if (period > inputPeriod && outer >= inputPeriod) {
                     int32_t srcRow = outer % inputPeriod;
-                    if (srcRow >= myStartRow && srcRow < outer && SrcOff(srcRow) == curSrc) {
+                    int32_t srcGmAddr = srcRow * outputInnerDim;
+                    int32_t dstGmAddr = outer * outputInnerDim;
+                    bool srcOk = (srcGmAddr * elemBytes % DATA_BLOCK_BYTES == 0);
+                    bool dstOk = (dstGmAddr * elemBytes % DATA_BLOCK_BYTES == 0);
+                    bool gmAddrOk = rowAligned;
+                    if (gmAddrOk && srcRow >= myStartRow && srcRow < outer && SrcOff(srcRow) == curSrc) {
                         isRepeat = true;
-                        repeatSrcGm = srcRow * outputInnerDim;
+                        repeatSrcGm = srcGmAddr;
                         int32_t repeatBlockSize = inputPeriod;
                         if (batchSize > repeatBlockSize) { batchSize = repeatBlockSize; }
                         break;
@@ -338,23 +344,63 @@ __aicore__ inline void TileOpImpl<T>::ProcessPerRow(int32_t maxBatch, int32_t in
             int32_t copyElems = batchSize * outputInnerDim;
             int32_t bufElemsLocal = bufferBytes / elemBytes;
             int32_t copied = 0;
-            while (copied < copyElems) {
-                int32_t chunk = copyElems - copied;
-                if (chunk > bufElemsLocal) { chunk = (bufElemsLocal / alignElems) * alignElems; }
-                int32_t chunkAligned = ((chunk + alignElems - 1) / alignElems) * alignElems;
-                LocalTensor<T> cpIn = inQue.AllocTensor<T>();
-                DataCopy(cpIn, gmOut[repeatSrcGm + copied], chunkAligned);
-                inQue.EnQue(cpIn);
-                LocalTensor<T> cpData = inQue.DeQue<T>();
-                LocalTensor<T> cpOut = outQue.AllocTensor<T>();
-                DataCopy(cpOut, cpData, chunkAligned);
-                inQue.FreeTensor(cpData);
-                outQue.EnQue(cpOut);
-                LocalTensor<T> cpOutData = outQue.DeQue<T>();
-                DataCopy(gmOut[dstGm + copied], cpOutData, chunkAligned);
-                WaitMTE3();
-                outQue.FreeTensor(cpOutData);
-                copied += chunk;
+            if (rowAligned) {
+                while (copied < copyElems) {
+                    int32_t chunk = copyElems - copied;
+                    if (chunk > bufElemsLocal) { chunk = (bufElemsLocal / alignElems) * alignElems; }
+                    int32_t chunkAligned = ((chunk + alignElems - 1) / alignElems) * alignElems;
+                    LocalTensor<T> cpIn = inQue.AllocTensor<T>();
+                    DataCopy(cpIn, gmOut[repeatSrcGm + copied], chunkAligned);
+                    inQue.EnQue(cpIn);
+                    LocalTensor<T> cpData = inQue.DeQue<T>();
+                    LocalTensor<T> cpOut = outQue.AllocTensor<T>();
+                    DataCopy(cpOut, cpData, chunkAligned);
+                    inQue.FreeTensor(cpData);
+                    outQue.EnQue(cpOut);
+                    LocalTensor<T> cpOutData = outQue.DeQue<T>();
+                    if (chunk == chunkAligned) {
+                        DataCopy(gmOut[dstGm + copied], cpOutData, chunkAligned);
+                    } else {
+                        DataCopyExtParams wpx{1, static_cast<uint32_t>(chunk * elemBytes), 0, 0, 0};
+                        DataCopyPad(gmOut[dstGm + copied], cpOutData, wpx);
+                    }
+                    WaitMTE3();
+                    outQue.FreeTensor(cpOutData);
+                    copied += chunk;
+                }
+            } else {
+                int32_t outputBytes = outputInnerDim * elemBytes;
+                int32_t outputDimAlignedLocal = ((outputInnerDim + alignElems - 1) / alignElems) * alignElems;
+                int32_t rowsPerChunk = bufElemsLocal / outputDimAlignedLocal;
+                if (rowsPerChunk < 1) { rowsPerChunk = 1; }
+                DataCopyExtParams rp1{1, static_cast<uint32_t>(outputBytes), 0, 0, 0};
+                DataCopyPadExtParams<T> pp{false, 0, 0, 0};
+                DataCopyExtParams wp1{1, static_cast<uint32_t>(outputBytes), 0, 0, 0};
+                int32_t rowsDone = 0;
+                while (rowsDone < batchSize) {
+                    int32_t rowBatch = batchSize - rowsDone;
+                    if (rowBatch > rowsPerChunk) { rowBatch = rowsPerChunk; }
+                    LocalTensor<T> cpIn = inQue.AllocTensor<T>();
+                    for (int32_t r = 0; r < rowBatch; r++) {
+                        DataCopyPad(cpIn[r * outputDimAlignedLocal],
+                                    gmOut[repeatSrcGm + (rowsDone + r) * outputInnerDim], rp1, pp);
+                    }
+                    inQue.EnQue(cpIn);
+                    LocalTensor<T> cpData = inQue.DeQue<T>();
+                    LocalTensor<T> cpOut = outQue.AllocTensor<T>();
+                    int32_t cpAligned = rowBatch * outputDimAlignedLocal;
+                    DataCopy(cpOut, cpData, cpAligned);
+                    inQue.FreeTensor(cpData);
+                    outQue.EnQue(cpOut);
+                    LocalTensor<T> cpOutData = outQue.DeQue<T>();
+                    for (int32_t r = 0; r < rowBatch; r++) {
+                        DataCopyPad(gmOut[dstGm + (rowsDone + r) * outputInnerDim],
+                                    cpOutData[r * outputDimAlignedLocal], wp1);
+                    }
+                    WaitMTE3();
+                    outQue.FreeTensor(cpOutData);
+                    rowsDone += rowBatch;
+                }
             }
         } else {
             LocalTensor<T> inBuf = inQue.AllocTensor<T>();
