@@ -92,7 +92,7 @@ ge::graphStatus ChunkCatTiling::GetInputInfo()
 
     srcDtypeSize_ = ge::GetSizeByDataType(inputDataType);
     OP_CHECK_IF(srcDtypeSize_ == 0, OP_LOGE(context_, "input dtype size can not be 0"), return ge::GRAPH_FAILED);
-    srcEleUbBlock_ = UB_BLOCK_SIZE / srcDtypeSize_;
+    srcEleUbBlock_ = UB_BLOCK_SIZE / srcDtypeSize_; //上一行校验srcDtypeSize_非0
     if (inputDataType != outputDataType) {
         inUbSize_ = (ubSize_ + RESERVE_UB) / ONETHIRD;
     } else {

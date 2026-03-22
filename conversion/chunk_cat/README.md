@@ -1,39 +1,81 @@
-# TransposeV2
+# ConcatD
 ## 产品支持情况
 
-| 产品                                              | 是否支持 |
-|:------------------------------------------------| :------: |
-| <term>Ascend 950PR/Ascend 950DT</term>          |    ×     |
-| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>    |    √     |
-| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>    |    √     |
-| <term>Atlas 200I/500 A2 推理产品</term>             |    ×     |
-| <term>Atlas 推理系列产品</term>                       |    ×     |
-| <term>Atlas 训练系列产品</term>                       |    ×     |
-| <term>Kirin X90 处理器系列产品</term> | √ |
-| <term>Kirin 9030 处理器系列产品</term> | √ |
+| 产品                                                         | 是否支持 |
+| :----------------------------------------------------------- | :------: |
+| Ascend 950PR/Ascend 950DT                       |    √     |
+| Atlas A3 训练系列产品/Atlas A3 推理系列产品     |    √     |
+| Atlas A2 训练系列产品/Atlas A2 推理系列产品      |    √     |
+| Atlas 200I/500 A2 推理产品                      |    √     |
+| Atlas 推理系列产品                              |    √     |
+| Atlas 训练系列产品                              |    √     |
 
 ## 功能说明
 
-- 算子功能：实现张量的维度置换（Permutation）操作，按照指定的顺序重新排列输入张量的维度。如输入self是shape为[2, 3, 5]的tensor，dims为(2, 0, 1)，则输出是shape为[5, 2, 3]的tensor。
+- 算子功能：将tensors中所有tensor按照维度dim进行级联，除了dim对应的维度以外的维度必须一致。
 
 ## 参数说明
 
-| 参数名 | 输入/输出/属性 | 描述                                                         | 数据类型 | 数据格式 |
-| :----- | :------------- | :----------------------------------------------------------- | :------- | :------- |
-| self   | 输入张量       | 需要进行维度置换的输入张量。                                 | 见下方   | ND       |
-| dims   | 输入数组       | 整型数组，代表原来tensor的维度，指定新的轴顺序。取值需在[-self的维度数量，self的维度数量-1]范围内。 | INT64    | -        |
-| out    | 输出           | 维度最大不超过8维，shape由dims和原self的shape共同决定，dtype需要与self一致。 | 同self   | ND       |
+<table style="undefined;table-layout: fixed; width: 1005px"><colgroup>
+  <col style="width: 140px">
+  <col style="width: 140px">
+  <col style="width: 180px">
+  <col style="width: 213px">
+  <col style="width: 100px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出/属性</th>
+      <th>描述</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>x</td>
+      <td>输入</td>
+      <td>需要级联的tensor列表。</td>
+      <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、UINT16、UINT32、UINT64、BOOL、BFLOAT16、DOUBLE、COMPLEX64、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>concat_dim</td>
+      <td>属性</td>
+      <td>需要级联的维度。</td>
+      <td>INT</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>N</td>
+      <td>可选属性</td>
+      <td>指定要级联的tensor个数。</td>
+      <td>INT</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>y</td>
+      <td>输出</td>
+      <td>输出tensor。</td>
+      <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、UINT16、UINT32、UINT64、BOOL、BFLOAT16、DOUBLE、COMPLEX64、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0</td>
+      <td>ND</td>
+    </tr>
+  </tbody></table>
 
-- <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：数据类型支持FLOAT、FLOAT16、DOUBLE、UINT64、INT64、UINT32、INT32、UINT16、INT16、UINT8、INT8、BOOL、COMPLEX64、COMPLEX128、BFLOAT16。
-- <term>Kirin X90/Kirin 9030 处理器系列产品</term>：数据类型支持FLOAT、FLOAT16；dims数据类型支持INT32、INT64。
-
+- Atlas 训练系列产品、Atlas 推理系列产品、Atlas 200I/500 A2 推理产品：不支持BFLOAT16。
+- Atlas A2 训练系列产品/Atlas A2 推理系列产品、Atlas A3 训练系列产品/Atlas A3 推理系列产品：不支持UINT16、UINT32、UINT64。
 
 ## 约束说明
 
-无
+* x列表中元素的数据类型和数据格式不在支持的范围之内。
+* x列表中无法做数据类型推导。
+* 推导出的数据类型无法转换为指定输出y的类型。
+* 非级联维度shape不一致。
+* dim超过x维度范围。
+
 
 ## 调用说明
 
 | 调用方式  | 样例代码                                                     | 说明                                                         |
-| :-------- | :----------------------------------------------------------- | :----------------------------------------------------------- |
-| aclnn接口 | [test_aclnn_transpose_v2](./examples/test_aclnn_transpose_v2.cpp) | 通过[aclnnPermute](../transpose/docs/aclnnPermute.md)接口方式调用transposeV2算子。 |
+| --------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
+| aclnn接口 | [test_aclnn_cat](examples/test_aclnn_cat.cpp) | 通过[aclnnCat](docs/aclnnCat.md)接口方式调用ConcatD算子。 |

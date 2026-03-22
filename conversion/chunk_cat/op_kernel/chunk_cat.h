@@ -13,42 +13,12 @@
  * \brief
  */
 
-#include "kernel_operator.h"
-#include "kernel_operator_list_tensor_intf.h"
-#include "chunk_cat_tiling_data.h"
+#ifndef _CHUNK_CAT_DATA_H_
+#define _CHUNK_CAT_DATA_H_
+
+#include "chunk_cat_common.h"
 
 using namespace AscendC;
-constexpr uint32_t UB_BLOCK_SIZE = 32;
-constexpr uint32_t TRANS_BLOCK = 16;
-constexpr uint32_t HALF = 2;
-
-struct TensorInfo {
-    bool isSplit{false};
-    int64_t chunkDimSize{0};
-    int64_t chunkCol{0};
-    int64_t chunkRow{0};
-    int64_t chunkRowAlign{0};
-    int64_t originCol{1};
-    int64_t tensorCol{0};
-    int64_t splitCol{0};
-    int64_t splitColAlign{0};
-    int64_t startOffset{0};
-};
-
-struct UbLoopInfo {
-    bool isAllZero{true};
-    int64_t count{0};
-    int64_t currentUbRowFactor{0};
-    int64_t currentUbColFactor{0};
-    int64_t ubRowGroup{0};
-    int64_t ubColGroup{0};
-    int64_t totalUbCol{0};
-    int64_t totalUbColAlign{0};
-    int64_t colStart{0};
-    int64_t rowStart{0};
-    int64_t* inputCol;
-};
-
 template <typename T1, typename T2, bool NEAD_CAST=false>
 class ChunkCat
 {
@@ -274,8 +244,7 @@ private:
 
     __aicore__ inline void DoRowsCopy(int64_t localOffset, const UbLoopInfo& ubLoopInfo, const TensorInfo& tensorInfo)
     {
-        uint16_t blockCount = tensorInfo.isSplit ?
-            static_cast<uint16_t>(ubLoopInfo.currentUbRowFactor) : 1;
+        uint16_t blockCount = tensorInfo.isSplit ? static_cast<uint16_t>(ubLoopInfo.currentUbRowFactor) : 1;
         uint32_t blockLen = tensorInfo.isSplit ?
             static_cast<uint32_t>(tensorInfo.splitCol * sizeof(T1)) :
             static_cast<uint32_t>(ubLoopInfo.currentUbRowFactor * tensorInfo.splitCol * sizeof(T1));
@@ -291,8 +260,7 @@ private:
         uint32_t srcStride = (tensorInfo.tensorCol - tensorInfo.splitCol) * sizeof(T1);
         if (!tensorInfo.isSplit) {
             uint32_t blockLen = static_cast<uint32_t>(
-                (tensorInfo.chunkDimSize * tensorInfo.originCol - ubLoopInfo.rowStart * tensorInfo.tensorCol) * sizeof(T1)
-            );
+                (tensorInfo.chunkDimSize * tensorInfo.originCol - ubLoopInfo.rowStart * tensorInfo.tensorCol) * sizeof(T1));
             ExecuteDataCopy(localOffset, srcGmOffset + tensorInfo.startOffset, 1, blockLen, srcStride);
             return;
         }
@@ -320,8 +288,7 @@ private:
         else {
             // 1.3.1
             blockLen = (remainderCol - tensorInfo.startOffset) * sizeof(T1);
-            int64_t localOffsetPart = localOffset + (tensorInfo.chunkRow - ubLoopInfo.rowStart) *
-                                                    tensorInfo.splitColAlign;
+            int64_t localOffsetPart = localOffset + (tensorInfo.chunkRow - ubLoopInfo.rowStart) * tensorInfo.splitColAlign;
             int64_t gmOffsetPart = srcGmOffset + tensorInfo.startOffset +
                                    (tensorInfo.chunkRow - ubLoopInfo.rowStart) * tensorInfo.tensorCol;
             ExecuteDataCopy(localOffsetPart, gmOffsetPart, 1, blockLen, srcStride);
@@ -413,7 +380,6 @@ private:
         
         uint64_t srcLocalList[TRANS_BLOCK];
         uint64_t dstLocalList[TRANS_BLOCK];
-        
         if constexpr (sizeof(T1) == 2) {
             LocalTensor<half> srcLocalFP16 = srcLocal.template ReinterpretCast<half>();
             LocalTensor<half> dstLocalFP16 = dstLocal.template ReinterpretCast<half>();
@@ -615,3 +581,4 @@ private:
     LocalTensor<T1> dstLocalT1_;
     LocalTensor<float> dstLocalFP32_;
 };
+#endif // _CHUNK_CAT_DATA_H_

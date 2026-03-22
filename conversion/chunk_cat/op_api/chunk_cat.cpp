@@ -32,7 +32,6 @@ aclTensor* ChunkCat(const aclTensorList* inputs, int64_t dim, int64_t numChunks,
 {
     L0_DFX(ChunkCat, inputs, dim, numChunks);
 
-
     auto output = executor->AllocTensor(outDtype, Format::FORMAT_ND, Format::FORMAT_ND);
     auto ret = INFER_SHAPE(ChunkCat, OP_INPUT(inputs), OP_OUTPUT(output), OP_ATTR(dim, numChunks));
     if (ret != ACLNN_SUCCESS) {
