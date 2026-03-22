@@ -86,7 +86,6 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInSmallBlock(
         AscendC::Duplicate<T>(x[begin], 0, len2);
         AscendC::Duplicate<T>(count[begin], 0, len2);
         AscendC::Duplicate<T>(count_sum[begin], 1, len2);
-        }
     }
 }
 
