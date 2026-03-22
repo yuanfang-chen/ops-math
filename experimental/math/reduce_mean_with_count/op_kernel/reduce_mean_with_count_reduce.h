@@ -20,9 +20,23 @@
 
 namespace NsReduceMeanWithCount {
 
+
 // 归约单个核心中的UB块，结果存放在reducedTempTensor中
 template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceInsideCore()
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceInsideCore(const Method1Block &block)
+{
+    // 计算mean_with_count
+    CalcMeanWithCount(block);
+
+    // 小块归约
+    SmallReduce(block);
+
+    // 大块归约
+    BigReduceA(block);
+}
+
+template <typename T, typename DTYPE>
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::CalcMeanWithCount(const Method1Block &block)
 {
     AscendC::LocalTensor<T> xLocal = inputQueueX_.DeQue<T>();
     AscendC::LocalTensor<T> countLocal = inputQueueCount_.DeQue<T>();
@@ -31,7 +45,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceInsideCore()
     AscendC::LocalTensor<DTYPE> tempTensor1 = calcTmp1.Get<DTYPE>();
     AscendC::LocalTensor<DTYPE> tempTensor2 = calcTmp2.Get<DTYPE>();
 
-    const size_t coreUBLen = this->sn_A * this->sn_R * tilingData->sF_Aligned;
+    // 对齐问题
+    const size_t coreUBLen = block.sn_R * block.sn_A * tilingData->arsFAxis.sF_AlignedToVectorW;
 
     // 计算结果 x*count/sum
     if constexpr (!std::is_same<T,DTYPE>::value) {
@@ -50,13 +65,6 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceInsideCore()
         AscendC::Div(tempTensor2, tempTensor1, countSumLocal, coreUBLen);
     }
 
-    // 小块归约
-    SmallReduce();
-
-    // 大块归约
-    BigReduceA();
-
-
     inputQueueX_.FreeTensor(xLocal);
     inputQueueX_.FreeTensor(countLocal);
     inputQueueX_.FreeTensor(countSumLocal);
@@ -67,17 +75,16 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceInsideCore()
 // 当sF <= VECTOR_OP_MASK_LENGTH时，使用单次WholeReduceSum
 // 否则使用两次WholeReduceSum处理256字节数据块
 template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::SmallReduce()
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::SmallReduce(const Method1Block &block)
 {
     AscendC::LocalTensor<DTYPE> smallBlock = calcTmp2.Get<DTYPE>();
     AscendC::LocalTensor<DTYPE> reducedTempTensor = calcTmpReduce.Get<DTYPE>();
     
-    const int32_t fa = tilingData->sFA;
-    const int32_t faAligned = tilingData->sFA_Aligned;
-    const int32_t sfAligned = tilingData->sF_Aligned;
+    const int32_t fa = tilingData->arsFAxis.fa;
+    const int32_t faAligned = tilingData->arsFAxis.sFA_AlignedToVectorW;
+    const int32_t sfAligned = tilingData->arsFAxis.sF_AlignedToVectorW;
     
-    
-    if (tilingData->sF <= VECTOR_OP_MASK_LENGTH) {
+    if (sfAligned <= VECTOR_OP_MASK_LENGTH) {
         ProcessSingleReduce(smallBlock, reducedTempTensor, fa, faAligned, sfAligned);
     } else {
         ProcessDoubleReduce(smallBlock, reducedTempTensor, fa, faAligned, sfAligned);
@@ -89,20 +96,20 @@ template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessSingleReduce(
     AscendC::LocalTensor<DTYPE>& smallBlock,
     AscendC::LocalTensor<DTYPE>& reducedTempTensor,
-    int32_t fa, int32_t faAligned, int32_t sfAligned)
+    int32_t fa, int32_t faAligned, int32_t sfAligned, const Method1Block &block)
 {
-    size_t smallBlockOffset = 0;
     size_t reducedTempTensorOffset = 0;
+    size_t smallBlockOffset = 0;
     
-    // 遍历A维度和R维度
-    for (int32_t QA = 0; QA < sn_A; QA++) {
-        for (int32_t QR = 0; QR < sn_R; QR++) {
+    // 遍历R维度和A维度的sf小块
+    for (int32_t r = 0; r < block.sn_R; r++) {
+        for (int32_t a = 0; a < block.sn_A; a++) {
             // 对每个inner_a进行归约
             for (int32_t innerA = 0; innerA < fa; ++innerA) {
                 AscendC::WholeReduceSum<DTYPE>(
                     reducedTempTensor[reducedTempTensorOffset + innerA],  // dst
-                    smallBlock[smallBlockOffset],                          // src
-                    tilingData->mask[innerA][0],                           // mask
+                    smallBlock[smallBlockOffset],                         // src
+                    tilingData->arsFAxis.mask[innerA][0],                // mask
                     1,                                             // repeatTime
                     1,                                           // dstRepStride
                     1,                                           // srcBlkStride
@@ -122,7 +129,7 @@ template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
     AscendC::LocalTensor<DTYPE>& smallBlock,
     AscendC::LocalTensor<DTYPE>& reducedTempTensor,
-    int32_t fa, int32_t faAligned, int32_t sfAligned)
+    int32_t fa, int32_t faAligned, int32_t sfAligned, const Method1Block &block)
 {
     // 获取临时缓冲区，用于存储两次归约的中间结果
     AscendC::LocalTensor<DTYPE> countTempTensor = calcTmp1.Get<DTYPE>();
@@ -133,27 +140,28 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
     size_t smallBlockOffset = 0;
     size_t reducedTempTensorOffset = 0;
     
-    for (int32_t QA = 0; QA < sn_A; ++QA) {
-        for (int32_t QR = 0; QR < sn_R; ++QR) {
+    // 遍历R维度和A维度的sf小块
+    for (int32_t r = 0; r < block.sn_R; r++) {
+        for (int32_t a = 0; a < block.sn_A; a++) {
 
-            // 对每个inner_a进行两次归约（处理256字节数据块）
+            // 对每个inner_a进行归约
             for (int32_t innerA = 0; innerA < fa; innerA++) {
-                // 第一次归约：处理前256字节
+                // 第一次归约：处理sf_Aligned前256字节
                 AscendC::WholeReduceSum(
                     countTempTensor[innerA],                              // dst
-                    smallBlock[smallBlockOffset],                          // src
-                    tilingData->mask[innerA][0],                           // mask
+                    smallBlock[smallBlockOffset],                         // src
+                    tilingData->arsFAxis.mask[innerA][0],                // mask
                     1,                                             // repeatTime
                     1,                                           // dstRepStride
                     1,                                           // srcBlkStride
                     1                                            // srcRepStride
                 );
                 
-                // 第二次归约：处理后256字节
+                // 第二次归约：处理sf_Aligned后256字节
                 AscendC::WholeReduceSum(
-                    countTempTensor[innerA + faAligned],                   // dst
-                    smallBlock[smallBlockOffset + kVectorOpDataBlockLen],  // src
-                    tilingData->mask[innerA][1],                           // mask
+                    countTempTensor[innerA + faAligned],                  // dst
+                    smallBlock[smallBlockOffset + kVectorOpDataBlockLen], // src
+                    tilingData->arsFAxis.mask[innerA][1],                // mask
                     1,                                             // repeatTime
                     1,                                           // dstRepStride
                     1,                                           // srcBlkStride
@@ -178,22 +186,22 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
 
 // 归约掉核内小块间的R
 template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduceA()
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduceA(const Method1Block &block)
 {
     AscendC::LocalTensor<DTYPE> reducedTempTensor = calcTmpReduce.Get<DTYPE>();
-    for(int i=0; i<sn_A; i++) {
+    for(int i=0; i<block.sn_A; i++) {
 
         // 归约R轴，二叉树求和
-        for(int d=1; d<sn_R; d*=2) {
-            for(int j=0; j<sn_R-d; j+=d) {
+        for(int delta_j=1; delta_j<block.sn_R; delta_j*=2) {
+            for(int j=0; j<block.sn_R-delta_j; j+=delta_j) {
                 AscendC::LocalTensor<DTYPE> A = reducedTempTensor[
-                    (i*sn_R+j) * tilingData->sFA_Aligned
+                    (i*block.sn_R+j) * tilingData->arsFAxis.sFA_AlignedToVectorW
                 ];
                 AscendC::LocalTensor<DTYPE> B = reducedTempTensor[
-                    (i*sn_R+j+d) * tilingData->sFA_Aligned
+                    (i*block.sn_R+j+delta_j) * tilingData->arsFAxis.sFA_AlignedToVectorW
                 ];
                 // A+=B
-                AscendC::Add(A, A, B, tilingData->sFA);
+                AscendC::Add(A, A, B, tilingData->arsFAxis.sFA);
             }
         }
     }
@@ -201,66 +209,67 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduceA()
 
 // 结果存放在reducedTempTensor中，长度为n_a * tilingData->innerACntAligned
 template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore(int roundR)
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore(const Method1Block &block)
 {
-    size_t blockIdx = GetBlockIdx();
-    size_t smallBlockSize = tilingData->n_A * tilingData->sFA_Aligned;
-    size_t globalMemoryBegin = smallBlockSize*(blockIdx/2);
-    const int64_t roundQ_R_Len = roundR < tilingData->bigRoundR ? tilingData->n_R : tilingData->n_R_small;
+    size_t N_A = tilingData->arsFAxis.A_QAxis.totalQ;
+    size_t blockIdx = block.blockIdx;
+    size_t smallBlockSize = N_A * tilingData->arsFAxis.sFA_AlignedToVectorW;
+    size_t reduceSyncGMBegin = smallBlockSize*(blockIdx/2);
 
     // 长度为 n_a*I_a*ceil(K/2)
-    AscendC::GlobalTensor<DTYPE> reduceInGlobalMemory = workGlobalMemory[globalMemoryBegin];
+    AscendC::GlobalTensor<DTYPE> reduceInGlobalMemory = workGlobalMemory[reduceSyncGMBegin];
     AscendC::LocalTensor<DTYPE> reduceLocalMemory = calcTmpReduce.Get<DTYPE>();
 
+    // 搬出
     if((blockIdx&1) == 0){
         AscendC::DataCopy(reduceInGlobalMemory, reduceLocalMemory, smallBlockSize);
     }
 
+    size_t availableCores = getAvailableRCores(block, tilingData->method1BlockAxis);
+    bool finished = blockIdx >= availableCores;
 
-    size_t availableCores = AscendC::Std::min(GetBlockNum(), roundQ_R_Len);
-    bool finished = blockIdx>=availableCores;
-
-    if(!finished)
-    for(size_t i=1; i*2<GetBlockNum(); i<<=1) {
-        
-        // 搬入
-        if(i>1 && !finished) {
-            if(blockIdx & i) {
-                AscendC::DataCopy(
-                    reduceLocalMemory,
-                    reduceInGlobalMemory,
-                    smallBlockSize
-                );
+    if(!finished) {
+        for(size_t i=1; i*2<availableCores; i<<=1) {
+            
+            // 搬入
+            if(i>1 && !finished) {
+                if(blockIdx & i) {
+                    AscendC::DataCopy(
+                        reduceLocalMemory,
+                        reduceInGlobalMemory,
+                        smallBlockSize
+                    );
+                }
             }
+
+            // 搬出
+            if(!finished) {
+                if((blockIdx & i)==1) {
+                    AscendC::SetAtomicAdd<DTYPE>();
+                    AscendC::DataCopy(
+                        workGlobalMemory[smallBlockSize*((blockIdx-i)/2)],
+                        reduceLocalMemory,
+                        smallBlockSize);
+                    AscendC::SetAtomicNone();
+
+                    finished = true;
+
+                } else if(blockIdx+i < availableCores){
+                    // 等待另一核心
+                    auto sync_buf = syncLocalMemory.AllocTensor<int32_t>();
+                    AscendC::IBWait(syncGlobalMemory, sync_buf, blockIdx+i, 0);
+                    syncLocalMemory.FreeTensor(sync_buf);
+                }
+
+                if(blockIdx>0) {
+                    // 本核心任务完成
+                    auto sync_buf = syncLocalMemory.AllocTensor<int32_t>();
+                    AscendC::IBSet(syncGlobalMemory, sync_buf, blockIdx, 0);
+                    syncLocalMemory.FreeTensor(sync_buf);
+                }
+            }
+            
         }
-
-        // 搬出
-        if(!finished) {
-            if((blockIdx & i)==1) {
-                AscendC::SetAtomicAdd<DTYPE>();
-                AscendC::DataCopy(
-                    workGlobalMemory[smallBlockSize*((blockIdx-i)/2)],
-                    reduceLocalMemory,
-                    smallBlockSize);
-                AscendC::SetAtomicNone();
-
-                finished = true;
-
-            } else if(blockIdx+i < availableCores){
-                // 等待另一核心
-                auto sync_buf = syncLocalMemory.AllocTensor<int32_t>();
-                AscendC::IBWait(syncGlobalMemory, sync_buf, blockIdx+i, 0);
-                syncLocalMemory.FreeTensor(sync_buf);
-            }
-
-            if(blockIdx>0) {
-                // 本核心任务完成
-                auto sync_buf = syncLocalMemory.AllocTensor<int32_t>();
-                AscendC::IBSet(syncGlobalMemory, sync_buf, blockIdx, 0);
-                syncLocalMemory.FreeTensor(sync_buf);
-            }
-        }
-        
     }
 
     // 搬入
@@ -288,7 +297,6 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore(int round
             syncLocalMemory.FreeTensor(sync_buf);
         }
     }
-    AscendC::SyncAll();
 }
 
 } // namespace NsReduceMeanWithCount

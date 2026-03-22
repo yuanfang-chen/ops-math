@@ -16,15 +16,7 @@
 #ifndef __REDUCE_MEAN_WITH_COUNT_TILLING_DATA_H__
 #define __REDUCE_MEAN_WITH_COUNT_TILLING_DATA_H__
 
-static constexpr int64_t MAX_DIM_SIZE = 8;
-static constexpr int64_t HALF_MAX_DIM_SIZE = (MAX_DIM_SIZE+1)/2;
 
-static constexpr int SIZE_OF_HALF = 2;
-
-// 小块大小范围
-static constexpr int SMALL_BLOCK_SIZE_LOWER = 256;
-static constexpr int SMALL_BLOCK_SIZE_UPPER = 512;
-static constexpr int SMALL_BLOCK_LEN_UPPER = SMALL_BLOCK_SIZE_UPPER/SIZE_OF_HALF;
 
 static constexpr int VECTOR_SIZE_W = 32;
 static constexpr int VECTOR_OP_MASK_LENGTH = 128;
@@ -36,70 +28,13 @@ static constexpr double LAMBDA_1 = 1.0; //性能超参数，搜索确定
 static constexpr double LAMBDA_2 = 1.0; //性能超参数，搜索确定
 
 
-// 每个小块中A轴坐标数量上限
-static constexpr int SMALL_BLOCK_A_COORDS_UPPER = SMALL_BLOCK_SIZE_UPPER/SIZE_OF_HALF;
 
-struct QCoordInfo {
-    int64_t dimCount;
-    int64_t strideInputGM[HALF_MAX_DIM_SIZE];
-    int64_t len[HALF_MAX_DIM_SIZE];
-    // 原始坐标中，最低维长度，用于数据搬运
-    int64_t step0;
-    int64_t incompleteOuterPos;
-};
-
-struct OutTileInfo {
-    int64_t incompleteRound;
-    int64_t bigCoreFullTileLen;
-    int64_t bigCoreIncompleteTileLen;
-};
+#include "reduce_mean_with_count_address.h"
 
 struct ReduceMeanWithCountTilingData {
-
-    // 小块坐标信息
-    // 切分连续的一段内存，便于DataCopy使用
-    // 切分轴步长
-    // 例如切分A[...][d][e][f][g][...]中长度为e这一维，得到d * ceil(e/s) 个 A'[s][f][g][...]，
-    //      (A[i*s:(i+1)*s,:,...])
-    // 最后一个A'可能不完整，形状如A'[e%s][f][g][...]
-    int64_t s;
-    uint64_t es;
-
-
-    // 小块大小在VECTOR_MASK_LENGTH～VECTOR_MASK_LENGTH*2之间
-    uint32_t sF;
-    // 对齐VECTOR_W
-    uint32_t sF_Aligned;
-    int32_t sF_Incomplete;
-    int8_t sF_IncompletePadLen;
-
-
-    // 处理小块归约时，每个块内A坐标对应的归约求和mask
-    uint32_t sFA;
-    uint32_t sFA_Aligned;
-    uint32_t ssFA;
-    uint64_t mask[SMALL_BLOCK_A_COORDS_UPPER][2][2];
-
-    uint64_t sssFA;
-
-    // 大块坐标信息
-    QCoordInfo qRCoordInfo;
-    QCoordInfo qACoordInfo;
-    
-    int64_t N_R;
-    int64_t N_A;
-
-    //nR：每一轮的R块数量
-    int64_t n_R, n_R_small, bigRoundR;
-    int64_t n_A, n_A_small, bigRoundA;
-
-    int64_t rRounds, aRounds;
-
-    // 每轮多少个R块
-    int64_t sn_R, bigCoreR;
-    uint64_t ib; //核间同步字节大小
-
-    // 每轮多少个A块
-    int64_t sn_A, bigCoreA;
+    ARsFAxis arsFAxis;
+    Method1BlockAxis method1BlockAxis;
+    int32_t ib;
+    int64_t N_r, N_a;
 };
 #endif

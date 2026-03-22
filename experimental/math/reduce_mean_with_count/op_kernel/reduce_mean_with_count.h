@@ -40,35 +40,36 @@ public:
     __aicore__ inline void ProcessA();
 
 private:
+    __aicore__ inline void CopyInA(const Method1Block &block);
+    __aicore__ inline void CopyOutA(const Method1Block &block);
+    __aicore__ inline void ReduceInsideCore(const Method1Block &block);
 
-    __aicore__ inline void CopyInA(int32_t roundA, int32_t roundR);
-    __aicore__ inline void CopyOutA(int32_t roundA);
-    __aicore__ inline void ReduceInsideCore();
+    __aicore__ inline void CalcMeanWithCount(const Method1Block &block);
+    __aicore__ inline void SmallReduce(const Method1Block &block);
+    __aicore__ inline void BigReduceA(const Method1Block &block);
+    __aicore__ inline void ReduceBetweenCore(const Method1Block &block);
 
-    __aicore__ inline void SmallReduce();
-    __aicore__ inline void BigReduceA();
-    __aicore__ inline void ReduceBetweenCore(int32_t roundR);
 
     // SmallReduce的辅助方法
     __aicore__ inline void ProcessSingleReduce(
         AscendC::LocalTensor<DTYPE>& smallBlock,
         AscendC::LocalTensor<DTYPE>& reducedTempTensor,
-        int32_t fa, int32_t faAligned, int32_t sfAligned);
+        int32_t fa, int32_t faAligned, int32_t sfAligned, const Method1Block &block);
     
     __aicore__ inline void ProcessDoubleReduce(
         AscendC::LocalTensor<DTYPE>& smallBlock,
         AscendC::LocalTensor<DTYPE>& reducedTempTensor,
-        int32_t fa, int32_t faAligned, int32_t sfAligned);
+        int32_t fa, int32_t faAligned, int32_t sfAligned, const Method1Block &block);
 
 private:
     __aicore__ inline void CopyInB(int32_t roundA, int32_t roundR);
 
 private:
     __aicore__ inline void CopyInSmallBlock(
-        AscendC::LocalTensor<T>& x, AscendC::LocalTensor<T>& count, AscendC::LocalTensor<T>& count_sum, int64_t src_a,
-        int64_t src_r, int64_t dst_a, int64_t dst_r);
-    __aicore__ inline void CopyOutSmallBlock(int64_t GM_Q_A, int32_t coreQ_A);
-    __aicore__ inline static int64_t GetInputGMOffsetByQ(const QCoordInfo* info, int64_t Q, bool& incomplete);
+        AscendC::LocalTensor<T>& x, AscendC::LocalTensor<T>& count, AscendC::LocalTensor<T>& count_sum,
+        int64_t GM_offset, int64_t local_offset, int64_t local_len, int64_t sfAligned);
+    __aicore__ inline void CopyOutSmallBlock(AscendC::LocalTensor<T>& y,
+        int64_t GM_offset, int64_t local_offset, int64_t local_len);
     __aicore__ inline int64_t GetOutGMOffsetByQ(int64_t Q, bool& incomplete);
     __aicore__ inline int64_t GetInputGMSmallBlockBeginPosition(int64_t GM_Q_A, int64_t GM_Q_R, bool& incomplete);
 private:
@@ -85,7 +86,6 @@ private:
     TBuf<QuePosition::VECCALC> calcTmp2;
     TBuf<QuePosition::VECCALC> calcTmpReduce;
 
-    TQue<QuePosition::VECOUT, DOUBLE_BUFFER_NUM> outputQueueY_;
 
     AscendC::GlobalTensor<T> xGm;
     AscendC::GlobalTensor<T> countGm;
@@ -98,15 +98,13 @@ private:
     TQue<QuePosition::VECIN, SINGLE_BUFFER_NUM> syncLocalMemory;
 
     const ReduceMeanWithCountTilingData* tilingData;
-    int64_t sn_A;
-    int64_t sn_R;
 };
 
 } // namespace NsReduceMeanWithCount
 
 // Include implementation files
+#include "reduce_mean_with_count_address_converter.h"
 #include "reduce_mean_with_count_copy.h"
-#include "reduce_mean_with_count_coord.h"
 #include "reduce_mean_with_count_reduce.h"
 #include "reduce_mean_with_count_main.h"
 

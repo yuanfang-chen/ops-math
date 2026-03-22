@@ -26,22 +26,22 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
     const ReduceMeanWithCountTilingData* tilingData)
 {
     const int64_t blockIdx = AscendC::GetBlockIdx();
+    const int64_t n_A = tilingData->method1BlockAxis.ACountForRound[0]+tilingData->method1BlockAxis.ACountForRound[1];
+    const int64_t sn_R = tilingData->method1BlockAxis.RCountForCore[1][0]+tilingData->method1BlockAxis.RCountForCore[1][1];
 
     yGM.SetGlobalBuffer((__gm__ T*)y);
     syncGlobalMemory.SetGlobalBuffer((__gm__ int32_t*) workspace);
     if(blockIdx==0) {
-        AscendC::Fill<T>(yGM, tilingData->sssFA, static_cast<T>(0));
+        AscendC::Fill<T>(yGM, tilingData->arsFAxis.sssFA, 0);
         AscendC::TEventID eventIdMTE3ToMTE2 = GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE3_MTE2);
         AscendC::SetFlag<AscendC::HardEvent::MTE3_MTE2>(eventIdMTE3ToMTE2);
         AscendC::WaitFlag<AscendC::HardEvent::MTE3_MTE2>(eventIdMTE3ToMTE2);
-        AscendC::Fill<int32_t>(syncGlobalMemory, tilingData->ib/sizeof(int32_t), static_cast<int32_t>(0));
+
+        AscendC::Fill<int32_t>(syncGlobalMemory, tilingData->ib/sizeof(int32_t), 0);
+        
+        AscendC::SetFlag<AscendC::HardEvent::MTE3_MTE2>(eventIdMTE3ToMTE2);
+        AscendC::WaitFlag<AscendC::HardEvent::MTE3_MTE2>(eventIdMTE3ToMTE2);
     }
-    AscendC::TEventID eventIdMTE3ToMTE2 = GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE3_MTE2);
-    AscendC::SetFlag<AscendC::HardEvent::MTE3_MTE2>(eventIdMTE3ToMTE2);
-    AscendC::WaitFlag<AscendC::HardEvent::MTE3_MTE2>(eventIdMTE3ToMTE2);
-
-
-
 
     const size_t kLargerSize = AscendC::Std::max(sizeof(T), sizeof(DTYPE));
 
@@ -49,22 +49,15 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
     countGm.SetGlobalBuffer((__gm__ T*)count);
     countSumGm.SetGlobalBuffer((__gm__ T*)count_sum);
 
-    syncGlobalMemory.SetGlobalBuffer((__gm__ int32_t*) workspace);
     workGlobalMemory.SetGlobalBuffer((__gm__ DTYPE*) (workspace+tilingData->ib));
     pipe_.InitBuffer(syncLocalMemory, SINGLE_BUFFER_NUM, 32);
 
-    // 每个小块大小都是 tilingData->smallBlockInputLenAligned
-    int64_t coreUBLen;
+    // 每个小块大小都是 sFAligned
+    // 一轮顺序算R剩余K个，然后二叉树归约R
+    // 一轮要求尽可能并行放R
 
-    // if constexpr (METHOD == REDUCE_MEAN_WITH_COUNT_MEHOD_A) {
-        // 一轮顺序算R剩余K个，然后二叉树归约R
-        // 一轮要求尽可能并行放R
+    int64_t coreUBLen = n_A * sn_R * tilingData->arsFAxis.sF_AlignedToVectorW;
 
-        coreUBLen = tilingData->n_A * tilingData->sn_R * tilingData->sF_Aligned;
-    // } else if constexpr (METHOD == REDUCE_MEAN_WITH_COUNT_MEHOD_B) {
-    //     // TODO
-    //     coreUBLen = tilingData->n_A * tilingData->n_R * tilingData->sF_Aligned;
-    // }
     pipe_.InitBuffer(inputQueueX_, DOUBLE_BUFFER_NUM, coreUBLen * sizeof(T));
     pipe_.InitBuffer(inputQueueCount_, DOUBLE_BUFFER_NUM, coreUBLen * sizeof(T));
     pipe_.InitBuffer(inputQueueCountSum_, DOUBLE_BUFFER_NUM, coreUBLen * sizeof(T));
@@ -76,14 +69,11 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
         pipe_.InitBuffer(castTmp3, coreUBLen * kLargerSize);
     }
 
-    pipe_.InitBuffer(calcTmp1, AscendC::Std::max<int64_t>(coreUBLen, static_cast<int64_t>(2) * tilingData->sFA_Aligned) * kLargerSize);
+    pipe_.InitBuffer(calcTmp1, AscendC::Std::max<int64_t>(coreUBLen, static_cast<int64_t>(2) * tilingData->arsFAxis.sFA_AlignedToVectorW) * kLargerSize);
     pipe_.InitBuffer(calcTmp2, coreUBLen * kLargerSize);
 
-    const int64_t totalSmallBlockReducedLen = tilingData->sFA_Aligned * tilingData->n_A * tilingData->n_R;
+    const int64_t totalSmallBlockReducedLen = tilingData->arsFAxis.s * (tilingData->method1BlockAxis.ACountForRound[0]+tilingData->method1BlockAxis.ACountForRound[1]) * tilingData->method1BlockAxis.RCountForCompleteRound;
     pipe_.InitBuffer(calcTmpReduce, totalSmallBlockReducedLen * kLargerSize);
-
-    const int64_t totalSmallBlockOutputLen = tilingData->sFA_Aligned * tilingData->n_A;
-    pipe_.InitBuffer(outputQueueY_, DOUBLE_BUFFER_NUM, totalSmallBlockOutputLen * sizeof(T));
 
     this->tilingData = tilingData;
 }
@@ -91,15 +81,25 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
 template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessA()
 {
-    for (int roundA = 0; roundA < tilingData->aRounds; roundA++) {
-        for (int roundR = 0; roundR < tilingData->rRounds; roundR++) {
-            CopyInA(roundA, roundR);
-            ReduceInsideCore();
+    const Method1BlockAxis &axis1 = tilingData->method1BlockAxis;
+    Method1Block method1Block;
+    uint64_t &roundA = method1Block.roundA;
+    uint64_t &roundR = method1Block.roundR;
+
+    method1Block.blockIdx = AscendC::GetBlockIdx();
+
+    for (roundA = 0; roundA < tilingData->method1BlockAxis.ARounds; roundA++) {
+        method1Block.sn_A = axis1.get_s_nA(method1Block);
+        for (roundR = 0; roundR < tilingData->method1BlockAxis.RRounds; roundR++) {
+            method1Block.sn_R = axis1.get_s_nR(method1Block);
+            
+            CopyInA(method1Block);
+            ReduceInsideCore(method1Block);
             if(GetBlockNum()>1) {
-                ReduceBetweenCore(roundR);
+                ReduceBetweenCore(method1Block);
             }
             if (GetBlockIdx() == 0) {
-                CopyOutA(roundA);
+                CopyOutA(method1Block);
             }
         }
     }

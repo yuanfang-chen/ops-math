@@ -396,20 +396,15 @@ static void FillMaskAndACoordLen(
 }
 
 static void FillBlockCoordInfo(
-    size_t elementSize,
     int64_t dim_e,
     int64_t s,
     const MergedDimInfo &dimInfo,
     ReduceMeanWithCountTilingData *out
 )
 {
-    out->qRCoordInfo.dimCount=0;
-    out->qRCoordInfo.step0=1;
-    out->qRCoordInfo.incompleteOuterPos=0;
+    out->arsFAxis.R_QAxis.dimCount=0;
 
-    out->qACoordInfo.dimCount=0;
-    out->qACoordInfo.step0=1;
-    out->qACoordInfo.incompleteOuterPos=0;
+    out->arsFAxis.A_QAxis.dimCount=0;
 
     int64_t N_r=1, N_a=1;
 
@@ -420,29 +415,26 @@ static void FillBlockCoordInfo(
             stride *= dimInfo.dim[i];
         }
 
-        QCoordInfo *coordInfo;
+        QAxis *coordInfo;
 
         if(dimInfo.isR[dim_e]) {
             N_r *= Ops::Base::CeilDiv<int64_t>(dimInfo.dim[dim_e], s);
-            coordInfo = &out->qRCoordInfo;
+            coordInfo = &out->arsFAxis.R_QAxis;
         } else {
             N_a *= Ops::Base::CeilDiv<int64_t>(dimInfo.dim[dim_e], s);
-            coordInfo = &out->qACoordInfo;
+            coordInfo = &out->arsFAxis.A_QAxis;
         }
 
         // 因为不会加 dim[es] 中 i_{dim[es]} = ceil(e/s)（最后一块）的长度
         // 所以不需要特殊处理
-        coordInfo->strideInputGM[coordInfo->dimCount] = stride;
+        coordInfo->stride[coordInfo->dimCount] = stride;
         coordInfo->len[coordInfo->dimCount] = dimInfo.dim[dim_e];
-        coordInfo->step0 = s;
 
         if(coordInfo->len[0] % s != 0) {
             // 不完整块
-            coordInfo->incompleteOuterPos = coordInfo->len[0] / s;
-            out->sF_Incomplete = coordInfo->len[0] % s * stride;
-
-            const int vectorElementLen = VECTOR_SIZE_W / elementSize;
-            out->sF_IncompletePadLen = vectorElementLen - out->sF_Incomplete % vectorElementLen;
+            out->arsFAxis.isAIncomplete = !dimInfo.isR[dim_e];
+            out->arsFAxis.isRIncomplete = dimInfo.isR[dim_e];
+            out->arsFAxis.sF[1] = coordInfo->len[0] % s * stride;
         }
         coordInfo->dimCount++;
 
@@ -452,13 +444,13 @@ static void FillBlockCoordInfo(
         for(size_t i=dim_e+1; i<dimInfo.dimSize; i++) {
             if(dimInfo.isR[dim_e]) {
                 N_r *= dimInfo.dim[i];
-                coordInfo = &out->qRCoordInfo;
+                coordInfo = &out->arsFAxis.R_QAxis;
             } else {
                 N_a *= dimInfo.dim[i];
-                coordInfo = &out->qACoordInfo;
+                coordInfo = &out->arsFAxis.A_QAxis;
             }
             
-            coordInfo->strideInputGM[coordInfo->dimCount] = stride;
+            coordInfo->stride[coordInfo->dimCount] = stride;
             coordInfo->len[coordInfo->dimCount] = dimInfo.dim[i];
             coordInfo->dimCount++;
 
@@ -469,8 +461,8 @@ static void FillBlockCoordInfo(
         // 一小块处理完成，不处理大块坐标
     }
 
-    out->N_R = N_r;
-    out->N_A = N_a;
+    out->N_r = N_r;
+    out->N_a = N_a;
 }
 
 static ge::graphStatus SearchSmallBlocksDimInfo(
@@ -509,15 +501,15 @@ static ge::graphStatus SearchSmallBlocksDimInfo(
             now_F, e, maxScore, res_F, res_dim_e, res_s);
     }
 
-    out->s = res_s;
+    out->arsFAxis.s = res_s;
     OP_CHECK_IF(
-        ge::MulOverflow(res_s, res_F, out->sF),
+        ge::MulOverflow(res_s, res_F, out->arsFAxis.sF[0]),
         OP_LOGE(
             "SearchSmallBlocksDimInfo",
             "ReduceMeanWithCount: res_s*res_F too large"),
         return ge::GRAPH_FAILED);
-    out->sF_Aligned = Ops::Base::CeilAlign<int32_t>(out->sF, VECTOR_SIZE_W / elementSize);
-    out->es = Ops::Base::CeilDiv<int64_t>(dimInfo.dim[res_dim_e], res_s);
+    out->arsFAxis.sF_AlignedToVectorW = Ops::Base::CeilAlign<int32_t>(out->arsFAxis.sF[0], VECTOR_SIZE_W / elementSize);
+    out->arsFAxis.es = Ops::Base::CeilDiv<int64_t>(dimInfo.dim[res_dim_e], res_s);
 
     int32_t sFA=1;
 
@@ -532,23 +524,23 @@ static ge::graphStatus SearchSmallBlocksDimInfo(
         ssFA*= dimInfo.dim[res_dim_e];
     }
 
-    out->sFA = sFA;
-    out->ssFA = ssFA;
+    out->arsFAxis.sFA = sFA;
+    out->arsFAxis.ssFA = ssFA;
     
     // mask已经清空过了
-    FillMaskAndACoordLen(res_dim_e, res_s, dimInfo, out->mask, out->sF);
+    FillMaskAndACoordLen(res_dim_e, res_s, dimInfo, out->arsFAxis.mask, out->arsFAxis.sF[0]);
 
-    out->sFA_Aligned = Ops::Base::CeilAlign<int32_t>(sFA, VECTOR_SIZE_W);
+    out->arsFAxis.sFA_AlignedToVectorW = Ops::Base::CeilAlign<int32_t>(sFA, VECTOR_SIZE_W);
 
     FillBlockCoordInfo(elementSize, res_dim_e, res_s, dimInfo, out);
 
     return ge::GRAPH_SUCCESS;
 }
 
-// 顺序算R剩余K个，然后二叉树归约R
+// 每轮并行算 n_r个R floor(C/n_r)，顺序算R剩余K个，然后二叉树归约R
 static double LossA(uint64_t K, uint64_t N_r, uint64_t N_a, uint64_t C, uint64_t n_r) {
     uint64_t n_a = Ops::Base::FloorDiv(C, n_r);
-    return (n_r + log2(K)) *
+    return (Ops::Base::CeilDiv(n_r, K) + log2(K)) *
         Ops::Base::CeilDiv(N_r, n_r) *
         Ops::Base::CeilDiv(N_a, n_a) *
         n_a;
@@ -723,7 +715,7 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     context->SetBlockDim(coreNum);
 
     // 处理y的初始化
-    tiling->sssFA = mergedDimInfo.sssFA;
+    tiling->arsFAxis.sssFA = mergedDimInfo.sssFA;
 
     // 分配GlobalMemory
     OP_CHECK_IF(
