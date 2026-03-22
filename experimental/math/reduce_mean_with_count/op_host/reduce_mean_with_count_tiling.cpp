@@ -689,7 +689,7 @@ static void FillTilingInfo(
 
     int64_t dim_e = smallBlockInfo.dim_e, s = smallBlockInfo.s;
 
-    size_t stride = 1, out_stride = 1;
+    size_t stride = 1;
     if(static_cast<uint64_t>(dim_e) < dimInfo.dimSize) {
         // 存在大块坐标
         for(size_t i=0; i < static_cast<uint64_t>(dim_e); i++) {
@@ -768,7 +768,7 @@ static void FillTilingInfo(
 
 
     } else { //static_cast<uint64_t>(dim_e) >= dimInfo.dimSize
-
+        // 单块归约
         const int kComplete = 0;
         const int kIncomplete = 1;
 
@@ -791,7 +791,7 @@ static void FillTilingInfo(
         out->n_a = 1;
 
     }
-    out->ylen = out_stride;
+    out->ylen = dimInfo.ylen;
 }
 
 static void FillMethodATilingInfo(
