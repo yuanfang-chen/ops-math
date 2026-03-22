@@ -824,9 +824,9 @@ static void FillMethodATilingInfo(
     int64_t r_bb = Ops::Base::CeilDiv(RCountForBigRound, coreNum);
     
     axis1.RCountForCore[kSmallRRound][kSmallRCore] = r_ss;
-    axis1.RCountForCore[kSmallRRound][kBigRCoreIncrement] = r_sb;
+    axis1.RCountForCore[kSmallRRound][kBigRCoreIncrement] = r_sb - r_ss;
     axis1.RCountForCore[kBigRRound][kSmallRCore] = r_bs;
-    axis1.RCountForCore[kBigRRound][kBigRCoreIncrement] = r_bb;
+    axis1.RCountForCore[kBigRRound][kBigRCoreIncrement] = r_bb - r_bs;
 }
 
 // ============================================================================
