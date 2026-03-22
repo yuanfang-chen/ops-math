@@ -15,7 +15,6 @@
 #ifndef OPS_MATH_COS_OP_HOST_COS_ARCH35_H_
 #define OPS_MATH_COS_OP_HOST_COS_ARCH35_H_
 
-#include "register/tilingdata_base.h"
 #include "atvoss/elewise/elewise_tiling.h"
 #include "math/cos/op_kernel/arch35/cos_tilingdata.h"
 
@@ -36,8 +35,8 @@ protected:
 
 private:
     gert::TilingContext* tilingContext;
-    ge::DataType outputDtype;
-    ge::DataType inputDtype;
+    ge::DataType outputDtype = ge::DT_UNDEFINED;
+    ge::DataType inputDtype = ge::DT_UNDEFINED;
     uint64_t dType = 0;
 };
 }  // namespace optiling

@@ -15,20 +15,16 @@
 
 - 接口功能：将输入张量self广播成指定size的张量。
 
-- 举例：
-
-```
-输入x ：[[a,b,c]]，shape：[2,3]
-输出y：[[a,b,c],
-        [a,b,c]]
-```
-
-```
-输入x ：[[5]]，shape：[3,4]
-输出y：[[5,5,5,5],
-        [5,5,5,5],
-        [5,5,5,5]]
-```
+- 计算公式：
+扩展后张量Y与原始张量X的元素映射关系如下：
+$$
+Y_{i_1,\dots,i_k,\dots,i_n}
+=
+X_{i_1,\dots,\lfloor i_k / m \rfloor,\dots,i_n}
+$$
+公式说明：
+Y：expand后的张量；
+m：第k维的扩展倍数
 
 ## 函数原型
 
@@ -82,7 +78,7 @@ aclnnStatus aclnnExpand(
         <td>输入</td>
         <td>表示待广播的目标张量，公式中的self</td>
         <td>shape与size满足broadcast关系</td>
-        <td>FLOAT16、FLOAT、UINT8、INT8、INT32、INT64、BOOL。</td>
+        <td>FLOAT16、FLOAT、UINT8、INT8、INT32、INT64、BOOL、BF16。</td>
         <td>ND</td>
         <td>0-8</td>
         <td>√</td>

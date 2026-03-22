@@ -38,6 +38,7 @@ operator_group_1:
   - cholesky
   - cos
   - cumsum
+  - cummin
   - diag_flat
   - diag_v2
   - diag_part
@@ -45,6 +46,7 @@ operator_group_1:
   - div_no_nan
   - dot
   - dynamic_partition
+  - dynamic_stitch
   - equal
   - exp
   - expand
@@ -86,6 +88,7 @@ operator_group_2:
   - mod
   - mul
   - muls
+  - mul_addn
   - neg
   - non_finite_check
   - not_equal
@@ -172,6 +175,7 @@ operator_group_5:
   - transpose
   - tril
   - triu
+  - unfold_grad
   - unpack
   - zeros_like
   - drop_out_do_mask

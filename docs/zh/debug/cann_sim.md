@@ -24,7 +24,7 @@ CANN Simulator是一款面向算子开发场景的SoC级芯片仿真工具，用
 
 ## 环境准备
 
-CANN Simulator集成在CANN toolkit包里，参考[环境部署](../context/quick_install.md)完成软件包的安装
+CANN Simulator集成在CANN toolkit包里，参考[环境部署](../install/quick_install.md)完成软件包的安装
 
 # 快速开始
 
@@ -200,7 +200,7 @@ cannsim report [options]
 
 4. 仿真结果查看
     在Chrome浏览器中输入“chrome://tracing”地址，并将通过生成指令流水图文件（trace.json）拖到空白处打开，键盘上输入快捷键（W：放大，S：缩小，A：左移，D：右移）可进行查看。
-    ![指令流水图](../figures/指令流水图%20.png)
+    ![指令流水图](../figures/指令流水图.png)
 
     表2 关键字段说明
 

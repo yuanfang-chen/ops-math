@@ -149,8 +149,8 @@ usage() {
         echo "    --dump_cce             Dump kernel precompiled files"
         echo "    --bisheng_flags=flag1,flag2"
         echo "                           Specify bisheng compiler flags (comma-separated for multiple)"
-        echo "    --kernel_template_input=args0,args1"
-        echo "                           Specify kernel template input arguments (comma-separated for multiple)"
+        echo "    --kernel_template_input='args0=args0;args1=args1'"
+        echo "                           Specify kernel template input arguments (semicolon-separated for multiple)"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --pkg --soc=ascend910b --vendor_name=customize -j16 -O3"
@@ -161,7 +161,7 @@ usage() {
         echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=abs --oom"
         echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=abs --dump_cce"
         echo "    bash build.sh --pkg --experimental --soc=ascend910b --ops=abs --bisheng_flags=ccec_g,oom"
-        echo "    bash build.sh --pkg --experimental --soc=ascend950 --ops=abs --kernel_template_input=0,1"
+        echo "    bash build.sh --pkg --experimental --soc=ascend950 --ops=fills --kernel_template_input='schMode=0;dType=1'"
         return
         ;;
       opkernel)
@@ -177,8 +177,8 @@ usage() {
         echo "    --no_force             Don't force dependency installation"
         echo "    --bisheng_flags=flag1,flag2"
         echo "                           Specify bisheng compiler config (comma-separated for multiple)"
-        echo "    --kernel_template_input=args0,args1"
-        echo "                           Specify kernel template input arguments (comma-separated for multiple)"
+        echo "    --kernel_template_input='args0=args0;args1=args1'"
+        echo "                           Specify kernel template input arguments (semicolon-separated for multiple)"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub"
@@ -187,7 +187,7 @@ usage() {
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub --oom"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub --dump_cce"
         echo "    bash build.sh --opkernel --soc=ascend310p --ops=add,sub --bisheng_flags=ccec_g,oom"
-        echo "    bash build.sh --opkernel --soc=ascend950 --ops=abs --kernel_template_input=0,1"
+        echo "    bash build.sh --opkernel --soc=ascend950 --ops=fills --kernel_template_input='schMode=0;dType=1'"
         return
         ;;
       opkernel_aicpu)
@@ -218,17 +218,13 @@ usage() {
         echo "    --noexec               Only compile ut, do not execute"
         echo "    --cov                  Enable code coverage for unit tests"
         echo "    --soc=soc_version      Run unit tests for specified Ascend SoC"
-        echo "    --ophost_test          Build and run ophost unit tests"
-        echo "    --opapi_test           Build and run opapi unit tests"
-        echo "    --opgraph_test         Build and run opgraph unit tests"
-        echo "    --ophost -u            Same as --ophost_test"
-        echo "    --opapi -u             Same as --opapi_test"
-        echo "    --opgraph -u           Same as --opgraph_test"
+        echo "    --ophost -u            Build and run ophost unit tests"
+        echo "    --opapi -u             Build and run opapi unit tests"
+        echo "    --opgraph -u           Build and run opgraph unit tests"
         echo $dotted_line
         echo "Examples:"
         echo "    bash build.sh -u --noexec --cov"
         echo "    bash build.sh -u --ophost --soc=ascend910b --ops=is_finite"
-        echo "    bash build.sh --ophost_test --opapi_test --noexec"
         echo "    bash build.sh --ophost --opapi --opgraph -u --cov"
         return
         ;;
@@ -296,39 +292,6 @@ usage() {
         echo "Examples:"
         echo "    bash build.sh --onnxplugin -j16 -O3"
         echo "    bash build.sh --onnxplugin --debug"
-        return
-        ;;
-      ophost_test)
-        echo "Ophost Test Options:"
-        echo $dotted_line
-        echo "    --ophost_test          Build and run ophost unit tests"
-        echo "    --noexec               Only compile ut, do not execute"
-        echo "    --cov                  Enable code coverage for unit tests"
-        echo $dotted_line
-        echo "Examples:"
-        echo "    bash build.sh --ophost_test --noexec --cov"
-        return
-        ;;
-      opapi_test)
-        echo "Opapi Test Options:"
-        echo $dotted_line
-        echo "    --opapi_test           Build and run opapi unit tests"
-        echo "    --noexec               Only compile ut, do not execute"
-        echo "    --cov                  Enable code coverage for unit tests"
-        echo $dotted_line
-        echo "Examples:"
-        echo "    bash build.sh --opapi_test --noexec --cov"
-        return
-        ;;
-      opgraph_test)
-        echo "Opgraph Test Options:"
-        echo $dotted_line
-        echo "    --opgraph_test         Build and run opgraph unit tests"
-        echo "    --noexec               Only compile ut, do not execute"
-        echo "    --cov                  Enable code coverage for unit tests"
-        echo $dotted_line
-        echo "Examples:"
-        echo "    bash build.sh --opgraph_test --noexec --cov"
         return
         ;;
       run_example)
@@ -405,10 +368,6 @@ usage() {
   echo "    --build-type specify build-type (Type options: Release/Debug), Default:Release"
   echo "    --static build static library package"
   echo "    --experimental Build experimental version"
-  echo "    --opapi_test build and run opapi unit tests"
-  echo "    --ophost_test build and run ophost unit tests"
-  echo "    --opgraph_test build and run opgraph unit tests"
-  echo "    --opkernel_test build and run opkernel unit tests"
   echo "    --opkernel_aicpu_test build and run aicpu opkernel unit tests"
   echo "    --run_example Compile and execute the test_aclnn_xxx.cpp/test_geir_xxx.cpp"
   echo "    --simulator     Enable simulator mode for run_example (requires --soc parameter)"
@@ -418,7 +377,7 @@ usage() {
   echo "    --oom Build with oom mode on the kernel side, with options: '-g --cce-enable-oom'"
   echo "    --dump_cce Dump kernel precompiled files"
   echo "    --bisheng_flags Specify bisheng compiler config, like: --bisheng_flags=ccec_g,oom, use ',' to separate different compiler flags"
-  echo "    --kernel_template_input Specify kernel template input arguments, like: --kernel_template_input=0,1, use ',' to separate different kernel template args"
+  echo "    --kernel_template_input Specify kernel template input arguments, like: --kernel_template_input='args0=args0;args1=args1', use ';' to separate different kernel template args"
   echo "to be continued ..."
 }
 
@@ -639,6 +598,9 @@ set_ut_mode() {
   fi
   if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_KERNEL_AICPU_UT" == "TRUE" ]]; then
     UT_TARGETS+=("${REPOSITORY_NAME}_aicpu_op_kernel_ut")
+  fi
+  if [[ "$UT_TEST_ALL" == "TRUE" ]] || [[ "$OP_GRAPH_UT" == "TRUE" ]]; then
+    UT_TARGETS+=("${REPOSITORY_NAME}_op_graph_ut")
   fi
 }
 
@@ -1202,6 +1164,9 @@ clean_build_binary() {
   if [ -d "${BUILD_PATH}/es_math_build" ]; then
     rm -rf ${BUILD_PATH}/es_math_build/
   fi
+  if [ -d "${BUILD_PATH}/tests/ut/op_graph/es_math_build" ]; then
+    rm -rf ${BUILD_PATH}/tests/ut/op_graph/es_math_build/
+  fi
   if [[ "$ENABLE_STATIC" == "TRUE" ]]; then
     if [ -d "${BUILD_PATH}/static_library_files" ]; then
       rm -rf ${BUILD_PATH}/static_library_files/
@@ -1390,7 +1355,13 @@ build_example() {
   fi
 
   # Find example files
-  local find_cmd="find ${search_path} -path \"*/${EXAMPLE_NAME}/examples/*\" -name \"${file_pattern}\" -not -path \"*/scripts/*\""
+  local find_cmd="find ${search_path}"
+  if [[ "$COMPUTE_UNIT" == "ascend950" ]]; then
+    find_cmd="${find_cmd} \\( -path \"*/${EXAMPLE_NAME}/examples/*\" -o -path \"*/${EXAMPLE_NAME}/examples/arch35/*\" \\)"
+  else
+    find_cmd="${find_cmd} -path \"*/${EXAMPLE_NAME}/examples/*\""
+  fi
+  find_cmd="${find_cmd} -name \"${file_pattern}\" -not -path \"*/scripts/*\""
   if [[ "$ENABLE_EXPERIMENTAL" != "TRUE" ]]; then
     find_cmd="${find_cmd} -not -path \"*/experimental/*\""
   fi
@@ -1469,6 +1440,122 @@ get_simulator_args() {
 }
 
 # Helper function to compile eager examples
+compile_eager_example_default() {
+  local source_file=$1
+  local executable_name=$2
+  local sim_lib_path=$3
+
+  if [[ -n "$sim_lib_path" ]]; then
+    if [[ "$USER_SET_SLOG" != "true" ]]; then
+      export ASCEND_SLOG_PRINT_TO_STDOUT=0
+    fi
+    if [[ "$USER_SET_LOG_LEVEL" != "true" ]]; then
+      export ASCEND_GLOBAL_LOG_LEVEL=3
+    fi
+    export LD_LIBRARY_PATH=${sim_lib_path}:${LD_LIBRARY_PATH}
+    ln -sf ${sim_lib_path}/libruntime_camodel.so ${sim_lib_path}/libruntime.so
+    ln -sf ${sim_lib_path}/libnpu_drv_camodel.so ${sim_lib_path}/libascend_hal.so
+    g++ ${source_file} \
+      -I ${INCLUDE_PATH} \
+      -I ${ACLNN_INCLUDE_PATH} \
+      -L ${EAGER_LIBRARY_PATH} \
+      -lopapi_math -lascendcl -lnnopbase \
+      -L ${sim_lib_path} \
+      -lruntime_camodel -lnpu_drv_camodel \
+      -o ${executable_name} \
+      -Wl,-rpath=${sim_lib_path}
+  else
+    g++ ${source_file} \
+      -I ${INCLUDE_PATH} \
+      -I ${ACLNN_INCLUDE_PATH} \
+      -L ${EAGER_LIBRARY_PATH} \
+      -lopapi_math -lascendcl -lnnopbase \
+      -o ${executable_name}
+  fi
+}
+
+compile_eager_example_cust() {
+  local source_file=$1
+  local executable_name=$2
+  local sim_lib_path=$3
+
+  echo "pkg_mode:${PKG_MODE} vendor_name:${VENDOR}"
+
+  local cust_include_flags=""
+  local cust_library_flags=""
+  local cust_rpath_flags=""
+  local cust_aclnnop_paths=""
+
+  if [[ -n "${ASCEND_CUSTOM_OPP_PATH}" ]]; then
+    IFS=':' read -ra PATH_ARRAY <<< "${ASCEND_CUSTOM_OPP_PATH}"
+    for path in "${PATH_ARRAY[@]}"; do
+      cust_include_flags="${cust_include_flags} -I ${path}/op_api/include"
+      cust_library_flags="${cust_library_flags} -L ${path}/op_api/lib"
+      cust_rpath_flags="${cust_rpath_flags}:${path}/op_api/lib"
+      cust_aclnnop_paths="${cust_aclnnop_paths} ${path}/op_api/include/aclnnop"
+    done
+    cust_rpath_flags="${cust_rpath_flags#:}"
+  else
+    cust_include_flags="-I ${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/include"
+    cust_library_flags="-L ${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/lib"
+    cust_rpath_flags="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/lib"
+    cust_aclnnop_paths="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/include/aclnnop"
+  fi
+
+  local include_dir_mode=""
+  for aclnnop_path in ${cust_aclnnop_paths}; do
+    local include_dir=$(dirname ${aclnnop_path})
+    if [[ -z "${include_dir_mode}" ]]; then
+      include_dir_mode=$(stat -c %a ${include_dir} 2>/dev/null)
+    fi
+    if [ ! -L ${aclnnop_path} ]; then
+      chmod u+w ${include_dir} 2>/dev/null
+      ln -s ${include_dir} ${aclnnop_path} 2>/dev/null
+    fi
+  done
+
+  if [[ -n "$sim_lib_path" ]]; then
+    if [[ "$USER_SET_SLOG" != "true" ]]; then
+      export ASCEND_SLOG_PRINT_TO_STDOUT=0
+    fi
+    if [[ "$USER_SET_LOG_LEVEL" != "true" ]]; then
+      export ASCEND_GLOBAL_LOG_LEVEL=3
+    fi
+    export LD_LIBRARY_PATH=${sim_lib_path}:${LD_LIBRARY_PATH}
+    ln -sf ${sim_lib_path}/libruntime_camodel.so ${sim_lib_path}/libruntime.so
+    ln -sf ${sim_lib_path}/libnpu_drv_camodel.so ${sim_lib_path}/libascend_hal.so
+    g++ ${source_file} \
+      ${cust_include_flags} \
+      -I ${INCLUDE_PATH} \
+      -I ${INCLUDE_PATH}/aclnnop \
+      ${cust_library_flags} \
+      -L ${EAGER_LIBRARY_PATH} \
+      -lcust_opapi -lascendcl -lnnopbase \
+      -L ${sim_lib_path} \
+      -lruntime_camodel -lnpu_drv_camodel \
+      -o ${executable_name} \
+      -Wl,-rpath=${cust_rpath_flags}:${sim_lib_path}
+  else
+    g++ ${source_file} \
+      ${cust_include_flags} \
+      -I ${INCLUDE_PATH} \
+      -I ${INCLUDE_PATH}/aclnnop \
+      ${cust_library_flags} \
+      -L ${EAGER_LIBRARY_PATH} \
+      -lcust_opapi -lascendcl -lnnopbase \
+      -o ${executable_name} \
+      -Wl,-rpath=${cust_rpath_flags}
+  fi
+
+  for aclnnop_path in ${cust_aclnnop_paths}; do
+    if [ -L ${aclnnop_path} ]; then
+      local include_dir=$(dirname ${aclnnop_path})
+      rm ${aclnnop_path} 2>/dev/null
+      chmod ${include_dir_mode} ${include_dir} 2>/dev/null
+    fi
+  done
+}
+
 compile_eager_example() {
   local source_file=$1
   local executable_name=$2
@@ -1480,87 +1567,9 @@ compile_eager_example() {
   fi
 
   if [[ "${PKG_MODE}" == "" ]]; then
-    if [[ -n "$sim_lib_path" ]]; then
-      if [[ "$USER_SET_SLOG" != "true" ]]; then
-        export ASCEND_SLOG_PRINT_TO_STDOUT=0
-      fi
-      if [[ "$USER_SET_LOG_LEVEL" != "true" ]]; then
-        export ASCEND_GLOBAL_LOG_LEVEL=3
-      fi
-      export LD_LIBRARY_PATH=${sim_lib_path}:${LD_LIBRARY_PATH}
-      ln -sf ${sim_lib_path}/libruntime_camodel.so ${sim_lib_path}/libruntime.so
-      ln -sf ${sim_lib_path}/libnpu_drv_camodel.so ${sim_lib_path}/libascend_hal.so
-      g++ ${source_file} \
-        -I ${INCLUDE_PATH} \
-        -I ${ACLNN_INCLUDE_PATH} \
-        -L ${EAGER_LIBRARY_PATH} \
-        -lopapi_math -lascendcl -lnnopbase \
-        -L ${sim_lib_path} \
-        -lruntime_camodel -lnpu_drv_camodel \
-        -o ${executable_name} \
-        -Wl,-rpath=${sim_lib_path}
-    else
-      g++ ${source_file} \
-        -I ${INCLUDE_PATH} \
-        -I ${ACLNN_INCLUDE_PATH} \
-        -L ${EAGER_LIBRARY_PATH} \
-        -lopapi_math -lascendcl -lnnopbase \
-        -o ${executable_name}
-    fi
-
+    compile_eager_example_default "${source_file}" "${executable_name}" "${sim_lib_path}"
   elif [[ "${PKG_MODE}" == "cust" ]]; then
-    echo "pkg_mode:${PKG_MODE} vendor_name:${VENDOR}"
-
-    export CUST_LIBRARY_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/lib"
-    export CUST_INCLUDE_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/include"
-    local CUST_ACLNNOP_INCLUDE_PATH="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR}_math/op_api/include/aclnnop"
-
-    # Backup and set up symlink
-    local include_dir_mode=$(stat -c %a $CUST_INCLUDE_PATH 2>/dev/null)
-    if [ ! -L ${CUST_ACLNNOP_INCLUDE_PATH} ]; then
-      chmod u+w $(dirname ${CUST_ACLNNOP_INCLUDE_PATH}) 2>/dev/null
-      ln -s ${CUST_INCLUDE_PATH} ${CUST_ACLNNOP_INCLUDE_PATH} 2>/dev/null
-    fi
-
-    # Compile with custom paths
-    if [[ -n "$sim_lib_path" ]]; then
-      if [[ "$USER_SET_SLOG" != "true" ]]; then
-        export ASCEND_SLOG_PRINT_TO_STDOUT=0
-      fi
-      if [[ "$USER_SET_LOG_LEVEL" != "true" ]]; then
-        export ASCEND_GLOBAL_LOG_LEVEL=3
-      fi
-      export LD_LIBRARY_PATH=${sim_lib_path}:${LD_LIBRARY_PATH}
-      ln -sf ${sim_lib_path}/libruntime_camodel.so ${sim_lib_path}/libruntime.so
-      ln -sf ${sim_lib_path}/libnpu_drv_camodel.so ${sim_lib_path}/libascend_hal.so
-      g++ ${source_file} \
-        -I ${INCLUDE_PATH} \
-        -I ${INCLUDE_PATH}/aclnnop \
-        -I ${CUST_INCLUDE_PATH} \
-        -L ${CUST_LIBRARY_PATH} \
-        -L ${EAGER_LIBRARY_PATH} \
-        -lcust_opapi -lascendcl -lnnopbase \
-        -L ${sim_lib_path} \
-        -lruntime_camodel -lnpu_drv_camodel \
-        -o ${executable_name} \
-        -Wl,-rpath=${CUST_LIBRARY_PATH}:${sim_lib_path}
-    else
-      g++ ${source_file} \
-        -I ${INCLUDE_PATH} \
-        -I ${INCLUDE_PATH}/aclnnop \
-        -I ${CUST_INCLUDE_PATH} \
-        -L ${CUST_LIBRARY_PATH} \
-        -L ${EAGER_LIBRARY_PATH} \
-        -lcust_opapi -lascendcl -lnnopbase \
-        -o ${executable_name} \
-        -Wl,-rpath=${CUST_LIBRARY_PATH}
-    fi
-
-    # Clean up symlink
-    if [ -L ${CUST_ACLNNOP_INCLUDE_PATH} ]; then
-      rm ${CUST_ACLNNOP_INCLUDE_PATH} 2>/dev/null
-      chmod ${include_dir_mode} $CUST_INCLUDE_PATH 2>/dev/null
-    fi
+    compile_eager_example_cust "${source_file}" "${executable_name}" "${sim_lib_path}"
   else
     echo "Error: pkg_mode(${PKG_MODE}) must be cust or empty."
     exit 1

@@ -38,32 +38,32 @@
 
 ```cpp
 aclnnStatus aclnnCircularPad2dGetWorkspaceSize(
-  const aclTensor*   self, 
-  const aclIntArray* padding, 
-  aclTensor*         out, 
-  uint64_t*          workspaceSize, 
-  aclOpExecutor**    executor)
+    const aclTensor*   self, 
+    const aclIntArray* padding, 
+    aclTensor*         out, 
+    uint64_t*          workspaceSize, 
+    aclOpExecutor**    executor)
 ```
 
 ```cpp
 aclnnStatus aclnnCircularPad2d(
-  void*          workspace, 
-  uint64_t       workspaceSize, 
-  aclOpExecutor* executor, 
-  aclrtStream    stream)
+    void*          workspace, 
+    uint64_t       workspaceSize, 
+    aclOpExecutor* executor, 
+    aclrtStream    stream)
 ```
 
 ## aclnnCircularPad2dGetWorkspaceSize
 
 - **参数说明**
-    <table style="undefined;table-layout: fixed; width: 1507px"><colgroup>
-  <col style="width: 147px">
+  <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
+  <col style="width: 211px">
   <col style="width: 120px">
-  <col style="width: 227px">
-  <col style="width: 257px">
-  <col style="width: 270px">
-  <col style="width: 122px">
-  <col style="width: 160px">
+  <col style="width: 266px">
+  <col style="width: 308px">
+  <col style="width: 240px">
+  <col style="width: 110px">
+  <col style="width: 150px">
   <col style="width: 145px">
   </colgroup>
   <thead>
@@ -75,11 +75,11 @@ aclnnStatus aclnnCircularPad2d(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度（shape）</th>
-      <th>非连续张量Tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>待填充的原输入数据</td>
       <td>-</td>
@@ -89,7 +89,7 @@ aclnnStatus aclnnCircularPad2d(
       <td>√</td>
     </tr>
     <tr>
-      <td>padding</td>
+      <td>padding（aclIntArray*）</td>
       <td>输入</td>
       <td>输入中需要填充的表格。</td>
       <td><ul><li>长度为4，数值依次代表左右上下需要填充的值。</li><li>padding前两个数值都需小于self最后一维度的大小，后两个数值需小于self倒数第二维度的大小。</li></ul></td>
@@ -99,7 +99,7 @@ aclnnStatus aclnnCircularPad2d(
       <td>-</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>填充后的输出结果。</td>
       <td><ul><li>out倒数第二维度的大小等于self倒数第二维度的大小加padding后两个数值。</li><li>out最后一维度的大小等于self最后一维度的大小加padding前两个数值。</li></ul></td>
@@ -109,7 +109,7 @@ aclnnStatus aclnnCircularPad2d(
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -119,7 +119,7 @@ aclnnStatus aclnnCircularPad2d(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
@@ -135,10 +135,10 @@ aclnnStatus aclnnCircularPad2d(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
   第一段接口完成入参校验，出现以下场景时报错：
-     <table style="undefined;table-layout: fixed; width: 1218px"><colgroup>
-  <col style="width: 276px">
-  <col style="width: 132px">
-  <col style="width: 832px">
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 291px">
+  <col style="width: 135px">
+  <col style="width: 724px">
   </colgroup>
   <thead>
     <tr>
@@ -181,10 +181,10 @@ aclnnStatus aclnnCircularPad2d(
 ## aclnnCircularPad2d
 
 - **参数说明**
-  <table style="undefined;table-layout: fixed; width: 1117px"><colgroup>
-  <col style="width: 153px">
-  <col style="width: 124px">
-  <col style="width: 882px">
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 184px">
+  <col style="width: 134px">
+  <col style="width: 832px">
   </colgroup>
   <thead>
     <tr>

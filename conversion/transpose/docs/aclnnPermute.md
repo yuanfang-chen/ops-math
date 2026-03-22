@@ -23,33 +23,33 @@
 
 ```cpp
 aclnnStatus aclnnPermuteGetWorkspaceSize(
-  const aclTensor*   self, 
-  const aclIntArray* dims, 
-  aclTensor*         out,
-  uint64_t*          workspaceSize, 
-  aclOpExecutor**    executor)
+    const aclTensor*   self, 
+    const aclIntArray* dims, 
+    aclTensor*         out,
+    uint64_t*          workspaceSize, 
+    aclOpExecutor**    executor)
 ```
 
 ```cpp
 aclnnStatus aclnnPermute(
-  void             *workspace, 
-  uint64_t          workspaceSize, 
-  aclOpExecutor    *executor, 
-  const aclrtStream stream)
+    void             *workspace, 
+    uint64_t          workspaceSize, 
+    aclOpExecutor    *executor, 
+    const aclrtStream stream)
 ```
 
 ## aclnnPermuteGetWorkspaceSize
 
 - **参数说明**
     
-  <table style="undefined;table-layout: fixed; width: 1579px"><colgroup>
-  <col style="width: 129px">
+  <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
+  <col style="width: 211px">
   <col style="width: 120px">
-  <col style="width: 232px">
-  <col style="width: 289px">
-  <col style="width: 377px">
-  <col style="width: 123px">
-  <col style="width: 160px">
+  <col style="width: 266px">
+  <col style="width: 308px">
+  <col style="width: 240px">
+  <col style="width: 110px">
+  <col style="width: 150px">
   <col style="width: 145px">
   </colgroup>
   <thead>
@@ -61,11 +61,11 @@ aclnnStatus aclnnPermute(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度（shape）</th>
-      <th>非连续张量Tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入的tensor</td>
       <td>-</td>
@@ -75,17 +75,17 @@ aclnnStatus aclnnPermute(
       <td>√</td>
     </tr>
     <tr>
-      <td>dims</td>
+      <td>dims（aclIntArray*）</td>
       <td>输入</td>
       <td>整型数组，代表原来tensor的维度，指定新的轴顺序。</td>
       <td>取值需在[-self的维度数量，self的维度数量-1]范围内。</td>
-      <td>-</td>
+      <td>INT64</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出的tensor</td>
       <td>shape由dims和原self的shape共同决定，dtype需要与self一致。</td>
@@ -95,7 +95,7 @@ aclnnStatus aclnnPermute(
       <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -105,7 +105,7 @@ aclnnStatus aclnnPermute(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
@@ -124,10 +124,10 @@ aclnnStatus aclnnPermute(
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
   第一段接口完成入参校验，出现以下场景时报错：
-    <table style="undefined;table-layout: fixed; width: 1202px"><colgroup>
-    <col style="width: 268px">
-    <col style="width: 136px">
-    <col style="width: 798px">
+    <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+    <col style="width: 291px">
+    <col style="width: 135px">
+    <col style="width: 724px">
     </colgroup>
     <thead>
       <tr>
@@ -162,10 +162,10 @@ aclnnStatus aclnnPermute(
 
 - **参数说明**
 
-  <table style="undefined;table-layout: fixed; width: 1140px"><colgroup>
-  <col style="width: 158px">
-  <col style="width: 140px">
-  <col style="width: 850px">
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 184px">
+  <col style="width: 134px">
+  <col style="width: 832px">
   </colgroup>
   <thead>
     <tr>

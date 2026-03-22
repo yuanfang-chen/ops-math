@@ -1,11 +1,13 @@
 # AI Core算子开发指南
 
-> 说明：
+## 概述
+
+> **说明：**
 >
-> 1. 算子开发过程中涉及的基本概念如Tiling、Kernel、Ascend C接口等，详细介绍请参考[《Ascend C算子开发》](https://hiascend.com/document/redirect/CannCommunityOpdevAscendC)。  
-> 2. AI CORE算子是使用Ascend C语言开发，运行在AI CORE硬件单元算子，AI CPU算子是使用C++语言开发，运行在AI CPU硬件单元算子，如果你想贡献AI CPU算子，请参考[AI CPU算子开发指南](./aicpu_develop_guide.md)。
-> 3. 针对基于[Ascend/samples](https://gitee.com/ascend/samples/tree/master)仓贡献的算子，请参考[算子工程迁移](#算子工程迁移)完成存量算子往本项目工程迁移的操作。
-> 4. build.sh：算子开发过程中涉及的命令可通过`bash build.sh --help`查看，功能参数介绍参考[build参数说明](../context/build.md)。
+> 1. 算子开发过程中涉及的基本概念如Tiling、Kernel、硬件架构等请参考[《Ascend C算子开发》](https://hiascend.com/document/redirect/CannCommunityOpdevAscendC)，涉及的接口请参考[《Ascend C算子开发接口》](https://hiascend.com/document/redirect/CannCommunityAscendCApi)、[《基础数据结构和接口》](https://hiascend.com/document/redirect/CannCommunitybasicopapi)。
+> 2. AI Core算子是使用Ascend C语言开发，运行在AI Core硬件单元算子；AI CPU算子是使用C++语言开发，运行在AI CPU硬件单元算子。如果您想贡献AI CPU算子，请参考[AI CPU算子开发指南](./aicpu_develop_guide.md)。
+> 3. 针对基于[Ascend/samples](https://gitee.com/ascend/samples/tree/master)仓贡献的算子，请参考[附录 > 算子工程迁移](#算子工程迁移)完成存量算子往本项目工程迁移。
+> 4. build.sh：算子开发过程中涉及的命令可通过`bash build.sh --help`查看，功能参数介绍参考[build参数说明](../install/build.md)。
 
 开发指南以`AddExample`算子开发为例，介绍新算子开发流程以及涉及的交付件，完整样例代码请访问项目`examples`目录。
 
@@ -25,10 +27,11 @@
 
 8. [算子验证](#算子验证)：通过常见算子调用方式，验证自定义算子功能。  
 
+
 ## 工程创建
 **1. 环境部署**
 
-开发算子前，请先参考[环境部署](../context/quick_install.md)完成基础环境搭建。
+开发算子前，请先参考[环境部署](../install/quick_install.md)完成基础环境搭建。
 
 **2. 目录创建**
 
@@ -66,24 +69,22 @@ ${op_name}                              # 替换为实际算子名的小写下�
 │   ├── ${op_name}_tiling_data.h        # Tilingdata文件，存储Tiling策略相关的配置数据，如块大小、并行度
 │   ├── ${op_name}.cpp                  # Kernel入口文件，包含主函数和调度逻辑
 │   └── ${op_name}.h                    # Kernel实现文件，定义Kernel头文件，包含函数声明、结构定义、逻辑实现
-├── tests                               # UT实现
-│   ├── ut                              # tiling/kernel/aclnn UT实现
 └── CMakeLists.txt                      # 算子cmakelist入口
 ```
 
- 若```${op_class}```为全新算子分类需额外在`CMakeLists.txt`中添加```add_subdirectory(${op_class})```，否则无法正常编译。
- 	 
- 	 ```
- 	 if(ENABLE_EXPERIMENTAL)
- 	    # genop新增experimental算子分类
- 	    # add_subdirectory(${op_class})
- 	    add_subdirectory(experimental/math)
- 	 else()
- 	    # genop新增非experimental算子分类
- 	    # add_subdirectory(${op_class})
- 	    add_subdirectory(math)
- 	 endif()
- 	 ```
+若`${op_class}`为全新算子分类需额外在`CMakeLists.txt`中添加`add_subdirectory(${op_class})`，否则无法正常编译。
+
+```
+if(ENABLE_EXPERIMENTAL)
+ 	# genop新增experimental算子分类
+ 	# add_subdirectory(${op_class})
+ 	add_subdirectory(experimental/math)
+else()
+ 	# genop新增非experimental算子分类
+ 	# add_subdirectory(${op_class})
+ 	add_subdirectory(math)
+endif()
+```
 
 ## 算子定义
 算子定义需要完成两个交付件：`README.md` ```${op_name}_def.cpp```
@@ -124,6 +125,11 @@ Tiling一共需要三个交付件：```${op_name}_tiling.cpp``` ```${op_name}_ti
 Tiling主要切分逻辑。
 
 如需查看详细实现，请参考[add_example_tiling.cpp](../../../examples/add_example/op_host/add_example_tiling.cpp)。
+
+> **样例中函数空实现说明：**
+
+> 1. **TilingParse**：图模式标准交付件，保留函数定义以满足框架调用规范，无实际逻辑时可置空。
+> 2. **CompileInfo**：图模式标准交付件，保留函数定义以满足框架调用规范，无实际逻辑时可置空。
 
 ```CPP
 // ${op_name}_tiling.cpp
@@ -198,6 +204,8 @@ TilingKey是一个算子内为了区分不同的实现而将kernel代码进行�
 
 如需查看详细实现，请参考[add_example_tiling_key.h](../../../examples/add_example/op_kernel/add_example_tiling_key.h)。
 
+> **说明：** 如需实现复杂参数组合完成分支选择（涉及多TilingKey场景），请参考[《Ascend C算子开发接口》](https://hiascend.com/document/redirect/CannCommunityAscendCApi)中“Utils API > Tiling模版编程 > 模版参数含义”。
+
 ```CPP
 // ${op_name}_tiling_key.h
 ASCENDC_TPL_ARGS_DECL(
@@ -221,8 +229,6 @@ struct ${op_name}TilingData {
 };
 ```
 
-如需实现复杂参数组合完成分支选择（涉及多TilingKey场景），请参考[《Ascend C算子开发》](https://hiascend.com/document/redirect/CannCommunityOpdevAscendC)中“算子实现 > 工程化算子开发 > Host侧Tiling实现 > Tiling模板编程”。
-
 ## Kernel实现
 
 > 💡 **进阶内容**：关于Kernel侧算子实现的详细说明，包括核函数定义、GET_TILING_DATA获取Tiling参数、核函数内推导输入数据类型和格式等，请参考[《AI Core算子开发进阶指南 - Kernel侧算子实现》](./aicore_develop_advanced_guide.md#kernel侧算子实现)。
@@ -242,8 +248,6 @@ graph LR
     end
     F -->G([Kernel执行完成])
 ```
-
-
 
 ### 代码实现
 
@@ -280,6 +284,7 @@ __global__ __aicore__ void add_example(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR 
     ....
 }
 ```
+
 **交付件2：${op_name}.h**
 
 定义Kernel头文件，包含函数声明、结构定义、逻辑实现等。
@@ -363,7 +368,7 @@ __aicore__ inline void AddExample<T>::Process()
 ...
 ```
 
-## 图模式适配
+##  图模式适配
 
 > 💡 **进阶内容**：关于GE图模式原型定义的详细说明，包括REG_OP接口、TensorType类等，请参考[《AI Core算子开发进阶指南 - GE图模式原型定义》](./aicore_develop_advanced_guide.md#ge图模式原型定义)。
 
@@ -378,11 +383,11 @@ __aicore__ inline void AddExample<T>::Process()
 
 为实现该调用方式，需提前生成算子对应的二进制包，增加二进制编译json文件，以`AddExample`算子为例：
 
-1. 在`scripts/kernel/binary_config`目录[ascendc_config.json](../../../scripts/kernel/binary_config/ascendc_config.json)中，注册算子的NPU型号和实现模式，示例如下，输入实际name和compute_units即可。
+在`scripts/kernel/binary_config`目录[ascendc_config.json](../../../scripts/kernel/binary_config/ascendc_config.json)中，注册算子的NPU型号和实现模式，示例如下，输入实际name和compute_units即可。
 
-    ```json
-    {"name":"AddExample", "compute_units": ["${soc_version}"], "auto_sync":true, "impl_mode" : "high_performance"},
-    ```
+```json
+{"name":"AddExample", "compute_units": ["${soc_version}"], "auto_sync":true, "impl_mode" : "high_performance"},
+```
 
 ## 编译部署
 
@@ -397,38 +402,38 @@ __aicore__ inline void AddExample<T>::Process()
 	根据实际场景，选择合适的命令。
 
     ```bash
-   # 默认路径安装，以root用户为例（非root用户，将/usr/local替换为${HOME}）
-   source /usr/local/Ascend/cann/set_env.sh
-   # 指定路径安装
-   # source ${install_path}/cann/set_env.sh
+    # 默认路径安装，以root用户为例（非root用户，将/usr/local替换为${HOME}）
+    source /usr/local/Ascend/cann/set_env.sh
+    # 指定路径安装
+    # source ${install_path}/cann/set_env.sh
     ```
 
 3. **编译自定义算子包。**
 
-    以`AddExample`算子为例，假设开发交付件在`examples`目录，完整代码参见[add_example](../../../examples/add_example)目录。若编译`experimental`目录下用户自定义算子，编译命令需增加编译参数`--experimental`。
+   以`AddExample`算子为例，假设开发交付件在`examples`目录，完整代码参见[add_example](../../../examples/add_example)目录。若编译`experimental`目录下用户自定义算子，编译命令需增加编译参数`--experimental`。
 
-    > 说明：编译过程依赖第三方开源软件，联网场景会自动下载，离线编译场景需要自行安装，具体参考[未联网编译](../invocation/quick_op_invocation.md#未联网编译)。
+   > 说明：编译过程依赖第三方开源软件，联网场景会自动下载，离线编译场景需要自行安装，具体参考[未联网编译](../invocation/quick_op_invocation.md#未联网编译)。
 
-    进入项目根目录，执行如下编译命令。build.sh编译参数参考[build参数说明](../context/build.md)。
+   进入项目根目录，执行如下编译命令。
 
-    ```bash
-    # 编译指定算子，如bash build.sh --pkg --ops=add_example -j16
-    bash build.sh --pkg --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op_list} [-j${n}]
-
-    # 编译experimental目录下指定算子
-    bash build.sh --pkg --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op_list} [--experimental] [-j${n}]
-    ```
+   ```bash
+   # 编译指定算子，如bash build.sh --pkg --ops=add_example -j16
+   bash build.sh --pkg --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op_list} [-j${n}]
+   
+   # 编译experimental目录下指定算子
+   bash build.sh --pkg --soc=${soc_version} --vendor_name=${vendor_name} --ops=${op_list} [--experimental] [-j${n}]
+   ```
    - --soc：\$\{soc\_version\}表示NPU型号。Atlas A2系列产品使用"ascend910b"（默认），Atlas A3系列产品使用"ascend910_93"，Ascend 950PR/Ascend 950DT产品使用"ascend950"。
    - --vendor_name（可选）：\$\{vendor\_name\}表示构建的自定义算子包名，默认名为custom。
    - --ops（可选）：\$\{op\_list\}表示待编译算子，不指定时默认编译所有算子。格式形如"--ops=add_example"。
    - --experimental（可选）：若编译的算子为贡献算子，需配置--experimental。
    - -j（可选）：指定编译线程数，加快编译速度。
 
-    若提示如下信息，说明编译成功：
+   若提示如下信息，说明编译成功：
 
-    ```bash
+   ```bash
     Self-extractable archive "cann-ops-math-${vendor_name}_linux-${arch}.run" successfully created.
-    ```
+   ```
 
 4. **安装自定义算子包。**
 
@@ -448,201 +453,289 @@ __aicore__ inline void AddExample<T>::Process()
     ```
 
 ## 算子验证
-```bash
-    # 执行前需要导入环境变量
-    export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_math/op_api/lib:${LD_LIBRARY_PATH}
-```
+
+算子开发过程中，可通过如下方式进行验证：
+
+1. [UT验证](#UT验证): 验证交付件代码能否正常运行。UT验证无需NPU环境。
+
+2. [aclnn调用验证](#aclnn调用验证): 验证算子在NPU环境上的功能。aclnn调用验证需要NPU环境。
 
 ### UT验证
 
-    算子开发过程中，可通过UT验证方式进行快速验证。
-    
-    执行UT验证的命令，请参考[算子调用](../invocation/quick_op_invocation.md)。
+主要交付件代码开发过程中，可通过UT验证方式进行快速验证，无需编译部署算子包。
 
-
-
-#### InfershapeUT
-
-```test_{op_name}_infershape.cpp```交付件，仅当算子存在图模式交付件时需要。
-
-    InfershapeUT测试主要是验证输出的shape是否与预期shape一致。
-
-**1.头文件**
-
-``` cpp
-#include <iostream>
-#include <gtest/gtest.h>
-#include "infershape_context_faker.h"  // 上下文构造接口
-#include "infershape_case_executor.h"  // 用例执行接口
+UT目录结构如下，需用户手动创建：
+```bash
+${op_name}
+...                                                     # 其他交付件
+└── tests                                               # 测试交付件
+    └── ut                                              # UT实现
+        ├── op_host
+        │   └── test_${op_name}_tiling.cpp              # Tiling UT实现
+        │   └── test_${op_name}_infershape.cpp          # Infershape UT实现
+        └── op_kernel
+            └── test_${op_name}.cpp                     # Kernel UT实现
 ```
 
-**2.测试类**
+执行UT验证的命令，请参考[算子调用](../invocation/quick_op_invocation.md)。下面将依次介绍各UT交付件的编写。
 
-定义自己的测试类，用于组织测试，继承自testing:Test————Google Test提供的“测试基类”。  
-包含SetUpTestCase()方法和TearDownTestCase()方法，分别在测试类运行前/后执行一次，用于初始化/清理。
-``` cpp
-class MirrorPadInfershapeTest : public testing::Test {
+#### Infershape UT
+
+Infershape UT用于验证host侧Infershape逻辑是否正确，在给定算子的输入后，Infershape能否正确执行、输出是否符合预期，推荐在算子开发阶段同步补齐。
+
+UT编写指导如下，如需查看详细实现，请参考样例UT实现[test_add_example_infershape.cpp](../../../examples/add_example/tests/ut/op_host/test_add_example_infershape.cpp)。
+
+**1. 组织结构与命名建议**
+
+- **头文件**：统一包含`iostream`, `gtest/gtest.h`、`infershape_context_faker.h`、`infershape_case_executor.h`。
+- **测试类**：继承`testing::Test`，实现`SetUpTestCase/TearDownTestCase`统一做数据准备与清理。
+- **命名**：测试类建议`${OpName}InfershapeTest`，用例名建议`test_case_xxx`，可读性更高。
+
+测试类示例：
+
+```CPP
+class ${OpName}InfershapeTest : public testing::Test {
 protected:
     static void SetUpTestCase()
     {
-        std::cout << "MirrorPadInfershapeTest SetUp" << std::endl;
+        std::cout << "${OpName}InfershapeTest SetUp" << std::endl;
+    }
+    static void TearDownTestCase()
+    {
+        std::cout << "${OpName}InfershapeTest TearDown" << std::endl;
+    }
+};
+```
+
+**2. 用例基本流程**
+1) 调用接口构造用例上下文。需要的参数主要为输入和输出的shape/format/dtype。
+    - shape/format/dtype可参考`${op_name}_def.cpp`算子信息库
+    - 若某输入在信息库中标记为`ValueDepend`，UT中需同时准备该输入的**真实数据值**。
+2) 设定预期结果。
+3) 调用接口执行用例。
+
+简化示例：
+
+```CPP
+TEST_F(${OpName}InfershapeTest, test_case_xxx)
+{
+    // 1. 构造用例上下文
+    gert::InfershapeContextPara infershapeContextPara(
+        "${OpName}",
+        {
+            {{{1, -1, -1, 64}, {1, -1, -1, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},  // input tensor1
+            {{{1, -1, -1, 64}, {1, -1, -1, 64}}, ge::DT_FLOAT16, ge::FORMAT_ND},  // input tensor2
+            // 若输入为ValueDepend，需额外传入true和constValue这两个参数
+            // 其中constValue为自己定义的变量，如int constValue[2] = {2, 2}
+            // {{{32, 4, 4, 4}, {32, 4, 4, 4}}, ge::DT_FLOAT, ge::FORMAT_ND, true, constValue}
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT16, ge::FORMAT_ND},  // output tensor
+        }
+    );
+    // 2. 设定预期结果
+    std::vector<std::vector<int64_t>> expectOutputShape = {
+        {1, -1, -1, 64},
+    };
+    // 3. 调用接口执行用例
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+```
+
+#### Tiling UT
+
+Tiling UT用于验证host侧Tiling逻辑是否正确，在给定算子的输入后，Tiling能否正确执行、输出是否符合预期，推荐在算子开发阶段同步补齐。
+
+UT编写指导如下，如需查看详细实现，请参考样例UT实现[test_add_example_tiling.cpp](../../../examples/add_example/tests/ut/op_host/test_add_example_tiling.cpp)。
+
+**1. 组织结构与命名建议**
+
+- **头文件**：统一包含`iostream`, `gtest/gtest.h`、`tiling_context_faker.h`、`tiling_case_executor.h`。
+     - 若tiling头文件中已经定义CompileInfo结构体，则也需引入。
+- **测试类**：继承`testing::Test`，实现`SetUpTestCase/TearDownTestCase`统一做数据准备与清理。
+- **命名**：测试类建议`${OpName}TilingTest`，用例名建议`test_case_xxx`，可读性更高。
+
+测试类示例：
+
+```CPP
+class ${OpName}TilingTest : public testing::Test {
+protected:
+    static void SetUpTestCase()
+    {
+        std::cout << "${OpName}TilingTest SetUp" << std::endl;
     }
 
     static void TearDownTestCase()
     {
-        std::cout << "MirrorPadInfershapeTest TearDown" << std::endl;
+        std::cout << "${OpName}TilingTest TearDown" << std::endl;
     }
 };
 ```
-建议的测试类命名为：算子名+测试类别+Test，如MirrorPad+Infershape+Test，表示算子MirrorPad的Infershape的UT测试。
 
-**3.测试用例**
+**2. 用例基本流程**
+1) 调用接口构造用例上下文。需要的参数主要为输入和输出的shape/format/dtype、属性以及compileInfo，可参考`${op_name}_def.cpp`算子信息库。
+    - shape/format/dtype和属性可参考`${op_name}_def.cpp`算子信息库。
+    - 若某输入在信息库中标记为`ValueDepend`，UT中需同时准备该输入的**真实数据值**。
+    - compileInfo优先使用tiling头文件中声明的结构体，若tiling头文件没有声明，则在用例中声明。
+2) 设定预期结果。
+3) 调用接口执行用例。
 
-测试用例的shape和format要求初次上手可参考xxx_def.cpp算子信息库。
+简化示例：
 
-``` cpp
-// TEST_F(A, B)中，A为刚才自己定义的测试类，B为该测试用例名称。
-TEST_F(MirrorPadInfershapeTest, mirror_pad_infershape_case_1)
+```CPP
+TEST_F(${OpName}TilingTest, test_case_xxx)
 {
-    // 1.设定输入
-    // gert::StorageShape 数据类型的格式为 {origin_shape，storage_shape} 其中origin_shape为数据shape的数学描述，storage_shape为shape实际运行时的shape格式
-    gert::StorageShape xShape = {{5, 6}, {5, 6}};  // 输入x
-    gert::StorageShape padShape = {{2, 2}, {2, 2}};  // 输入paddings
-    int pad_value[2][2] = {{1, 2}, {3, 4}};  // 为paddings设定的value
-
-    // 2.构造上下文
-    gert::InfershapeContextPara infershapeContextPara(
-        "MirrorPad", // 算子名称
-        {   //输入设置
-            // shape, dtype, format
-            {xShape, ge::DT_INT32, ge::FORMAT_ND}, 
-            // 当输入ValueDepend时，需额外补充两个参数，true表示该输入为ValueDepend，pad_value为设定的值
-            {padShape, ge::DT_INT32, ge::FORMAT_ND, true, pad_value}
+    // 声明结构体并初始化一个结构体变量
+    struct ${OpName}CompileInfo {
+    } compileInfo;
+    // 1. 构造用例上下文
+    gert::TilingContextPara tilingContextPara(
+        "${OpName}",
+        {
+            {{{32, 4, 4, 4}, {32, 4, 4, 4}}, ge::DT_FLOAT, ge::FORMAT_ND}, // input tensor1
+            {{{32, 4, 4, 4}, {32, 4, 4, 4}}, ge::DT_FLOAT, ge::FORMAT_ND}, // input tensor2
+            // 若输入为ValueDepend，需额外传入true和constValue这两个参数
+            // 其中constValue为自己定义的变量，如int constValue[2] = {2, 2}
+            // {{{32, 4, 4, 4}, {32, 4, 4, 4}}, ge::DT_FLOAT, ge::FORMAT_ND, true, constValue}
         },
-        {   //输出设置
-            // 这里在填shape的位置填入了{{-2},{-2}}，表示维度数未知，每个维度的值也未知。也可以填入{{},{}}。
-            {{{-2},{-2}}, ge::DT_INT32, ge::FORMAT_ND}  
-        }
+        {
+            {{{32, 4, 4, 4}, {32, 4, 4, 4}}, ge::DT_FLOAT, ge::FORMAT_ND}, // output tensor
+        },
+        {
+            // 属性
+            gert::TilingContextPara::OpAttr("${attr_name}", AnyValue::CreateFrom<std::string>("${attr_value}"))
+        },
+        &compileInfo,
+        64,     // tiling阶段获取的核数
+        262144, // tiling阶段湖区的ub大小，但实际获取的值比指定值少256字节
+        4096    // 指定tiling阶段中tiling data的最大值
     );
-
-    // 3.设定预期结果
-    // 结果一般自己计算
-    // 如mirror_pad输入x原始shape为{5, 6}，pad_value的第一维{1, 2}对x第一维的前后进行扩充，扩充后结果第一维为 1+5+2=8；pad_value的第二维{3, 4}对x的第二维的前后进行扩充，扩充后结果第二维为 3+6+4=13
-    // 因此最终输出shape为{ 8, 13 }
-    std::vector<std::vector<int64_t>> expectOutputShape = {{ 8, 13 },};
-    // 设定预期的状态
-    ge::graphStatus expectResult = ge::GRAPH_SUCCESS;
-
-    // 4.执行测试用例，传入 (上下文，预期状态，预期结果)
-    ExecuteTestCase(infershapeContextPara, expectResult, expectOutputShape);
+    // 2. 设定预期结果
+    uint64_t expectTilingKey = 0;
+    string expectTilingData = "2048 32 10912 ";
+    std::vector<size_t> expectWorkspaces = {0};
+    // 3. 调用接口执行用例
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
-``` 
+```
 
-#### TilingUT
+#### Kernel UT
 
-```test_{op_name}_tiling.cpp```交付件，仅当算子存在图模式交付件时需要。
+Kernel UT用于验证Device侧Kernel逻辑是否正确，在给定输入/Tiling参数后，Kernel能否正确执行、输出是否符合预期，推荐在算子开发阶段同步补齐。
 
-    tiling测试主要是验证输出的tiliingKey，tilingData等是否和预期的tilingKey，tilingData等一致。
+UT编写指导如下，如需查看详细实现，请参考样例UT实现[test_add_example.cpp](../../../examples/add_example/tests/ut/op_kernel/test_add_example.cpp)。
 
-**1.头文件**
+**1. 组织结构与命名建议**
+- **头文件**：建议统一包含`gtest/gtest.h`、`tikicpulib.h`、`data_utils.h`与Tiling头文件。
+    - 直接引用`op_host/${op_name}_tiling.h`
+    - 或在UT目录提供轻量适配头（如`examples/add_example/tests/ut/op_kernel/add_example_tiling.h`）
+    - 若Kernel为模板函数，可在UT中直接`#include "../../../op_kernel/${op_name}.cpp"`触发实例化（参考`AddExample`）
+- **测试类**：继承`testing::Test`，实现`SetUpTestCase/TearDownTestCase`统一做数据准备与清理（如拷贝数据目录、chmod、生成bin）。
+- **命名**：测试类建议`${OpName}KernelTest`，用例名建议`test_case_xxx`，可读性更高。
 
-    ``` cpp
-    #include <iostream>
-    #include <gtest/gtest.h>
-    #include "tiling_context_faker.h"  // 上下文构造接口
-    #include "tiling_case_executor.h"  // 用例执行接口
-    // #include "../../../../op_host/xxx_tiling_arch35.h"  // TilingUT中使用的CompileInfo如果在tiling头文件中已经声明，则需要引用。
-    ```
-
-**2.测试类**
-    
-    测试类定义规范一致。
-
-**3.测试用例**
-
-``` cpp
-// 1.设定输入
-gert::StorageShape xShape = {{5, 6}, {5, 6}};
-gert::StorageShape padShape = {{2, 2}, {2, 2}};
-int pad_value[2][2] = {{1, 2}, {3, 4}};
-// 若CompileInfo没有从tiling头文件中引入，则需要声明。
-struct MirrorPadCompileInfo{};
-MirrorPadCompileInfo compileInfo = {};
-
-// 2.构造上下文
-gert::TilingContextPara tilingContextPara(
-    "MirrorPad",
+测试类示例：
+```CPP
+class ${OpName}KernelTest : public testing::Test {
+protected:
+    static void SetUpTestCase()
     {
-        {xShape, ge::DT_INT32, ge::FORMAT_ND}, 
-        {padShape, ge::DT_INT32, ge::FORMAT_ND, true, pad_value}
-    },
+        std::cout << "${OpName}KernelTest SetUp" << std::endl;
+        // 在此统一准备测试数据
+    }
+    static void TearDownTestCase()
     {
-        {{{-2},{-2}}, ge::DT_INT32, ge::FORMAT_ND}
-    },
-    // TilingUT构造上下文时需要传入属性
-    {
-        gert::TilingContextPara::OpAttr("mode", Ops::Math::AnyValue::CreateFrom<std::string>("REFLECT"))
-    },
-    // 传入compileInfo
+        std::cout << "${OpName}KernelTest TearDown" << std::endl;
+    }
+};
+```
+
+**2. 用例基本流程**
+1) 设定输入shape/format/dtype，初次上手可参考`${op_name}_def.cpp`算子信息库。
+    - 若某输入在信息库中标记为`ValueDepend`，UT中需同时准备该输入的**真实数据值**。
+2) 准备输入/输出/Workspace/Tiling缓冲区（`AscendC::GmAlloc`）。
+3) 准备Tiling数据（手动构造或由Tiling函数生成）。
+4) 设置`ICPU_SET_TILING_KEY`与`AscendC::SetKernelMode`。
+5) 使用`ICPU_RUN_KF`执行Kernel。
+6) 结果校验并释放资源（`AscendC::GmFree`）。
+
+简化示例：
+```CPP
+extern "C" __global__ __aicore__ void ${op_name}(GM_ADDR x, GM_ADDR y, GM_ADDR z,
+                                                GM_ADDR workspace, GM_ADDR tiling);
+
+TEST_F(${OpName}KernelTest, test_case_basic)
+{
+    // 1.设定输入shape/format/dtype，必要时准备ValueDepend输入值
+    // 2.申请输入/输出/workspace/tiling内存
+    uint8_t* x = (uint8_t*)AscendC::GmAlloc(...);
+    uint8_t* y = (uint8_t*)AscendC::GmAlloc(...);
+    uint8_t* z = (uint8_t*)AscendC::GmAlloc(...);
+    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(...);
+    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(sizeof(${op_name}TilingData));
+
+    // 3.准备tiling数据（手动构造或由tiling函数生成）
+    auto* tilingData = reinterpret_cast<${op_name}TilingData*>(tiling);
+    tilingData->... = ...;
+
+    // 4.设置tiling key并执行kernel
+    ICPU_SET_TILING_KEY(tilingKey);
+    AscendC::SetKernelMode(KernelMode::AIV_MODE);
+    ICPU_RUN_KF(${op_name}, blockDim, x, y, z, workspace, tiling);
+
+    // 5.结果校验
+    EXPECT_EQ(..., ...);
+
+    // 6.释放资源
+    AscendC::GmFree(x);
+    AscendC::GmFree(y);
+    AscendC::GmFree(z);
+    AscendC::GmFree(workspace);
+    AscendC::GmFree(tiling);
+}
+```
+
+**3. Tiling数据准备方式**
+- **手动构造**：适合字段少、逻辑简单。
+- **调用Tiling函数自动生成**：适合字段多、依赖属性/shape复杂。可复用`tests/ut/common/tiling_context_faker.h`与`tiling_case_executor.h`。示例：
+
+```CPP
+gert::TilingContextPara para("OpName",
+    {{{{2, 2, 2, 1}, {2, 2, 2, 1}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+    {{{{2, 1, 2, 2}, {2, 1, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND}},
+    {gert::TilingContextPara::OpAttr("attr", AnyValue::CreateFrom<int64_t>(1))},
     &compileInfo);
 
-// 3.设定预期结果
-// Tiling的预期结果较为复杂，可以先设置为空，然后通过执行的结果反过来设定预期结果。也可以通过推理设置。
-uint64_t expectTilingKey = 21000;
-string expectTilingData = "2 0 0 5 6 0 0 0 0 0 0 8 13 0 0 0 0 0 0 6 1 0 0 0 0 0 0 13 1 0 0 0 0 0 0 1 3 0 0 0 0 0 0 ";
-std::vector<size_t> expectWorkspaces = {16777216};
-
-// 4.执行测试用例，传入 (上下文，预期状态，预期结果...)
-ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
+TilingInfo tilingInfo;
+ASSERT_TRUE(ExecuteTiling(para, tilingInfo));
+uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(tilingInfo.tilingDataSize);
+std::memcpy(tiling, tilingInfo.tilingData.get(), tilingInfo.tilingDataSize);
+ICPU_SET_TILING_KEY(tilingInfo.tilingKey);
+uint32_t blockDim = tilingInfo.blockNum;
 ```
 
-#### aclnnUT
-
-```test_{api_name}.cpp```交付件，仅当算子存在op_api交付件时需要。
-
-    aclnnUT的作用是验证接口功能是否正常。
-
-**1.头文件**
-``` cpp
-#include "gtest/gtest.h"
-
-#include "../../../op_api/aclnn_xxx.h"  // 对应的aclnn头文件
-#include "op_api_ut_common/tensor_desc.h"  // 构造输入Tensor的接口
-#include "op_api_ut_common/array_desc.h"  // 构造常量输入的值的接口
-#include "op_api_ut_common/op_api_ut.h"  // op_api_ut对象接口
-```
-**2.测试类**
-
-    测试类定义规范一致。
-
-**3.测试用例**
-    
-``` cpp
-TEST_F(reflection_pad2d_test, case_16)
-{
-    auto self_tensor_desc = TensorDesc({0, 1, 3, 10}, ACL_FLOAT16, ACL_FORMAT_ND);  // 构造输入
-    auto padding_desc = IntArrayDesc(vector<int64_t>{2, 2, 2, 2});  // 构造常量输入
-
-    auto out_desc = TensorDesc({0, 1, 7, 14}, ACL_FLOAT16, ACL_FORMAT_ND);  // 构造输出
-
-    auto ut = OP_API_UT(aclnnReflectionPad2d, INPUT(self_tensor_desc, padding_desc), OUTPUT(out_desc));  // 构造对象
-
-    // SAMPLE: only test GetWorkspaceSize
-    uint64_t workspace_size = 0;
-    aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);  // 调用第一段接口
-    EXPECT_EQ(aclRet, ACL_SUCCESS);
-}
-```
+**4. 数据生成与结果比对**
+- 可使用`tests/ut/op_kernel/data_utils.h`的`ReadFile/WriteFile`读写二进制。
+- 结合`gen_data.py`/`compare_data.py`脚本生成与比对数据，可参考`add_example`的`add_example_data`目录：
+  [gen_data.py](../../../examples/add_example/tests/ut/op_kernel/add_example_data/gen_data.py)、
+  [compare_data.py](../../../examples/add_example/tests/ut/op_kernel/add_example_data/compare_data.py)。
+- 简单算子可直接在UT中计算期望值并比对。
+    - 浮点比较建议使用`EXPECT_NEAR/ASSERT_NEAR`并设置合理容差。
 
 ### aclnn调用验证
 
-    开发好的算子完成编译部署后，可通过aclnn方式验证功能，方法请参考[算子调用方式](../invocation/op_invocation.md)。
+```bash
+# 执行前需要导入环境变量
+export LD_LIBRARY_PATH=${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_math/op_api/lib:${LD_LIBRARY_PATH}
+```
+
+开发好的算子完成编译部署后，可通过aclnn方式验证功能，方法请参考[算子调用方式](../invocation/op_invocation.md)。
 
 ## 附录
 
 自定义算子如需运行图模式，不需要aclnn适配，详细内容请参考[图模式开发指南](./graph_develop_guide.md)。
 
 > 💡 **进阶内容**：
+>
 > - 关于多芯片代际隔离的详细说明，包括芯片架构映射、隔离位置清单、Kernel入口配置等，请参考[《AI Core算子开发进阶指南 - 代际隔离说明》](./aicore_develop_advanced_guide.md#代际隔离说明)。
 
 ### 算子工程迁移

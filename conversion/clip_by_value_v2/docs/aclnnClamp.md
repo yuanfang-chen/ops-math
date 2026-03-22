@@ -29,34 +29,34 @@ $$
 
 ```cpp
 aclnnStatus aclnnClampGetWorkspaceSize(
-  const aclTensor *self, 
-  const aclScalar* clipValueMin, 
-  const aclScalar* clipValueMax, 
-  aclTensor       *out, 
-  uint64_t        *workspaceSize, 
-  aclOpExecutor  **executor)`
+    const aclTensor *self, 
+    const aclScalar *clipValueMin, 
+    const aclScalar *clipValueMax, 
+    aclTensor       *out, 
+    uint64_t        *workspaceSize, 
+    aclOpExecutor  **executor)
 ```
 
 ```cpp
 aclnnStatus aclnnClamp(
-  void*             workspace, 
-  uint64_t          workspaceSize, 
-  aclOpExecutor*    executor, 
-  const aclrtStream stream)
+    void*             workspace, 
+    uint64_t          workspaceSize, 
+    aclOpExecutor*    executor, 
+    const aclrtStream stream)
 ```
 
 ## aclnnClampGetWorkspaceSize
 
 - **参数说明**
 
-  <table style="undefined;table-layout: fixed; width: 1305px"><colgroup>
-  <col style="width: 142px">
+  <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
+  <col style="width: 211px">
   <col style="width: 120px">
-  <col style="width: 227px">
-  <col style="width: 147px">
-  <col style="width: 261px">
-  <col style="width: 120px">
-  <col style="width: 146px">
+  <col style="width: 266px">
+  <col style="width: 250px">
+  <col style="width: 298px">
+  <col style="width: 110px">
+  <col style="width: 150px">
   <col style="width: 145px">
   </colgroup>
   <thead>
@@ -68,51 +68,51 @@ aclnnStatus aclnnClamp(
       <th>数据类型</th>
       <th>数据格式</th>
       <th>维度（shape）</th>
-      <th>非连续张量Tensor</th>
+      <th>非连续Tensor</th>
     </tr></thead>
   <tbody>
     <tr>
-      <td>self</td>
+      <td>self（aclTensor*）</td>
       <td>输入</td>
-      <td>输入tensor</td>
+      <td>输入Tensor，需要进行限制的张量，即公式中的x<sub>i</sub>。</td>
       <td>-</td>
       <td>FLOAT16、FLOAT、FLOAT64、INT8、UINT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
       <td>ND</td>
-      <td>4-5</td>
+      <td>1-8</td>
       <td>√</td>
     </tr>
     <tr>
-      <td>clipValueMin</td>
+      <td>clipValueMin（aclScalar*）</td>
       <td>输入</td>
-      <td>正向时填充的维度。</td>
-      <td>-</td>
+      <td>输入Scalar，对self的下界进行限制，即公式中的min_value<sub>i</sub>。</td>
+      <td>数据类型与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/互转换关系.md" target="_blank">互转换关系</a>）。</td>
       <td>FLOAT16、FLOAT、FLOAT64、INT8、UINT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
-      <td></td>
-      <td></td>
+      <td>-</td>
+      <td>-</td>
       <td>-</td>
     </tr>
     <tr>
-      <td>clipValueMax</td>
+      <td>clipValueMax（aclScalar*）</td>
       <td>输入</td>
-      <td>上界，数据类型需要可转换成self的数据类型。</td>
-      <td>-</td>
+      <td>输入Scalar，对self的上界进行限制，即公式中的max_value<sub>i</sub>。</td>
+      <td>数据类型与self的数据类型需满足数据类型推导规则（参见<a href="../../../docs/zh/context/互转换关系.md" target="_blank">互转换关系</a>）。</td>
       <td>FLOAT16、FLOAT、FLOAT64、INT8、UINT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
-      <td></td>
-      <td></td>
-      <td></td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td>out</td>
+      <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出tensor，shape和self保持一致</td>
+      <td>输出tensor，shape和self保持一致。</td>
       <td>-</td>
       <td>FLOAT16、FLOAT、FLOAT64、INT8、UINT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
-      <td></td>
-      <td></td>
-      <td>-</td>
+      <td>ND</td>
+      <td>与self保持一致</td>
+      <td>√</td>
     </tr>
     <tr>
-      <td>workspaceSize</td>
+      <td>workspaceSize（uint64_t*）</td>
       <td>输出</td>
       <td>返回需要在Device侧申请的workspace大小。</td>
       <td>-</td>
@@ -122,7 +122,7 @@ aclnnStatus aclnnClamp(
       <td>-</td>
     </tr>
     <tr>
-      <td>executor</td>
+      <td>executor（aclOpExecutor**）</td>
       <td>输出</td>
       <td>返回op执行器，包含了算子计算流程。</td>
       <td>-</td>
@@ -137,10 +137,10 @@ aclnnStatus aclnnClamp(
     - self和out的数据类型不支持BOOL、BFLOAT16。
     - clipValueMin和clipValueMax的数据类型不支持BFLOAT16。
 
-  - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>
+  - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：
     - self和out的数据类型不支持BOOL。
 
-  - <term>Ascend 950PR/Ascend 950DT</term>
+  - <term>Ascend 950PR/Ascend 950DT</term>：
      - self、clipValueMin和clipValueMax数据类型需满足数据类型推导规则（参见[TensorScalar互推导关系](../../../docs/zh/context/TensorScalar互推导关系.md)）
      - out的数据类型需要是self、clipValueMin、clipValueMax推导之后可转换的数据类型。
      - self、clipValueMin、clipValueMax和out的数据类型不支持BOOL。
@@ -151,10 +151,10 @@ aclnnStatus aclnnClamp(
 
   第一段接口完成入参校验，出现以下场景时报错：
 
-  <table style="undefined;table-layout: fixed; width: 1243px"><colgroup>
-  <col style="width: 278px">
-  <col style="width: 132px">
-  <col style="width: 833px">
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 291px">
+  <col style="width: 135px">
+  <col style="width: 724px">
   </colgroup>
   <thead>
     <tr>
@@ -179,10 +179,10 @@ aclnnStatus aclnnClamp(
 ## aclnnClamp
 
 - **参数说明**
-  <table style="undefined;table-layout: fixed; width: 1241px"><colgroup>
-  <col style="width: 153px">
-  <col style="width: 124px">
-  <col style="width: 881px">
+  <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
+  <col style="width: 184px">
+  <col style="width: 134px">
+  <col style="width: 832px">
   </colgroup>
   <thead>
     <tr>

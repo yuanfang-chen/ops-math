@@ -53,7 +53,7 @@ public:
     explicit NegTiling(gert::TilingContext* context) : tilingContext(context) {};
     ge::graphStatus RunTiling();
     ge::graphStatus SetTilingData();
-    NegTilingData* tiling;
+    NegTilingData* tiling = nullptr;
 
 protected:
     ge::graphStatus CalcOutputDtype();
@@ -61,7 +61,7 @@ protected:
     ge::graphStatus CheckOutputShape();
 
 private:
-    ge::DataType outputDtype;
+    ge::DataType outputDtype = ge::DT_UNDEFINED;
     uint32_t numBlocks = 0;
     int64_t outputSize = 0;
     gert::TilingContext* tilingContext;
@@ -114,6 +114,7 @@ ge::graphStatus NegTiling::RunTiling()
 {
     ElewiseBaseTiling elewiseBaseTiling(tilingContext);
     tiling = tilingContext->GetTilingData<NegTilingData>();
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, tiling);
     // 获取tiling计算所需的参数
     ge::graphStatus status = CalcOutputDtype();
     OP_CHECK_IF(
@@ -167,6 +168,7 @@ ge::graphStatus NegTiling::SetTilingData()
     size_t usrWorkspaceSize = 0;
     size_t sysWorkspaceSize = static_cast<size_t>(16 * 1024 * 1024);
     size_t* currentWorkspace = tilingContext->GetWorkspaceSizes(1);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, currentWorkspace);
     currentWorkspace[0] = sysWorkspaceSize + usrWorkspaceSize;
     OP_LOGD(tilingContext->GetNodeName(), "END Neg AscendC Tiling \n");
     return ge::GRAPH_SUCCESS;
@@ -174,7 +176,7 @@ ge::graphStatus NegTiling::SetTilingData()
 
 static ge::graphStatus TilingFuncNeg(gert::TilingContext* tilingContext)
 {
-    auto compileInfo = reinterpret_cast<const ElewiseCompileInfo*>(tilingContext->GetCompileInfo());
+    auto compileInfo = static_cast<const ElewiseCompileInfo*>(tilingContext->GetCompileInfo());
     OP_CHECK_NULL_WITH_CONTEXT(tilingContext, compileInfo);
     // 走新的模板tiling
     OP_LOGD(tilingContext->GetNodeName(), "START Neg AscendC Tiling \n");
@@ -187,6 +189,7 @@ ge::graphStatus TilingPrepareForNeg(gert::TilingParseContext* context)
     fe::PlatFormInfos* platformInfo = context->GetPlatformInfo();
     auto compileInfo = context->GetCompiledInfo<ElewiseCompileInfo>();
     OP_CHECK_NULL_WITH_CONTEXT(context, platformInfo);
+    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
 
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     compileInfo->coreNum = ascendcPlatform.GetCoreNumAiv();

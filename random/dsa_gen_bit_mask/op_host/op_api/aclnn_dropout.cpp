@@ -12,8 +12,8 @@
 #include "aclnn_kernels/cast.h"
 #include "dsa_gen_bit_mask.h"
 #include "aclnn_kernels/contiguous.h"
-#include "random/drop_out_do_mask/op_host/op_api/dropout_do_mask.h"
-#include "random/stateless_drop_out_gen_mask/op_host/op_api/stateless_dropout_gen_mask.h"
+#include "random/drop_out_do_mask/op_api/dropout_do_mask.h"
+#include "random/stateless_drop_out_gen_mask/op_api/stateless_dropout_gen_mask.h"
 #include "math/zero_op/op_api/zero_op.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/common_types.h"
@@ -108,6 +108,15 @@ static bool CheckShape(const aclTensor* input, const aclTensor* out, const aclTe
     return true;
 }
 
+static void CheckFormat(const aclTensor* input)
+{
+    // 检查format，若是NZ格式，则添加警告
+    if (input->GetStorageFormat() == Format::FORMAT_FRACTAL_NZ) {
+        OP_LOGW("Format of input gets [%s], this format may lead to precision failure.",
+        op::ToString(input->GetStorageFormat()).GetString());
+    }
+}
+
 static inline aclnnStatus CheckParams(const aclTensor* input, double p, const aclTensor* out, const aclTensor* maskOut)
 {
     // 1. 检查参数是否为空指针
@@ -121,6 +130,9 @@ static inline aclnnStatus CheckParams(const aclTensor* input, double p, const ac
 
     // 4. 检查输出输出shape
     CHECK_RET(CheckShape(input, out, maskOut), ACLNN_ERR_PARAM_INVALID);
+
+    // 检查format，若是NZ格式，则添加警告
+    CheckFormat(input);
     return ACLNN_SUCCESS;
 }
 

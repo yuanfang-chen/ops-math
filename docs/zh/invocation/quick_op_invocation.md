@@ -1,11 +1,12 @@
 # 算子调用
 
-## 前提条件
+## 使用须知
 
-- 环境部署：调用项目算子之前，请先参考[环境部署](../context/quick_install.md)完成基础环境搭建。
-- 调用算子列表：项目可调用的算子参见[算子列表](../op_list.md)，算子对应的aclnn接口参见[aclnn列表](../op_api_list.md)。
-- build.sh：算子调用依赖根目录build.sh脚本，可通过`bash build.sh --help`命令查看功能，参数介绍参考[build参数说明](../context/build.md)。
-  
+- 前提条件：调用项目算子前，请先参考[环境部署](../install/quick_install.md)完成基础环境搭建和源码下载。
+- 算子范围：可调用的项目算子范围参见[算子列表](../op_list.md)，算子对应的aclnn接口参见[aclnn列表](../op_api_list.md)。
+- build.sh：基于build.sh实现算子调用，命令选项通过`bash build.sh --help`查看，参数介绍参考[build参数说明](../install/build.md)。
+- 算子调用方式：目前算子支持aclnn API（推荐）和图模式调用，调用原理和流程详见[算子调用方式](op_invocation.md)。
+
 ## 源码编译
 
 ### 第三方软件依赖
@@ -25,25 +26,25 @@
 准备好开源第三方软件后，可采用如下编译方式，请按需选择：
 
 - **自定义算子包**：
-    选择部分算子编译生成的包称为自定义算子包，以**挂载**形式作用于CANN包，不改变原始包内容。生成的自定义算子包优先级高于原始CANN包。该包支持aclnn和图模式调用AI Core、AI CPU算子。
+
+  选择部分算子编译生成的包称为自定义算子包，以**挂载**形式作用于CANN包，不改变原始包内容。生成的自定义算子包优先级高于原始CANN包。该包支持aclnn和图模式调用AI Core、AI CPU算子。
 
 - **ops-math包**：
-    选择整个项目编译生成的包称为ops-math包，可**完整替换**CANN包对应部分。该包支持aclnn和图模式调用AI Core算子。
+
+  选择整个项目编译生成的包称为ops-math包，可**完整替换**CANN包对应部分。该包支持aclnn和图模式调用AI Core算子。
 
 - **ops-math静态库**：
-    指整个项目编译为一个静态库文件，包含libcann_math_static.a和aclnn接口头文件。该包仅支持aclnn调用AI Core算子。
 
-    >说明：若您需要**基于本项目进行二次发布**并且对**软件包大小有要求**时，建议采用静态库编译，该库可以链接您的应用开发程序，仅保留业务所需的算子，从而实现软件最小化部署。
+  > 说明：若您需要**基于本项目进行二次发布**并且对**软件包大小有要求**时，建议采用静态库编译，该库可以链接您的应用开发程序，仅保留业务所需的算子，从而实现软件最小化部署。
+
+  表示整个项目编译为一个静态库文件，包含libcann_math_static.a和aclnn接口头文件。该包仅支持aclnn调用AI Core算子。
 
 ### 联网编译
-
 #### 自定义算子包
 
 1. **编译自定义算子包**
 
     进入项目根目录，执行如下编译命令：
-
-    > 说明：编译过程依赖第三方开源软件，联网场景会自动下载，离线编译场景需要自行安装，具体参考[离线编译](../context/build_offline.md)。
 
     ```bash
     bash build.sh --pkg --soc=${soc_version} [--vendor_name=${vendor_name}] [--ops=${op_list}] [-j${n}]
@@ -52,30 +53,35 @@
     # 编译experimental贡献目录下的用户算子（以Abs算子为例，编译时请以实际贡献算子为准）
     # bash build.sh --pkg --experimental --soc=ascend910b --ops=abs -j16
     ```
+
     - --soc：\$\{soc\_version\}表示NPU型号。Atlas A2 训练系列产品/Atlas A2 推理系列产品使用"ascend910b"（默认），Atlas A3 训练系列产品/Atlas A3 推理系列产品使用"ascend910_93"，Ascend 950PR/Ascend 950DT产品使用"ascend950"。
     - --vendor_name（可选）：\$\{vendor\_name\}表示构建的自定义算子包名，默认名为custom。
     - --ops（可选）：\$\{op\_list\}表示待编译算子，不指定时默认编译所有算子。格式形如"abs,add_lora,..."，多算子之间用英文逗号","分隔。
     - --experimental（可选）：表示编译用户保存在experimental贡献目录下的算子。
+    - -j（可选）：指定编译线程数，加快编译速度。
 
-    更多build参数介绍参见[build参数说明](../context/build.md)。
-    
-    若\$\{vendor\_name\}和\$\{op\_list\}都不传入编译的是ops-math包；若编译所有算子的自定义算子包，需传入\$\{vendor\_name\}；编译自定义算子包不支持--jit。当提示如下信息，说明编译成功。
+    若\$\{vendor\_name\}和\$\{op\_list\}都不传入编译的是ops-math包；若编译所有算子的自定义算子包，需传入\$\{vendor\_name\}。当提示如下信息，说明编译成功。
+
     ```bash
     Self-extractable archive "cann-ops-math-${vendor_name}_linux-${arch}.run" successfully created.
     ```
+
     编译成功后，run包存放于项目根目录的build_out目录下。
-    
+
 2. **安装自定义算子包**
-   
+
     ```bash
     ./build_out/cann-ops-math-${vendor_name}_linux-${arch}.run
     ```
-    
+
     自定义算子包安装路径为```${ASCEND_HOME_PATH}/opp/vendors```，\$\{ASCEND\_HOME\_PATH\}已通过环境变量配置，表示CANN toolkit包安装路径，一般为\$\{install\_path\}/cann。
+
+    > 说明：如果部署算子包时通过配置--install-path参数指定了算子包的安装目录，则在使用自定义算子前，需要执行source \$\{install-path\}/vendors/${vendor_name}/bin/set_env.bash命令，set_env.bash脚本中将自定义算子包的安装路径追加到环境变量ASCEND_CUSTOM_OPP_PATH中，使自定义算子在当前环境中生效。
 
 3. **（可选）卸载自定义算子包。**
 
     自定义算子包安装后在```${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_math/scripts```目录会生成`uninstall.sh`，通过该脚本可卸载自定义算子包，命令如下：
+
     ```bash
     bash ${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_math/scripts/uninstall.sh
     ```
@@ -86,27 +92,24 @@
 
     进入项目根目录，执行如下编译命令：
 
-    > 说明：编译过程依赖第三方开源软件，联网场景会自动下载，离线编译场景需要自行安装，具体参考[离线编译](../context/build_offline.md)。
-
     ```bash
     # 编译除experimental目录外的所有算子
     bash build.sh --pkg --soc=${soc_version} [-j${n}]
     # 编译experimental目录下的所有算子
     # bash build.sh --pkg --experimental --soc=${soc_version} [-j${n}]
     ```
+
     - --soc：\$\{soc\_version\}表示NPU型号。Atlas A2 训练系列产品/Atlas A2 推理系列产品使用"ascend910b"（默认），Atlas A3 训练系列产品/Atlas A3 推理系列产品使用"ascend910_93"，Ascend 950PR/Ascend 950DT产品使用"ascend950"。
     - --experimental（可选）：表示编译用户保存在experimental目录下的算子。
     - -j（可选）：指定编译线程数，加快编译速度。
-
-    更多build参数介绍参见[build参数说明](../context/build.md)。
 
     若提示如下信息，说明编译成功。
 
     ```bash
     Self-extractable archive "cann-${soc_name}-ops-math_${cann_version}_linux-${arch}.run" successfully created.
     ```
-
-   \$\{soc\_name\}表示NPU型号名称，即\$\{soc\_version\}删除“ascend”后剩余的内容。编译成功后，run包存放于build_out目录下。
+    
+    \$\{soc\_name\}表示NPU型号名称，即\$\{soc\_version\}删除“ascend”后剩余的内容。编译成功后，run包存放于build_out目录下。
 
 2. **安装ops-math包**
 
@@ -124,7 +127,7 @@
     ./${install_path}/cann/share/info/ops_math/script/uninstall.sh
     ```
 
-### ops-math静态库
+#### ops-math静态库
 
 > 说明：静态库仅支持Atlas A2、Atlas A3系列产品。experimental算子暂不支持使用静态库。
 
@@ -135,8 +138,9 @@
     ```bash
     bash build.sh --pkg --static --soc=${soc_version} [-j${n}]
     ```
-    \$\{soc\_version\}表示NPU型号。Atlas A2系列产品使用"ascend910b"（默认），Atlas A3系列产品使用"ascend910_93"。
 
+    - --soc：\$\{soc\_version\}表示NPU型号。Atlas A2系列产品使用"ascend910b"（默认），Atlas A3系列产品使用"ascend910_93"。
+    - -j（可选）：指定编译线程数，加快编译速度。
     若提示如下信息，说明编译并压缩成功。
 
     ```bash
@@ -165,12 +169,12 @@
     ```
 
 ### 未联网编译
- 	 
+
 若在没有连接互联网的环境下编译，需要提前准备好依赖的第三方软件，再进行源码编译。具体过程如下：
 
 1. **检查基础环境是否完备**
 
-    请确保已按[环境部署](../context/quick_install.md)完成基础环境搭建，包括CANN包安装、源码下载等。
+    请确保已按[环境部署](../install/quick_install.md)完成基础环境搭建，包括CANN包安装、源码下载等。
 
     - 在联网环境中，进入[本项目主页](https://gitcode.com/cann/ops-math)，通过`下载ZIP`或`clone`按钮，根据指导完成源码下载。
     - 连接离线环境，上传源码至您指定的目录下。若下载的是源码压缩包，请先进行解压。
@@ -186,6 +190,7 @@
         ```bash
         python ${scripts_dir}/third_lib_download.py
         ```
+
     \$\{scripts\_dir\}表示脚本存放路径，下载的第三方软件包默认存放在当前脚本所在目录。
 
 3. **编译算子包**
@@ -234,12 +239,12 @@
 
 ## 本地验证 
 
-通过项目根目录build.sh执行算子和UT用例。目前算子支持API方式（aclnn接口）和图模式调用，**推荐aclnn调用**。
+通过项目根目录build.sh执行算子和UT用例。目前算子支持aclnn API（推荐）和图模式调用，调用原理和流程详见[算子调用方式](op_invocation.md)。
 
 ### 执行算子样例
 
 > **说明**：Ascend 950PR产品使用仿真执行算子样例，请见[仿真指导](../debug/op_debug_prof.md#方式二针对ascend-950pr)。
-    
+
 - 基于**自定义算子包**执行算子样例，包安装后，执行如下命令：
     ```bash
     bash build.sh --run_example ${op} ${mode} ${pkg_mode} [--vendor_name=${vendor_name}] [--soc=${soc_version}] [--experimental]
@@ -265,7 +270,7 @@
     # bash build.sh --run_example abs eager
     ```
     
-    - \$\{op\}：表示待执行算子，算子名小写下划线形式，如abs。       
+    - \$\{op\}：表示待执行算子，算子名小写下划线形式，如abs。
     - \$\{mode\}：表示算子执行模式，目前支持eager（aclnn调用）、graph（图模式调用）。
     - \$\{soc_version\}（可选）：表示NPU型号。
     
@@ -275,11 +280,11 @@
 
         ops-math静态库依赖于ops-legacy静态库，将上述静态库准备好，解压并将所有lib64、include目录移动至统一目录\$\{static\_lib\_path\}下。
 
-        > 说明：ops-legacy静态库```cann-${soc_name}-ops-legacy-static_${cann_version}_linux-${arch}.tar.gz```可通过单击[下载链接](https://mirror-centralrepo.devcloud.cn-north-4.huaweicloud.com/artifactory/cann-run-release/software/9.0.0/)获取，ops-math静态库暂未提供软件包，请通过本地编译生成。
+        > 说明：ops-legacy静态库```cann-${soc_name}-ops-legacy-static_${cann_version}_linux-${arch}.tar.gz```可通过单击[下载链接](https://ascend.devcloud.huaweicloud.com/artifactory/cann-run-release/software/master)获取，ops-math静态库暂未提供软件包，请通过本地编译生成。
 
     2. **创建run.sh**
 
-        在待执行算子```examples\test_aclnn_${op_name}.cpp```同级目录下创建run.sh文件。
+        在待执行算子`examples/test_aclnn_${op_name}.cpp`同级目录下创建run.sh文件。
 
         以Abs算子执行test_aclnn_abs.cpp为例，示例如下:
 
@@ -315,32 +320,31 @@
         ./test_aclnn_abs
         ```
 
-        \$\{static\_lib\_path\}表示静态库统一放置路径；  
-        \$\{ASCEND\_INSTALL\_PATH\}已通过环境变量配置，表示CANN toolkit包安装路径；  
-        最终可执行文件名请替换为**实际算子可执行文件名**。  
+        \$\{static\_lib\_path\}表示静态库统一放置路径； \$\{ASCEND\_INSTALL\_PATH\}已通过环境变量配置，表示CANN toolkit包安装路径； 最终可执行文件名请替换为**实际算子可执行文件名**。  
         
-        其中lcann\_math\_static、lcann\_legacy\_static表示算子依赖的静态库文件，从静态库统一放置路径\$\{static\_lib\_path\}中获取；  
+        其中lcann\_math\_static、lcann\_legacy\_static表示算子依赖的静态库文件，从静态库统一放置路径\$\{static\_lib\_path\}中获取； 
         lgraph、lmetadef等表示算子依赖的底层库文件，可在CANN toolkit包获取。 
+        
+    3. **执行run.sh**
 
-        3. **执行run.sh**
-
-            ```bash
-            bash run.sh
-            ```
+        ```bash
+        bash run.sh
+        ```
 
 无论上述哪种方式，算子样例执行后会打印结果，以Abs算子为例：
 
-    ```
-    abs result[0] is: 1.000000
-    abs result[1] is: 1.000000
-    abs result[2] is: 1.000000
-    abs result[3] is: 2.000000
-    abs result[4] is: 2.000000
-    abs result[5] is: 2.000000
-    abs result[6] is: 3.000000
-    abs result[7] is: 3.000000
-    ```
-- **执行算子UT**
+```
+abs result[0] is: 1.000000
+abs result[1] is: 1.000000
+abs result[2] is: 1.000000
+abs result[3] is: 2.000000
+abs result[4] is: 2.000000
+abs result[5] is: 2.000000
+abs result[6] is: 3.000000
+abs result[7] is: 3.000000
+```
+
+### 执行算子UT
 
 > 说明：执行UT用例依赖googletest单元测试框架，详细介绍参见[googletest官网](https://google.github.io/googletest/advanced.html#running-a-subset-of-the-tests)。
 

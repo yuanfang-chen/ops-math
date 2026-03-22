@@ -146,7 +146,7 @@ static bool IsNonContiguousSupport(const aclTensor* self, const aclIntArray* dim
     if (!op::IsReduceNonContiguousSupport(self, dim)) {
         return false;
     }
-    return false;
+    return true;
 }
 
 aclnnStatus aclnnAnyGetWorkspaceSize(
@@ -178,6 +178,7 @@ aclnnStatus aclnnAnyGetWorkspaceSize(
         OP_LOGI("Entering NonContiguous Reduce Any");
         auto selfContiguous = uniqueExecutor.get()->CreateView(
             self, self->GetViewShape(), self->GetStorageShape(), self->GetViewStrides(), self->GetViewOffset());
+        CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
         auto anyResult = l0op::ReduceAny(selfContiguous, dim, keepdim, uniqueExecutor.get());
         CHECK_RET(anyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
         CHECK_RET(CheckShapeAndScalarSame(anyResult, out), ACLNN_ERR_PARAM_INVALID);
@@ -195,8 +196,13 @@ aclnnStatus aclnnAnyGetWorkspaceSize(
         auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
         CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-        auto selfCasted = l0op::Cast(selfContiguous, DataType::DT_BOOL, uniqueExecutor.get());
-        CHECK_RET(selfCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        auto selfCasted = selfContiguous;
+        if (!((selfContiguous->GetDataType() == op::DataType::DT_FLOAT16 || selfContiguous->GetDataType() == op::DataType::DT_BF16 || selfContiguous->GetDataType() == op::DataType::DT_FLOAT) &&
+                (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B || GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93))) {
+            // 将输入self的数据类型转换成隐式数据类型，根据具体算子语义按需调用
+            selfCasted = l0op::Cast(selfContiguous, DataType::DT_BOOL, uniqueExecutor.get());
+            CHECK_RET(selfCasted != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        }
 
         auto anyResult = l0op::ReduceAny(selfCasted, dim, keepdim, uniqueExecutor.get());
         CHECK_RET(anyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
