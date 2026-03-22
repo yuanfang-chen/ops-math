@@ -532,9 +532,9 @@ static BigBlockInfo SearchBigBlockInfo(
     int currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_A;
     double lossA, lossB, minLoss = std::numeric_limits<double>::max();
 
-    int64_t C = CalcC(ubSize, elementSize1, elementSize2, sfa);
+    int64_t C = std::min(CalcC(ubSize, elementSize1, elementSize2, sfa), N_r*N_a);
 
-    while(n_r<=C) {
+    while(n_r<=C && n_r<=N_r) {
         lossA = LossA(coreNum, N_r, N_a, C, n_r);
         lossB = LossB(coreNum, N_r, N_a, C, n_r);
 
@@ -772,16 +772,12 @@ static void FillTilingInfo(
         const int kComplete = 0;
         const int kIncomplete = 1;
 
-        const int completeLen = s;
-        const int incompleteLen = s;
         axis.sf[kComplete] = dimInfo.totalLen;
         axis.sf[kIncomplete] = dimInfo.totalLen;
-        axis.sf_AlignedToVectorW = Ops::Base::CeilAlign(axis.sf[kComplete],
-            VECTOR_OP_DATABLOCK_SIZE / elementSizeT);
+        axis.sf_AlignedToVectorW = VECTOR_OP_DATABLOCK_SIZE / elementSizeT;
         axis.sfa[kComplete] = dimInfo.ylen;
         axis.sfa[kIncomplete] = dimInfo.ylen;
-        axis.sfa_AlignedToVectorW = Ops::Base::CeilAlign(axis.sfa[kComplete],
-            VECTOR_OP_DATABLOCK_SIZE / elementSizeT);
+        axis.sfa_AlignedToVectorW = VECTOR_OP_DATABLOCK_SIZE / elementSizeT;
         axis.f = dimInfo.totalLen;
         axis.e = 1;
         axis.s = 1;
@@ -794,7 +790,6 @@ static void FillTilingInfo(
         out->n_r = 1;
         out->n_a = 1;
 
-        out->
     }
     out->ylen = out_stride;
 }
