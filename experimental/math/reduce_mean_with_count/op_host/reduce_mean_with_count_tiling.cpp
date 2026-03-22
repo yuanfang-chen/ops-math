@@ -768,6 +768,8 @@ static void FillMethodATilingInfo(
     const int kSmallRCore=0, kBigRCoreIncrement=1;
 
     Method1BlockAxis &axis1 = out->method1BlockAxis;
+    axis1.nBigARounds = Ops::Base::FloorDiv(out->N_a, out->n_a);
+    axis1.nBigRRounds = Ops::Base::FloorDiv(out->N_r, out->n_r);
     axis1.nBigCores = out->n_r % coreNum;
     axis1.nBigCores = axis1.nBigCores ? axis1.nBigCores : coreNum;
 

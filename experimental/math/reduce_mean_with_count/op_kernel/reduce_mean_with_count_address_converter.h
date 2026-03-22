@@ -75,6 +75,20 @@ __aicore__ inline static PhysicalAddressBlock toPhysicalAddressBlockOutput(
     return res;
 }
 
+__aicore__ inline static PhysicalAddressBlock toPhysicalAddressBlockOutput(
+    size_t Apos, const ARsFAxis &axis
+)
+{
+    PhysicalAddressBlock res;
+    res.begin = GetPhysicalOutputOffsetByAAxis(Apos, axis.A_QAxis);
+
+    bool isAIncomplete = 
+        (axis.isAIncomplete) &&
+        (Apos % axis.A_QAxis.len[0] + 1 == Apos % axis.A_QAxis.len[0]);
+    res.len = axis.sfa[isAIncomplete];
+    return res;
+}
+
 // 搬入数据按 R 为行 A 为列进行存储，便于单个核心Add
 // 每行 s_nA 个大块，每个块对齐至 sF_AlignedToVectorW
 __aicore__ inline static PhysicalAddressBlock toPhysicalAddressBlockStorage(
@@ -111,11 +125,11 @@ __aicore__ inline static ARPos toARPos(
 
     A = axis1.ACountForRound[kSmall] * block.roundA +
         axis1.ACountForRound[kBigIncrement] * 
-        AscendC::Std::min(nBigARounds, block.roundA);
+        AscendC::Std::min(nBigARounds, static_cast<int64_t>(block.roundA));
 
     R = axis1.RCountForCore[isBigRRound][kSmall] * block.blockIdx + 
         axis1.RCountForCore[isBigRRound][kBigIncrement] *
-        AscendC::Std::min(nBigCores, block.blockIdx) +
+        AscendC::Std::min(nBigCores, static_cast<int64_t>(block.blockIdx)) +
         block.roundR * n_R;
     
     return ARPos{A,R};
@@ -133,7 +147,7 @@ __aicore__ inline static uint64_t toAPos(
 
     A = axis1.ACountForRound[kSmall] * block.roundA +
         axis1.ACountForRound[kBigIncrement] * 
-        AscendC::Std::min(nBigARounds, block.roundA);
+        AscendC::Std::min(nBigARounds, static_cast<int64_t>(block.roundA));
     
     return A;
 }

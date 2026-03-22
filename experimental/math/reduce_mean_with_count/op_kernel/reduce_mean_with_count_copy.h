@@ -29,7 +29,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInA(const Method1Block
     AscendC::LocalTensor<T> countLocal = inputQueueCount_.AllocTensor<T>();
     AscendC::LocalTensor<T> countSumLocal = inputQueueCountSum_.AllocTensor<T>();
 
-    ARPos inputPos = toARPos(block, tilingData->method1BlockAxis);
+    ARPos inputPos = toARPos(block, tilingData->method1BlockAxis, tilingData->n_r);
 
     PhysicalAddressBlock inputAddressBlock, storageAddressBlock;
 
@@ -67,7 +67,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInSmallBlock(
     uint8_t unaligned = local_len % VECTOR_SIZE_W / sizeof(T);
     uint8_t right_padding = unaligned ? VECTOR_SIZE_W / sizeof(T) - local_len : 0;
     DataCopyPadExtParams<T> dataCopyPadExtParams{
-        unaligned,
+        unaligned!=0,
         0,                                   // left
         static_cast<uint8_t>(right_padding), // right
         static_cast<T>(0)};
@@ -91,19 +91,49 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInSmallBlock(
 }
 
 template <typename T, typename DTYPE>
+__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::Accumulate(const Method1Block &block) {
+    LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
+    LocalTensor<DTYPE> reducedTempTensor = calcTmp6.Get<DTYPE>();
+
+    uint64_t dst_begin = 0, src_begin = 0;
+    for (int64_t core_a = 0; core_a <= block.snA; core_a++) {
+        AscendC::Add(accumulatedResult[dst_begin], accumulatedResult[dst_begin], reducedTempTensor[src_begin], tilingData->arsFAxis.sfa[0]+tilingData->arsFAxis.sfa[1]);
+        dst_begin += tilingData->arsFAxis.sfa_AlignedToVectorW;
+        src_begin += block.snR * tilingData->arsFAxis.sfa_AlignedToVectorW;
+    }
+}
+
+template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOutA(const Method1Block &block)
 {
-    ARPos pos = toARPos(block, tilingData->method1BlockAxis);
+    // 转换
+
+    LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
+    AscendC::LocalTensor<T> outputLocal = outputQueueY_.DeQue<T>();
+    if constexpr(std::is_same<T,DTYPE>::value) {
+        AscendC::DataCopy(outputLocal, accumulatedResult, block.snA * tilingData->arsFAxis.sfa_AlignedToVectorW);
+    } else {
+        AscendC::Cast(outputLocal, accumulatedResult, RoundMode::CAST_ODD, block.snA * tilingData->arsFAxis.sfa_AlignedToVectorW);
+    }
+    outputQueueY_.EnQue<T>(outputLocal);
+
+    // 搬出
+
+    outputLocal = outputQueueY_.DeQue<T>();
+
+    size_t pos = toAPos(block, tilingData->method1BlockAxis);
     uint64_t local_begin = 0;
     PhysicalAddressBlock out;
-    AscendC::LocalTensor<DTYPE> reduceLocalMemory = calcTmp8.Get<DTYPE>();
 
-    for (int64_t core_a = 0; core_a <= block.snA; core_a++, pos.A++) {
+    for (int64_t core_a = 0; core_a <= block.snA; core_a++, pos++) {
         out = toPhysicalAddressBlockOutput(pos, tilingData->arsFAxis);
-        CopyOutSmallBlock(reduceLocalMemory, out.begin, local_begin, out.len);
+
+        AscendC::DataCopy(yGM[out.begin], outputLocal[local_begin], out.len);
         
         local_begin += tilingData->arsFAxis.sfa_AlignedToVectorW;
     }
+
+    outputQueueY_.FreeTensor(outputLocal);
 }
 
 } // namespace NsReduceMeanWithCount

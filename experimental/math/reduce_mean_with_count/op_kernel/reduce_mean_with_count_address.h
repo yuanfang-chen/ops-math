@@ -81,6 +81,8 @@ struct ARsFAxis {
 };
 
 struct Method1BlockAxis {
+    int64_t nBigARounds;
+    int64_t nBigRRounds;
     int64_t nBigCores;
 
     // [小轮次A，大轮次A增量]
@@ -92,13 +94,14 @@ struct Method1BlockAxis {
     int64_t RCountForCore[2][2];
 
     inline int64_t get_s_nA(const Method1Block &block) const {
-        return ACountForRound[0] + (block.roundA < nBigARounds ? ACountForRound[1]:0);
+        return ACountForRound[0] + (block.roundA < static_cast<uint64_t>(nBigARounds) ? ACountForRound[1]:0);
     }
     inline int64_t get_s_nR(const Method1Block &block) const {
-        int isBigRRound = block.roundR < nBigRRounds;
+        const int kSmall = 0, kBig=1;
+        int isBigRRound = block.roundR < static_cast<uint64_t>(nBigRRounds) ? kBig: kSmall;
 
-        int64_t smallRRoundCount = RCountForCore[isBigARound][0];
-        int64_t bigRRoundCount = smallRRoundCount + RCountForCore[isBigARound][1];
+        int64_t smallRRoundCount = RCountForCore[isBigRRound][0];
+        int64_t bigRRoundCount = smallRRoundCount + RCountForCore[isBigRRound][1];
 
         return block.blockIdx < nBigCores ? smallRRoundCount: bigRRoundCount;
     }
