@@ -740,35 +740,62 @@ static void FillTilingInfo(
             stride *= dimInfo.dim[i];
         }
 
-    } else {
-        // TODO 一小块处理完成，不处理大块坐标，需要保证没人使用
+
+        const int kComplete = 0;
+        const int kIncomplete = 1;
+
+        const int completeLen = s;
+        const int incompleteLen = dimInfo.dim[smallBlockInfo.dim_e] % smallBlockInfo.s;
+        axis.sf[kComplete] = completeLen * smallBlockInfo.f;
+        axis.sf[kIncomplete] = incompleteLen * smallBlockInfo.f;
+        axis.sf_AlignedToVectorW = Ops::Base::CeilAlign(axis.sf[kComplete],
+            VECTOR_OP_DATABLOCK_SIZE / elementSizeT);
+        axis.sfa[kComplete] = completeLen * axis.A_QAxis.out_stride[0];
+        axis.sfa[kIncomplete] = incompleteLen * axis.A_QAxis.out_stride[0];
+        axis.sfa_AlignedToVectorW = Ops::Base::CeilAlign(axis.sfa[kComplete],
+            VECTOR_OP_DATABLOCK_SIZE / elementSizeT);
+        axis.f = smallBlockInfo.f;
+        axis.e = dimInfo.dim[smallBlockInfo.dim_e];
+        axis.s = smallBlockInfo.s;
+        axis.es = axis.e / axis.s;
+
+        FillMask(smallBlockInfo.dim_e, smallBlockInfo.s, dimInfo, axis.mask, axis.sf[0]);
+
+        out->N_r = smallBlockInfo.N_r;
+        out->N_a = smallBlockInfo.N_a;
+        out->n_r = bigBlockInfo.n_r;
+        out->n_a = bigBlockInfo.n_a;
+
+
+    } else { //static_cast<uint64_t>(dim_e) >= dimInfo.dimSize
+
+        const int kComplete = 0;
+        const int kIncomplete = 1;
+
+        const int completeLen = s;
+        const int incompleteLen = s;
+        axis.sf[kComplete] = dimInfo.totalLen;
+        axis.sf[kIncomplete] = dimInfo.totalLen;
+        axis.sf_AlignedToVectorW = Ops::Base::CeilAlign(axis.sf[kComplete],
+            VECTOR_OP_DATABLOCK_SIZE / elementSizeT);
+        axis.sfa[kComplete] = dimInfo.ylen;
+        axis.sfa[kIncomplete] = dimInfo.ylen;
+        axis.sfa_AlignedToVectorW = Ops::Base::CeilAlign(axis.sfa[kComplete],
+            VECTOR_OP_DATABLOCK_SIZE / elementSizeT);
+        axis.f = dimInfo.totalLen;
+        axis.e = 1;
+        axis.s = 1;
+        axis.es = 1;
+
+        FillMask(smallBlockInfo.dim_e, smallBlockInfo.s, dimInfo, axis.mask, axis.sf[0]);
+
+        out->N_r = 1;
+        out->N_a = 1;
+        out->n_r = 1;
+        out->n_a = 1;
+
+        out->
     }
-
-    const int kComplete = 0;
-    const int kIncomplete = 1;
-
-    const int completeLen = s;
-    const int incompleteLen = dimInfo.dim[smallBlockInfo.dim_e] % smallBlockInfo.s;
-    axis.sf[kComplete] = completeLen * smallBlockInfo.f;
-    axis.sf[kIncomplete] = incompleteLen * smallBlockInfo.f;
-    axis.sf_AlignedToVectorW = Ops::Base::CeilAlign(axis.sf[kComplete],
-        VECTOR_OP_DATABLOCK_SIZE / elementSizeT);
-    axis.sfa[kComplete] = completeLen * axis.A_QAxis.out_stride[0];
-    axis.sfa[kIncomplete] = incompleteLen * axis.A_QAxis.out_stride[0];
-    axis.sfa_AlignedToVectorW = Ops::Base::CeilAlign(axis.sfa[kComplete],
-        VECTOR_OP_DATABLOCK_SIZE / elementSizeT);
-    axis.f = smallBlockInfo.f;
-    axis.e = dimInfo.dim[smallBlockInfo.dim_e];
-    axis.s = smallBlockInfo.s;
-    axis.es = axis.e / axis.s;
-
-    FillMask(smallBlockInfo.dim_e, smallBlockInfo.s, dimInfo, axis.mask, axis.sf[0]);
-
-    out->N_r = smallBlockInfo.N_r;
-    out->N_a = smallBlockInfo.N_a;
-    out->n_r = bigBlockInfo.n_r;
-    out->n_a = bigBlockInfo.n_a;
-
     out->ylen = out_stride;
 }
 

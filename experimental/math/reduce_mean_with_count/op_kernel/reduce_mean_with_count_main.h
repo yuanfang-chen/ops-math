@@ -96,7 +96,7 @@ __aicore__ inline static int64_t Get_s_nR(const Method1Block &block, const Metho
     int64_t smallRRoundCount = axis1.RCountForCore[isBigRRound][0];
     int64_t bigRRoundCount = smallRRoundCount + axis1.RCountForCore[isBigRRound][1];
 
-    return block.blockIdx < axis1.nBigCores ? smallRRoundCount: bigRRoundCount;
+    return block.blockIdx < axis1.nBigCores ? bigRRoundCount: smallRRoundCount;
 }
 
 template <typename T, typename DTYPE>
