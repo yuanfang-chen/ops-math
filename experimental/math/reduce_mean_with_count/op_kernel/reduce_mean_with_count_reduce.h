@@ -75,7 +75,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::CalcMeanWithCount(const Met
 // 归约掉小块中的R维度
 // 将smallBlock中的数据按R维度归约，结果存入reducedTempTensor
 // 当sF <= VECTOR_OP_MASK_LENGTH时，使用单次WholeReduceSum
-// 否则使用两次WholeReduceSum处理256字节数据块
+// 否则使用两次WholeReduceSum处理512字节数据块
 template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::SmallReduce(const Method1Block &block)
 {
@@ -85,7 +85,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::SmallReduce(const Method1Bl
     const int32_t sfa_Aligned = tilingData->arsFAxis.sfa_AlignedToVectorW;
     const int32_t sf_Aligned = tilingData->arsFAxis.sf_AlignedToVectorW;
     
-    if (sf_Aligned <= VECTOR_OP_MASK_LENGTH) {
+    if (sf_Aligned <= VECTOR_OP_MASK_LENGTH/sizeof(DTYPE)*2) {
         ProcessSingleReduce(sfa, sfa_Aligned, sf_Aligned, block);
     } else {
         ProcessDoubleReduce(sfa, sfa_Aligned, sf_Aligned, block);
@@ -126,7 +126,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessSingleReduce(
     }
 }
 
-// 双次WholeReduceSum处理路径（处理256字节数据块）
+// 双次WholeReduceSum处理路径（处理512字节数据块）
 template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
     int32_t fa, int32_t faAligned, int32_t sfAligned, const Method1Block &block)
