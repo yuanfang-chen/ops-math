@@ -1,0 +1,1 @@
+test_aclnn_rsqrt_grad.cpp文件下为float16的aclnn接口测试，其他类型的aclnn构造测试代码位于aclnn_tests,请将代码覆盖到test_aclnn_rsqrt_grad.cpp中进行测试

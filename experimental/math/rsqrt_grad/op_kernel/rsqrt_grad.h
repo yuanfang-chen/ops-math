@@ -130,7 +130,7 @@
 
      
          // grad_x = -0.5 * grad_y * y^3 
-         if constexpr (std::is_same_v<TYPE_Y, float>) {
+         if constexpr (std::is_same_v<TYPE_Y, float> || std::is_same_v<TYPE_Y, int32_t>) {
             AscendC::LocalTensor<TYPE_Y> yLocal = inQueueY.DeQue<TYPE_Y>();
             AscendC::LocalTensor<TYPE_GRAD_Y> grad_yLocal = inQueueGradY.DeQue<TYPE_GRAD_Y>();
             AscendC::LocalTensor<TYPE_GRAD_X> grad_xLocal = outQueueGradX.AllocTensor<TYPE_GRAD_X>();
@@ -197,18 +197,8 @@
             inQueueGradY.FreeTensor(grad_yLocal);
              
          }
-         else
-         {
-            AscendC::LocalTensor<TYPE_GRAD_X> grad_xLocal = outQueueGradX.AllocTensor<TYPE_GRAD_X>();
-            AscendC::LocalTensor<TYPE_GRAD_Y> grad_yLocal = inQueueGradY.DeQue<TYPE_GRAD_Y>();
-            AscendC::Muls(grad_xLocal,grad_yLocal,static_cast<int32_t>(-0.5), this->processDataNum);
-            outQueueGradX.EnQue(grad_xLocal);
-            inQueueGradY.FreeTensor(grad_yLocal);
+    
 
-         
-
-         }
-   
    
  
      }
