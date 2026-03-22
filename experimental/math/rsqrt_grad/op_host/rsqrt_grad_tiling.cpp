@@ -93,13 +93,12 @@
      uint64_t totalBlockNum, int64_t coreNum, uint64_t tileBlockNum, uint64_t tileDataNum,
      uint32_t typeLength, uint64_t BLOCK_SIZE, RsqrtGradTilingData* tiling)
  {
-     if (BLOCK_SIZE == 0 || coreNum == 0 || tileBlockNum == 0 || typeLength == 0) {
+     if (BLOCK_SIZE == 0 || coreNum == 0 || tileBlockNum == 0 || typeLength == 0 || tileDataNum == 0) {
          return ge::GRAPH_FAILED;
      }
      
      uint64_t everyCoreInputBlockNum = totalBlockNum / coreNum;
      uint64_t tailBlockNum = totalBlockNum % coreNum;
- 
      // Small Core 计算
      uint64_t smallTileNum = everyCoreInputBlockNum / tileBlockNum;
      uint64_t smallCoreDataNum = (everyCoreInputBlockNum * BLOCK_SIZE) / typeLength;
@@ -151,7 +150,10 @@
      //基础 Tiling 计算
      auto inputShapePtr = context->GetInputShape(0);
      uint64_t inputNum = inputShapePtr->GetStorageShape().GetShapeSize();
- 
+     
+     if (BLOCK_SIZE == 0 || typeLength == 0 || ubDataNumber == 0 ) {
+        return ge::GRAPH_FAILED;
+    }
      uint64_t tileBlockNum = (ubSize / BLOCK_SIZE) / ubDataNumber;
      uint64_t tileDataNum = (tileBlockNum * BLOCK_SIZE) / typeLength;
      uint64_t totalLength = inputNum * typeLength;
