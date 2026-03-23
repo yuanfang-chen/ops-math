@@ -186,14 +186,14 @@ static const aclTensor* ComputeMask(
         return out;
     } else {
         FVector<int64_t> seedVector = {seed};
-        auto seed0Tensor = executor->ConvertToTensor(seedVector.data(), seedVector.size(), op::DataType::DT_INT64);
+        auto seedTensor = executor->ConvertToTensor(seedVector.data(), seedVector.size(), op::DataType::DT_INT64);
         FVector<int64_t> seed1Vector = {0};
         auto seed1Tensor = executor->ConvertToTensor(seed1Vector.data(), seed1Vector.size(), op::DataType::DT_INT64);
         FVector<int64_t> offsetVector = {0, offset};
         auto offsetTensor = executor->ConvertToTensor(offsetVector.data(), offsetVector.size(), op::DataType::DT_INT64);
         FVector<float> probVector = {static_cast<float>(1 - prob)};
         auto probTensor = executor->ConvertToTensor(probVector.data(), probVector.size(), DataType::DT_FLOAT);
-        return l0op::StatelessDropoutGenMask(shape, probTensor, seed0Tensor, seed1Tensor, offsetTensor, executor);
+        return l0op::StatelessDropoutGenMask(shape, probTensor, seedTensor, seed1Tensor, offsetTensor, executor);
     }
 }
 
@@ -208,14 +208,14 @@ static const aclTensor* ComputeMaskV2(
         return l0op::DSAGenBitMask(shapeSize * UINT8_BIT_NUMBER, seed, offset, dropout, executor);
     } else {
         FVector<int64_t> seedVector = {seed};
-        auto seed0Tensor = executor->ConvertToTensor(seedVector.data(), seedVector.size(), op::DataType::DT_INT64);
+        auto seedTensor = executor->ConvertToTensor(seedVector.data(), seedVector.size(), op::DataType::DT_INT64);
         FVector<int64_t> seed1Vector = {0};
         auto seed1Tensor = executor->ConvertToTensor(seed1Vector.data(), seed1Vector.size(), op::DataType::DT_INT64);
         FVector<int64_t> offsetVector = {0, offset};
         auto offsetTensor = executor->ConvertToTensor(offsetVector.data(), offsetVector.size(), op::DataType::DT_INT64);
         FVector<float> probVector = {static_cast<float>(1 - prob)};
         auto probTensor = executor->ConvertToTensor(probVector.data(), probVector.size(), DataType::DT_FLOAT);
-        return l0op::StatelessDropoutGenMask(shape, probTensor, seed0Tensor, seed1Tensor, offsetTensor, executor);
+        return l0op::StatelessDropoutGenMask(shape, probTensor, seedTensor, seed1Tensor, offsetTensor, executor);
     }
 }
 
