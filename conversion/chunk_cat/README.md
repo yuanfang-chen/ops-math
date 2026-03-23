@@ -35,7 +35,7 @@
     <tr>
       <td>x</td>
       <td>输入</td>
-      <td>需要的tensor列表。</td>
+      <td>输入tensor列表。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
     </tr>
@@ -48,7 +48,7 @@
     </tr>
     <tr>
       <td>numChunks</td>
-      <td>可选属性</td>
+      <td>属性</td>
       <td>指定要切分块的数量。</td>
       <td>INT</td>
       <td>-</td>
