@@ -187,7 +187,11 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
                 sfa
             );
             
-            DumpTensor(x_count_sum, __LINE__+20000, 100);
+            PRINTF("x_count_sum\n");
+            DumpTensor(x_count_sum, __LINE__+20000, sfAligned);
+            PRINTF("reducedTempTensor2\n");
+            DumpTensor(reduceTempTensor2, __LINE__+20000, sfaAligned*2);
+            PRINTF("reducedTempTensor\n");
             DumpTensor(reducedTempTensor, __LINE__+20000, sfa);
             
             // 更新偏移量
