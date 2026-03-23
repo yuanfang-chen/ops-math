@@ -16,6 +16,7 @@
 #include "register/op_impl_registry.h"
 #include "util/shape_util.h"
 #include "log/log.h"
+#include <vector>
 
 using namespace ge;
 namespace ops
@@ -45,18 +46,30 @@ ge::graphStatus InferShape4SortWithIndex(gert::InferShapeContext* context)
     int64_t indexShaped = indexShape->GetShapeSize();
     OP_LOGI(context->GetNodeName(), "input[x] dim num=[%ld], input[index] dim num=[%ld]", xShapeSize, indexShaped);
 
+    bool isDynamicShape = false;
     uint32_t xDimNum =  xShape->GetDimNum();
     for (uint32_t i = 0; i < xDimNum; i++) {
-        OP_LOGI(context->GetNodeName(), "input[x] dim value=[%u].", xShape->GetDim(i));
+        int64_t dim = xShape->GetDim(i);
+        if (dim < 0) {
+            isDynamicShape = true;
+        }
+        OP_LOGI(context->GetNodeName(), "input[x] dim value=[%d], isDynamicShape=[%d]", xShape->GetDim(i), isDynamicShape);
     }
     uint32_t indexDimNum =  indexShape->GetDimNum();
     for (uint32_t i = 0; i < indexDimNum; i++) {
-        OP_LOGI(context->GetNodeName(), "input[x] dim value=[%u].", indexShape->GetDim(i));
+        int64_t dim = xShape->GetDim(i);
+        if (dim < 0) {
+            isDynamicShape = true;
+        }
+        OP_LOGI(context->GetNodeName(), "input[x] dim value=[%d], isDynamicShape=[%d]", indexShape->GetDim(i), isDynamicShape);
     }
 
-    //OP_CHECK_IF((*xShape != *indexShape),
-    //    OP_LOGE(context->GetNodeName(), "input[x] and input[index] shape is different, infershape failed."),
-    //    return GRAPH_FAILED);
+    // 在动态场景下，由于shape不确定，不校验x核index的shape一致性
+    if (!isDynamicShape) {
+        OP_CHECK_IF((*xShape != *indexShape),
+        OP_LOGE(context->GetNodeName(), "input[x] and input[index] shape is different, infershape failed."),
+        return GRAPH_FAILED);
+    }
 
     gert::Shape* y1Shape = context->GetOutputShape(Y1_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context, y1Shape);
