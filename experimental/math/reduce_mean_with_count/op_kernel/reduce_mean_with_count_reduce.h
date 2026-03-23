@@ -60,12 +60,20 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::CalcMeanWithCount(const Met
 
         AscendC::Mul(x_count, castTmp1Local, castTmp2Local, coreUBLen);
         AscendC::Div(x_count_sum, x_count, castTmp3Local, coreUBLen);
+    DumpTensor(x_count, __LINE__, coreUBLen);
+    DumpTensor(x_count_sum, __LINE__, coreUBLen);
     } else {
         AscendC::LocalTensor<DTYPE> x_count = calcTmp4.Get<DTYPE>();
         AscendC::LocalTensor<DTYPE> x_count_sum = calcTmp5.Get<DTYPE>();
         AscendC::Mul(x_count, xLocal, countLocal, coreUBLen);
         AscendC::Div(x_count_sum, x_count, countSumLocal, coreUBLen);
+    DumpTensor(x_count, __LINE__, coreUBLen);
+    DumpTensor(x_count_sum, __LINE__, coreUBLen);
     }
+
+    DumpTensor(xLocal, 70, coreUBLen);
+    DumpTensor(countLocal, 71, coreUBLen);
+    DumpTensor(countSumLocal, 72, coreUBLen);
 
     inputQueueX_.FreeTensor(xLocal);
     inputQueueX_.FreeTensor(countLocal);
@@ -122,6 +130,9 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessSingleReduce(
             // 更新偏移量
             reducedTempTensorOffset += sfaAligned;
             smallBlockOffset += sfAligned;
+
+            DumpTensor(x_count_sum, 126, sfAligned);
+            DumpTensor(reducedTempTensor, 127, sfaAligned);
         }
     }
 }
@@ -129,7 +140,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessSingleReduce(
 // 双次WholeReduceSum处理路径（处理512字节数据块）
 template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
-    int32_t fa, int32_t faAligned, int32_t sfAligned, const Method1Block &block)
+    int32_t sfa, int32_t sfaAligned, int32_t sfAligned, const Method1Block &block)
 {
     AscendC::LocalTensor<DTYPE> x_count_sum = calcTmp5.Get<DTYPE>();
     AscendC::LocalTensor<DTYPE> reducedTempTensor = calcTmp6.Get<DTYPE>();
@@ -138,15 +149,15 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
     // 计算256字节对应的元素数量
     constexpr int32_t kVectorOpDataBlockLen = VECTOR_OP_DATABLOCK_SIZE / sizeof(DTYPE);
     
-    size_t smallBlockOffset = 0;
     size_t reducedTempTensorOffset = 0;
+    size_t smallBlockOffset = 0;
     
     // 遍历R维度和A维度的sf小块
     for (int32_t r = 0; r < block.snR; r++) {
         for (int32_t a = 0; a < block.snA; a++) {
 
             // 对每个inner_a进行归约
-            for (int32_t innerA = 0; innerA < fa; innerA++) {
+            for (int32_t innerA = 0; innerA < sfa; innerA++) {
                 // 第一次归约：处理sf_Aligned前256字节
                 AscendC::WholeReduceSum(
                     reduceTempTensor2[innerA],                              // dst
@@ -160,7 +171,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
                 
                 // 第二次归约：处理sf_Aligned后256字节
                 AscendC::WholeReduceSum(
-                    reduceTempTensor2[innerA + faAligned],                  // dst
+                    reduceTempTensor2[innerA + sfaAligned],                  // dst
                     x_count_sum[smallBlockOffset + kVectorOpDataBlockLen], // src
                     tilingData->arsFAxis.mask[innerA][1],                // mask
                     1,                                             // repeatTime
@@ -174,12 +185,12 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
             AscendC::Add(
                 reducedTempTensor[reducedTempTensorOffset],
                 reduceTempTensor2,
-                reduceTempTensor2[faAligned],
-                fa
+                reduceTempTensor2[sfaAligned],
+                sfa
             );
             
             // 更新偏移量
-            reducedTempTensorOffset += faAligned;
+            reducedTempTensorOffset += sfaAligned;
             smallBlockOffset += sfAligned;
         }
     }

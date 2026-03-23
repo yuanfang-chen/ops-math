@@ -21,7 +21,7 @@
 static constexpr int VECTOR_SIZE_W = 32;
 static constexpr int VECTOR_OP_MASK_LENGTH = 128;
 
-static constexpr int VECTOR_OP_DATABLOCK_SIZE = 512;
+static constexpr int VECTOR_OP_DATABLOCK_SIZE = 256;
 static constexpr int SMALL_BLOCK_MASK_LENGTH = VECTOR_OP_MASK_LENGTH*2;
 static constexpr int CACHE_LINE_SIZE = 64;
 static constexpr double LAMBDA_1 = 1.0; //性能超参数，搜索确定
