@@ -1,18 +1,18 @@
-# ConcatD
+# ChunkCat
 ## 产品支持情况
 
 | 产品                                                         | 是否支持 |
 | :----------------------------------------------------------- | :------: |
-| Ascend 950PR/Ascend 950DT                       |    √     |
+| Ascend 950PR/Ascend 950DT                       |    ×     |
 | Atlas A3 训练系列产品/Atlas A3 推理系列产品     |    √     |
 | Atlas A2 训练系列产品/Atlas A2 推理系列产品      |    √     |
-| Atlas 200I/500 A2 推理产品                      |    √     |
-| Atlas 推理系列产品                              |    √     |
-| Atlas 训练系列产品                              |    √     |
+| Atlas 200I/500 A2 推理产品                      |    ×     |
+| Atlas 推理系列产品                              |    ×     |
+| Atlas 训练系列产品                              |    ×     |
 
 ## 功能说明
 
-- 算子功能：将tensors中所有tensor按照维度dim进行级联，除了dim对应的维度以外的维度必须一致。
+- 算子功能：将tensors中所有tensor先按照维度dim切分为numChunks块，再按照dim后一维进行级联，最后转换为out的数据类型。
 
 ## 参数说明
 
@@ -35,21 +35,21 @@
     <tr>
       <td>x</td>
       <td>输入</td>
-      <td>需要级联的tensor列表。</td>
-      <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、UINT16、UINT32、UINT64、BOOL、BFLOAT16、DOUBLE、COMPLEX64、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0</td>
+      <td>需要的tensor列表。</td>
+      <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
     </tr>
     <tr>
-      <td>concat_dim</td>
+      <td>dim</td>
       <td>属性</td>
-      <td>需要级联的维度。</td>
+      <td>需要切分块的维度。</td>
       <td>INT</td>
       <td>-</td>
     </tr>
     <tr>
-      <td>N</td>
+      <td>numChunks</td>
       <td>可选属性</td>
-      <td>指定要级联的tensor个数。</td>
+      <td>指定要切分块的数量。</td>
       <td>INT</td>
       <td>-</td>
     </tr>
@@ -57,25 +57,22 @@
       <td>y</td>
       <td>输出</td>
       <td>输出tensor。</td>
-      <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、UINT16、UINT32、UINT64、BOOL、BFLOAT16、DOUBLE、COMPLEX64、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0</td>
+      <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
     </tr>
   </tbody></table>
 
-- Atlas 训练系列产品、Atlas 推理系列产品、Atlas 200I/500 A2 推理产品：不支持BFLOAT16。
-- Atlas A2 训练系列产品/Atlas A2 推理系列产品、Atlas A3 训练系列产品/Atlas A3 推理系列产品：不支持UINT16、UINT32、UINT64。
 
 ## 约束说明
 
 * x列表中元素的数据类型和数据格式不在支持的范围之内。
-* x列表中无法做数据类型推导。
-* 推导出的数据类型无法转换为指定输出y的类型。
-* 非级联维度shape不一致。
-* dim超过x维度范围。
+* x列表中元素的数据类型不一致。
+* x列表中tensor的shape不在1~8维。
+* dim不为0。
 
 
 ## 调用说明
 
 | 调用方式  | 样例代码                                                     | 说明                                                         |
 | --------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| aclnn接口 | [test_aclnn_cat](examples/test_aclnn_cat.cpp) | 通过[aclnnCat](docs/aclnnCat.md)接口方式调用ConcatD算子。 |
+| aclnn接口 | [test_aclnn_chunk_cat](examples/test_aclnn_chunk_cat.cpp) | 通过[aclnnChunkCat](docs/aclnnChunkCat.md)接口方式调用ChunkCat算子。 |

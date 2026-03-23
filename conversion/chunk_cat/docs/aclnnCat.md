@@ -1,44 +1,45 @@
-# aclnnCat
+# aclnnChunkCat
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/concat)
+[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/conversion/chunk_cat)
 
 ## 产品支持情况
 
-| 产品                                                         | 是否支持 |
-| :----------------------------------------------------------- | :------: |
-| <term>Ascend 950PR/Ascend 950DT</term>                       |    √     |
-| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>       |    √     |
-| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>       |    √     |
-| <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
-| <term>Atlas 推理系列产品</term>                             |    √     |
-| <term>Atlas 训练系列产品</term>                              |    √     |
+| 产品                                                     | 是否支持 |
+| :------------------------------------------------------- | :------: |
+| <term>Ascend 950PR/Ascend 950DT</term>                   | ×        |
+| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term> | √        |
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> | √        |
+| <term>Atlas 200I/500 A2 推理产品</term>                  | ×        |
+| <term>Atlas 推理系列产品</term>                          | ×        |
+| <term>Atlas 训练系列产品</term>                          | ×        |
 
 ## 功能说明
 
-将tensors中所有tensor按照维度dim进行级联，除了dim对应的维度以外的维度必须一致。
+将tensors中所有tensor先按照维度dim切分为numChunks块，再按照dim后一维进行级联，最后转换为out的数据类型。
 
 ## 函数原型
 
-每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnCatGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnCat”接口执行计算。
+每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnChunkCatGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnChunkCat”接口执行计算。
 
 ```cpp
-aclnnStatus aclnnCatGetWorkspaceSize(
-    const aclTensorList *tensors, 
-    int64_t              dim, 
-    aclTensor           *out, 
-    uint64_t            *workspaceSize, 
+aclnnStatus aclnnChunkCatGetWorkspaceSize(
+    const aclTensorList *tensors,
+    int64_t              dim,
+    int64_t              numChunks,
+    aclTensor           *out,
+    uint64_t            *workspaceSize,
     aclOpExecutor      **executor)
 ```
 
 ```cpp
-aclnnStatus aclnnCat(
+aclnnStatus aclnnChunkCat(
     void             *workspace, 
     uint64_t          workspaceSize, 
     aclOpExecutor    *executor, 
     const aclrtStream stream)
 ```
 
-## aclnnCatGetWorkspaceSize
+## aclnnChunkCatGetWorkspaceSize
 
 - **参数说明**
 
@@ -67,9 +68,9 @@ aclnnStatus aclnnCat(
     <tr>
       <td>tensors（aclTensor*）</td>
       <td>输入</td>
-      <td>需要级联的tensor列表，列表长度不超过32，且数据类型需要列表内部构成满足数据类型推导规则（参见<a href="../../../docs/zh/context/互推导关系.md" target="_blank">互推导关系</a>）。</td>
-      <td>-</td>
-      <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、UINT16、UINT32、UINT64、BOOL、DOUBLE、COMPLEX64、BFLOAT16、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0</td>
+      <td>需要级联的tensor列表。</td>
+      <td>列表内数据类型需一致</td>
+      <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>
       <td>√</td>
@@ -77,7 +78,17 @@ aclnnStatus aclnnCat(
     <tr>
       <td>dim（int64_t）</td>
       <td>输入</td>
-      <td>需要级联的维度，int类型的值，范围[-tensors.dim(), tensors.dim() - 1]</td>
+      <td>需要切分块的维度</td>
+      <td>int类型的值，当前仅支持为0</td>
+      <td>INT64</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td>numChunks（int64_t）</td>
+      <td>输入</td>
+      <td>需要切分块的数量</td>
       <td>-</td>
       <td>INT64</td>
       <td>-</td>
@@ -87,9 +98,9 @@ aclnnStatus aclnnCat(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出tensor，且数据类型需要是tensors内部推导之后可转换的类型（参见<a href="../../../docs/zh/context/互转换关系.md" target="_blank">互转换关系</a>）。</td>
+      <td>输出tensor，数据类型所占字节数需要是输入数据类型所占字节数的非0整数倍。</td>
       <td>-</td>
-      <td>FLOAT、FLOAT16、INT32、INT64、INT16、INT8、UINT8、UINT16、UINT32、UINT64、BOOL、DOUBLE、COMPLEX64、BFLOAT16、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT8_E8M0</td>
+      <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
       <td>-</td>
@@ -116,14 +127,12 @@ aclnnStatus aclnnCat(
     </tr>
   </tbody></table>
 
-  - <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term> : 不支持BFLOAT16数据类型。
-  - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：不支持UINT16、UINT32、UINT64。
-
 - **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
 
    第一段接口完成入参校验，出现以下场景时报错：
+
   <table style="undefined;table-layout: fixed; width: 1150px"><colgroup>
   <col style="width: 291px">
   <col style="width: 135px">
@@ -147,21 +156,19 @@ aclnnStatus aclnnCat(
       <td>tensors列表中tensor的数据类型和数据格式不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>tensors列表中无法做数据类型推导。</td>
+      <td>tensors列表中tensor数据类型不一致。</td>
     </tr>
     <tr>
-      <td>推导出的数据类型无法转换为指定输出out的类型。</td>
+      <td>tensors列表中tensor的shape不在1~8维。</td>
     </tr>
     <tr>
-      <td>非级联维度shape不一致。</td>
-    </tr>
-    <tr>
-      <td>dim超过tensor维度范围。</td>
+      <td>dim不为0。</td>
     </tr>
   </tbody>
   </table>
 
-## aclnnCat
+
+## aclnnChunkCat
 
 - **参数说明**
 
@@ -185,7 +192,7 @@ aclnnStatus aclnnCat(
     <tr>
       <td>workspaceSize</td>
       <td>输入</td>
-      <td>在Device侧申请的workspace大小，由第一段接口aclnnCatGetWorkspaceSize获取。</td>
+      <td>在Device侧申请的workspace大小，由第一段接口aclnnChunkCatGetWorkspaceSize获取。</td>
     </tr>
     <tr>
       <td>executor</td>
@@ -207,8 +214,7 @@ aclnnStatus aclnnCat(
 ## 约束说明
 
 - 确定性计算：
-  - aclnnCat默认确定性实现。
-
+    - aclnnChunkCat默认确定性实现。
 
 ## 调用示例
 
@@ -218,7 +224,7 @@ aclnnStatus aclnnCat(
 #include <iostream>
 #include <vector>
 #include "acl/acl.h"
-#include "aclnnop/aclnn_cat.h"
+#include "aclnnop/aclnn_chunk_cat.h"
 
 #define CHECK_RET(cond, return_expr) \
   do {                               \
@@ -285,7 +291,7 @@ int main() {
   // 2. 构造输入与输出，需要根据API的接口自定义构造
   std::vector<int64_t> selfShape1 = {2, 3};
   std::vector<int64_t> selfShape2 = {1, 3};
-  std::vector<int64_t> outShape = {3, 3};
+  std::vector<int64_t> outShape = {2, 6};
   void* input1DeviceAddr = nullptr;
   void* input2DeviceAddr = nullptr;
   void* outDeviceAddr = nullptr;
@@ -294,7 +300,7 @@ int main() {
   aclTensor* out = nullptr;
   std::vector<float> input1HostData = {1, 2, 3, 4, 5, 6};
   std::vector<float> input2HostData = {7, 8, 9};
-  std::vector<float> outHostData(9, 0);
+  std::vector<float> outHostData(12, 0);
 
   // 创建input1 aclTensor
   ret = CreateAclTensor(input1HostData, selfShape1, &input1DeviceAddr, aclDataType::ACL_FLOAT, &input1);
@@ -314,18 +320,18 @@ int main() {
   int64_t dim = 0;
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
-  // 调用aclnnCat第一段接口
-  ret = aclnnCatGetWorkspaceSize(tensorList, dim, out, &workspaceSize, &executor);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCatGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
+  // 调用aclnnChunkCat第一段接口
+  ret = aclnnChunkCatGetWorkspaceSize(tensorList, dim, out, &workspaceSize, &executor);
+  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnChunkCatGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
   // 根据第一段接口计算出的workspaceSize申请device内存
   void* workspaceAddr = nullptr;
   if (workspaceSize > 0) {
     ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret);
   }
-  // 调用aclnnCat第二段接口
-  ret = aclnnCat(workspaceAddr, workspaceSize, executor, stream);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnCat failed. ERROR: %d\n", ret); return ret);
+  // 调用aclnnChunkCat第二段接口
+  ret = aclnnChunkCat(workspaceAddr, workspaceSize, executor, stream);
+  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnChunkCat failed. ERROR: %d\n", ret); return ret);
 
   // 4. （固定写法）同步等待任务执行结束
   ret = aclrtSynchronizeStream(stream);
