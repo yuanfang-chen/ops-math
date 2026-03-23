@@ -91,6 +91,12 @@ private:
 
     ge::graphStatus SetTilingData(Ops::Base::BroadcastTilingData& broadcastTilingData);
 
+    ge::graphStatus PreBroadcastTiling(
+        const Ops::Base::BroadcastTilingParams& broadcastTilingParams,
+        Ops::Base::BroadcastTilingData& broadcastTilingData);
+
+    void SetDimStrides(Ops::Base::BroadcastTilingData& broadcastTilingData);
+
     const char* opName = "ClipByValue";
     uint32_t coreNum{0}; // syscfg
     uint64_t ubSize{0};  // syscfg
@@ -105,6 +111,9 @@ private:
     int64_t input0Strides[MAX_DIM_SIZE] = {0};
     int64_t input1Strides[MAX_DIM_SIZE] = {0};
     int64_t input2Strides[MAX_DIM_SIZE] = {0};
+    uint64_t maxElemNum;
+    uint64_t curProduct;
+    uint64_t ubSplitAxes;
 
     ge::DataType xDtype{ge::DataType::DT_FLOAT};
     ge::DataType minDtype{ge::DataType::DT_FLOAT};
