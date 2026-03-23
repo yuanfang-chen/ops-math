@@ -17,7 +17,7 @@ if (UT_TEST_ALL OR OP_KERNEL_UT)
     # 使用AddOpTestCase
     # param1：算子名称，以kernel方式命名
     # param2：soc版本，Ascend910B
-    # param3：自定义编译选项
+    # param3：自定义编译选项，测试complex64类型
     # param4：该算子依赖的所有tiling源码文件
-    AddOpTestCase(real "ascend910b" "-D__CCE_UT_TEST__" "${real_tiling_files}")
+    AddOpTestCase(real "ascend910b" "-DDTYPE_X=complex64" "${real_tiling_files}")
 endif()
