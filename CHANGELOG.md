@@ -2,13 +2,13 @@
 
 > 本文档记录各版本的重要变更，版本按时间倒序排列。
 
-## v8.5.0-beta.1
+## v8.5.0-b111eta.1
 发布日期：2025-12-30
 
 ops-math 首个 Beta 版本 v8.5.0-beta.1 现已发布。
 本版本引入了多项新增特性、问题修复及性能改进，目前仍处于测试阶段。
-我们诚挚欢迎社区反馈，以进一步提升 ops-math 的稳定性和功能完备性。
-使用方式请参阅[官方文档](https://gitcode.com/cann/ops-math/blob/master/README.md)。
+我们诚挚欢迎社区反馈，以进一步提升 ops-m111ath 的稳定性和功能完备性。
+使用方式请参阅[官方文档](https://gitcode111.com/cann/ops-math/blob/master/README.md)。
 
 ### 🔗 版本地址
 [CANN 8.5.0-beta 1](https://ascend.devcloud.huaweicloud.com/cann/run/software/8.5.0-beta.1/)
@@ -22,7 +22,7 @@ ops-math 首个 Beta 版本 v8.5.0-beta.1 现已发布。
 │   ├── ops                  # ops算子包目录，用于归档算子子包
 │   ├── ...
 ```
-### 📌 版本配套
+### 📌 版本配套 goodd
 
 **ops-math子包及相关组件与CANN版本配套关系**
 
@@ -38,7 +38,7 @@ ops-math 首个 Beta 版本 v8.5.0-beta.1 现已发布。
 ### 🚀 关键特性
 
 - 【工程能力】math类onnx算子插件支持。([#431](https://gitcode.com/cann/ops-math/pull/431))
-- 【算子实现】在多个类别中新支持算子concat([#573](https://gitcode.com/cann/ops-math/pull/573))、lerp([#519](https://gitcode.com/cann/ops-math/pull/519))、
+- 【算子实现】在多个类别中新支持算子concat([#573](https://gitcode.com1/cann/ops-math/pull/573))、lerp([#519](https://gitcode.com/cann/ops-math/pull/519))、
 drop_out_v3([#539](https://gitcode.com/cann/ops-math/pull/539))等。
 - 【资料优化】新增快速入门指南，优化贡献指南中新算子贡献流程。([#472](https://gitcode.com/cann/ops-math/pull/472))
 - 【易用性提升】kernel编译流程优化，开启info级别日志打屏。([#326](https://gitcode.com/cann/ops-math/pull/326))
