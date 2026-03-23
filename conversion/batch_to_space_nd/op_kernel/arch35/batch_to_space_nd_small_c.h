@@ -179,9 +179,8 @@ public:
                     (inIndex_[i] < td_->croppedInShape[i] - crop_i1 ? inIndex_[i] + tiledInShape_[i]
                      + crop_i1 - td_->croppedInShape[i] : tiledInShape_[i]); 
                 }
-                if (i + BLOCK_DIM_NUM + 1 == inUbAxis_ || i + BLOCK_DIM_NUM + 1 == outUbAxis_) {
-                    if ((cropOffset_[i][0] > 0 || cropOffset_[i][1]) > 0 &&
-                     tiledInShape_[i + BLOCK_DIM_NUM + 1] > 1){
+                if (i == inUbAxis_ || i == outUbAxis_) {
+                    if ((cropOffset_[i][0] > 0) && cropOffset_[i][0] < tiledInShape_[i]) {
                         copyMode_[i] = true;
                     }
                 }
@@ -322,7 +321,7 @@ public:
         uint64_t tiledInStride6;
         uint64_t tiledInStride7;
 
-        if ((inUbAxis_ == 0 || outUbAxis_ == 0) && !noCut_) {
+        if ((inUbAxis_ == 0 || outUbAxis_ == 0) && !noCut_ && copyMode_[0]) {
             bs0Axis = 1;
             noBs0Axis = 0;
         } else {
@@ -342,7 +341,7 @@ public:
             tiledInStride4 = ubInStride_[indexMap_[4]];
             tiledInStride5 = ubInStride_[indexMap_[5]];
 
-            if ((inUbAxis_ == 1 || outUbAxis_ == 1) && !noCut_) {
+            if ((inUbAxis_ == 1 || outUbAxis_ == 1) && !noCut_ && copyMode_[1]) {
                 bs1Axis = 1;
                 noBs1Axis = 0;
             } else {
@@ -362,7 +361,7 @@ public:
             tiledInStride6 = ubInStride_[indexMap_[6]];
             tiledInStride7 = ubInStride_[indexMap_[7]];
 
-            if ((inUbAxis_ == 2 || outUbAxis_ == 2) && !noCut_) {
+            if ((inUbAxis_ == 2 || outUbAxis_ == 2) && !noCut_ && copyMode_[2]) {
                 bs2Axis = 1;
                 noBs2Axis = 0;
             } else {
@@ -593,10 +592,11 @@ public:
             if (outI < BLOCK_DIM_NUM){
                 tempOffset = (inIndex_[outI + BLOCK_DIM_NUM + 1] + cropIndex_[outI + BLOCK_DIM_NUM + 1])
                  * td_->oriInShape[outI] + inIndex_[outI] + cropIndex_[outI];
-                tempOffset = (tempOffset > td_->crops[outI][0]) ? tempOffset - td_->crops[outI][0] : 0;
+                tempOffset = (tempOffset > td_->crops[outI][0]) ? tempOffset - td_->crops[outI][0] : 
+                    (tempOffset + tiledInShape_[outI] <= td_->crops[outI][0]) ? tiledInShape_[outI] - td_->crops[outI][0] % tiledInShape_[outI] : 0;
                 outAddr = outAddr + tempOffset * outStride_[i];
             } else if (outI == BLOCK_DIM_NUM) {
-                outAddr = outAddr + (inIndex_[outI] + cropIndex_[outI]) * outStride_[i];
+                outAddr = outAddr + inIndex_[outI] * outStride_[i];
             }
             if ((outI == outUbAxis_ || outI == inUbAxis_) && !noCut_){
                 if (axis1 == 0) {
@@ -882,13 +882,15 @@ public:
             }
             curOutStride = curOutStride * tiledInShape_[outI];
             //W/H/D轴需处理crop
-            if (outI > BLOCK_DIM_NUM && outI <= MAX_CROP_DIM_NUM * BLOCK_DIM_NUM){
-                uint64_t cropOff = (cropOffset_[outI - BLOCK_DIM_NUM - 1][0]
-                 + cropOffset_[outI - BLOCK_DIM_NUM - 1][1]) * ubOutStride_[i + 1];
-                curOutStride = curOutStride > cropOff ? curOutStride - cropOff : 0;
-                ubOutStride_[i] = (ubOutStride_[i] > curOutStride) ? curOutStride : ubOutStride_[i];
+            if (outI > BLOCK_DIM_NUM) {
+                if (!copyMode_[outI - BLOCK_DIM_NUM - 1]) {
+                    uint64_t cropOff = (cropOffset_[outI - BLOCK_DIM_NUM - 1][0]
+                    + cropOffset_[outI - BLOCK_DIM_NUM - 1][1]) * ubOutStride_[i] / tiledInShape_[indexMap_[i + 1]];
+                    curOutStride = curOutStride > cropOff ? curOutStride - cropOff : 0;
+                    ubOutStride_[i] = (ubOutStride_[i] > curOutStride) ? curOutStride : ubOutStride_[i];
+                }
             }
-            if ((outI == outUbAxis_ || outI == inUbAxis_) && !noCut_){
+            if ((outI == outUbAxis_ || outI == inUbAxis_) && !noCut_) {
                 curOutStride = Ops::Base::CeilAlign(curOutStride, static_cast<uint64_t>(BLK_ELEMS));
             }
         }
