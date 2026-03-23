@@ -131,6 +131,10 @@ static bool CheckDimValid(const aclTensor* self, const aclIntArray* dim)
     // dim为负时需要转正校验
     bitset<MAX_MASK_LEN> dimMask = bitset<MAX_MASK_LEN>();
 
+    if (self->GetStorageFormat() != Format::FORMAT_ND){
+        OP_LOGW("aclnnArgMax Format only support ND");
+    }
+
     for (size_t i = 0; i < dim->Size(); i++) {
         if (dim->operator[](i) >= selfDimNum || dim->operator[](i) < (-selfDimNum)) {
             OP_LOGE(
