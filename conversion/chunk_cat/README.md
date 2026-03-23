@@ -47,7 +47,7 @@
       <td>-</td>
     </tr>
     <tr>
-      <td>numChunks</td>
+      <td>num_chunks</td>
       <td>属性</td>
       <td>指定要切分块的数量。</td>
       <td>INT</td>

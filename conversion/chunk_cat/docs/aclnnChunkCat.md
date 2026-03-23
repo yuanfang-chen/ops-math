@@ -68,7 +68,7 @@ aclnnStatus aclnnChunkCat(
     <tr>
       <td>tensors（aclTensor*）</td>
       <td>输入</td>
-      <td>需要级联的tensor列表。</td>
+      <td>输入的tensor列表。</td>
       <td>列表内数据类型需一致</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
@@ -98,8 +98,8 @@ aclnnStatus aclnnChunkCat(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出tensor，数据类型所占字节数需要是输入数据类型所占字节数的非0整数倍。</td>
-      <td>-</td>
+      <td>输出tensor</td>
+      <td>数据类型所占字节数需要是输入数据类型所占字节数的非0整数倍。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>-</td>
