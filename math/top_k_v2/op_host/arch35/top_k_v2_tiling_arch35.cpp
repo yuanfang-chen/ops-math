@@ -46,13 +46,13 @@ const uint32_t SUPPORT_SORT_MAX_BYTE_SIZE = 8000;
 const float LAST_LOOP_CORE_UTILIZATION = 0.7;
 const uint32_t SMALL_LOOP_UPPER_NUM = 4;
 const uint32_t SMALL_LOOP_LOWER_NUM = 2;
-const uint32_t SIMT_UB = 32768;    // SortAndTopK模板需要预留32k给simt使用
-const uint32_t UB_CONST_INT32 = 4096;           // 输出idx为int32时kernel侧需要的固定ub大小
-const uint32_t UB_CONST_INT64 = 7168;           // 输出idx为int64时kernel侧需要的固定ub大小
+const uint32_t SIMT_UB = 32768;       // SortAndTopK模板需要预留32k给simt使用
+const uint32_t UB_CONST_INT32 = 4096; // 输出idx为int32时kernel侧需要的固定ub大小
+const uint32_t UB_CONST_INT64 = 7168; // 输出idx为int64时kernel侧需要的固定ub大小
 const uint32_t CONST_10 = 10;
 const uint32_t CONST_14 = 14;
 const uint32_t CONST_2 = 2;
-const uint32_t SMALL_TILE_DATA_NUM = 1024;      // 测试数据得出一次至少处理1024，sort性能比较好
+const uint32_t SMALL_TILE_DATA_NUM = 1024; // 测试数据得出一次至少处理1024，sort性能比较好
 // 排序轴在int32范围内的最大值, 超过这个值, cutsum，前缀和就要用int64数据范围表示              
 const uint32_t INT32_MAX_RANGE_VALUE_FOR_SORT = 1073741823; 
 
@@ -134,7 +134,7 @@ uint32_t CeilAlignDiv(int64_t a, int64_t b)
 }
 
 template <typename T>
-auto CeilAlignDivMul(int64_t a, int64_t b) ->T const
+auto CeilAlignDivMul(int64_t a, int64_t b) -> T const
 {
     if (b == 0) {
         return static_cast<T>(a);
@@ -775,6 +775,7 @@ bool IsModeSingleCore(uint32_t unsortedDimNum, uint32_t maxCoreNum)
     return true;
 }
 
+// sort核间模板tiling计算相关函数
 uint32_t ComputeRemainUb(topkV2DataInfo::SortTileInfo &sortTileInfo, uint32_t tileData, uint32_t ubExtra, uint32_t tileFactor)
 {
     uint32_t tmpUb = sortTileInfo.ubSize - (ubExtra + tileFactor * tileData);
@@ -807,8 +808,8 @@ void AdjTmpUb(topkV2DataInfo::SortTileInfo &sortTileInfo, uint32_t tileData, uin
     sortTileInfo.tmpUbSize = sortTileInfo.tmpUbSize + alignUbSize; // 剩余的ub都给tmpUbsize
 }
 
-void ComputeTileDataOne(topkV2DataInfo::SortTileInfo &sortTileInfo, uint32_t lastDimTileNum,  uint32_t ubExtra, uint32_t &tileData,
-                        uint32_t tileFactor)
+void ComputeTileDataOne(topkV2DataInfo::SortTileInfo &sortTileInfo, uint32_t lastDimTileNum,  uint32_t ubExtra,
+                        uint32_t &tileData, uint32_t tileFactor)
 {
     uint32_t allCore = CeilAlignDivMul<uint32_t>(int64_t(lastDimTileNum), int64_t(sortTileInfo.maxCoreNum));
     uint32_t newTileData = CeilAlignDiv(sortTileInfo.sortAxisNum, int64_t(allCore));
@@ -819,8 +820,8 @@ void ComputeTileDataOne(topkV2DataInfo::SortTileInfo &sortTileInfo, uint32_t las
     return;
 }
 
-bool NeedAdjTileData(topkV2DataInfo::SortTileInfo &sortTileInfo, uint32_t &tileData, uint32_t lastDimTileNum, uint32_t ubExtra,
-                     uint32_t tileFactor)
+bool NeedAdjTileData(topkV2DataInfo::SortTileInfo &sortTileInfo, uint32_t &tileData, uint32_t lastDimTileNum,
+                     uint32_t ubExtra, uint32_t tileFactor)
 {
     if (sortTileInfo.unSortDimNum == int64_t(1) && lastDimTileNum == uint32_t(1)) {
         OP_LOGI("RadixSortTiling", "unSortDimNum and lastDimTileNum is 1");
@@ -926,18 +927,19 @@ void ComputeWorkSpace(gert::TilingContext *context, topkV2DataInfo::SortTileInfo
         static_cast<size_t>(sortTileInfo.keyParams3) * sortTileInfo.keyParams2 * sortTileInfo.keyParams0 * dtypeSizeWk;
     globalHistGmWkSize = CeilAlignDivMul<size_t>(int64_t(globalHistGmWkSize), int64_t(sortTileInfo.blockUbSize));
 
-    size_t outIdxDbWK = static_cast<size_t>(sortTileInfo.sortAxisNum) * sortTileInfo.unsortedDimParallel * dtypeSizeWk * topkV2DataInfo::CONST_2;
+    size_t outIdxDbWK = static_cast<size_t>(sortTileInfo.sortAxisNum) * sortTileInfo.unsortedDimParallel * dtypeSizeWk *
+        topkV2DataInfo::CONST_2;
     outIdxDbWK = CeilAlignDivMul<size_t>(int64_t(outIdxDbWK), int64_t(sortTileInfo.blockUbSize));
 
-    size_t histTileGmWk = static_cast<size_t>(sortTileInfo.lastDimTileNum) * topkV2DataInfo::BIN_NUM * sortTileInfo.unsortedDimParallel *
-        sizeof(int16_t) * topkV2DataInfo::CONST_2;
+    size_t histTileGmWk = static_cast<size_t>(sortTileInfo.lastDimTileNum) * topkV2DataInfo::BIN_NUM *
+        sortTileInfo.unsortedDimParallel * sizeof(int16_t) * topkV2DataInfo::CONST_2;
 
     size_t xB8GmWkSize = static_cast<size_t>(sortTileInfo.lastDimTileNum) * sortTileInfo.numTileDataSize *
         sortTileInfo.unsortedDimParallel;
     xB8GmWkSize = CeilAlignDivMul<size_t>(int64_t(xB8GmWkSize), int64_t(sortTileInfo.blockUbSize));
 
-    size_t outValueDbWKSize =
-        static_cast<size_t>(sortTileInfo.sortAxisNum) * sortTileInfo.unsortedDimParallel * sortTileInfo.dtypeSize * topkV2DataInfo::CONST_2;
+    size_t outValueDbWKSize = static_cast<size_t>(sortTileInfo.sortAxisNum) * sortTileInfo.unsortedDimParallel *
+        sortTileInfo.dtypeSize *topkV2DataInfo::CONST_2;
     outValueDbWKSize = CeilAlignDivMul<size_t>(int64_t(outValueDbWKSize), int64_t(sortTileInfo.blockUbSize));
 
     OP_LOGI("RadixSortTiling",
@@ -959,7 +961,8 @@ ge::graphStatus GetRadixSortMoreCore(gert::TilingContext *context, topkV2DataInf
     if (sortTileInfo.maxCoreNum <= lastDimTileNum) {
         sortTileInfo.unsortedDimParallel = static_cast<uint32_t>(1);
     } else {
-        sortTileInfo.unsortedDimParallel = lastDimTileNum == 0 ? sortTileInfo.maxCoreNum : sortTileInfo.maxCoreNum / lastDimTileNum;
+        sortTileInfo.unsortedDimParallel = lastDimTileNum == 0 ? sortTileInfo.maxCoreNum : sortTileInfo.maxCoreNum /
+            lastDimTileNum;
         if (sortTileInfo.unSortDimNum < static_cast<int64_t>(sortTileInfo.unsortedDimParallel)) {
             sortTileInfo.unsortedDimParallel = static_cast<uint32_t>(sortTileInfo.unSortDimNum);
         }
@@ -974,7 +977,8 @@ ge::graphStatus GetRadixSortMoreCore(gert::TilingContext *context, topkV2DataInf
     if (sortTileInfo.isInt32 == static_cast<uint32_t>(0)) {
         ubSizeNum = sortTileInfo.tmpUbSize / static_cast<uint32_t>(sizeof(int64_t));
     }
-    uint32_t allNumGloblHist = topkV2DataInfo::BIN_NUM * lastDimTileNum * sortTileInfo.dtypeSize * sortTileInfo.unsortedDimParallel;
+    uint32_t allNumGloblHist = topkV2DataInfo::BIN_NUM * lastDimTileNum * sortTileInfo.dtypeSize *
+        sortTileInfo.unsortedDimParallel;
     uint32_t allNumExcusiveBin = topkV2DataInfo::BIN_NUM * sortTileInfo.dtypeSize * sortTileInfo.unsortedDimParallel;
     uint32_t oneCoreSize = CeilAlignDiv(int64_t(allNumGloblHist), int64_t(sortTileInfo.coreNumNeed));
     sortTileInfo.keyParams5 =
@@ -1116,8 +1120,8 @@ void PrintTilindDataSort(gert::TilingContext *context, topkV2DataInfo::SortTileI
 
 bool needSortWithIndex(TopKV2TilingDataSimd& topkTilingData, bool isSorted)
 {
-    if (isSorted && (topkTilingData.get_isSort() == topkV2DataInfo::SINGLE_CORE_MODE ||
-        topkTilingData.get_isSort() == topkV2DataInfo::MULT_CORE_MODE)) {
+    if (isSorted && (topkTilingData.get_modeType() == topkV2DataInfo::SINGLE_CORE_MODE ||
+        topkTilingData.get_modeType() == topkV2DataInfo::MULT_CORE_MODE)) {
         return true;
     }
     return false;
@@ -1232,6 +1236,7 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
         context->SetLocalMemorySize(sortTileInfo.ubSize);
         FillTilingDataSort(context, sortTileInfo, topkTilingData);
         PrintTilindDataSort(context, sortTileInfo);
+        // sortAndTopK模板核心是Sort，不需要后续Topk相关的tiling计算过程
         OP_LOGI("TopKV2TilingForAscendC", "TopKV2Tiling end");
         return ge::GRAPH_SUCCESS;
     } else if (IsModeSingleCore(unsortedDimNum, maxCoreNum)) {
@@ -1302,8 +1307,8 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
         topkTileInfo.coreNumNeed);
 
     // TopKV2 Workspace计算流程
-    size_t usrSize;
-    OP_LOGI("[TopKV2Tiling]", "begin to TopKV2 Workspace");
+    size_t usrSize = 0;
+    OP_LOGI("[TopKV2Tiling]", "begin to calc TopKV2 Workspace size.");
     if (isInInt32Range) {
         if (topkTilingData.get_modeType() == topkV2DataInfo::SINGLE_CORE_MODE) {
             usrSize = topkTileInfo.lastDimTileNum * topkV2DataInfo::BIN_NUM * topkTileInfo.unsortedDimParallel *
@@ -1348,11 +1353,10 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
         }
     }
 
-    // sortWithIndex tiling and workspace calc
+    // sortWithIndex tiling&workspace计算流程，
     if (needSortWithIndex(topkTilingData, *isSorted)) {
-        OP_LOGI("[TopKV2Tiling]", "begin to needSortWithIndex");
         OP_CHECK_IF(sortWithIndex::RadixSortTilingOfIdx(context, topkTilingData, maxCoreNum, &usrSize) != ge::GRAPH_SUCCESS,
-            OP_LOGE(context->GetNodeName(), "SortWithIndex Tiling Simt function failed"), return ge::GRAPH_FAILED);
+            OP_LOGE(context->GetNodeName(), "SortWithIndex Tiling Simt calc failed"), return ge::GRAPH_FAILED);
     }
 
     // save tilingdata
@@ -1368,7 +1372,6 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
     OP_LOGI("TopKV2TilingForAscendC", "TopKV2Tiling end");
     return ge::GRAPH_SUCCESS;
 }
-
 
 ge::graphStatus TilingPrepareForTopKV2(gert::TilingParseContext* context)
 {

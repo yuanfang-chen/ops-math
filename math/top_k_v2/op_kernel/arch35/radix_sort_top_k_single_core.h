@@ -80,6 +80,7 @@ private:
     GlobalTensor<T> topkValuesGm_;
     // TopKV2 output index
     GlobalTensor<T_INDEX_TO> topkIndicesGm_;
+
     // sortWithindex输入数据
     GM_ADDR sortWithIndexWorkspace_;
     GM_ADDR topkValuesGmAddr_;
@@ -87,6 +88,7 @@ private:
     GM_ADDR valueAddr_;
     GM_ADDR indicesAddr_;
     const TopKV2TilingDataSimd* tilingDataPtr_;
+
      // 无符号输入
     LocalTensor<UNSIGNED_TYPE> unsignedInputXLocal_;
     // tileK每块K的贡献度
@@ -164,13 +166,16 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
         // sort 外轴的大小
         uint32_t unsortedDimNumForSort = tilingData->unsortedDimNumForSort;
         uint64_t topkIndicesGmOffset = lastAxisNumForSort * unsortedDimNumForSort;
-        topkIndicesGmOffset = CeilAlignDivMul<uint64_t>(int64_t(topkIndicesGmOffset * sizeof(T_INDEX_TO)), int64_t(oneBlock_)) / sizeof(T_INDEX_TO);
+        topkIndicesGmOffset =
+            CeilAlignDivMul<uint64_t>(int64_t(topkIndicesGmOffset * sizeof(T_INDEX_TO)), int64_t(oneBlock_)) /
+            sizeof(T_INDEX_TO);
         topkIndicesGm_.SetGlobalBuffer(reinterpret_cast<__gm__ T_INDEX_TO*>(workSpace + workSpaceOffset), topkIndicesGmOffset);
         topkIndicesGmAddr_ = workSpace + workSpaceOffset;
         workSpaceOffset += topkIndicesGmOffset * sizeof(T_INDEX_TO);
 
         uint64_t topkValuesGmOffset = lastAxisNumForSort * unsortedDimNumForSort;
-        topkValuesGmOffset = CeilAlignDivMul<uint64_t>(int64_t(topkValuesGmOffset * sizeof(T)), int64_t(oneBlock_)) / sizeof(T);
+        topkValuesGmOffset = CeilAlignDivMul<uint64_t>(int64_t(topkValuesGmOffset * sizeof(T)), int64_t(oneBlock_)) /
+            sizeof(T);
         topkValuesGm_.SetGlobalBuffer(reinterpret_cast<__gm__ T*>(workSpace + workSpaceOffset), topkValuesGmOffset);
         topkValuesGmAddr_ = workSpace + workSpaceOffset;
         workSpaceOffset += topkValuesGmOffset * sizeof(T);
@@ -210,8 +215,8 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
     }
     this->tPipe_->Reset();
     if (IS_SORT) {
-        sortwithindexForTopK<T_INDEX_TO>(topkValuesGmAddr_, topkIndicesGmAddr_, valueAddr_, indicesAddr_, sortWithIndexWorkspace_,
-            tilingDataPtr_, this->tPipe_);
+        sortwithindexForTopK<T_INDEX_TO>(topkValuesGmAddr_, topkIndicesGmAddr_, valueAddr_, indicesAddr_,
+            sortWithIndexWorkspace_, tilingDataPtr_, this->tPipe_);
     }
 }
 
