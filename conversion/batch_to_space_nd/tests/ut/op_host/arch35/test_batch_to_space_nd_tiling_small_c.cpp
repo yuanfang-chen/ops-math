@@ -17,6 +17,7 @@
 #include "tiling_case_executor.h"
 
 using ::testing::Contains;
+using ::testing::ElementsAreArray;
 using ::testing::Not;
 
 class BatchToSpaceNDTilingSmallCTest : public testing::Test {
@@ -125,7 +126,92 @@ namespace {
 B2SNDCompileInfo compileInfo;
 }
 
-using ::testing::ElementsAreArray;
+TEST_F(BatchToSpaceNDTilingSmallCTest, BatchToSpaceNDTilingSmallCTest_precrop_nocrop)
+{
+    auto dataType = ge::DT_FLOAT;
+    std::vector<int32_t> blockShapeValues = {2, 3};
+    std::vector<int32_t> cropsValues = {1, 1, 1, 2};
+    gert::TilingContextPara tilingContextPara(
+        "BatchToSpaceND",
+        {
+            {{{30, 3, 5, 4}, {30, 3, 5, 4}}, dataType, ge::FORMAT_ND},
+            {{{2}, {2}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
+        },
+        {
+            {{{5, 4, 12, 4}, {5, 4, 12, 4}}, dataType, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    TilingInfo tilingInfo;
+    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
+    ASSERT_TRUE(tilingRet);
+    std::vector<int64_t> expectWorkspaces = {0};
+    EXPECT_EQ(tilingInfo.workspaceSizes, expectWorkspaces);
+    EXPECT_EQ(tilingInfo.tilingKey, 0b0'00000010'00000010);
+    ASSERT_EQ(tilingInfo.tilingDataSize, sizeof(B2SNDSmallCTilingData));
+    B2SNDSmallCTilingData* data = reinterpret_cast<B2SNDSmallCTilingData*>(tilingInfo.tilingData.get());
+    EXPECT_THAT(Shape2Vec(data->oriInShape, 6), ElementsAreArray({2, 3, 5, 3, 5, 4}));
+    EXPECT_THAT(Shape2Vec(data->croppedInShape, 6), ElementsAreArray({2, 3, 5, 3, 5, 4}));
+    EXPECT_THAT(Shape2Vec(*data->crops, 4), ElementsAreArray(cropsValues));
+}
+
+TEST_F(BatchToSpaceNDTilingSmallCTest, BatchToSpaceNDTilingSmallCTest_precrop_cropspace)
+{
+    auto dataType = ge::DT_FLOAT;
+    std::vector<int32_t> blockShapeValues = {2, 3};
+    std::vector<int32_t> cropsValues = {1, 3, 4, 6};
+    gert::TilingContextPara tilingContextPara(
+        "BatchToSpaceND",
+        {
+            {{{30, 3, 5, 4}, {30, 3, 5, 4}}, dataType, ge::FORMAT_ND},
+            {{{2}, {2}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
+        },
+        {
+            {{{5, 2, 5, 4}, {5, 2, 5, 4}}, dataType, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    TilingInfo tilingInfo;
+    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
+    ASSERT_TRUE(tilingRet);
+    std::vector<int64_t> expectWorkspaces = {0};
+    EXPECT_EQ(tilingInfo.workspaceSizes, expectWorkspaces);
+    EXPECT_EQ(tilingInfo.tilingKey, 0b0'00000010'00000010);
+    ASSERT_EQ(tilingInfo.tilingDataSize, sizeof(B2SNDSmallCTilingData));
+    B2SNDSmallCTilingData* data = reinterpret_cast<B2SNDSmallCTilingData*>(tilingInfo.tilingData.get());
+    EXPECT_THAT(Shape2Vec(data->oriInShape, 6), ElementsAreArray({2, 3, 5, 3, 5, 4}));
+    EXPECT_THAT(Shape2Vec(data->croppedInShape, 6), ElementsAreArray({2, 3, 5, 2, 2, 4}));
+    EXPECT_THAT(Shape2Vec(*data->crops, 4), ElementsAreArray(cropsValues));
+}
+
+TEST_F(BatchToSpaceNDTilingSmallCTest, BatchToSpaceNDTilingSmallCTest_precrop_cropblockshape)
+{
+    auto dataType = ge::DT_FLOAT;
+    std::vector<int32_t> blockShapeValues = {2, 3};
+    std::vector<int32_t> cropsValues = {1, 4, 9, 4};
+    gert::TilingContextPara tilingContextPara(
+        "BatchToSpaceND",
+        {
+            {{{30, 3, 5, 4}, {30, 3, 5, 4}}, dataType, ge::FORMAT_ND},
+            {{{2}, {2}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
+        },
+        {
+            {{{5, 1, 2, 4}, {5, 1, 2, 4}}, dataType, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    TilingInfo tilingInfo;
+    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
+    ASSERT_TRUE(tilingRet);
+    std::vector<int64_t> expectWorkspaces = {0};
+    EXPECT_EQ(tilingInfo.workspaceSizes, expectWorkspaces);
+    EXPECT_EQ(tilingInfo.tilingKey, 0b0'00000010'00000010);
+    ASSERT_EQ(tilingInfo.tilingDataSize, sizeof(B2SNDSmallCTilingData));
+    B2SNDSmallCTilingData* data = reinterpret_cast<B2SNDSmallCTilingData*>(tilingInfo.tilingData.get());
+    EXPECT_THAT(Shape2Vec(data->oriInShape, 6), ElementsAreArray({2, 3, 5, 3, 5, 4}));
+    EXPECT_THAT(Shape2Vec(data->croppedInShape, 6), ElementsAreArray({1, 2, 5, 1, 1, 4}));
+    EXPECT_THAT(Shape2Vec(*data->crops, 4), ElementsAreArray(cropsValues));
+}
 
 TEST_F(BatchToSpaceNDTilingSmallCTest, BatchToSpaceNDTilingSmallCTest_fullload)
 {
