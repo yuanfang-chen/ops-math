@@ -112,37 +112,8 @@ ge::graphStatus ClipByValueTilingSingleDim::GetPlatformInfo()
     return ge::GRAPH_SUCCESS;
 }
 
-ge::graphStatus ClipByValueTilingSingleDim::GetShapeAttrsInfo()
+ge::graphStatus ClipByValueTilingSingleDim::GetShapeInfo() 
 {
-    OP_LOGD(context_->GetNodeName(), "TilingContext: %s", optiling::ClipByValueDebugTilingContext(context_).c_str());
-    auto xDesc = context_->GetInputDesc(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context_, xDesc);
-    xDtype = xDesc->GetDataType();
-
-    auto minDesc = context_->GetInputDesc(1);
-    OP_CHECK_NULL_WITH_CONTEXT(context_, minDesc);
-    auto minDtype = minDesc->GetDataType();
-
-    auto maxDesc = context_->GetInputDesc(2); // 2 is max param
-    OP_CHECK_NULL_WITH_CONTEXT(context_, maxDesc);
-    auto maxDtype = maxDesc->GetDataType();
-
-    auto yDesc = context_->GetOutputDesc(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context_, yDesc);
-    auto yDtype = yDesc->GetDataType();
-    if (xDtype != minDtype || xDtype != maxDtype || xDtype != yDtype) {
-        OP_LOGE(
-            context_->GetNodeName(), "xDataType: %d minDataType: %d maxDataType: %d yDataType: %d check failed.",
-            xDtype, minDtype, maxDtype, yDtype);
-        return ge::GRAPH_FAILED;
-    }
-
-    if (xDtype != ge::DataType::DT_FLOAT && xDtype != ge::DataType::DT_INT32 && xDtype != ge::DataType::DT_FLOAT16 &&
-        xDtype != ge::DataType::DT_BF16 && xDtype != ge::DataType::DT_INT64) {
-        OP_LOGE(context_->GetNodeName(), "dataType: %d Not supported datatype.", xDtype);
-        return ge::GRAPH_FAILED;
-    }
-    dTypeSize = ge::GetSizeByDataType(xDtype);
 
     auto xShape = context_->GetInputShape(ClipByValueSigDim::X_INDEX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, xShape);
@@ -195,15 +166,42 @@ ge::graphStatus ClipByValueTilingSingleDim::GetShapeAttrsInfo()
     return ge::GRAPH_SUCCESS;
 }
 
-ge::graphStatus ClipByValueTilingSingleDim::DoOpTiling()
+ge::graphStatus ClipByValueTilingSingleDim::GetShapeAttrsInfo()
 {
-    // 先分ub，再分核
-    // 开DB，cacheline 对齐
-    int64_t dbUbSize = ubSize / ClipByValueSigDim::OPEN_DB_SIZE;
-    int32_t aliveNum = isAss ? ClipByValueSigDim::ASS_ALIVE_NODE_NUM : ClipByValueSigDim::SIG_DIM_ALIVE_NODE_NUM;
-    int64_t ubFormerByte = dbUbSize / aliveNum;
-    int64_t ubFormerByteFloorAlign = (ubFormerByte / cacheline) * cacheline;
-    int64_t ubFormer = ubFormerByteFloorAlign / dTypeSize;
+    OP_LOGD(context_->GetNodeName(), "TilingContext: %s", optiling::ClipByValueDebugTilingContext(context_).c_str());
+    auto xDesc = context_->GetInputDesc(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, xDesc);
+    xDtype = xDesc->GetDataType();
+
+    auto minDesc = context_->GetInputDesc(1);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, minDesc);
+    auto minDtype = minDesc->GetDataType();
+
+    auto maxDesc = context_->GetInputDesc(2); // 2 is max param
+    OP_CHECK_NULL_WITH_CONTEXT(context_, maxDesc);
+    auto maxDtype = maxDesc->GetDataType();
+
+    auto yDesc = context_->GetOutputDesc(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, yDesc);
+    auto yDtype = yDesc->GetDataType();
+    if (xDtype != minDtype || xDtype != maxDtype || xDtype != yDtype) {
+        OP_LOGE(
+            context_->GetNodeName(), "xDataType: %d minDataType: %d maxDataType: %d yDataType: %d check failed.",
+            xDtype, minDtype, maxDtype, yDtype);
+        return ge::GRAPH_FAILED;
+    }
+
+    if (xDtype != ge::DataType::DT_FLOAT && xDtype != ge::DataType::DT_INT32 && xDtype != ge::DataType::DT_FLOAT16 &&
+        xDtype != ge::DataType::DT_BF16 && xDtype != ge::DataType::DT_INT64) {
+        OP_LOGE(context_->GetNodeName(), "dataType: %d Not supported datatype.", xDtype);
+        return ge::GRAPH_FAILED;
+    }
+    dTypeSize = ge::GetSizeByDataType(xDtype);
+    return GetShapeAttrsInfo();
+}
+
+ge::graphStatus ClipByValueTilingSingleDim::CheckTilingValid()
+{
     OP_CHECK_IF(
         (ubFormer == 0),
         OP_LOGE(
@@ -214,15 +212,50 @@ ge::graphStatus ClipByValueTilingSingleDim::DoOpTiling()
         (coreNum == 0), OP_LOGE(context_->GetNodeName(), "core num check is 0, check failed"), return ge::GRAPH_FAILED);
     OP_CHECK_IF(
         (yDim == 0), OP_LOGE(context_->GetNodeName(), "tensor check is empty, check failed"), return ge::GRAPH_FAILED);
+    return ge::GRAPH_SUCCESS;
+}
+
+void ClipByValueTilingSingleDim::SaveTilingData()
+{
+    tilingData.set_blockNum(blockNum);
+    tilingData.set_ubFormer(ubFormer);
+    tilingData.set_ubTail(ubTail);
+    tilingData.set_blockFormer(blockFormer);
+    tilingData.set_blockTail(blockTail);
+    tilingData.set_xDim(xDim);
+    tilingData.set_minDim(minDim);
+    tilingData.set_maxDim(maxDim);
+    tilingData.set_yDim(yDim);
+    OP_LOGI(
+        context_->GetNodeName(),
+        "ClipByValue do tiling finish. coreNum: %u ubSize: %lu cacheline: %lu "
+        "blockNum: %ld ubFormer: %ld ubTail: %ld blockFormer: %ld blockTail: %ld "
+        "xDim: %ld minDim: %ld maxDim: %ld yDim: %ld",
+        coreNum, ubSize, cacheline, blockNum, ubFormer, ubTail, blockFormer, blockTail, xDim, minDim, maxDim, yDim);
+}
+
+ge::graphStatus ClipByValueTilingSingleDim::DoOpTiling()
+{
+    // 先分ub，再分核
+    // 开DB，cacheline 对齐
+    int64_t dbUbSize = ubSize / ClipByValueSigDim::OPEN_DB_SIZE;
+    int32_t aliveNum = isAss ? ClipByValueSigDim::ASS_ALIVE_NODE_NUM : ClipByValueSigDim::SIG_DIM_ALIVE_NODE_NUM;
+    int64_t ubFormerByte = dbUbSize / aliveNum;
+    int64_t ubFormerByteFloorAlign = (ubFormerByte / cacheline) * cacheline;
+    ubFormer = ubFormerByteFloorAlign / dTypeSize;
+    auto ret = CheckTilingValid();
+    if (ret != ge::GRAPH_SUCCESS) {
+        return ret;
+    }
 
     // 为方便kernel计算，减少kernel scalar，对于整除无尾场景，也认为有个整数的尾块
     int64_t ubOuter = (yDim + ubFormer - 1) / ubFormer;
-    int64_t ubTail = yDim % ubFormer;
+    ubTail = yDim % ubFormer;
     ubTail = (ubTail == 0) ? ubFormer : ubTail;
-    int64_t blockFormer = (ubOuter + coreNum - 1) / coreNum;
-    int64_t blockTail = ubOuter % blockFormer;
+    blockFormer = (ubOuter + coreNum - 1) / coreNum;
+    blockTail = ubOuter % blockFormer;
     blockTail = (blockTail == 0) ? blockFormer : blockTail;
-    int64_t blockNum = (ubOuter + blockFormer - 1) / blockFormer;
+    blockNum = (ubOuter + blockFormer - 1) / blockFormer;
 
     // 如果blockNum小于核数一半，则尝试分配到核数的一半
     if (static_cast<uint64_t>(blockNum) < (coreNum / ClipByValueSigDim::HALF_CORE_NUM_DIVIDE) &&
@@ -248,23 +281,7 @@ ge::graphStatus ClipByValueTilingSingleDim::DoOpTiling()
         blockTail = (blockTail == 0) ? blockFormer : blockTail;
         blockNum = (ubOuter + blockFormer - 1) / blockFormer;
     }
-
-    tilingData.set_blockNum(blockNum);
-    tilingData.set_ubFormer(ubFormer);
-    tilingData.set_ubTail(ubTail);
-    tilingData.set_blockFormer(blockFormer);
-    tilingData.set_blockTail(blockTail);
-    tilingData.set_xDim(xDim);
-    tilingData.set_minDim(minDim);
-    tilingData.set_maxDim(maxDim);
-    tilingData.set_yDim(yDim);
-
-    OP_LOGI(
-        context_->GetNodeName(),
-        "ClipByValue do tiling finish. coreNum: %u ubSize: %lu cacheline: %lu "
-        "blockNum: %ld ubFormer: %ld ubTail: %ld blockFormer: %ld blockTail: %ld "
-        "xDim: %ld minDim: %ld maxDim: %ld yDim: %ld",
-        coreNum, ubSize, cacheline, blockNum, ubFormer, ubTail, blockFormer, blockTail, xDim, minDim, maxDim, yDim);
+    SaveTilingData();
     return ge::GRAPH_SUCCESS;
 }
 
