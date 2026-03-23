@@ -31,13 +31,8 @@ public:
 
 template <typename XType, bool IsDescend, typename IndexType>
 __aicore__ inline void SortWithIndexSingleBlock<XType, IsDescend, IndexType>::Init(
-                                                                            GM_ADDR x,
-                                                                            GM_ADDR index,
-                                                                            GM_ADDR y,
-                                                                            GM_ADDR sortedIndex,
-                                                                            GM_ADDR workspace,
-                                                                            const TopKV2TilingDataSimd* tilingData,
-                                                                            TPipe* pipe)
+    GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_ADDR sortedIndex, GM_ADDR workspace, const TopKV2TilingDataSimd* tilingData,
+    TPipe* pipe)
 {
     this->xGm_.SetGlobalBuffer((__gm__ XType*)(x));
     this->indexGm_.SetGlobalBuffer((__gm__ IndexType*)(index));

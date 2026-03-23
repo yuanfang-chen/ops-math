@@ -8,11 +8,6 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-/*!
- * \file radix_sort_with_index.h
- * \brief radix_sort_with_index kernel entry
- */
-
 #ifndef SORT_WITH_INDEX_MULTI_BLOCK_H
 #define SORT_WITH_INDEX_MULTI_BLOCK_H
 
