@@ -80,7 +80,7 @@
     {"name":"FakeQuantAffineCachemask", "compute_units": ["ascend910", "ascend910b", "ascend910_93"], "auto_sync" : true},
     {"name":"HistogramV2", "compute_units": ["ascend910b", "ascend910_93", "ascend950"], "auto_sync": true, "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false", "--cce-prec-div=true"]}},
     {"name":"Range", "compute_units": ["ascend950"], "auto_sync" : false, "impl_mode" : "", "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
-    {"name":"Real", "compute_units": ["ascend910b"], "auto_sync" : false},
+    {"name":"Real", "compute_units": ["ascend910b"], "auto_sync" : false, "impl_mode" : ""},
     {"name":"OneHot", "compute_units": ["ascend950"], "auto_sync" : false, "impl_mode" : "", "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
     {"name":"HansEncode", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : true},
     {"name":"HansDecode", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : true},
