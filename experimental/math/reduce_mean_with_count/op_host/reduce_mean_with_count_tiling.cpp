@@ -336,52 +336,6 @@ static double CalcCacheScore(int64_t F, int64_t e, size_t elementSize)
     return cacheScore * e*F;
 }
 
-/**
- * @brief 搜索最优s值
- * @param cacheScore 缓存得分
- * @param elementSize 元素大小
- * @param smallBlockLenUpper 小块长度上限
- * @param smallBlockLenLower 小块长度下限
- * @param now_F 当前F值
- * @param e 当前维度大小
- * @param maxScore 输入输出：最大得分
- * @param res_F 输出：最优F值
- * @param res_dim_e 输出：最优维度索引
- * @param res_s 输出：最优s值
- */
-static void SearchS(
-    double cacheScore,
-    size_t elementSizeD,
-    const int smallBlockLenUpper,
-    const int smallBlockLenLower,
-    int64_t now_F,
-    size_t e,
-    double &maxScore, int64_t &res_F, int64_t &res_dim_e, int64_t &res_s
-)
-{
-    // 搜索 s
-    // s*now_F >= smallBlockLenLower
-    // now_F <= smallBlockLenUpper，所以 now_s >= 1
-    int64_t now_s = Ops::Base::CeilDiv<int64_t>(smallBlockLenLower, now_F);
-
-    // s*now_F <= smallBlockLenUpper
-    const int64_t s_upper = std::min<int64_t>(
-        Ops::Base::FloorDiv<int64_t>(smallBlockLenUpper, now_F),
-        std::max<int64_t>(e/2,1)
-    );
-
-    for(; now_s < s_upper; now_s++) {
-        double vectorScore = CalcVectorScore(now_s, now_F, e, elementSizeD);
-        double totalScore = cacheScore + vectorScore;
-        if(totalScore >= maxScore) {
-            // 同样的分数尽量选更大的小块，因为小块归约成本较大
-            maxScore = totalScore;
-            res_F = now_F;
-            res_dim_e = e;
-            res_s = now_s;
-        }
-    }
-}
 
 /**
  * @brief 搜索最优小块划分
@@ -395,37 +349,62 @@ static SmallBlockInfo SearchSmallBlockInfo(
 )
 {
     SmallBlockInfo out;
-    out.s=1;
-    out.dim_e = dimInfo.dimSize;
-    out.f = dimInfo.totalLen;
+    out.s=-1;
+    out.dim_e = -1;
+    out.f = -1;
     
 
-    const int kSmallBlockLenUpper = SMALL_BLOCK_SIZE_UPPER / elementSizeT;
-    const int kSmallBlockLenLower = SMALL_BLOCK_SIZE_LOWER / elementSizeT;
+    const int kSmallBlockLenUpper = SMALL_BLOCK_SIZE_UPPER / elementSizeD;
+    const int kSmallBlockLenLower = SMALL_BLOCK_SIZE_LOWER / elementSizeD;
 
     int64_t next_F=1, N_r=1, N_a=1;
     double maxScore = -1;
 
-    for(size_t i=0, e=dimInfo.dim[i]; i<dimInfo.dimSize && next_F <= kSmallBlockLenUpper; i++) {
+    for(size_t i=0; i<dimInfo.dimSize && next_F <= kSmallBlockLenUpper; i++) {
         int64_t now_F = next_F;
-        e = dimInfo.dim[i];
+        int64_t e = dimInfo.dim[i];
         next_F*=e;
-        if (next_F < kSmallBlockLenLower) {
+        if (next_F <= kSmallBlockLenLower) {
             continue;
         }
 
-        // 搜索s
+        // now_F*e > kSmallBlockLenLower
+        
         double cacheScore = CalcCacheScore(now_F, e, elementSizeT);
-        SearchS(cacheScore, elementSizeD, kSmallBlockLenUpper, kSmallBlockLenLower,
-            now_F, e, maxScore, out.f, out.dim_e, out.s);
+        // 搜索 s，使得
+        // s*now_F >= smallBlockLenLower
+        // now_F <= smallBlockLenUpper，所以 now_s >= 1
+        int64_t now_s = Ops::Base::CeilDiv<int64_t>(kSmallBlockLenLower, now_F);
+
+        // s*now_F <= smallBlockLenUpper
+        const int64_t s_upper = Ops::Base::FloorDiv<int64_t>(kSmallBlockLenUpper, now_F);
+
+        for(; now_s <= s_upper; now_s++) {
+            double vectorScore = CalcVectorScore(now_s, now_F, e, elementSizeD);
+            double totalScore = cacheScore + vectorScore;
+            if(totalScore >= maxScore) {
+                // 同样的分数尽量选更大的小块，因为小块归约成本较大
+                maxScore = totalScore;
+                out.f = now_F;
+                out.dim_e = i;
+                out.s = now_s;
+            }
+        }
     }
-    if(next_F<=kSmallBlockLenLower) {
-        // 搜索s，此时张量都在UB中
+    if(next_F <= kSmallBlockLenUpper) {
+        // s=1
         int64_t now_F = next_F;
         size_t e=1;
         double cacheScore = CalcCacheScore(now_F, e, elementSizeT);
-        SearchS(cacheScore, elementSizeD, kSmallBlockLenUpper, kSmallBlockLenLower,
-            now_F, e, maxScore, out.f, out.dim_e, out.s);
+        double vectorScore = CalcVectorScore(1, now_F, e, elementSizeD);
+            double totalScore = cacheScore + vectorScore;
+        if(totalScore >= maxScore) {
+            // 同样的分数尽量选更大的小块，因为小块归约成本较大
+            maxScore = totalScore;
+            out.f = now_F;
+            out.dim_e = dimInfo.dimSize;
+            out.s = 1;
+        }
     }
 
     if(static_cast<uint64_t>(out.dim_e) < dimInfo.dimSize) {
