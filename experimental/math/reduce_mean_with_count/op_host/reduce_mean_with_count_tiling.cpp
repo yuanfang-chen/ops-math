@@ -680,6 +680,9 @@ static void FillTilingInfo(
         // 存在大块坐标
         for(size_t i=0; i < static_cast<uint64_t>(dim_e); i++) {
             stride *= dimInfo.dim[i];
+            if(!dimInfo.isR[i]) {
+                out_stride *= dimInfo.dim[i];
+            }
         }
 
         // 从dim_e开始计算
