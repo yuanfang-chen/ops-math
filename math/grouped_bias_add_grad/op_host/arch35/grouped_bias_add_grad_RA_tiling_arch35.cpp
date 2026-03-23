@@ -239,7 +239,7 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::DoCutHTiling()
     int64_t blockTailFactor = hFactorCount - (usedCoreNum_ - 1) * blockFactor;
 
     // 计算UB空间分配
-    int64_t availableUb = ubSize_ - cacheLineSize_ - TEMP_BUF_SIZE;
+    int64_t availableUb = ubSize_ - cacheLineSize_ * 2 - TEMP_BUF_SIZE;
 
     // groupIdx空间: G * sizeof(groupIdxType), 32B对齐
     int64_t groupedIdxSize = AlignUp(dimG_ * groupIdxTypeSize, ALIGN_32_BYTE);
@@ -284,7 +284,7 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::DoCutGTiling()
 
     usedCoreNum_ = effectiveCoreNum;
 
-    int64_t availableUb = ubSize_ - cacheLineSize_ - TEMP_BUF_SIZE;
+    int64_t availableUb = ubSize_ - cacheLineSize_ * 2 - TEMP_BUF_SIZE;
     int64_t hPerBlock = cacheLineSize_ / computeTypeSize;
     int64_t groupedIdxSize = AlignUp(dimG_ * groupIdxTypeSize, ALIGN_32_BYTE);
 
