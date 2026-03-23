@@ -70,7 +70,6 @@ struct RealTilingParam {
 struct RealCompileInfo {
     int32_t totalCoreNum = 30;
     uint64_t ubSizePlatForm = 0;
-    NpuArch npuArch = NpuArch::DAV_2201;
 };
 
 enum class RealTilingKey : int64_t {
