@@ -64,7 +64,7 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::GetInputOutputInfo()
     // Get group_idx optional input info
     auto groupIdxInputShapePtr = context_->GetOptionalInputShape(GROUP_IDX_INPUT_IDX);
     OP_CHECK_IF(
-        (gradYDimNum_ != 2 || groupIdxInputShapePtr->GetStorageShape().GetDimNum() != 1),
+        (gradYDimNum_ != RA_DIM_NUM || groupIdxInputShapePtr->GetStorageShape().GetDimNum() != 1),
         OP_LOGE(
             context_->GetNodeName(),
             "the input grad_y should be 2D tensor when group_idx is not null. and group_idx must be 1D tensor."),
@@ -118,7 +118,7 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::CheckInputOutput()
     auto gradBiasOutputShape = gradBiasOutputShapePtr->GetStorageShape();
 
     OP_CHECK_IF(
-        (gradBiasOutputShape.GetDimNum() != 2),
+        (gradBiasOutputShape.GetDimNum() != RA_DIM_NUM),
         OP_LOGE(
             context_->GetNodeName(), "the dim of grad_bias should be 2, but got %zu.", gradBiasOutputShape.GetDimNum()),
         return ge::GRAPH_FAILED);
@@ -239,7 +239,7 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::DoCutHTiling()
     int64_t blockTailFactor = hFactorCount - (usedCoreNum_ - 1) * blockFactor;
 
     // 计算UB空间分配
-    int64_t availableUb = ubSize_ - cacheLineSize_ - TEMP_BUF_SIZE;
+    int64_t availableUb = ubSize_ - cacheLineSize_ * USE_TEMP_CACHELINE_NUM - TEMP_BUF_SIZE;
 
     // groupIdx空间: G * sizeof(groupIdxType), 32B对齐
     int64_t groupedIdxSize = AlignUp(dimG_ * groupIdxTypeSize, ALIGN_32_BYTE);
@@ -256,7 +256,6 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::DoCutHTiling()
     cutHTilingData_.groupIdxDim = dimG_;
     cutHTilingData_.inputShape[0] = dimGB_;
     cutHTilingData_.inputShape[1] = dimH_;
-    cutHTilingData_.hFactorCount = hFactorCount;
     cutHTilingData_.hTailFactor = hTailFactor;
     cutHTilingData_.useUbSize = useUbSize;
     cutHTilingData_.groupedIdxSize = groupedIdxSize;
@@ -284,7 +283,7 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::DoCutGTiling()
 
     usedCoreNum_ = effectiveCoreNum;
 
-    int64_t availableUb = ubSize_ - cacheLineSize_ - TEMP_BUF_SIZE;
+    int64_t availableUb = ubSize_ - cacheLineSize_ * USE_TEMP_CACHELINE_NUM - TEMP_BUF_SIZE;
     int64_t hPerBlock = cacheLineSize_ / computeTypeSize;
     int64_t groupedIdxSize = AlignUp(dimG_ * groupIdxTypeSize, ALIGN_32_BYTE);
 
@@ -376,7 +375,6 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::PostTiling()
         tilingData->groupIdxDim = cutHTilingData_.groupIdxDim;
         tilingData->inputShape[0] = cutHTilingData_.inputShape[0];
         tilingData->inputShape[1] = cutHTilingData_.inputShape[1];
-        tilingData->hFactorCount = cutHTilingData_.hFactorCount;
         tilingData->hTailFactor = cutHTilingData_.hTailFactor;
         tilingData->useUbSize = cutHTilingData_.useUbSize;
         tilingData->groupedIdxSize = cutHTilingData_.groupedIdxSize;
@@ -430,7 +428,6 @@ void GroupedBiasAddGradTilingArch35::PrintTilingInfo() const
         OP_LOGI(context_, "groupIdxDim %ld", cutHTilingData_.groupIdxDim);
         OP_LOGI(context_, "inputShape[0] %ld", cutHTilingData_.inputShape[0]);
         OP_LOGI(context_, "inputShape[1] %ld", cutHTilingData_.inputShape[1]);
-        OP_LOGI(context_, "hFactorCount %ld", cutHTilingData_.hFactorCount);
         OP_LOGI(context_, "hTailFactor %ld", cutHTilingData_.hTailFactor);
         OP_LOGI(context_, "useUbSize %ld", cutHTilingData_.useUbSize);
         OP_LOGI(context_, "groupedIdxSize %ld", cutHTilingData_.groupedIdxSize);
