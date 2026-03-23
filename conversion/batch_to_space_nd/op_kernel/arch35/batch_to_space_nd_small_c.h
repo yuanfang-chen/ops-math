@@ -179,7 +179,7 @@ public:
                     (inIndex_[i] < td_->croppedInShape[i] - crop_i1 ? inIndex_[i] + tiledInShape_[i]
                      + crop_i1 - td_->croppedInShape[i] : tiledInShape_[i]); 
                 }
-                if (i == inUbAxis_ || i == outUbAxis_) {
+                if ((i == inUbAxis_ || i == outUbAxis_) && !noCut_) {
                     if ((cropOffset_[i][0] > 0) && cropOffset_[i][0] < tiledInShape_[i]) {
                         copyMode_[i] = true;
                     }
@@ -221,30 +221,32 @@ public:
                         copyInParams.blockCount = tempFactor;
                         loopParams.loop1SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                         loopParams.loop1DstStride = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
-                    } else {
+                    } else if (tempFactor == 1) {
                         copyInParams.srcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T) - copyInParams.blockLen;
-                    }   
+                    }
+                      
                 } else if (tempIndex == LOOP2PARAM_IDX){
                     if (tiledInShape_[i] > 1 || i == 0){
                         loopParams.loop1Size = tempFactor;
                         loopParams.loop2SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                         loopParams.loop2DstStride = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
-                    } else {
+                    } else if (tempFactor == 1) {
                         loopParams.loop1SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
-                    }  
+                    } 
                 } else if (tempIndex == OUTLOOP1_IDX){
                     if (tiledInShape_[i] > 1 || i == 0){
                         loopParams.loop2Size = tempFactor;
                         outSrcStride1 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                         outDstStride1 = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
-                    } else {
+                    } else if (tempFactor == 1) {
                         loopParams.loop2SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
-                    }  
+                    }
                 } else if (tempIndex == OUTLOOP2_IDX){
                     if (tiledInShape_[i] > 1 || i == 0){
                         outerLoop1 = tempFactor;
                         outSrcStride2 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
-                    } else {
+                        outDstStride2 = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
+                    } else if (tempFactor == 1) {
                         outSrcStride1 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                     }  
                 } else {
@@ -518,7 +520,7 @@ public:
                         MicroAPI::Add(tmpCompareReg, outIdx5Reg, tmpModReg, offsetMask);
                         MicroAPI::Select(outIdx5Reg, tmpCompareReg, outIdx5Reg, offsetMask);
                     }
-                    for (uint16_t i = 0; i < noBs1Axis; ++i) {
+                    for (uint16_t i = 0; i < noBs2Axis; ++i) {
                         MicroAPI::Adds(tmpModReg, outIdx6Reg, offset2, mask);
                         MicroAPI::Duplicate(tmpSizeReg, shape6);
                         MicroAPI::Div(tmpCalReg, tmpModReg, tmpSizeReg, mask);
@@ -593,7 +595,7 @@ public:
                 tempOffset = (inIndex_[outI + BLOCK_DIM_NUM + 1] + cropIndex_[outI + BLOCK_DIM_NUM + 1])
                  * td_->oriInShape[outI] + inIndex_[outI] + cropIndex_[outI];
                 tempOffset = (tempOffset > td_->crops[outI][0]) ? tempOffset - td_->crops[outI][0] : 
-                    (tempOffset + tiledInShape_[outI] <= td_->crops[outI][0]) ? tiledInShape_[outI] - td_->crops[outI][0] % tiledInShape_[outI] : 0;
+                    (tempOffset + tiledInShape_[outI] <= td_->crops[outI][0]) ? td_->croppedInShape[outI] - td_->crops[outI][0] % td_->croppedInShape[outI] + inIndex_[outI]: 0;
                 outAddr = outAddr + tempOffset * outStride_[i];
             } else if (outI == BLOCK_DIM_NUM) {
                 outAddr = outAddr + inIndex_[outI] * outStride_[i];
@@ -695,8 +697,7 @@ public:
             hasFirst = (hasFirst > 0 && copyOutParamsF.blockLen > 0) ? 1 : 0;
             hasLast = (hasLast > 0 && copyOutParamsL.blockLen > 0) ? 1 : 0;
             uint64_t inOffset = hasFirst ? ubOutStride_[axis1 - 1]: 0;
-            uint64_t outOffset = hasFirst ? (td_->croppedInShape[indexMap_[axis1]] - td_->crops[indexMap_[axis1]][0] %
-             td_->croppedInShape[indexMap_[axis1]]) * outStride_[axis1] : 0;
+            uint64_t outOffset = hasFirst ? (td_->croppedInShape[indexMap_[axis1]] - cropOffset_[indexMap_[axis1]][0]) * outStride_[axis1] : 0;
             uint64_t inOffsetL = ubOutStride_[axis1 - 2] - ubOutStride_[axis1 - 1];
             uint64_t outOffsetL = outOffset + copyOutParams.blockCount * outStride_[axis1 - 1];
             if (axis2 == 0){
@@ -883,9 +884,12 @@ public:
             curOutStride = curOutStride * tiledInShape_[outI];
             //W/H/D轴需处理crop
             if (outI > BLOCK_DIM_NUM) {
-                if (!copyMode_[outI - BLOCK_DIM_NUM - 1]) {
-                    uint64_t cropOff = (cropOffset_[outI - BLOCK_DIM_NUM - 1][0]
-                    + cropOffset_[outI - BLOCK_DIM_NUM - 1][1]) * ubOutStride_[i] / tiledInShape_[indexMap_[i + 1]];
+                int8_t bsI = outI - BLOCK_DIM_NUM - 1;
+                bool flag = (bsI == inUbAxis_ || bsI == outUbAxis_) && !noCut_
+                 && cropOffset_[bsI][1] > 0 && cropOffset_[bsI][1] < tiledInShape_[bsI];
+                if (!copyMode_[bsI] && !flag) {
+                    uint64_t cropOff = (cropOffset_[bsI][0]
+                    + cropOffset_[bsI][1]) * ubOutStride_[i] / tiledInShape_[indexMap_[i + 1]];
                     curOutStride = curOutStride > cropOff ? curOutStride - cropOff : 0;
                     ubOutStride_[i] = (ubOutStride_[i] > curOutStride) ? curOutStride : ubOutStride_[i];
                 }
@@ -926,12 +930,16 @@ public:
     }
 
     __aicore__ inline int8_t FindOuterIndex(int8_t axis1, int8_t axis2) {
-        for (int8_t i = axis1 + 1; i < axis2; i++) {
+        int8_t res = -1;
+        for (int8_t i = axis2 - 1; i > axis1; i--) {
+            if (ubOutStride_[i - 1] > ubOutStride_[axis2 - 1]) {
+                break;
+            }
             if ((outIndexs_ & (1 << indexMap_[i])) != 0) {
-                return i;
+                res = i;
             }
         }
-        return -1;
+        return res;
     }
 };
 
