@@ -77,27 +77,27 @@ aclnnStatus aclnnDropoutBackward(
       <td>gradOutput（aclTensor*）</td>
       <td>输入</td>
       <td>表示待处理的张量。</td>
-      <td>-</td>
+      <td>不支持空tensor。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
-      <td>支持1-8维。不支持空tensor场景。</td>
+      <td>1-8</td>
       <td>√</td>
     </tr>
     <tr>
       <td>mask（aclTensor*）</td>
       <td>输入</td>
       <td>bit类型并使用UINT8类型存储的mask数据。</td>
-      <td>数据类型支持UINT8，shape需要为(align(gradOutput的元素个数,128)/8)，表示比特数需要与128对齐，其中，align表示将input的元素个数向上对齐为128的倍数，如align(1111, 128)的结果为1152。</td>
+      <td><ul><li>不支持空tensor。</li><li>数据类型支持UINT8。</li><li>shape需要为(align(gradOutput的元素个数,128)/8)，表示比特数需要与128对齐，其中，align表示将input的元素个数向上对齐为128的倍数，如align(1111, 128)的结果为1152。</li></ul></td>
       <td>UINT8</td>
       <td>ND</td>
-      <td>支持1-8维。不支持空tensor场景。</td>
+      <td>1-8</td>
       <td>√</td>
     </tr>
     <tr>
       <td>scale（double）</td>
       <td>输入</td>
       <td>输入<code>scale</code>，输出数据缩放比例。</td>
-      <td>数据类型支持DOUBLE。scale需要为0或者大于等于1。</td>
+      <td><ul><li>数据类型支持DOUBLE。</li><li>scale需要为0或者大于等于1。</li></ul></td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -107,10 +107,10 @@ aclnnStatus aclnnDropoutBackward(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出<code>out</code>。</td>
-      <td>数据类型需要满足是gradOutput可转换的数据类型，shape需要与gradOutput一致。</td>
+      <td><ul><li>不支持空tensor。</li><li>数据类型需要满足是gradOutput可转换的数据类型。</li><li>shape需要与gradOutput一致。</li></ul></td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
-      <td>支持1-8维。</td>
+      <td>1-8</td>
       <td>√</td>
     </tr>
     <tr>
@@ -166,7 +166,7 @@ aclnnStatus aclnnDropoutBackward(
       <td>gradOutput、mask、out的数据类型不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>scale需要为0或者大于等于1。</td>
+      <td>scale小于1且不为0。</td>
     </tr>
     <tr>
       <td>gradOutput维度超过8维。</td>

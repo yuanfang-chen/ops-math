@@ -77,27 +77,27 @@ aclnnStatus aclnnDropoutDoMask(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>对应公式中的输入<code>self</code>。</td>
-      <td>-</td>
+      <td>支持空tensor。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
-      <td>支持0-8维。支持空tensor场景。</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
       <td>mask（aclTensor*）</td>
       <td>输入</td>
       <td>bit类型并使用UINT8类型存储的mask数据。</td>
-      <td>元素个数需要为(align(self的元素个数,128)/8)，表示比特数需要与128对齐，其中，align表示将input的元素个数向上对齐为128的倍数，如align(1111, 128)的结果为1152。</td>
+      <td><ul><li>支持空tensor。</li><li>元素个数需要为(align(self的元素个数,128)/8)，表示比特数需要与128对齐，其中，align表示将input的元素个数向上对齐为128的倍数，如align(1111, 128)的结果为1152。</li></ul></td>
       <td>UINT8</td>
       <td>ND</td>
-      <td>支持0-8维。支持空tensor场景。</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
       <td>prob（double）</td>
       <td>输入</td>
       <td>对应公式中的输入<code>prob</code>，用于计算输出数据缩放比例。</td>
-      <td>prob的值域为[0,1]。</td>
+      <td>prob的取值范围为[0,1]。</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -110,7 +110,7 @@ aclnnStatus aclnnDropoutDoMask(
       <td>数据类型需要是self可转换的数据类型，shape需要与self一致。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
-      <td>支持0-8维。</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>

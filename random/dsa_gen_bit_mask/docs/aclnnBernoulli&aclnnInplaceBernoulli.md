@@ -291,7 +291,7 @@ aclnnStatus aclnnInplaceBernoulli(
       <td>-</td>
       <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
       <td>ND</td>
-      <td>支持0-8维。</td>
+      <td>0-8</td>
       <td>√</td>
     </tr>
     <tr>
