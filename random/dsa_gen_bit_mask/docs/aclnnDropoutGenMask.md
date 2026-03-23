@@ -71,7 +71,7 @@ aclnnStatus aclnnDropoutGenMask(
       <td class="tg-0pky">输入</td>
       <td class="tg-0pky">表示待处理的数据量。</td>
       <td class="tg-0pky">数组元素个数为1-8。</td>
-      <td class="tg-0pky">-</td>
+      <td class="tg-0pky">INT32、INT64</td>
       <td class="tg-0pky">-</td>
       <td class="tg-0pky">1</td>
       <td class="tg-0pky">-</td>

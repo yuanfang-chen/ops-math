@@ -77,7 +77,7 @@ aclnnStatus aclnnDropoutBackward(
       <td>gradOutput（aclTensor*）</td>
       <td>输入</td>
       <td>表示待处理的张量。</td>
-      <td>不支持空tensor。</td>
+      <td>不支持空Tensor。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>
@@ -87,7 +87,7 @@ aclnnStatus aclnnDropoutBackward(
       <td>mask（aclTensor*）</td>
       <td>输入</td>
       <td>bit类型并使用UINT8类型存储的mask数据。</td>
-      <td><ul><li>不支持空tensor。</li><li>数据类型支持UINT8。</li><li>shape需要为(align(gradOutput的元素个数,128)/8)，表示比特数需要与128对齐，其中，align表示将input的元素个数向上对齐为128的倍数，如align(1111, 128)的结果为1152。</li></ul></td>
+      <td><ul><li>不支持空Tensor。</li><li>数据类型支持UINT8。</li><li>shape需要为(align(gradOutput的元素个数,128)/8)，表示比特数需要与128对齐，其中，align表示将input的元素个数向上对齐为128的倍数，如align(1111, 128)的结果为1152。</li></ul></td>
       <td>UINT8</td>
       <td>ND</td>
       <td>1-8</td>
@@ -107,7 +107,7 @@ aclnnStatus aclnnDropoutBackward(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>输出<code>out</code>。</td>
-      <td><ul><li>不支持空tensor。</li><li>数据类型需要满足是gradOutput可转换的数据类型。</li><li>shape需要与gradOutput一致。</li></ul></td>
+      <td><ul><li>不支持空Tensor。</li><li>数据类型需要满足是gradOutput可转换的数据类型。</li><li>shape需要与gradOutput一致。</li></ul></td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>

@@ -77,7 +77,7 @@ aclnnStatus aclnnDropoutDoMask(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>对应公式中的输入<code>self</code>。</td>
-      <td>支持空tensor。</td>
+      <td>支持空Tensor。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -87,7 +87,7 @@ aclnnStatus aclnnDropoutDoMask(
       <td>mask（aclTensor*）</td>
       <td>输入</td>
       <td>bit类型并使用UINT8类型存储的mask数据。</td>
-      <td><ul><li>支持空tensor。</li><li>元素个数需要为(align(self的元素个数,128)/8)，表示比特数需要与128对齐，其中，align表示将input的元素个数向上对齐为128的倍数，如align(1111, 128)的结果为1152。</li></ul></td>
+      <td><ul><li>支持空Tensor。</li><li>元素个数需要为(align(self的元素个数,128)/8)，表示比特数需要与128对齐，其中，align表示将input的元素个数向上对齐为128的倍数，如align(1111, 128)的结果为1152。</li></ul></td>
       <td>UINT8</td>
       <td>ND</td>
       <td>0-8</td>
@@ -107,7 +107,7 @@ aclnnStatus aclnnDropoutDoMask(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>对应公式中的输出<code>out</code>。</td>
-      <td>数据类型需要是self可转换的数据类型，shape需要与self一致。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要是self可转换的数据类型。</li><li>shape需要与self的一致。</li></ul></td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>

@@ -77,7 +77,7 @@ aclnnStatus aclnnDropout(
       <td class="tg-0pky">input（aclTensor*）</td>
       <td class="tg-0pky">输入</td>
       <td class="tg-0pky">表示待处理的张量，公式中的input。</td>
-      <td class="tg-0pky">不支持空tensor场景。</td>
+      <td class="tg-0pky">不支持空Tensor。</td>
       <td class="tg-0pky">BFLOAT16、FLOAT16、FLOAT32</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">1-8</td>
@@ -127,7 +127,7 @@ aclnnStatus aclnnDropout(
       <td class="tg-0lax">out（aclTensor*）</td>
       <td class="tg-0lax">输出</td>
       <td class="tg-0lax">输出的tensor，公式中的out。</td>
-      <td class="tg-0lax"><ul><li>不支持空tensor。</li><li>数据类型需要是input可转换的数据类型，shape需要与input一致。</li></ul></td>
+      <td class="tg-0lax"><ul><li>不支持空Tensor。</li><li>数据类型需要是input可转换的数据类型，shape需要与input一致。</li></ul></td>
       <td class="tg-0lax">BFLOAT16、FLOAT16、FLOAT32</td>
       <td class="tg-0lax">ND</td>
       <td class="tg-0lax">1-8</td>
@@ -137,7 +137,7 @@ aclnnStatus aclnnDropout(
       <td class="tg-0lax">maskOut（aclTensor*）</td>
       <td class="tg-0lax">输出</td>
       <td class="tg-0lax">bit类型并使用UINT8类型存储的mask数据。</td>
-      <td class="tg-0lax"><ul><li>不支持空tensor。</li><li>当p=0、p=1或train=false场景下，不对传入的maskOut做任何处理；其他场景下以给定的p为置零概率生成mask。</li><li>shape需要为(align(input的元素个数, 128)/8)，表示比特数需要与128对齐，其中，align表示将input的元素个数向上对齐为128的倍数，如align(1111, 128)的结果为1152。</li></ul></td>
+      <td class="tg-0lax"><ul><li>不支持空Tensor。</li><li>当p=0、p=1或train=false场景下，不对传入的maskOut做任何处理；其他场景下以给定的p为置零概率生成mask。</li><li>shape需要为(align(input的元素个数, 128)/8)，表示比特数需要与128对齐，其中，align表示将input的元素个数向上对齐为128的倍数，如align(1111, 128)的结果为1152。</li></ul></td>
       <td class="tg-0lax">UINT8</td>
       <td class="tg-0lax">ND</td>
       <td class="tg-0lax">1</td>
