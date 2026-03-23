@@ -276,7 +276,7 @@ static ge::graphStatus MergeAxes(
  * @brief 小块信息
  */
 struct SmallBlockInfo {
-    int64_t s,f,dim_e, sfa;
+    int64_t s,f,dim_e,sfa;
     int64_t N_r, N_a;
 };
 
@@ -352,12 +352,13 @@ static SmallBlockInfo SearchSmallBlockInfo(
     out.s=-1;
     out.dim_e = -1;
     out.f = -1;
+    out.sfa = -1;
     
 
     const int kSmallBlockLenUpper = SMALL_BLOCK_SIZE_UPPER / elementSizeD;
     const int kSmallBlockLenLower = SMALL_BLOCK_SIZE_LOWER / elementSizeD;
 
-    int64_t next_F=1, N_r=1, N_a=1;
+    int64_t next_F=1, N_r=1, N_a=1, fa=1;
     double maxScore = -1;
 
     for(size_t i=0; i<dimInfo.dimSize && next_F <= kSmallBlockLenUpper; i++) {
@@ -388,7 +389,11 @@ static SmallBlockInfo SearchSmallBlockInfo(
                 out.f = now_F;
                 out.dim_e = i;
                 out.s = now_s;
+                out.sfa = now_s * fa;
             }
+        }
+        if(!dimInfo.isR[i]) {
+            fa *= dimInfo.dim[i];
         }
     }
     if(next_F <= kSmallBlockLenUpper) {
@@ -404,6 +409,7 @@ static SmallBlockInfo SearchSmallBlockInfo(
             out.f = now_F;
             out.dim_e = dimInfo.dimSize;
             out.s = 1;
+            out.sfa = fa;
         }
     }
 
@@ -675,7 +681,7 @@ static void FillTilingInfo(
 
     int64_t dim_e = smallBlockInfo.dim_e, s = smallBlockInfo.s;
 
-    size_t stride = 1, out_stride = 1;
+    size_t stride = 1, out_stride = 1, fa=1;
     if(static_cast<uint64_t>(dim_e) < dimInfo.dimSize) {
         // 存在大块坐标
         for(size_t i=0; i < static_cast<uint64_t>(dim_e); i++) {
@@ -693,14 +699,15 @@ static void FillTilingInfo(
         } else {
             coordInfo = &axis.A_QAxis;
 
-            axis.A_QAxis.out_stride[coordInfo->dimCount] = out_stride;
+            axis.A_QAxis.out_stride[coordInfo->dimCount] = out_stride*s;
             out_stride *= dimInfo.dim[dim_e];
         }
 
         // 因为不会加 dim[es] 中 i_{dim[es]} = ceil(e/s)（最后一块）的长度
         // 所以不需要特殊处理
         coordInfo->stride[coordInfo->dimCount] = stride * s;
-        coordInfo->len[coordInfo->dimCount] = dimInfo.dim[dim_e] / s;
+        fa = out_stride;
+        coordInfo->len[coordInfo->dimCount] = Ops::Base::CeilDiv(dimInfo.dim[dim_e], static_cast<size_t>(s));
 
         if(dimInfo.dim[dim_e] % s != 0) {
             // 不完整块
@@ -710,17 +717,18 @@ static void FillTilingInfo(
             axis.isAIncomplete = false;
             axis.isRIncomplete = false;
         }
+        stride *= dimInfo.dim[dim_e];
         coordInfo->dimCount++;
 
-        stride *= dimInfo.dim[dim_e];
 
         // 其他维
         for(size_t i=dim_e+1; i<dimInfo.dimSize; i++) {
-            if(dimInfo.isR[dim_e]) {
+            if(dimInfo.isR[i]) {
                 coordInfo = &axis.R_QAxis;
             } else {
                 coordInfo = &axis.A_QAxis;
-                out_stride *= dimInfo.dim[dim_e];
+                axis.A_QAxis.out_stride[coordInfo->dimCount] = out_stride;
+                out_stride *= dimInfo.dim[i];
             }
             
             coordInfo->stride[coordInfo->dimCount] = stride;
@@ -740,8 +748,8 @@ static void FillTilingInfo(
         axis.sf[kIncomplete] = incompleteLen * smallBlockInfo.f;
         axis.sf_AlignedToVectorW = Ops::Base::CeilAlign(axis.sf[kComplete],
             VECTOR_OP_DATABLOCK_SIZE / elementSizeT);
-        axis.sfa[kComplete] = completeLen * axis.A_QAxis.out_stride[0];
-        axis.sfa[kIncomplete] = incompleteLen * axis.A_QAxis.out_stride[0];
+        axis.sfa[kComplete] = completeLen * fa;
+        axis.sfa[kIncomplete] = incompleteLen * fa;
         axis.sfa_AlignedToVectorW = Ops::Base::CeilAlign(axis.sfa[kComplete],
             VECTOR_OP_DATABLOCK_SIZE / elementSizeT);
         axis.f = smallBlockInfo.f;
@@ -846,7 +854,11 @@ static ge::graphStatus AllocateWorkSpaceForMethodA(
     }
 
     // 同步内存 核数 * 32Bytes * eventID_max + blockIdx_max * 32Bytes + 32Bytes
-    size_t ib = coreNum * 32 * 2 + coreNum * 32 + 32;
+    size_t lg2_core_ceil = 0;
+    for(size_t tmpCoreNum = coreNum; tmpCoreNum>0; tmpCoreNum>>=1) lg2_core_ceil++;
+
+    size_t events = lg2_core_ceil + 1;
+    size_t ib = coreNum * 32 * events + coreNum * 32 + 32;
 
     data->ib = ib;
 
@@ -854,7 +866,7 @@ static ge::graphStatus AllocateWorkSpaceForMethodA(
     size_t sna = data->n_a;
     size_t snr = data->method1BlockAxis.RCountForCore[1][0] + data->method1BlockAxis.RCountForCore[1][1];
     size_t sfa_alignedD = Ops::Base::CeilAlign<size_t>(smallBlockInfo.sfa, VECTOR_SIZE_W/elementSizeD);
-    size_t tmp = sna * snr * sfa_alignedD * (coreNum/2) * elementSizeD;
+    size_t tmp = sna * snr * sfa_alignedD * Ops::Base::CeilDiv(coreNum, 2) * elementSizeD;
     
     // 如需要使用系统workspace需要调用GetLibApiWorkSpaceSize获取系统workspace的大小。
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
@@ -866,9 +878,18 @@ static ge::graphStatus AllocateWorkSpaceForMethodA(
 
     // 设置总的workspace的数值大小，总的workspace空间由框架来申请并管理。
     currentWorkspace[0] = ib + tmp + sysWorkspaceSize;
+std::cout << "Debug tmp calculation:" << std::endl;
+std::cout << "  sna = " << sna << std::endl;
+std::cout << "  snr = " << snr << std::endl;
+std::cout << "  sfa = " << smallBlockInfo.sfa << std::endl;
+std::cout << "  sfa_alignedD= " << sfa_alignedD << std::endl;
+std::cout << "  VECTOR_SIZE_W/elementSizeD = " << VECTOR_SIZE_W/elementSizeD << std::endl;
+std::cout << "  coreNum/2 = " << (coreNum/2) << std::endl;
+std::cout << "  lg2_core_ceil = " << (lg2_core_ceil) << std::endl;
+std::cout << "  elementSizeD = " << elementSizeD << std::endl;
+std::cout << "  tmp = " << sna << " * " << snr << " * " << sfa_alignedD << " * " << (coreNum/2) << " * " << elementSizeD << " = " << tmp << std::endl;
 
 
-        std::cout << "tmp workspace size=" << tmp << std::endl;
     return ge::GRAPH_SUCCESS;
 }
 
@@ -967,6 +988,10 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
         OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED
     );
 
+
+    FillTilingInfo(elementSizeT, smallBlockInfo, bigBlockInfo, mergedDimInfo, tiling);
+    FillMethodATilingInfo(elementSizeT, coreNum, tiling);
+
     // 分配GlobalMemory
     if(optimumMethod == REDUCE_MEAN_WITH_COUNT_MEHOD_A) {
         OP_CHECK_IF(
@@ -975,9 +1000,6 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
             return ge::GRAPH_FAILED
         );
     }
-
-    FillTilingInfo(elementSizeT, smallBlockInfo, bigBlockInfo, mergedDimInfo, tiling);
-    FillMethodATilingInfo(elementSizeT, coreNum, tiling);
 
     OP_LOGD(context, "TileFinished");
 // 输出大分块、小分块、tilingData信息用于调试
@@ -990,7 +1012,24 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     
     std::cout << "BigBlockInfo: n_r=" << bigBlockInfo.n_r 
               << ", n_a=" << bigBlockInfo.n_a << std::endl;
-
+    std::cout << "MergedDimInfo:" << std::endl;
+    std::cout << "  dimSize: " << mergedDimInfo.dimSize << std::endl;
+    std::cout << "  totalLen: " << mergedDimInfo.totalLen << std::endl;
+    std::cout << "  ylen: " << mergedDimInfo.ylen << std::endl;
+    
+    std::cout << "  dim: [";
+    for (size_t i = 0; i < mergedDimInfo.dimSize && i < MAX_DIM_SIZE_X; ++i) {
+        std::cout << mergedDimInfo.dim[i];
+        if (i < mergedDimInfo.dimSize - 1) std::cout << ", ";
+    }
+    std::cout << "]" << std::endl;
+    
+    std::cout << "  isR: [";
+    for (size_t i = 0; i < mergedDimInfo.dimSize && i < MAX_DIM_SIZE_X; ++i) {
+        std::cout << (mergedDimInfo.isR[i] ? "R" : "A");
+        if (i < mergedDimInfo.dimSize - 1) std::cout << ", ";
+    }
+    std::cout << "]" << std::endl;
         std::cout << "========== ReduceMeanWithCountTilingData ==========" << std::endl;
     
     // ARsFAxis

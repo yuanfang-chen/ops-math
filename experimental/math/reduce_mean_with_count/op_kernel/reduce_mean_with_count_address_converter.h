@@ -148,6 +148,8 @@ __aicore__ inline static uint64_t toAPos(
     A = axis1.ACountForRound[kSmall] * block.roundA +
         axis1.ACountForRound[kBigIncrement] * 
         AscendC::Std::min(nBigARounds, static_cast<int64_t>(block.roundA));
+
+        
     
     return A;
 }
