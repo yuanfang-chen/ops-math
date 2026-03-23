@@ -13,11 +13,11 @@
 using namespace StatelessRandomNormalV3Simd;
 
 namespace {
-#define STATELESSRANDOMUNIFORMV3_TILING_KEY 100
+#define STATELESSRANDOMNORMALV3_TILING_KEY 100
 } // namespace
 
 extern "C" __global__ __aicore__ void stateless_random_normal_v3(
-    GM_ADDR shape, GM_ADDR key, GM_ADDR counter, GM_ADDR alg, GM_ADDR mean, GM_ADDR stdev, GM_ADDR y, GM_ADDR workspace,
+    GM_ADDR shape, GM_ADDR key, GM_ADDR counter, GM_ADDR mean, GM_ADDR stdev, GM_ADDR y, GM_ADDR workspace,
     GM_ADDR tiling)
 {
     REGISTER_TILING_DEFAULT(RandomUnifiedTilingDataStruct);
@@ -25,7 +25,7 @@ extern "C" __global__ __aicore__ void stateless_random_normal_v3(
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY)
 
     AscendC::TPipe pipe;
-    if (TILING_KEY_IS(STATELESSRANDOMUNIFORMV3_TILING_KEY)) {
+    if (TILING_KEY_IS(STATELESSRANDOMNORMALV3_TILING_KEY)) {
         StatelessRandomNormalV3<DTYPE_Y> op;
         op.Init(y, mean, stdev, &tilingData, &pipe);
         op.Process();
