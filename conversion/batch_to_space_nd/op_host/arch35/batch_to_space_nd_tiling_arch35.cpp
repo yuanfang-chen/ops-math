@@ -423,6 +423,16 @@ ge::graphStatus BatchToSpaceNDTiling::MergeInput()
         y = 1;
     }
 
+    // space维度全被合并，保留1维
+    if (newIdx == 1) {
+        mergedInput_.inShape[newIdx] = 1;
+        mergedInput_.outShape[newIdx] = 1;
+        mergedInput_.blockShape[0] = 1;
+        mergedInput_.crops[0][0] = 0;
+        mergedInput_.crops[0][1] = 0;
+        ++newIdx;
+    }
+
     // 合 remain_shape
     for (; oldIdx < originInput_.rank; ++oldIdx) {
         remainShape *= originInput_.inShape[oldIdx];

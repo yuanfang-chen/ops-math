@@ -12,8 +12,11 @@
 #include <iostream>
 #include <vector>
 #include <gtest/gtest.h>
+#include <gmock/gmock.h>
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
+
+using ::testing::ElementsAreArray;
 
 class BatchToSpaceNDTilingTest : public testing::Test {
 protected:
@@ -25,6 +28,11 @@ protected:
     static void TearDownTestCase()
     {
         std::cout << "BatchToSpaceNDTilingTest TearDown" << std::endl;
+    }
+
+    std::vector<uint64_t> Shape2Vec(uint64_t shape[], size_t size)
+    {
+        return std::vector<uint64_t>(shape, shape + size);
     }
 };
 
@@ -210,4 +218,62 @@ TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_ParamCheck_crops_gt_pa
         },
         &compileInfo);
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
+
+TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_MergeInput_merge_all_blockshape_3d)
+{
+    std::vector<int32_t> blockShapeValues = {1};
+    std::vector<int32_t> cropsValues = {0, 0};
+    gert::TilingContextPara tilingContextPara(
+        "BatchToSpaceND",
+        {
+            {{{2, 10, 130}, {2, 10, 130}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{1, 2}, {1, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
+        },
+        {
+            {{{2, 10, 130}, {2, 10, 130}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    TilingInfo tilingInfo;
+    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
+    ASSERT_TRUE(tilingRet);
+    std::vector<int64_t> expectWorkspaces = {0};
+    EXPECT_EQ(tilingInfo.workspaceSizes, expectWorkspaces);
+    EXPECT_EQ(tilingInfo.tilingKey, 0b0'00000000'00000001);
+    ASSERT_EQ(tilingInfo.tilingDataSize, sizeof(B2SNDLargeCTilingData));
+    B2SNDLargeCTilingData* data = reinterpret_cast<B2SNDLargeCTilingData*>(tilingInfo.tilingData.get());
+    EXPECT_EQ(data->input.rank, 3);
+    EXPECT_THAT(Shape2Vec(data->input.inShape, 3), ElementsAreArray({2, 1, 1300}));
+    EXPECT_THAT(Shape2Vec(data->input.blockShape, 1), ElementsAreArray({1}));
+    EXPECT_THAT(Shape2Vec(*(data->input.crops), 2), ElementsAreArray({0, 0}));
+}
+
+TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_MergeInput_merge_all_blockshape_4d)
+{
+    std::vector<int32_t> blockShapeValues = {1, 1};
+    std::vector<int32_t> cropsValues = {0, 0, 0, 0};
+    gert::TilingContextPara tilingContextPara(
+        "BatchToSpaceND",
+        {
+            {{{2, 3, 4, 200}, {2, 3, 4, 200}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{1, 2}, {1, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
+        },
+        {
+            {{{2, 3, 4, 200}, {2, 3, 4, 200}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    TilingInfo tilingInfo;
+    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
+    ASSERT_TRUE(tilingRet);
+    std::vector<int64_t> expectWorkspaces = {0};
+    EXPECT_EQ(tilingInfo.workspaceSizes, expectWorkspaces);
+    EXPECT_EQ(tilingInfo.tilingKey, 0b0'00000000'00000001);
+    ASSERT_EQ(tilingInfo.tilingDataSize, sizeof(B2SNDLargeCTilingData));
+    B2SNDLargeCTilingData* data = reinterpret_cast<B2SNDLargeCTilingData*>(tilingInfo.tilingData.get());
+    EXPECT_EQ(data->input.rank, 3);
+    EXPECT_THAT(Shape2Vec(data->input.inShape, 3), ElementsAreArray({2, 1, 2400}));
+    EXPECT_THAT(Shape2Vec(data->input.blockShape, 1), ElementsAreArray({1}));
+    EXPECT_THAT(Shape2Vec(*(data->input.crops), 2), ElementsAreArray({0, 0}));
 }
