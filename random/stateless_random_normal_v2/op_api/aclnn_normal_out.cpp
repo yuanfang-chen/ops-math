@@ -244,6 +244,11 @@ aclnnStatus CommonLogicGeneralNormal(
         addOut = l0op::Add(mulOutCast, meanCast, uniqueExecutor.get());
     } else {
         // 调用normal_算子kernel function(AI Core算子)
+        // V3 kernel 要求 mean/std 参数为 DT_FLOAT，与 InplaceNormal 保持一致
+        auto meanFP32 = l0op::Cast(mean, DataType::DT_FLOAT, uniqueExecutor.get());
+        CHECK_RET(meanFP32 != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        auto stdFP32 = l0op::Cast(std, DataType::DT_FLOAT, uniqueExecutor.get());
+        CHECK_RET(stdFP32 != nullptr, ACLNN_ERR_INNER_NULLPTR);
         addOut = l0op::StatelessRandomNormalV3(self, keyArr, counterArr, algTensor, mean, std, uniqueExecutor.get());
     }
     CHECK_RET(addOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
