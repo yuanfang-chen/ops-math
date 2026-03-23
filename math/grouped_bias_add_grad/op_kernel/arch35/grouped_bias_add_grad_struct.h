@@ -33,7 +33,6 @@ struct GroupedBiasAddGradCutHTilingData {
     int64_t blockTailFactor; // 尾核分配的大小，多少块H
     int64_t groupIdxDim;     // G的大小
     int64_t inputShape[2];   // 输入shape [GB, H]
-    int64_t hFactorCount;    // 128B切分的数量
     int64_t hTailFactor;     // 尾部H的长度（最后一块的实际元素数）
     int64_t useUbSize;       // 可用UB空间大小（每个buffer）
     int64_t groupedIdxSize;  // group_idx空间大小[G]，32B对齐
