@@ -23,7 +23,7 @@ constexpr uint32_t TRANS_BLOCK = 16; // 转置行数
 constexpr uint32_t RESERVE_UB = 256; // 接口获取UB的预留空间
 constexpr uint32_t HALF = 2; // 半对齐/UB对半切分
 constexpr uint32_t ONETHIRD = 3; // UB对三切分
-constexpr uint32_t DEFAUL_TILING_KEY = 0; // UB对三切分
+constexpr uint32_t DEFAUL_TILING_KEY = 0; // 默认tiling key
 
 static const std::set<ge::DataType> supportedDtype =
     {ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16};
