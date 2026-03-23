@@ -160,7 +160,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
                 AscendC::WholeReduceSum(
                     reduceTempTensor2[innerA],                              // dst
                     x_count_sum[smallBlockOffset],                         // src
-                    tilingData->arsFAxis.mask[innerA][0],                // mask
+                    tilingData->arsFAxis.mask[innerA*2][0],                // mask
                     1,                                             // repeatTime
                     1,                                           // dstRepStride
                     1,                                           // srcBlkStride
@@ -171,7 +171,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
                 AscendC::WholeReduceSum(
                     reduceTempTensor2[innerA + sfaAligned],                  // dst
                     x_count_sum[smallBlockOffset + kVectorOpDataBlockLen], // src
-                    tilingData->arsFAxis.mask[innerA][1],                // mask
+                    tilingData->arsFAxis.mask[innerA*2+1][0],                // mask
                     1,                                             // repeatTime
                     1,                                           // dstRepStride
                     1,                                           // srcBlkStride
