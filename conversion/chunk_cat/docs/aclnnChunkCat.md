@@ -318,10 +318,11 @@ int main() {
   aclTensorList* tensorList = aclCreateTensorList(tmp.data(), tmp.size());
   // 3. 调用CANN算子库API，需要修改为具体的Api名称
   int64_t dim = 0;
+  int64_t numChunks = 2;
   uint64_t workspaceSize = 0;
   aclOpExecutor* executor;
   // 调用aclnnChunkCat第一段接口
-  ret = aclnnChunkCatGetWorkspaceSize(tensorList, dim, out, &workspaceSize, &executor);
+  ret = aclnnChunkCatGetWorkspaceSize(tensorList, dim, numChunks, out, &workspaceSize, &executor);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnChunkCatGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
   // 根据第一段接口计算出的workspaceSize申请device内存
   void* workspaceAddr = nullptr;
