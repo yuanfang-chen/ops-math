@@ -383,6 +383,27 @@ install_opp() {
   update_install_infos "${TARGET_USERNAME}" "${TARGET_USERGROUP}" "${INSTALL_TYPE}" "${relative_path_val}"
   log_with_errorlevel "$?" "error" "[ERROR]: ERR_NO:${INSTALL_FAILED};ERR_DES:Update opp install info failed."
 
+  # 删除旧的 aclnnop 目录（如果存在）
+  local aclnnop_dir="${TARGET_VERSION_DIR}/opp/include/aclnnop"
+  local aclnnop_parent_dir="${TARGET_VERSION_DIR}/opp/include"
+  local aclnnop_parent_perm=""
+  if [ -d "${aclnnop_dir}" ]; then
+    logandprint "[INFO]: Found existing aclnnop directory, removing it."
+    # 检查父目录是否有写权限
+    if [ ! -w "${aclnnop_parent_dir}" ]; then
+      aclnnop_parent_perm=$(stat -c %a "${aclnnop_parent_dir}")
+      chmod u+w "${aclnnop_parent_dir}"
+      logandprint "[INFO]: Added write permission to ${aclnnop_parent_dir}"
+    fi
+    rm -rf "${aclnnop_dir}"
+    logandprint "[INFO]: Removed ${aclnnop_dir}"
+    # 恢复权限
+    if [ -n "${aclnnop_parent_perm}" ]; then
+      chmod "${aclnnop_parent_perm}" "${aclnnop_parent_dir}"
+      logandprint "[INFO]: Restored permission of ${aclnnop_parent_dir}"
+    fi
+  fi
+
   bash "${COMMON_PARSER_FILE}" --copy_all --package="${OPP_PLATFORM_DIR}" --install --username="${TARGET_USERNAME}" \
     --usergroup="${TARGET_USERGROUP}" --set-cann-uninstall --version=$RUN_PKG_VERSION \
     --use-share-info --version-dir=$PKG_VERSION_DIR $INSTALL_OPTION ${INSTALL_FOR_ALL} "--feature=all" "--chip=all" \
