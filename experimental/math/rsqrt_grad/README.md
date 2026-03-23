@@ -10,14 +10,15 @@
 - **算子功能**：计算平方根倒数（Reciprocal Square Root）的反向传播梯度。
 
 - **计算公式**：
-
-​                                                                                                   $grad\_x = -0.5 \times grad\_y \times y^3$
-
+$$
+                                                                                                       grad\_x = -0.5 \times grad\_y \times y^3
+$$
 - **举例如下**：
 
 假设前向输出 $y = 0.5$，反向传入的梯度 $grad\_y = 2.0$：
-
-​                                                                                      $$\text{RsqrtGrad}(0.5, 2.0) = -0.5 \times 2.0 \times 0.5^3 = -0.125$$
+$$
+                                                                                \text{RsqrtGrad}(0.5, 2.0) = -0.5 \times 2.0 \times 0.5^3 = -0.125
+$$
 
 ## 参数说明
 
