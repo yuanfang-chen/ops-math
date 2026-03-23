@@ -464,13 +464,13 @@ static double LossA(uint64_t K, uint64_t N_r, uint64_t N_a, uint64_t C, uint64_t
  * @param n_r 每轮R数量
  * @return 损失值
  */
-static double LossB(uint64_t K, uint64_t N_r, uint64_t N_a, uint64_t C, uint64_t n_r) {
-    uint64_t n_a = Ops::Base::FloorDiv(C, n_r);
-    return static_cast<double>(n_r) *
-        Ops::Base::CeilDiv(N_r, n_r)  *
-        Ops::Base::CeilDiv(N_a, n_a) *
-        Ops::Base::CeilDiv(n_a, K);
-}
+// static double LossB(uint64_t K, uint64_t N_r, uint64_t N_a, uint64_t C, uint64_t n_r) {
+//     uint64_t n_a = Ops::Base::FloorDiv(C, n_r);
+//     return static_cast<double>(n_r) *
+//         Ops::Base::CeilDiv(N_r, n_r)  *
+//         Ops::Base::CeilDiv(N_a, n_a) *
+//         Ops::Base::CeilDiv(n_a, K);
+// }
 
 /**
  * @brief 计算下一个搜索点
@@ -509,7 +509,7 @@ static BigBlockInfo SearchBigBlockInfo(
     int64_t n_r = 1, best_n_r=1;
     int64_t N_r=smallBlockInfo.N_r, N_a=smallBlockInfo.N_a, sfa=smallBlockInfo.sfa;
     int currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_A;
-    double lossA, lossB, minLoss = std::numeric_limits<double>::max();
+    double lossA, minLoss = std::numeric_limits<double>::max();
 
     int64_t C = std::min(CalcC(ubSize, elementSize1, elementSize2, sfa), N_r*N_a);
 
@@ -519,22 +519,22 @@ static BigBlockInfo SearchBigBlockInfo(
 
     while(n_r<=C && n_r<=N_r) {
         lossA = LossA(coreNum, N_r, N_a, C, n_r);
-        lossB = LossB(coreNum, N_r, N_a, C, n_r);
+        // lossB = LossB(coreNum, N_r, N_a, C, n_r);
 
-        if(lossA < lossB) {
+        // if(lossA < lossB) {
             if(lossA < minLoss) {
                 minLoss = lossA;
                 currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_A;
                 best_n_r = n_r;
             }
-        } else {
-            // 相同情况用B，因为归约核心利用率低
-            if(lossB < minLoss) {
-                minLoss = lossB;
-                currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_B;
-                best_n_r = n_r;
-            }
-        }
+        // } else {
+        //     // 相同情况用B，因为归约核心利用率低
+        //     if(lossB < minLoss) {
+        //         minLoss = lossB;
+        //         currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_B;
+        //         best_n_r = n_r;
+        //     }
+        // }
 
         int64_t next_n_r = n_r + 1;
         if(n_r < N_r) {
