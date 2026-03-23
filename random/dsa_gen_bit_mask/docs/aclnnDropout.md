@@ -77,7 +77,7 @@ aclnnStatus aclnnDropout(
       <td class="tg-0pky">input（aclTensor*）</td>
       <td class="tg-0pky">输入</td>
       <td class="tg-0pky">表示待处理的张量，公式中的input。</td>
-      <td class="tg-0pky">不支持空tensor场景。</td>
+      <td class="tg-0pky">不支持空tensor。</td>
       <td class="tg-0pky">BFLOAT16、FLOAT16、FLOAT32</td>
       <td class="tg-0pky">ND</td>
       <td class="tg-0pky">1-8</td>
