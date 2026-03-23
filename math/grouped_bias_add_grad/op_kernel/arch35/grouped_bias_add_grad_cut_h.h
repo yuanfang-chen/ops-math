@@ -30,7 +30,7 @@ class GroupedBiasAddGradSplitH
 {
 using PromoteDataT = float;
 constexpr static int64_t BLOCK_BYTE = 128; // 一块128B
-constexpr static int64_t BLOCK_SIZE = BLOCK_BYTE / sizeof(PromoteDataT);
+constexpr static int64_t BLOCK_SIZE = BLOCK_BYTE / sizeof(T);
 constexpr static uint64_t BLOCK_UB_SIZE = 32 / sizeof(T);
 constexpr static uint64_t ALIGN_BYTE = 32;
 constexpr static float ZERO_VALUE = 0.0;
@@ -157,8 +157,8 @@ __aicore__ inline void GroupedBiasAddGradSplitH<T, U>::Init(GM_ADDR grad_y, GM_A
     gradBiasGm_.SetGlobalBuffer((__gm__ T*)grad_bias);
 
     pipe_.InitBuffer(groupIdxQue_, 1, groupedIdxSize_);
-    pipe_.InitBuffer(tempResBuf_, BLOCK_BYTE);
-    pipe_.InitBuffer(computeResBuf_, BLOCK_BYTE);
+    pipe_.InitBuffer(tempResBuf_, BLOCK_BYTE * 2);
+    pipe_.InitBuffer(computeResBuf_, BLOCK_BYTE * 2);
     pipe_.InitBuffer(tempBufBuf_, useTempBufSize_);
     pipe_.InitBuffer(xQue_, BUFFER_NUM, usedUbSize_);
     pipe_.InitBuffer(outputBuf_, outputSize_);
@@ -248,6 +248,9 @@ __aicore__ inline void GroupedBiasAddGradSplitH<T, U>::SetGParam(int64_t singleH
     blockGNum_ = utils::CeilDiv<int64_t>(g_, singleG);
     mainG_ = singleG;
     tailG_ = g_ - (blockGNum_ - 1) * mainG_;
+    if (blockGNum_ == 1) {
+        mainG_ = tailG_;
+    }
 
     bisectionPos_ = utils::FindNearestPower2(blockGNum_);
     cacheCount_ = utils::CalLog2(bisectionPos_) + 1;
@@ -271,9 +274,15 @@ __aicore__ inline void GroupedBiasAddGradSplitH<T, U>::Process()
         // 核切到H，主核curH_一定大于BLOCK_SIZE，而尾核curH_可能小于BLOCK_SIZE
         if (g_ == 0) {
             // 空行
-            int64_t loops = utils::CeilDiv(curH_, maxPerHLen_);
-            int64_t mainH = maxPerHLen_;
+            int64_t loops = utils::CeilDiv<int64_t>(curH_, static_cast<int64_t>(outputSize_ / sizeof(PromoteDataT)));
+            int64_t mainH = outputSize_ / sizeof(PromoteDataT);
             int64_t tailH = curH_ - (loops - 1) * mainH;
+
+            Duplicate<PromoteDataT>(outputRes_, ZERO_VALUE, mainH);
+            event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+            SetFlag<HardEvent::V_MTE3>(eventId);
+            WaitFlag<HardEvent::V_MTE3>(eventId);
+
             for (int64_t loop = 0; loop < loops - 1; loop++) {
                 int64_t outputDataOffset = startIndex_ + gId_ * inputShape_[1] + loop * mainH;
                 ProcessZeroG(outputDataOffset, mainH);
@@ -306,13 +315,14 @@ __aicore__ inline void GroupedBiasAddGradSplitH<T, U>::Process()
                 uint32_t srcShape[2] = {static_cast<uint32_t>(g_), static_cast<uint32_t>(hMainAlign)};
                 ReduceSum<PromoteDataT, AscendC::Pattern::Reduce::RA, true>(outputRes_, xTensor_, srcShape, false);
 
-                event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
-                SetFlag<HardEvent::V_MTE2>(eventId);
-                WaitFlag<HardEvent::V_MTE2>(eventId);
+                event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+                SetFlag<HardEvent::V_MTE3>(eventId);
+                WaitFlag<HardEvent::V_MTE3>(eventId);
 
                 xQue_.FreeTensor(xTensor_);
                 int64_t outputDataOffset = startIndex_ + gId_ * inputShape_[1] + j * hMainLen_;
                 CopyDataOut(outputDataOffset, outputRes_, hMainLen_);
+                PipeBarrier<PIPE_ALL>();
             }
             if (hTailLen_ > 0) {
                 // 处理尾块，如果只有一块，直接当尾块
@@ -322,13 +332,14 @@ __aicore__ inline void GroupedBiasAddGradSplitH<T, U>::Process()
                 uint32_t srcShape[2] = {static_cast<uint32_t>(g_), static_cast<uint32_t>(hTailAlign)};
                 ReduceSum<PromoteDataT, AscendC::Pattern::Reduce::RA, true>(outputRes_, xTensor_, srcShape, false);
 
-                event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
-                SetFlag<HardEvent::V_MTE2>(eventId);
-                WaitFlag<HardEvent::V_MTE2>(eventId);
+                event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+                SetFlag<HardEvent::V_MTE3>(eventId);
+                WaitFlag<HardEvent::V_MTE3>(eventId);
 
                 xQue_.FreeTensor(xTensor_);
                 int64_t outputDataOffset = startIndex_ + gId_ * inputShape_[1] + (loops_ - 1) * hMainLen_;
                 CopyDataOut(outputDataOffset, outputRes_, hTailLen_);
+                PipeBarrier<PIPE_ALL>();
             }
         }
         event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
@@ -341,11 +352,7 @@ __aicore__ inline void GroupedBiasAddGradSplitH<T, U>::Process()
 template<typename T, typename U>
 __aicore__ inline void GroupedBiasAddGradSplitH<T, U>::ProcessZeroG(int64_t outputDataOffset, int64_t dimH)
 {
-    Duplicate<PromoteDataT>(outputRes_, ZERO_VALUE, dimH);
     CopyDataOut(outputDataOffset, outputRes_, dimH);
-    event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
-    SetFlag<HardEvent::MTE3_V>(eventId);
-    WaitFlag<HardEvent::MTE3_V>(eventId);
 }
 
 template<typename T, typename U>
@@ -433,9 +440,6 @@ __aicore__ inline void GroupedBiasAddGradSplitH<T, U>::CopyDataOut(int64_t outpu
     copyOutParams.blockLen = dimH * sizeof(T);
     // DataCopy
     if constexpr (IsSameType<PromoteDataT, T>::value) {
-        event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
-        SetFlag<HardEvent::V_MTE3>(eventId);
-        WaitFlag<HardEvent::V_MTE3>(eventId);
         DataCopyPad(gradBiasGm_[outputDataOffset], ubRes, copyOutParams);
     } else {
         LocalTensor<T> outputLocal = ubRes.template ReinterpretCast<T>();
@@ -445,6 +449,9 @@ __aicore__ inline void GroupedBiasAddGradSplitH<T, U>::CopyDataOut(int64_t outpu
         WaitFlag<HardEvent::V_MTE3>(eventId);
         DataCopyPad(gradBiasGm_[outputDataOffset], outputLocal, copyOutParams);
     }
+    event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
+    SetFlag<HardEvent::MTE3_V>(eventId);
+    WaitFlag<HardEvent::MTE3_V>(eventId);
 }
 
 template<typename T, typename U>
