@@ -675,7 +675,7 @@ static void FillTilingInfo(
 
     int64_t dim_e = smallBlockInfo.dim_e, s = smallBlockInfo.s;
 
-    size_t stride = 1;
+    size_t stride = 1, out_stride = 1;
     if(static_cast<uint64_t>(dim_e) < dimInfo.dimSize) {
         // 存在大块坐标
         for(size_t i=0; i < static_cast<uint64_t>(dim_e); i++) {
@@ -689,6 +689,9 @@ static void FillTilingInfo(
             coordInfo = &axis.R_QAxis;
         } else {
             coordInfo = &axis.A_QAxis;
+
+            axis.A_QAxis.out_stride[coordInfo->dimCount] = out_stride;
+            out_stride *= dimInfo.dim[dim_e];
         }
 
         // 因为不会加 dim[es] 中 i_{dim[es]} = ceil(e/s)（最后一块）的长度
