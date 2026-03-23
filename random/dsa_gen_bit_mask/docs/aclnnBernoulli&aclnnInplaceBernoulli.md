@@ -99,7 +99,7 @@ aclnnStatus aclnnInplaceBernoulli(
       <td>self（aclTensor*）</td>
       <td>输入</td>
       <td>输入tensor。</td>
-      <td>数据类型需要与out一致，且shape需要与out一致。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要与out一致。</li><li>shape需要与out的一致。</li></ul></td>
       <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -139,7 +139,7 @@ aclnnStatus aclnnInplaceBernoulli(
       <td>out（aclTensor*）</td>
       <td>输出</td>
       <td>公式中的<code>out</code>。</td>
-      <td>数据类型需要与self一致，且shape需要与self一致。</td>
+      <td><ul><li>支持空Tensor。</li><li>数据类型需要与self一致。</li><li>shape需要与self的一致。</li></ul></td>
       <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
@@ -288,7 +288,7 @@ aclnnStatus aclnnInplaceBernoulli(
       <td>selfRef（aclTensor*）</td>
       <td>输入/输出</td>
       <td>公式中的out。</td>
-      <td>-</td>
+      <td>支持空Tensor。</td>
       <td>FLOAT16、FLOAT、DOUBLE、UINT8、INT8、INT16、INT32、INT64、BOOL、BFLOAT16</td>
       <td>ND</td>
       <td>0-8</td>
