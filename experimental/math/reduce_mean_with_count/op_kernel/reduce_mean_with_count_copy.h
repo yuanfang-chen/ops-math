@@ -65,7 +65,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInSmallBlock(
 {
     DataCopyExtParams dataCopyExtParams{1, static_cast<uint32_t>(local_len*sizeof(T)), 0, 0, 0};
     uint8_t unaligned = local_len % (VECTOR_SIZE_W / sizeof(T));
-    uint8_t right_padding = unaligned ? VECTOR_SIZE_W / sizeof(T) - local_len : 0;
+    uint8_t right_padding = unaligned ? VECTOR_SIZE_W / sizeof(T) - unaligned : 0;
     DataCopyPadExtParams<T> dataCopyPadExtParams{
         unaligned!=0,
         0,                                   // left

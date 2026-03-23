@@ -28,9 +28,9 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
     const int64_t n_A = tilingData->method1BlockAxis.ACountForRound[0]+tilingData->method1BlockAxis.ACountForRound[1];
     const int64_t sn_R = tilingData->method1BlockAxis.RCountForCore[1][0]+tilingData->method1BlockAxis.RCountForCore[1][1];
     const int64_t fullInputBlockLen = n_A * sn_R * tilingData->arsFAxis.sf_AlignedToVectorW;
-    const int64_t reduce0BlockLen = 2 * tilingData->arsFAxis.sfa_AlignedToVectorW;
     const int64_t reduce1BlockLen = n_A * sn_R * tilingData->arsFAxis.sfa_AlignedToVectorW;
-    const int64_t reduce2BlockLen = n_A * tilingData->arsFAxis.sfa_AlignedToVectorW;
+    const int64_t reduce2BlockLen = 2 * tilingData->arsFAxis.sfa_AlignedToVectorW;
+    const int64_t outBlockLen = n_A * tilingData->arsFAxis.sfa_AlignedToVectorW;
 
     const int64_t blockIdx = AscendC::GetBlockIdx();
 
@@ -62,11 +62,11 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
         pipe_.InitBuffer(calcTmp3, fullInputBlockLen * sizeof(DTYPE));
     }
 
-    pipe_.InitBuffer(calcTmp4, reduce1BlockLen * sizeof(DTYPE));
-    pipe_.InitBuffer(calcTmp5, reduce1BlockLen * sizeof(DTYPE));
+    pipe_.InitBuffer(calcTmp4, fullInputBlockLen * sizeof(DTYPE));
+    pipe_.InitBuffer(calcTmp5, fullInputBlockLen * sizeof(DTYPE));
     pipe_.InitBuffer(calcTmp6, reduce1BlockLen * sizeof(DTYPE));
-    pipe_.InitBuffer(calcTmp7, reduce0BlockLen * sizeof(DTYPE));
-    pipe_.InitBuffer(calcTmp8, reduce2BlockLen * sizeof(DTYPE));
+    pipe_.InitBuffer(calcTmp7, reduce2BlockLen * sizeof(DTYPE));
+    pipe_.InitBuffer(calcTmp8, outBlockLen * sizeof(DTYPE));
 
     pipe_.InitBuffer(outputQueueY_, DOUBLE_BUFFER_NUM, reduce1BlockLen * sizeof(T));
 
