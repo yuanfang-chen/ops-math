@@ -93,26 +93,26 @@ protected:
         }
 
         // 计算输入需要bufsize
-        // 内轴
+        // UB内轴
         uint64_t xNeedBufSize = data->inUbFactor;
         for (auto i : xInner) {
             xNeedBufSize *= data->croppedInShape[i];
         }
         xNeedBufSize = AlignBlockSize(xNeedBufSize);
-        // 外轴
+        // UB外轴
         xNeedBufSize *= (data->inUbAxis == data->outUbAxis) ? 1 : data->outUbFactor;
         for (auto i : xOutter) {
             xNeedBufSize *= data->croppedInShape[i];
         }
         EXPECT_GE(data->ubTileSize, xNeedBufSize);
         // 计算输出需要bufsize
-        // 内轴
+        // UB内轴
         uint64_t yNeedBufSize = data->outUbFactor;
         for (auto i : yInner) {
             yNeedBufSize *= data->croppedInShape[i];
         }
         yNeedBufSize = AlignBlockSize(yNeedBufSize);
-        // 外轴
+        // UB外轴
         yNeedBufSize *= (data->inUbAxis == data->outUbAxis) ? 1 : data->inUbFactor;
         for (auto i : yOutter) {
             yNeedBufSize *= data->croppedInShape[i];
@@ -173,12 +173,12 @@ TEST_F(BatchToSpaceNDTilingSmallCTest, BatchToSpaceNDTilingSmallCTest_cut_common
     gert::TilingContextPara tilingContextPara(
         "BatchToSpaceND",
         {
-            {{{30, 300, 500, 4}, {30, 300, 500, 4}}, dataType, ge::FORMAT_ND},
+            {{{30, 300, 5000, 4}, {30, 300, 5000, 4}}, dataType, ge::FORMAT_ND},
             {{{2}, {2}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
             {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
         },
         {
-            {{{5, 600, 1500, 4}, {5, 600, 1500, 4}}, dataType, ge::FORMAT_ND},
+            {{{5, 600, 15000, 4}, {5, 600, 15000, 4}}, dataType, ge::FORMAT_ND},
         },
         &compileInfo);
     TilingInfo tilingInfo;
@@ -189,16 +189,16 @@ TEST_F(BatchToSpaceNDTilingSmallCTest, BatchToSpaceNDTilingSmallCTest_cut_common
     EXPECT_EQ(tilingInfo.tilingKey, 0b0'00000010'00000010);
     ASSERT_EQ(tilingInfo.tilingDataSize, sizeof(B2SNDSmallCTilingData));
     B2SNDSmallCTilingData* data = reinterpret_cast<B2SNDSmallCTilingData*>(tilingInfo.tilingData.get());
-    EXPECT_THAT(Shape2Vec(data->oriInShape, 6), ElementsAreArray({2, 3, 5, 300, 500, 4}));
-    EXPECT_THAT(Shape2Vec(data->croppedInShape, 6), ElementsAreArray({2, 3, 5, 300, 500, 4}));
+    EXPECT_THAT(Shape2Vec(data->oriInShape, 6), ElementsAreArray({2, 3, 5, 300, 5000, 4}));
+    EXPECT_THAT(Shape2Vec(data->croppedInShape, 6), ElementsAreArray({2, 3, 5, 300, 5000, 4}));
     EXPECT_THAT(Shape2Vec(*data->crops, 4), ElementsAreArray(cropsValues));
     EXPECT_EQ(data->coreNum, 64);
     EXPECT_EQ(data->inUbAxis, 4);
     EXPECT_EQ(data->outUbAxis, 4);
-    EXPECT_EQ(data->inUbFactor, 341);
-    EXPECT_EQ(data->outUbFactor, 341);
-    EXPECT_EQ(data->ubTotalCount, 6000);
-    EXPECT_EQ(data->ubPerCount, 94);
+    EXPECT_EQ(data->inUbFactor, 1364);
+    EXPECT_EQ(data->outUbFactor, 1364);
+    EXPECT_EQ(data->ubTotalCount, 12000);
+    EXPECT_EQ(data->ubPerCount, 188);
     EXPECT_EQ(tilingInfo.blockNum, 64);
     CheckBuffSize(data, blockShapeValues.size(), dataType);
 }
@@ -238,5 +238,43 @@ TEST_F(BatchToSpaceNDTilingSmallCTest, BatchToSpaceNDTilingSmallCTest_cut_diff)
     EXPECT_EQ(data->ubTotalCount, 1000);
     EXPECT_EQ(data->ubPerCount, 16);
     EXPECT_EQ(tilingInfo.blockNum, 63);
+    CheckBuffSize(data, blockShapeValues.size(), dataType);
+}
+
+TEST_F(BatchToSpaceNDTilingSmallCTest, BatchToSpaceNDTilingSmallCTest_cut_n)
+{
+    auto dataType = ge::DT_FLOAT;
+    std::vector<int32_t> blockShapeValues = {3, 5};
+    std::vector<int32_t> cropsValues = {0, 0, 0, 0};
+    gert::TilingContextPara tilingContextPara(
+        "BatchToSpaceND",
+        {
+            {{{855, 85, 1, 6}, {855, 85, 1, 6}}, dataType, ge::FORMAT_ND},
+            {{{2}, {2}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
+        },
+        {
+            {{{57, 255, 5, 6}, {57, 255, 5, 6}}, dataType, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    TilingInfo tilingInfo;
+    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
+    ASSERT_TRUE(tilingRet);
+    std::vector<int64_t> expectWorkspaces = {0};
+    EXPECT_EQ(tilingInfo.workspaceSizes, expectWorkspaces);
+    EXPECT_EQ(tilingInfo.tilingKey, 0b0'00000010'00000010);
+    ASSERT_EQ(tilingInfo.tilingDataSize, sizeof(B2SNDSmallCTilingData));
+    B2SNDSmallCTilingData* data = reinterpret_cast<B2SNDSmallCTilingData*>(tilingInfo.tilingData.get());
+    EXPECT_THAT(Shape2Vec(data->oriInShape, 6), ElementsAreArray({3, 5, 57, 85, 1, 6}));
+    EXPECT_THAT(Shape2Vec(data->croppedInShape, 6), ElementsAreArray({3, 5, 57, 85, 1, 6}));
+    EXPECT_THAT(Shape2Vec(*data->crops, 4), ElementsAreArray(cropsValues));
+    EXPECT_EQ(data->coreNum, 29);
+    EXPECT_EQ(data->inUbAxis, 2);
+    EXPECT_EQ(data->outUbAxis, 2);
+    EXPECT_EQ(data->inUbFactor, 2);
+    EXPECT_EQ(data->outUbFactor, 2);
+    EXPECT_EQ(data->ubTotalCount, 29);
+    EXPECT_EQ(data->ubPerCount, 1);
+    EXPECT_EQ(tilingInfo.blockNum, 29);
     CheckBuffSize(data, blockShapeValues.size(), dataType);
 }
