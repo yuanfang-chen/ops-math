@@ -308,30 +308,8 @@ std::map<uint64_t, Ops::Base::BroadcastComputeParams> ClipByValueTilingUbBroadca
     }
 }
 
-ge::graphStatus ClipByValueTilingUbBroadcast::SetTilingData(Ops::Base::BroadcastTilingData& broadcastTilingData)
+void ClipByValueTilingUbBroadcast::SetDimStrides(Ops::Base::BroadcastTilingData& broadcastTilingData)
 {
-    blockNum = broadcastTilingData.blockNum;
-    tilingData.set_blockFormer(broadcastTilingData.blockFormer);
-    tilingData.set_ubFormer(broadcastTilingData.ubFormer);
-    tilingData.set_ubOuter(broadcastTilingData.ubOuter);
-    tilingData.set_ubTail(broadcastTilingData.ubTail);
-    tilingData.set_blockTail(broadcastTilingData.blockTail);
-    tilingData.set_dimProductBeforeUbInner(broadcastTilingData.dimProductBeforeUbInner);
-    tilingData.set_shapeLen(broadcastTilingData.shapeLen);
-    tilingData.set_ubSplitAxis(broadcastTilingData.ubSplitAxis);
-    tilingData.set_buffSize(buffSize);
-
-    int64_t runningRank = tilingData.get_shapeLen() - tilingData.get_ubSplitAxis();
-
-    // rank取值范围为 1，2 3，4，9
-    int64_t rank = runningRank > ClipByValueUbBroadcast::MAX_RANK_PATTERN ?
-                       ClipByValueUbBroadcast::PATTERN_RANK_UNKNOWN :
-                       runningRank;
-
-    tilingKey_ = ClipByValueUbBroadcast::UB_BROADCAST_OP_KEY_OFFSET + rank;
-
-    tilingData.set_runningRank(runningRank);
-
     std::copy(
         broadcastTilingData.dims[ClipByValueUbBroadcast::INDEX_0].begin(),
         broadcastTilingData.dims[ClipByValueUbBroadcast::INDEX_0].end(), input0Dims);
@@ -364,6 +342,33 @@ ge::graphStatus ClipByValueTilingUbBroadcast::SetTilingData(Ops::Base::Broadcast
         broadcastTilingData.strides[ClipByValueUbBroadcast::INDEX_2].begin(),
         broadcastTilingData.strides[ClipByValueUbBroadcast::INDEX_2].end(), input2Strides);
     tilingData.set_input2Strides(input2Strides);
+}
+
+ge::graphStatus ClipByValueTilingUbBroadcast::SetTilingData(Ops::Base::BroadcastTilingData& broadcastTilingData)
+{
+    blockNum = broadcastTilingData.blockNum;
+    tilingData.set_blockFormer(broadcastTilingData.blockFormer);
+    tilingData.set_ubFormer(broadcastTilingData.ubFormer);
+    tilingData.set_ubOuter(broadcastTilingData.ubOuter);
+    tilingData.set_ubTail(broadcastTilingData.ubTail);
+    tilingData.set_blockTail(broadcastTilingData.blockTail);
+    tilingData.set_dimProductBeforeUbInner(broadcastTilingData.dimProductBeforeUbInner);
+    tilingData.set_shapeLen(broadcastTilingData.shapeLen);
+    tilingData.set_ubSplitAxis(broadcastTilingData.ubSplitAxis);
+    tilingData.set_buffSize(buffSize);
+
+    int64_t runningRank = tilingData.get_shapeLen() - tilingData.get_ubSplitAxis();
+
+    // rank取值范围为 1，2 3，4，9
+    int64_t rank = runningRank > ClipByValueUbBroadcast::MAX_RANK_PATTERN ?
+                       ClipByValueUbBroadcast::PATTERN_RANK_UNKNOWN :
+                       runningRank;
+
+    tilingKey_ = ClipByValueUbBroadcast::UB_BROADCAST_OP_KEY_OFFSET + rank;
+
+    tilingData.set_runningRank(runningRank);
+
+    SetDimStrides(broadcastTilingData);
 
     return ge::GRAPH_SUCCESS;
 }
@@ -422,7 +427,7 @@ ge::graphStatus ClipByValueTilingUbBroadcast::PostTiling()
 // 覆盖BroadcastTiling函数
 static constexpr uint64_t BROADCAST_COMPUTE_KEY = 1;
 
-ge::graphStatus ClipByValueTilingUbBroadcast::DoBroadcastTiling(
+ge::graphStatus ClipByValueTilingUbBroadcast::PreBroadcastTiling(
     const Ops::Base::BroadcastTilingParams& broadcastTilingParams, Ops::Base::BroadcastTilingData& broadcastTilingData)
 {
     broadcastTilingData.shapeLen = dims.back().size();
@@ -441,11 +446,11 @@ ge::graphStatus ClipByValueTilingUbBroadcast::DoBroadcastTiling(
         broadcastTilingParams.ubSize < computeParams.extraSize[0],
         OP_LOGE("BroadcastTiling", "ubSize is smaller than extra size."), return ge::GRAPH_FAILED);
     // 计算逻辑和nddma有差别，ubbroadcast和nddma合并时再修改
-    uint64_t maxElemNum = computeParams.bufferDivisor[0];
+    maxElemNum = computeParams.bufferDivisor[0];
     OP_CHECK_IF(maxElemNum == 0, OP_LOGE("BroadcastTiling", "maxElemNum can not be 0"), return ge::GRAPH_FAILED);
 
-    uint64_t curProduct = 1;
-    uint64_t ubSplitAxes = 0;
+    curProduct = 1;
+    ubSplitAxes = 0;
     bool flag = true;
     for (int64_t i = dims.back().size() - 1; i >= 0; i--) {
         curProduct *= dims.back()[i];
@@ -460,7 +465,17 @@ ge::graphStatus ClipByValueTilingUbBroadcast::DoBroadcastTiling(
     if (flag) {
         curProduct = curProduct / dims.back()[0];
     }
+    return ge::GRAPH_SUCCESS;
+}
 
+ge::graphStatus ClipByValueTilingUbBroadcast::DoBroadcastTiling(
+    const Ops::Base::BroadcastTilingParams& broadcastTilingParams, Ops::Base::BroadcastTilingData& broadcastTilingData)
+{
+    auto ret = PreBroadcastTiling(broadcastTilingParams, broadcastTilingData);
+    if (ret != ge::GRAPH_SUCCESS) {
+        return ge::GRAPH_FAILED;
+    }
+    
     uint32_t ubFormer = 0;
     if (dims.back().size() == 1) {
         ubFormer = maxElemNum;

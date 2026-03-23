@@ -62,6 +62,10 @@ protected:
     ge::graphStatus PostTiling() override;
 
 private:
+    ge::graphStatus GetShapeInfo();
+    ge::graphStatus CheckTilingValid();
+    void SaveTilingData();
+
     const char* opName = "ClipByValue";
     uint32_t coreNum{0};     // syscfg
     uint64_t ubSize{0};      // syscfg
@@ -76,6 +80,12 @@ private:
     int64_t maxDim{1}; // 合轴后
     int64_t yDim{1};   // 合轴后
     bool isAss{false};
+
+    int64_t blockNum;
+    int64_t ubFormer;
+    int64_t ubTail;
+    int64_t blockFormer;
+    int64_t blockTail;
 
     ClipByValueSigDimTilingData tilingData;
 };
