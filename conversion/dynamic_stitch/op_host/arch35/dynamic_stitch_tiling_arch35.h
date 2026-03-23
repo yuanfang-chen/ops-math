@@ -28,6 +28,7 @@
 #include "../../op_kernel/arch35/dynamic_stitch_tiling_def.h"
 #include "platform/platform_info.h"
 #include "op_common/op_host/util/math_util.h"
+#include "opdev/platform.h"
 #include "op_api/aclnn_check.h"
 
 using namespace Ops::Math::OpTiling;
