@@ -8,11 +8,6 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-/*!
- * \file radix_sort_with_index.h
- * \brief radix_sort_with_index kernel entry
- */
-
 #ifndef SORT_AND_TOP_K_MORE_CORE_H
 #define SORT_AND_TOP_K_MORE_CORE_H
 
@@ -58,8 +53,8 @@ private:
 };
 
 template <typename T1, typename T2, typename UT, typename T3, uint64_t isDescend>
-__aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::InitParam(GM_ADDR x, GM_ADDR value, GM_ADDR sortIndex,
-    GM_ADDR workspace, const TopKV2TilingDataSimd* tilingData, TPipe* pipe)
+__aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::InitParam(GM_ADDR x, GM_ADDR value,
+    GM_ADDR sortIndex, GM_ADDR workspace, const TopKV2TilingDataSimd* tilingData, TPipe* pipe)
 {
     this->blockIdx_ = GetBlockIdx();
     this->pipe_ = pipe;

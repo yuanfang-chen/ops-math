@@ -169,14 +169,16 @@ public:
     GlobalTensor<T> topkValuesGm_;
     // TopKV2 output index
     GlobalTensor<T_INDEX_TO> topkIndicesGm_;
+
+    // sortWithindex相关字段
     GM_ADDR workspace_;
-    // sortWithindex输入数据
     GM_ADDR sortWithIndexWorkspace_;
     GM_ADDR topkValuesGmAddr_;
     GM_ADDR topkIndicesGmAddr_;
     GM_ADDR valueAddr_;
     GM_ADDR indicesAddr_;
     const TopKV2TilingDataSimd* tilingDataPtr_;
+
     LocalTensor<UNSIGNED_TYPE> inputXCopy_;
     LocalTensor<uint32_t> tileTopkValue_;
     LocalTensor<uint32_t> remainTileTopkValue_;
@@ -225,18 +227,21 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
     tileTopkRemainValueGm_.SetGlobalBuffer((__gm__ uint32_t*)workspace_ + workSpaceOffset,
                                    lastDimTileNum_ * unsortedDimParallel_);
     if (IS_SORT) {
-        // sort 尾轴的大小
+        // sortWithIndex 尾轴的大小
         uint32_t lastAxisNumForSort = tilingData->lastAxisNumForSort;
-        // sort 外轴的大小
+        // sortWithIndex 外轴的大小
         uint32_t unsortedDimNumForSort = tilingData->unsortedDimNumForSort;
         uint64_t topkIndicesGmOffset = lastAxisNumForSort * unsortedDimNumForSort;
-        topkIndicesGmOffset = CeilAlignDivMul<uint64_t>(int64_t(topkIndicesGmOffset * sizeof(T_INDEX_TO)), int64_t(oneBlock_)) / sizeof(T_INDEX_TO);
+        topkIndicesGmOffset =
+            CeilAlignDivMul<uint64_t>(int64_t(topkIndicesGmOffset * sizeof(T_INDEX_TO)), int64_t(oneBlock_)) /
+            sizeof(T_INDEX_TO);
         topkIndicesGm_.SetGlobalBuffer((__gm__ T_INDEX_TO*)(workSpace + workSpaceOffset), topkIndicesGmOffset);
         topkIndicesGmAddr_ = workSpace + workSpaceOffset;
         workSpaceOffset += topkIndicesGmOffset * sizeof(T_INDEX_TO);
 
         uint64_t topkValuesGmOffset = lastAxisNumForSort * unsortedDimNumForSort;
-        topkValuesGmOffset = CeilAlignDivMul<uint64_t>(int64_t(topkValuesGmOffset * sizeof(T)), int64_t(oneBlock_)) / sizeof(T);
+        topkValuesGmOffset = CeilAlignDivMul<uint64_t>(int64_t(topkValuesGmOffset * sizeof(T)), int64_t(oneBlock_)) /
+            sizeof(T);
         topkValuesGm_.SetGlobalBuffer((__gm__ T*)(workSpace + workSpaceOffset), topkValuesGmOffset);
         topkValuesGmAddr_ = workSpace + workSpaceOffset;
         workSpaceOffset += topkValuesGmOffset * sizeof(T);
@@ -308,8 +313,8 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
     }
     pipe.Reset();
     if (IS_SORT) {
-        sortwithindexForTopK<T_INDEX_TO>(topkValuesGmAddr_, topkIndicesGmAddr_, valueAddr_, indicesAddr_, sortWithIndexWorkspace_,
-            tilingDataPtr_, &pipe);
+        sortwithindexForTopK<T_INDEX_TO>(topkValuesGmAddr_, topkIndicesGmAddr_, valueAddr_, indicesAddr_,
+            sortWithIndexWorkspace_, tilingDataPtr_, &pipe);
     }
 }
 

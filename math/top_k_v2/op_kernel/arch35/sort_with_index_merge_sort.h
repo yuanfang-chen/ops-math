@@ -8,11 +8,6 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-/*!
- * \file radix_sort_with_index.h
- * \brief radix_sort_with_index kernel entry
- */
-
 #ifndef SORT_WITH_INDEX_MERGE_SORT_TOP_K_H
 #define SORT_WITH_INDEX_MERGE_SORT_TOP_K_H
 
@@ -47,7 +42,8 @@ __aicore__ inline void SortWithIndexMergeSort<T, CONVERT_TYPE, TILING_DATA_TYPE,
 }
 
 template <typename T, typename CONVERT_TYPE, typename TILING_DATA_TYPE, bool IS_LARGEST, typename INDEX_TYPE>
-__aicore__ inline void SortWithIndexMergeSort<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_LARGEST, INDEX_TYPE>::InitTilingData(const TILING_DATA_TYPE* tilingData)
+__aicore__ inline void SortWithIndexMergeSort<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_LARGEST, INDEX_TYPE>::
+    InitTilingData(const TILING_DATA_TYPE* tilingData)
 {
     // 尾轴size 512
     this->outputLastDimValue_ = tilingData->outputLastDimValueForSort;
