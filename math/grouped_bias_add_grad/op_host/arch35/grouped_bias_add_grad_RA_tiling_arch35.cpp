@@ -256,7 +256,6 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::DoCutHTiling()
     cutHTilingData_.groupIdxDim = dimG_;
     cutHTilingData_.inputShape[0] = dimGB_;
     cutHTilingData_.inputShape[1] = dimH_;
-    cutHTilingData_.hFactorCount = hFactorCount;
     cutHTilingData_.hTailFactor = hTailFactor;
     cutHTilingData_.useUbSize = useUbSize;
     cutHTilingData_.groupedIdxSize = groupedIdxSize;
@@ -376,7 +375,6 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::PostTiling()
         tilingData->groupIdxDim = cutHTilingData_.groupIdxDim;
         tilingData->inputShape[0] = cutHTilingData_.inputShape[0];
         tilingData->inputShape[1] = cutHTilingData_.inputShape[1];
-        tilingData->hFactorCount = cutHTilingData_.hFactorCount;
         tilingData->hTailFactor = cutHTilingData_.hTailFactor;
         tilingData->useUbSize = cutHTilingData_.useUbSize;
         tilingData->groupedIdxSize = cutHTilingData_.groupedIdxSize;
@@ -430,7 +428,6 @@ void GroupedBiasAddGradTilingArch35::PrintTilingInfo() const
         OP_LOGI(context_, "groupIdxDim %ld", cutHTilingData_.groupIdxDim);
         OP_LOGI(context_, "inputShape[0] %ld", cutHTilingData_.inputShape[0]);
         OP_LOGI(context_, "inputShape[1] %ld", cutHTilingData_.inputShape[1]);
-        OP_LOGI(context_, "hFactorCount %ld", cutHTilingData_.hFactorCount);
         OP_LOGI(context_, "hTailFactor %ld", cutHTilingData_.hTailFactor);
         OP_LOGI(context_, "useUbSize %ld", cutHTilingData_.useUbSize);
         OP_LOGI(context_, "groupedIdxSize %ld", cutHTilingData_.groupedIdxSize);

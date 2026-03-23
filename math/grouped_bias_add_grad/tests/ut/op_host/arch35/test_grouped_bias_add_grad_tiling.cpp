@@ -227,7 +227,7 @@ TEST_F(TilingGroupedBiasAddGrad, ascend950_CutH_FP32_LargeH)
         64, 253952);
     uint64_t expectTilingKey = 33554433; // CUT_H_MODE = 1
     // CUT_H: hFactorCount=64, blockFactor=1
-    string expectTilingData = "1 1 4 100 2048 64 32 124768 32 128 4096 4096 0 ";
+    string expectTilingData = "1 1 4 100 2048 32 124768 32 128 4096 4096 0 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -249,7 +249,7 @@ TEST_F(TilingGroupedBiasAddGrad, ascend950_CutH_FP16_LargeH)
         64, 253952);
     uint64_t expectTilingKey = 33554433;
     // FP16 CUT_H: hPerBlock=64, hFactorCount=64, outputSize=256
-    string expectTilingData = "1 1 4 100 4096 64 64 124704 32 256 4096 4096 0 ";
+    string expectTilingData = "1 1 4 100 4096 64 124704 32 256 4096 4096 0 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -362,7 +362,7 @@ TEST_F(TilingGroupedBiasAddGrad, ascend950_CutH_HBlockCountEqual33)
         64, 253952);
     uint64_t expectTilingKey = 33554433; // hBlockCount=33 > 32, CUT_H_MODE
     // CUT_H: hFactorCount=33
-    string expectTilingData = "1 1 2 50 1056 33 32 124768 32 128 4096 4096 0 ";
+    string expectTilingData = "1 1 2 50 1056 32 124768 32 128 4096 4096 0 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
