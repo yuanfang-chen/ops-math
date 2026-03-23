@@ -383,10 +383,7 @@ ge::graphStatus BatchToSpaceNDTiling::MergeInput()
     mergedInput_.outShape[newIdx++] = originInput_.outShape[oldIdx++];
 
     // 合 block_shape/crops
-    uint64_t x = 1;
-    uint64_t crops0 = 0;
-    uint64_t crops1 = 0;
-    uint64_t y = 1;
+    uint64_t x = 1, y = 1, crops0 = 0, crops1 = 0;
     uint64_t remainShape = 1;
     for (; oldIdx <= originBlockShapeDim_; ++oldIdx) {
         size_t j = oldIdx - 1;
@@ -422,6 +419,15 @@ ge::graphStatus BatchToSpaceNDTiling::MergeInput()
         crops0 = 0;
         crops1 = 0;
         y = 1;
+    }
+
+    // space维度全被合并，保留1维
+    if (newIdx == 1) {
+        mergedInput_.inShape[newIdx] = 1;
+        mergedInput_.outShape[newIdx++] = 1;
+        mergedInput_.blockShape[0] = 1;
+        mergedInput_.crops[0][0] = 0;
+        mergedInput_.crops[0][1] = 0;
     }
 
     // 合 remain_shape
