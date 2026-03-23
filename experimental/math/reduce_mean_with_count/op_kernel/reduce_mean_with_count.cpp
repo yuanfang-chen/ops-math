@@ -16,30 +16,31 @@
 #include "reduce_mean_with_count.h"
 
 
-template <typename D_T_X, int METHOD>
+template <int D_T_X, int METHOD>
 __global__ __aicore__ void reduce_mean_with_count(GM_ADDR x, GM_ADDR count, GM_ADDR count_sum, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     REGISTER_TILING_DEFAULT(ReduceMeanWithCountTilingData);
     GET_TILING_DATA_WITH_STRUCT(ReduceMeanWithCountTilingData, tilingData, tiling);
 
-    if constexpr(std::is_same<D_T_X, float>::value) {
-        NsReduceMeanWithCount::ReduceMeanWithCount<D_T_X, float> op;
+    if constexpr(D_T_X==REDUCE_MEAN_WITH_COUNT_FLOAT) {
+    AscendC::PRINTF("DTX == float\n");
+        NsReduceMeanWithCount::ReduceMeanWithCount<float, float> op;
         op.InitA(x, count, count_sum, y, workspace, &tilingData);
         op.ProcessA();
-    } else if constexpr(std::is_same<D_T_X, half>::value) {
+    } else if constexpr(D_T_X==REDUCE_MEAN_WITH_COUNT_HALF) {
+    AscendC::PRINTF("DTX == half\n");
         // 如何判断？
-        NsReduceMeanWithCount::ReduceMeanWithCount<D_T_X, half> op;
+        NsReduceMeanWithCount::ReduceMeanWithCount<half, float> op;
         op.InitA(x, count, count_sum, y, workspace, &tilingData);
         op.ProcessA();
-    } else if constexpr(std::is_same<D_T_X, bfloat16_t>::value) {
+    } else if constexpr(D_T_X==REDUCE_MEAN_WITH_COUNT_BF) {
+        AscendC::PRINTF("DTX == bfloat16\n");
         // 不能转half
-        NsReduceMeanWithCount::ReduceMeanWithCount<D_T_X, float> op;
+        NsReduceMeanWithCount::ReduceMeanWithCount<bfloat16_t, float> op;
         op.InitA(x, count, count_sum, y, workspace, &tilingData);
         op.ProcessA();
     } else {
-        NsReduceMeanWithCount::ReduceMeanWithCount<D_T_X, half> op;
-        op.InitA(x, count, count_sum, y, workspace, &tilingData);
-        op.ProcessA();
+        static_assert(D_T_X==REDUCE_MEAN_WITH_COUNT_FLOAT || D_T_X==REDUCE_MEAN_WITH_COUNT_HALF || D_T_X==REDUCE_MEAN_WITH_COUNT_BF, "invalid type");
     }
 
     

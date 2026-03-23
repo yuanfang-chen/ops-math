@@ -38,18 +38,12 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
     countGm.SetGlobalBuffer((__gm__ T*)count);
     countSumGm.SetGlobalBuffer((__gm__ T*)count_sum);
     yGM.SetGlobalBuffer((__gm__ T*)y);
-    syncGlobalMemory.SetGlobalBuffer((__gm__ int32_t*) workspace);
     if(blockIdx==0) {
         AscendC::Fill<T>(yGM, tilingData->ylen, 0);
+        AscendC::TEventID eventIdMTE3ToMTE2 = GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE3_MTE2);
+        AscendC::SetFlag<AscendC::HardEvent::MTE3_MTE2>(eventIdMTE3ToMTE2);
+        AscendC::WaitFlag<AscendC::HardEvent::MTE3_MTE2>(eventIdMTE3ToMTE2);
     }
-    AscendC::Fill<int32_t>(syncGlobalMemory, tilingData->ib/sizeof(int32_t), static_cast<int32_t>(0));
-    
-    AscendC::TEventID eventIdMTE3ToMTE2 = GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE3_MTE2);
-    AscendC::SetFlag<AscendC::HardEvent::MTE3_MTE2>(eventIdMTE3ToMTE2);
-    AscendC::WaitFlag<AscendC::HardEvent::MTE3_MTE2>(eventIdMTE3ToMTE2);
-
-    workGlobalMemory.SetGlobalBuffer((__gm__ DTYPE*) (workspace+tilingData->ib));
-    pipe_.InitBuffer(syncLocalMemory, SINGLE_BUFFER_NUM, 32);
 
     pipe_.InitBuffer(inputQueueX_, DOUBLE_BUFFER_NUM, fullInputBlockLen * sizeof(T));
     pipe_.InitBuffer(inputQueueCount_, DOUBLE_BUFFER_NUM, fullInputBlockLen * sizeof(T));
@@ -82,7 +76,8 @@ __aicore__ inline static uint64_t GetAvailableRCores(const Method1Block &block, 
 template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ClearAccumulatedSum(const Method1Block &block) {
     LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
-    AscendC::Duplicate(accumulatedResult, static_cast<DTYPE>(0), block.snA*tilingData->arsFAxis.sfa_AlignedToVectorW);
+    DTYPE zero{0};
+    AscendC::Duplicate(accumulatedResult, zero, block.snA*tilingData->arsFAxis.sfa_AlignedToVectorW);
 }
 
 
@@ -118,11 +113,11 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessA()
             if(method1Block.snR > 0) {
                 CopyInA(method1Block);
                 ReduceInsideCore(method1Block);
-                if(GetBlockNum()>1) {
-                    ReduceBetweenCore(method1Block, availableCores);
-                }
                 Accumulate(method1Block);
             }
+        }
+        if(GetBlockNum()>1) {
+            ReduceBetweenCore(method1Block);
         }
         if (GetBlockIdx() == 0) {
             CopyOutA(method1Block);

@@ -496,8 +496,8 @@ static inline int64_t GoNext(int64_t k, int64_t x) {
  * @param sfa sfa值
  * @return 容量
  */
-static inline int64_t CalcC(uint64_t ubSize, uint64_t elementSize1, uint64_t elementSize2, uint64_t sfa) {
-    return Ops::Base::FloorDiv((ubSize - 2*sfa)/4*3, (12*elementSize1 + 7*elementSize2)*sfa);
+static inline int64_t CalcC(uint64_t ubSize, uint64_t elementSize1, uint64_t elementSize2, uint64_t sf, uint64_t sfa) {
+    return Ops::Base::FloorDiv((ubSize - 2*sfa*elementSize1)/4*3, (8*elementSize1 + 7*elementSize2)*sf);
 }
 
 /**
@@ -517,10 +517,9 @@ static BigBlockInfo SearchBigBlockInfo(
     int currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_A;
     double lossA, minLoss = std::numeric_limits<double>::max();
 
-    int64_t C = std::min(CalcC(ubSize, elementSize1, elementSize2, sfa), N_r*N_a);
+    int64_t C = std::min(CalcC(ubSize, elementSize1, elementSize2, smallBlockInfo.s*smallBlockInfo.f, sfa), N_r*N_a);
 
     std::cout << "### ubSize=" << ubSize << std::endl;
-    std::cout << "### C1=" << CalcC(ubSize, elementSize1, elementSize2, sfa) << std::endl;
     std::cout << "### C=" << C << std::endl;
 
     while(n_r<=C && n_r<=N_r) {
@@ -747,11 +746,11 @@ static void FillTilingInfo(
         axis.sf[kComplete] = completeLen * smallBlockInfo.f;
         axis.sf[kIncomplete] = incompleteLen * smallBlockInfo.f;
         axis.sf_AlignedToVectorW = Ops::Base::CeilAlign(axis.sf[kComplete],
-            VECTOR_OP_DATABLOCK_SIZE / elementSizeT);
+            VECTOR_SIZE_W / elementSizeT);
         axis.sfa[kComplete] = completeLen * fa;
         axis.sfa[kIncomplete] = incompleteLen * fa;
         axis.sfa_AlignedToVectorW = Ops::Base::CeilAlign(axis.sfa[kComplete],
-            VECTOR_OP_DATABLOCK_SIZE / elementSizeT);
+            VECTOR_SIZE_W / elementSizeT);
         axis.f = smallBlockInfo.f;
         axis.e = dimInfo.dim[smallBlockInfo.dim_e];
         axis.s = smallBlockInfo.s;
@@ -772,10 +771,10 @@ static void FillTilingInfo(
 
         axis.sf[kComplete] = dimInfo.totalLen;
         axis.sf[kIncomplete] = dimInfo.totalLen;
-        axis.sf_AlignedToVectorW = Ops::Base::CeilAlign(dimInfo.totalLen, static_cast<size_t>(VECTOR_OP_DATABLOCK_SIZE / elementSizeT));
+        axis.sf_AlignedToVectorW = Ops::Base::CeilAlign(dimInfo.totalLen, static_cast<size_t>(VECTOR_SIZE_W / elementSizeT));
         axis.sfa[kComplete] = dimInfo.ylen;
         axis.sfa[kIncomplete] = dimInfo.ylen;
-        axis.sfa_AlignedToVectorW = Ops::Base::CeilAlign(dimInfo.ylen, static_cast<size_t>(VECTOR_OP_DATABLOCK_SIZE / elementSizeT));
+        axis.sfa_AlignedToVectorW = Ops::Base::CeilAlign(dimInfo.ylen, static_cast<size_t>(VECTOR_SIZE_W / elementSizeT));
         axis.f = dimInfo.totalLen;
         axis.e = 1;
         axis.s = 1;
@@ -853,14 +852,6 @@ static ge::graphStatus AllocateWorkSpaceForMethodA(
         return ge::GRAPH_SUCCESS;
     }
 
-    // 同步内存 核数 * 32Bytes * eventID_max + blockIdx_max * 32Bytes + 32Bytes
-    size_t lg2_core_ceil = 0;
-    for(size_t tmpCoreNum = coreNum; tmpCoreNum>0; tmpCoreNum>>=1) lg2_core_ceil++;
-
-    size_t events = lg2_core_ceil + 1;
-    size_t ib = coreNum * 32 * events + coreNum * 32 + 32;
-
-    data->ib = ib;
 
     // 归约临时内存 sn_A×sn_R×sfa_Aligned × floor(coreNum/2)
     size_t sna = data->n_a;
@@ -877,7 +868,7 @@ static ge::graphStatus AllocateWorkSpaceForMethodA(
     OP_CHECK_NULL_WITH_CONTEXT(context, currentWorkspace);
 
     // 设置总的workspace的数值大小，总的workspace空间由框架来申请并管理。
-    currentWorkspace[0] = ib + tmp + sysWorkspaceSize;
+    currentWorkspace[0] = tmp + sysWorkspaceSize;
 std::cout << "Debug tmp calculation:" << std::endl;
 std::cout << "  sna = " << sna << std::endl;
 std::cout << "  snr = " << snr << std::endl;
@@ -885,10 +876,9 @@ std::cout << "  sfa = " << smallBlockInfo.sfa << std::endl;
 std::cout << "  sfa_alignedD= " << sfa_alignedD << std::endl;
 std::cout << "  VECTOR_SIZE_W/elementSizeD = " << VECTOR_SIZE_W/elementSizeD << std::endl;
 std::cout << "  coreNum/2 = " << (coreNum/2) << std::endl;
-std::cout << "  lg2_core_ceil = " << (lg2_core_ceil) << std::endl;
 std::cout << "  elementSizeD = " << elementSizeD << std::endl;
 std::cout << "  tmp = " << sna << " * " << snr << " * " << sfa_alignedD << " * " << (coreNum/2) << " * " << elementSizeD << " = " << tmp << std::endl;
-
+std::cout << "  currentWorkspace = " << tmp + sysWorkspaceSize << std::endl;
 
     return ge::GRAPH_SUCCESS;
 }
@@ -930,6 +920,8 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
         OP_LOGE(context, "GetPlatformInfo error"),
         return ge::GRAPH_FAILED
     );
+
+    coreNum=1;
 
     // 检查输入，获取shape
     gert::Shape inputShapeX;
@@ -974,7 +966,7 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     context->SetBlockDim(coreNum);
 
     
-    // 计算 tilingKey
+    // TODO 计算 tilingKey
     uint64_t tilingKey = 0;
     tilingKey = GET_TPL_TILING_KEY(dataType, static_cast<uint64_t>(optimumMethod));
     context->SetTilingKey(tilingKey);
@@ -1077,7 +1069,6 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     
     // 其他成员
     std::cout << "--- Other members ---" << std::endl;
-    std::cout << "  ib: " << tiling->ib << std::endl;
     std::cout << "  N_r: " << tiling->N_r << std::endl;
     std::cout << "  N_a: " << tiling->N_a << std::endl;
     std::cout << "  n_r: " << tiling->n_r << std::endl;

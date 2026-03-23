@@ -50,7 +50,7 @@ private:
     __aicore__ inline void CalcMeanWithCount(const Method1Block &block);
     __aicore__ inline void SmallReduce(const Method1Block &block);
     __aicore__ inline void BigReduceA(const Method1Block &block);
-    __aicore__ inline void ReduceBetweenCore(const Method1Block &block, uint64_t availableCores);
+    __aicore__ inline void ReduceBetweenCore(const Method1Block &block);
 
     __aicore__ inline void Accumulate(const Method1Block &block);
 
@@ -98,9 +98,6 @@ private:
     AscendC::GlobalTensor<T> yGM;
 
     AscendC::GlobalTensor<DTYPE> workGlobalMemory;
-
-    AscendC::GlobalTensor<int32_t> syncGlobalMemory;
-    TQue<QuePosition::VECIN, SINGLE_BUFFER_NUM> syncLocalMemory;
 
     const ReduceMeanWithCountTilingData* tilingData;
 };
