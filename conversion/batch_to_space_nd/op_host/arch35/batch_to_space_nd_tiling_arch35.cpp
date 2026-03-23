@@ -705,6 +705,11 @@ ge::graphStatus BatchToSpaceNDTiling::DoOpTiling()
     cacheLineElements_ = cacheLineSize_ / dSize_;
     ubBlockElements_ = ubBlockSize_ / dSize_;
 
+    // 输出空tensor
+    if (yShapeSize_ == 0) {
+        return Tiling4SIMT();
+    }
+
     // 维度较多
     if (mergedInput_.rank >= MIN_RANK_FOR_SIMT) {
         return Tiling4SIMT();
