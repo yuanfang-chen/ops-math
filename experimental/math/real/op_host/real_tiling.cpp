@@ -165,7 +165,6 @@ protected:
         } else {
             auto compileInfoPtr = reinterpret_cast<const RealCompileInfo*>(context_->GetCompileInfo());
             OP_CHECK_IF(compileInfoPtr == nullptr, OP_LOGE(context_, "compile info is null"), return ge::GRAPH_FAILED);
-            npuArch_ = compileInfoPtr->npuArch;
             tilingParam_.totalCoreNum = compileInfoPtr->totalCoreNum;
             tilingParam_.totalUbSize = static_cast<int64_t>(compileInfoPtr->ubSizePlatForm);
         }

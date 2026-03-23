@@ -11,7 +11,6 @@
 #include <array>
 #include <vector>
 #include "gtest/gtest.h"
-#include "../../../op_kernel/real_tiling_data.h"
 
 #ifdef __CCE_KT_TEST__
 #include "tikicpulib.h"
@@ -22,8 +21,14 @@
 #endif
 
 #include <cstdint>
+#include <complex>
+#include "../../../op_host/real_tiling.h"
 
 using namespace std;
+
+// Type aliases for complex types
+using complex64 = std::complex<float>;  // 2 x float32 = 8 bytes
+// complex32 is handled as int32_t (packed float16 pairs) in test_case_complex32
 
 extern "C" __global__ __aicore__ void real(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling);
 
