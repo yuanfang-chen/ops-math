@@ -534,6 +534,10 @@ static BigBlockInfo SearchBigBlockInfo(
 
     int64_t C = std::min(CalcC(ubSize, elementSize1, elementSize2, sfa), N_r*N_a);
 
+    std::cout << "### ubSize=" << ubSize << std::endl;
+    std::cout << "### C1=" << CalcC(ubSize, elementSize1, elementSize2, sfa) << std::endl;
+    std::cout << "### C=" << C << std::endl;
+
     while(n_r<=C && n_r<=N_r) {
         lossA = LossA(coreNum, N_r, N_a, C, n_r);
         lossB = LossB(coreNum, N_r, N_a, C, n_r);
@@ -670,6 +674,9 @@ static void FillMask(
         }
         stride *= dimInfo.dim[i];
     }
+
+    std::cout << "r_coord = " << r_coord_bitset << std::endl;
+    std::cout << "a_coord = " << a_coord_bitset << std::endl;
     
     BitsetToMask2(r_coord_bitset, a_coord_bitset, mask, maxLen);
 
@@ -873,6 +880,9 @@ static ge::graphStatus AllocateWorkSpaceForMethodA(
 
     // 设置总的workspace的数值大小，总的workspace空间由框架来申请并管理。
     currentWorkspace[0] = ib + tmp + sysWorkspaceSize;
+
+
+        std::cout << "tmp workspace size=" << tmp << std::endl;
     return ge::GRAPH_SUCCESS;
 }
 
@@ -984,6 +994,35 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     FillMethodATilingInfo(elementSizeT, coreNum, tiling);
 
     OP_LOGD(context, "TileFinished");
+// 输出大分块、小分块、tilingData信息用于调试
+    std::cout << "=== Tiling Debug Info ===" << std::endl;
+    std::cout << "SmallBlockInfo: s=" << smallBlockInfo.s 
+              << ", f=" << smallBlockInfo.f 
+              << ", dim_e=" << smallBlockInfo.dim_e 
+              << ", N_r=" << smallBlockInfo.N_r 
+              << ", N_a=" << smallBlockInfo.N_a << std::endl;
+    
+    std::cout << "BigBlockInfo: n_r=" << bigBlockInfo.n_r 
+              << ", n_a=" << bigBlockInfo.n_a << std::endl;
+
+    std::cout << "TilingData: N_r=" << tiling->N_r 
+              << ", N_a=" << tiling->N_a 
+              << ", n_r=" << tiling->n_r 
+              << ", n_a=" << tiling->n_a 
+              << ", ylen=" << tiling->ylen << std::endl;
+
+    const auto& axis = tiling->arsFAxis;
+    std::cout << "ARsFAxis: R_QAxis.dimCount=" << axis.R_QAxis.dimCount
+              << ", A_QAxis.dimCount=" << axis.A_QAxis.dimCount << 
+std::endl;
+    std::cout << "sf[0]=" << axis.sf[0] << ", sf[1]=" << axis.sf[1] << 
+std::endl;
+    std::cout << "sfa[0]=" << axis.sfa[0] << ", sfa[1]=" << axis.sfa[1] << 
+std::endl;
+    std::cout << "method=" << optimumMethod << 
+std::endl;
+
+
 
     return ge::GRAPH_SUCCESS;
 }

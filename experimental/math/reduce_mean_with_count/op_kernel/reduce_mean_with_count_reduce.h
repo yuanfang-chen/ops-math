@@ -131,8 +131,6 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessSingleReduce(
             reducedTempTensorOffset += sfaAligned;
             smallBlockOffset += sfAligned;
 
-            DumpTensor(x_count_sum, 126, sfAligned);
-            DumpTensor(reducedTempTensor, 127, sfaAligned);
         }
     }
 }
@@ -188,6 +186,9 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
                 reduceTempTensor2[sfaAligned],
                 sfa
             );
+            
+            DumpTensor(x_count_sum, __LINE__+20000, 100);
+            DumpTensor(reducedTempTensor, __LINE__+20000, sfa);
             
             // 更新偏移量
             reducedTempTensorOffset += sfaAligned;
