@@ -683,7 +683,7 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4SIMT()
         1UL, Ops::Base::CeilDiv(static_cast<uint64_t>(yShapeSize_), static_cast<uint64_t>(tilingData->blockSize)));
     tilingData->tailBlockSize = static_cast<uint32_t>(static_cast<uint64_t>(yShapeSize_) % tilingData->blockSize);
     if (tilingData->tailBlockSize == 0) {
-        tilingData->tailBlockSize = tilingData->blockSize;
+        tilingData->tailBlockSize = yShapeSize_ == 0 ? 0 : tilingData->blockSize;
     }
 
     // 均分分核
