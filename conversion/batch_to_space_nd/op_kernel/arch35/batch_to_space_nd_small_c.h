@@ -179,7 +179,7 @@ public:
                     (inIndex_[i] < td_->croppedInShape[i] - crop_i1 ? inIndex_[i] + tiledInShape_[i]
                      + crop_i1 - td_->croppedInShape[i] : tiledInShape_[i]); 
                 }
-                if (i == inUbAxis_ || i == outUbAxis_) {
+                if ((i == inUbAxis_ || i == outUbAxis_) && !noCut_) {
                     if ((cropOffset_[i][0] > 0) && cropOffset_[i][0] < tiledInShape_[i]) {
                         copyMode_[i] = true;
                     }
@@ -221,24 +221,33 @@ public:
                         copyInParams.blockCount = tempFactor;
                         loopParams.loop1SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                         loopParams.loop1DstStride = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
-                    }   
+                    } else if (tempFactor == 1) {
+                        copyInParams.srcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T) - copyInParams.blockLen;
+                    }
+                      
                 } else if (tempIndex == LOOP2PARAM_IDX){
                     if (tiledInShape_[i] > 1 || i == 0){
                         loopParams.loop1Size = tempFactor;
                         loopParams.loop2SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                         loopParams.loop2DstStride = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
-                    }  
+                    } else if (tempFactor == 1) {
+                        loopParams.loop1SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
+                    } 
                 } else if (tempIndex == OUTLOOP1_IDX){
                     if (tiledInShape_[i] > 1 || i == 0){
                         loopParams.loop2Size = tempFactor;
                         outSrcStride1 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                         outDstStride1 = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
-                    }  
+                    } else if (tempFactor == 1) {
+                        loopParams.loop2SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
+                    }
                 } else if (tempIndex == OUTLOOP2_IDX){
                     if (tiledInShape_[i] > 1 || i == 0){
                         outerLoop1 = tempFactor;
                         outSrcStride2 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                         outDstStride2 = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
+                    } else if (tempFactor == 1) {
+                        outSrcStride1 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                     }  
                 } else {
                     outerLoop2 = tempFactor;
@@ -919,12 +928,16 @@ public:
     }
 
     __aicore__ inline int8_t FindOuterIndex(int8_t axis1, int8_t axis2) {
-        for (int8_t i = axis1 + 1; i < axis2; i++) {
+        int8_t res = -1;
+        for (int8_t i = axis2 - 1; i > axis1; i--) {
+            if (ubOutStride_[i - 1] > ubOutStride_[axis2 - 1]) {
+                break;
+            }
             if ((outIndexs_ & (1 << indexMap_[i])) != 0) {
-                return i;
+                res = i;
             }
         }
-        return -1;
+        return res;
     }
 };
 
