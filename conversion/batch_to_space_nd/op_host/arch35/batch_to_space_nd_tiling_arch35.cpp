@@ -13,6 +13,7 @@
 #include "register/op_impl_registry.h"
 #include "conversion/batch_to_space_nd/op_kernel/arch35/batch_to_space_nd_tiling_data.h"
 #include "conversion/batch_to_space_nd/op_kernel/arch35/batch_to_space_nd_tiling_key.h"
+#include "batch_to_space_nd_tiling_dual_side_tiling.h"
 #include "platform/platform_ascendc.h"
 #include "op_host/util/platform_util.h"
 #include "op_host/util/math_util.h"
@@ -618,196 +619,6 @@ void BatchToSpaceNDTiling::SmallCSetInput(B2SNDSmallCTilingData* tilingData, siz
     std::copy(*mergedInput_.crops, (*mergedInput_.crops) + blockShapeDimNum_ * 2, *(tilingData->crops));
 }
 
-void BatchToSpaceNDTiling::SmallCDoubleTiling(
-    uint32_t inputElements, size_t yAxisPerm[], B2SNDSmallCTilingData* tilingData)
-{
-    size_t rank = blockShapeDimNum_ + mergedInput_.rank;
-    uint64_t* axisSizeList = tilingData->croppedInShape;
-
-    uint64_t allElements = 1;
-    for (size_t i = 0; i < rank; ++i) {
-        allElements *= axisSizeList[i];
-    }
-    // 能全载
-    if (allElements <= inputElements) {
-        tilingData->inUbAxis = 0;
-        tilingData->inUbFactor = axisSizeList[0];
-        tilingData->outUbAxis = yAxisPerm[0];
-        tilingData->outUbFactor = axisSizeList[yAxisPerm[0]];
-        tilingData->ubTotalCount = 1;
-        return;
-    }
-
-    // 本模板尾轴小，所以从-2轴开始切
-    size_t cAxis = rank - 1;
-    uint32_t commonAxisElements = axisSizeList[cAxis];
-    size_t xIdx = cAxis - 1;
-    size_t yIdx = cAxis - 1;
-    size_t& xAxis = xIdx;
-    size_t yAxis = yAxisPerm[yIdx];
-
-    std::set<size_t> xAxisSet{};
-    std::set<size_t> yAxisSet{};
-    std::set<size_t> commAxisSet{cAxis};
-    std::set<size_t> allAxisSet{cAxis};
-
-    // 遍历
-    uint64_t xUncommInner = 1;
-    uint64_t yUncommInner = 1;
-    uint64_t xFactor = 1;
-    uint64_t yFactor = 1;
-    while (true) {
-        bool hasCommAxis = false;
-        uint64_t maxElements = AlignBlockElement(static_cast<uint64_t>(std::sqrt(inputElements * commonAxisElements)));
-        // 切输入
-        for (int i = xIdx; i >= 0; --i) {
-            xIdx = i;
-            uint64_t tmp = xUncommInner * commonAxisElements * axisSizeList[i];
-            if (tmp > maxElements) {
-                break;
-            }
-            xUncommInner = tmp;
-            xAxisSet.emplace_hint(xAxisSet.begin(), i);
-        }
-        allAxisSet.insert(xAxisSet.begin(), xAxisSet.end());
-        // 切输出
-        for (int i = yIdx; i >= 0; --i) {
-            yIdx = i;
-            yAxis = yAxisPerm[i];
-            uint64_t tmp = yUncommInner * commonAxisElements * axisSizeList[yAxis];
-            if (tmp > maxElements) {
-                break;
-            }
-            yUncommInner = tmp;
-            yAxisSet.emplace(yAxis);
-        }
-        allAxisSet.insert(yAxisSet.begin(), yAxisSet.end());
-        // 非当前切分轴存在公共轴
-        for (auto itX = xAxisSet.begin(); itX != xAxisSet.end();) {
-            auto itY = yAxisSet.find(*itX);
-            if (itY != yAxisSet.end()) {
-                yAxisSet.erase(itY);
-                auto commAxisNode = xAxisSet.extract(itX++);
-                commonAxisElements *= commAxisNode.value();
-                commAxisSet.insert(std::move(commAxisNode));
-                hasCommAxis = true;
-            } else {
-                ++itX;
-            }
-        }
-        if (hasCommAxis) {
-            continue;
-        }
-
-        // 当前切分轴为公共轴
-        // 切同一根轴
-        if (xAxis == yAxis) {
-            uint64_t axisElements = axisSizeList[xAxis];
-            // 能放下
-            if (xUncommInner * AlignBlockElement(yUncommInner * commonAxisElements * axisElements) < inputElements &&
-                yUncommInner * AlignBlockElement(xUncommInner * commonAxisElements * axisElements) < inputElements) {
-                commonAxisElements *= axisElements;
-                commAxisSet.insert(xAxis);
-                xAxisSet.erase(xAxis);
-                yAxisSet.erase(yAxis);
-                xIdx--;
-                yIdx--;
-                yAxis = yAxisPerm[yIdx];
-                continue;
-            }
-            // 放不下，就切这根轴，内轴要block对齐
-            uint64_t factor = std::min(
-                AlignBlockElement(inputElements / xUncommInner) / (yUncommInner * commonAxisElements),
-                AlignBlockElement(inputElements / yUncommInner) / (xUncommInner * commonAxisElements));
-            factor = std::max(factor, 1UL);
-            factor = std::min(factor, axisElements);
-            xFactor = factor;
-            yFactor = factor;
-            break;
-        }
-        bool xCutComm = false;
-        bool yCutComm = false;
-        // x切公共轴
-        if (yAxisSet.find(xAxis) != yAxisSet.end()) {
-            uint64_t axisElements = axisSizeList[xAxis];
-            // 能放下
-            if (xUncommInner * AlignBlockElement(yUncommInner * commonAxisElements * axisElements) < inputElements &&
-                yUncommInner * AlignBlockElement(xUncommInner * commonAxisElements * axisElements) < inputElements) {
-                commonAxisElements *= axisElements;
-                commAxisSet.insert(xAxis);
-                yAxisSet.erase(yAxis);
-                xIdx--;
-                continue;
-            }
-            // 放不下
-            xCutComm = true;
-        }
-        // y切公共轴
-        if (xAxisSet.find(yAxis) != xAxisSet.end()) {
-            uint64_t axisElements = axisSizeList[xAxis];
-            // 能放下
-            if (xUncommInner * AlignBlockElement(yUncommInner * commonAxisElements * axisElements) < inputElements &&
-                yUncommInner * AlignBlockElement(xUncommInner * commonAxisElements * axisElements) < inputElements) {
-                commonAxisElements *= axisElements;
-                commAxisSet.insert(xAxis);
-                xAxisSet.erase(xAxis);
-                yIdx--;
-                yAxis = yAxisPerm[yIdx];
-                continue;
-            }
-            // 放不下
-            yCutComm = true;
-        }
-        // 退回上一根轴
-        if (xCutComm) {
-            xIdx++;
-        }
-        if (yCutComm) {
-            yIdx++;
-            yAxis = yAxisPerm[yIdx];
-        }
-        xFactor = maxElements / (xUncommInner * commonAxisElements);
-        xFactor = std::max(xFactor, 1UL);
-        xFactor = std::min(xFactor, axisSizeList[xAxis]);
-        yFactor = maxElements / (yUncommInner * commonAxisElements);
-        yFactor = std::max(yFactor, 1UL);
-        yFactor = std::min(yFactor, axisSizeList[yAxis]);
-        break;
-    }
-
-    tilingData->inUbAxis = xAxis;
-    tilingData->outUbAxis = yAxis;
-    tilingData->inUbFactor = xFactor;
-    tilingData->outUbFactor = yFactor;
-    // 外轴
-    uint64_t totalCount = 1;
-    if (xAxis == yAxis) {
-        totalCount *= Ops::Base::CeilDiv(axisSizeList[xAxis], xFactor);
-    } else {
-        totalCount *= Ops::Base::CeilDiv(axisSizeList[xAxis], xFactor);
-        totalCount *= Ops::Base::CeilDiv(axisSizeList[yAxis], yFactor);
-    }
-    for (size_t i = 0; i < rank; ++i) {
-        if (i == xAxis) {
-            continue;
-        }
-        if (i == yAxis) {
-            continue;
-        }
-        if (commAxisSet.find(i) != commAxisSet.end()) {
-            continue;
-        }
-        if (xAxisSet.find(i) != xAxisSet.end()) {
-            continue;
-        }
-        if (yAxisSet.find(i) != yAxisSet.end()) {
-            continue;
-        }
-        totalCount *= axisSizeList[i];
-    }
-    tilingData->ubTotalCount = totalCount;
-}
-
 ge::graphStatus BatchToSpaceNDTiling::Tiling4SmallC()
 {
     // tiling key
@@ -826,7 +637,14 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4SmallC()
     uint32_t inputElements = tilingData->ubTileSize / dSize_;
 
     // 输入输出双切分
-    SmallCDoubleTiling(inputElements, yAxisPerm, tilingData);
+    auto tiling = DualSideTiling(
+        context_, ubBlockElements_, tilingData->croppedInShape, yAxisPerm, blockShapeDimNum_ + mergedInput_.rank);
+    tiling.DoTiling(inputElements);
+    tilingData->inUbAxis = tiling.inAxis;
+    tilingData->inUbFactor = tiling.inFactor;
+    tilingData->outUbAxis = tiling.outAxis;
+    tilingData->outUbFactor = tiling.outFactor;
+    tilingData->ubTotalCount = tiling.totalCount;
 
     // 分核
     tilingData->ubPerCount = Ops::Base::CeilDiv(tilingData->ubTotalCount, static_cast<uint64_t>(coreNum_));
