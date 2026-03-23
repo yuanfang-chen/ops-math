@@ -20,7 +20,6 @@ extern "C" __global__ __aicore__ void chunk_cat(GM_ADDR x, GM_ADDR y, GM_ADDR wo
     AscendC::TPipe pipe;
     REGISTER_TILING_DEFAULT(ChunkCatTilingData);
     GET_TILING_DATA_WITH_STRUCT(ChunkCatTilingData, tilingData, tiling);
-    // TODO: user kernel impl
     #if (ORIG_DTYPE_X == ORIG_DTYPE_Y)
         ChunkCat<DTYPE_X, DTYPE_Y> op(&pipe);
         op.Init(x, y, tilingData);
