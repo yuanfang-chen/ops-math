@@ -771,10 +771,10 @@ static void FillTilingInfo(
 
         axis.sf[kComplete] = dimInfo.totalLen;
         axis.sf[kIncomplete] = dimInfo.totalLen;
-        axis.sf_AlignedToVectorW = VECTOR_OP_DATABLOCK_SIZE / elementSizeT;
+        axis.sf_AlignedToVectorW = Ops::Base::CeilAlign(dimInfo.totalLen, static_cast<size_t>(VECTOR_OP_DATABLOCK_SIZE / elementSizeT));
         axis.sfa[kComplete] = dimInfo.ylen;
         axis.sfa[kIncomplete] = dimInfo.ylen;
-        axis.sfa_AlignedToVectorW = VECTOR_OP_DATABLOCK_SIZE / elementSizeT;
+        axis.sfa_AlignedToVectorW = Ops::Base::CeilAlign(dimInfo.ylen, static_cast<size_t>(VECTOR_OP_DATABLOCK_SIZE / elementSizeT));
         axis.f = dimInfo.totalLen;
         axis.e = 1;
         axis.s = 1;
