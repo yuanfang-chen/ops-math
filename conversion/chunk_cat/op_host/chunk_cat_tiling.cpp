@@ -86,10 +86,6 @@ ge::graphStatus ChunkCatTiling::GetInputInfo()
         OP_LOGE(context_, "output dtype must be float when input dtype is float");
         return ge::GRAPH_FAILED;
     }
-    OP_CHECK_IF((inputDataType == ge::DT_FLOAT && outputDataType != ge::DT_FLOAT),
-        OP_LOGE(context_, "output dtype must be float when input dtype is float"),
-        return ge::GRAPH_FAILED);
-
     srcDtypeSize_ = ge::GetSizeByDataType(inputDataType);
     OP_CHECK_IF(srcDtypeSize_ == 0, OP_LOGE(context_, "input dtype size can not be 0"), return ge::GRAPH_FAILED);
     srcEleUbBlock_ = UB_BLOCK_SIZE / srcDtypeSize_;
