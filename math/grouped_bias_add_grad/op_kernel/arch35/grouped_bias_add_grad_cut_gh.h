@@ -52,6 +52,7 @@ private:
     __aicore__ inline void CalcMaxHLen(int64_t currRowWidth, int64_t currHIdx, int64_t maxProcessBlocks,
                                        int64_t& processHBlocks, int64_t& processHLen);
     __aicore__ inline void CopyGroupIdx();
+    __aicore__ inline void UpdateCurParam(int64_t currRowIdx, int64_t& currRowCumSum, int64_t& currRowWidth);
     __aicore__ inline void ProcessZeroG(int64_t outputDataOffset, int64_t dimH);
     __aicore__ inline void CopyDataIn(int64_t burstLen, int64_t burstNum, int64_t srcGmOffset);
     __aicore__ inline void CopyDataOut(int64_t outputDataOffset, LocalTensor<PromoteDataT>& ubRes, int64_t dimH);
@@ -170,8 +171,7 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::Init(
 template <typename T, typename U>
 __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::SetGParam(int64_t g, int64_t singleH)
 {
-    int64_t singleG = utils::CeilDiv<int64_t>(inUbSize_, 
-                utils::CeilAlign<int64_t>(static_cast<int64_t>(singleH), static_cast<int64_t>(BLOCK_UB_SIZE)) * sizeof(PromoteDataT));           // 单次处理的最大G
+    int64_t singleG = inUbSize_ / (utils::CeilAlign<int64_t>(static_cast<int64_t>(singleH), static_cast<int64_t>(BLOCK_UB_SIZE)) * sizeof(PromoteDataT));           // 单次处理的最大G
     blockGNum_ = utils::CeilDiv<int64_t>(g, singleG);
     mainG_ = singleG;
     tailG_ = g - (blockGNum_ - 1) * mainG_;
@@ -185,36 +185,50 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::SetGParam(int64_t g, int64
 }
 
 template <typename T, typename U>
+__aicore__ inline void GroupedBiasAddGradCutGH<T, U>::UpdateCurParam(int64_t currRowIdx, int64_t& currRowCumSum, int64_t& currRowWidth)
+{
+    if (currRowIdx > 0) {
+            if (groupIdxType_) {
+                // groupIdx 存的是每行的长度，需要 reduceSum
+                uint32_t shape[] = { static_cast<uint32_t>(currRowIdx), 1};
+                if constexpr (!IsSameType<U, int64_t>::value) {
+                    ReduceSum<int64_t, Pattern::Reduce::RA, false>(cumSumLocal_, groupIdxCastLocal_, shape, false);
+                    event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_S));
+                    SetFlag<HardEvent::V_S>(eventId);
+                    WaitFlag<HardEvent::V_S>(eventId);
+                    currRowWidth = groupIdxCastLocal_.GetValue(currRowIdx);
+                } else {
+                    ReduceSum<U, Pattern::Reduce::RA, false>(cumSumLocal_, groupIdxLocal_, shape, false);
+                    event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_S));
+                    SetFlag<HardEvent::V_S>(eventId);
+                    WaitFlag<HardEvent::V_S>(eventId);
+                    currRowWidth = groupIdxLocal_.GetValue(currRowIdx);
+                }
+                currRowCumSum = cumSumLocal_.GetValue(0);
+            } else {
+                // groupIdx 存的是累积索引，直接取值
+                currRowCumSum = groupIdxLocal_.GetValue(currRowIdx - 1);
+                currRowWidth = (currRowIdx == 0) ? groupIdxLocal_.GetValue(0) :
+                        (groupIdxLocal_.GetValue(currRowIdx) - groupIdxLocal_.GetValue(currRowIdx - 1));
+            }
+        }
+    }
+
+template <typename T, typename U>
 __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::Process()
 {
     // Step 1: 搬入 groupIdx
     CopyGroupIdx();
+
     // Step 2: 计算初始位置的前缀和
     int64_t currBlockIdx = BlockStartIdx_;
     int64_t currRowIdx = currBlockIdx / cutHDim_;  // 初始行号
     int64_t currRowCumSum = 0;  // 初始前缀和
     int64_t currRowWidth = groupIdxLocal_.GetValue(currRowIdx);   // 当前行宽度
-    // 计算初始前缀和（前 currRowIdx 个 groupIdx 的和）
-    if (currRowIdx > 0) {
-        if (groupIdxType_) {
-            // groupIdx 存的是每行的长度，需要 reduceSum
-            uint32_t shape[] = { static_cast<uint32_t>(currRowIdx), 1};
-            if constexpr (!IsSameType<U, int64_t>::value) {
-                ReduceSum<int64_t, Pattern::Reduce::RA, false>(cumSumLocal_, groupIdxCastLocal_, shape, false);
-                currRowWidth = groupIdxCastLocal_.GetValue(currRowIdx);
-            } else {
-                ReduceSum<U, Pattern::Reduce::RA, false>(cumSumLocal_, groupIdxLocal_, shape, false);
-                currRowWidth = groupIdxLocal_.GetValue(currRowIdx);
-            }
-            currRowCumSum = cumSumLocal_.GetValue(0);
-        } else {
-            // groupIdx 存的是累积索引，直接取值
-            currRowCumSum = groupIdxLocal_.GetValue(currRowIdx - 1);
-            currRowWidth = (currRowIdx == 0) ? groupIdxLocal_.GetValue(0) :
-                       (groupIdxLocal_.GetValue(currRowIdx) - groupIdxLocal_.GetValue(currRowIdx - 1));
-        }
-    }
 
+    // 计算初始前缀和（前 currRowIdx 个 groupIdx 的和）
+    UpdateCurParam(currRowIdx, currRowCumSum, currRowWidth);
+    
     // Step 3: 主循环处理
     int64_t prevRowIdx = currRowIdx;
 
@@ -294,7 +308,6 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::Process()
             currBlockIdx += 1;
             i += 1;
         }
-        PipeBarrier<PIPE_ALL>();
     }
 }
 
