@@ -176,7 +176,6 @@ static ge::graphStatus LogAddExpTilingFunc(gert::TilingContext* context)
     // For FP16/BF16: 2 input queues(x2 double buf) * 2B + 1 output queue(x2 double buf) * 2B + 3 tmp * 4B = 24B/elem
     // For FP32:      2 input queues(x2 double buf) * 4B + 1 output queue(x2 double buf) * 4B + 2 tmp * 4B = 32B/elem
     int64_t ubCanUse = static_cast<int64_t>(ubSize);
-    int64_t ubBlockSize = GetUbBlockSize(context);
     int64_t bytesPerElem = sizeof(float);  // FP32 default
     int64_t bufferNum = BUFFER_NUM_FP32;
     if (dataType == ge::DT_FLOAT16 || dataType == ge::DT_BF16) {
