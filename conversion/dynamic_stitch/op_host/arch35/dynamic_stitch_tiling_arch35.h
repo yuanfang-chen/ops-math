@@ -28,6 +28,7 @@
 #include "../../op_kernel/arch35/dynamic_stitch_tiling_def.h"
 #include "platform/platform_info.h"
 #include "op_common/op_host/util/math_util.h"
+#include "op_api/aclnn_check.h"
 
 using namespace Ops::Math::OpTiling;
 
@@ -62,7 +63,7 @@ protected:
     ge::graphStatus GetPlatformInfo() override;
     bool IsCapable() override
     {
-        return socVersion_ == platform_ascendc::SocVersion::ASCEND950;
+        return IsRegBase();
     }
     ge::graphStatus DoOpTiling() override;
     ge::graphStatus DoLibApiTiling() override
@@ -94,7 +95,6 @@ private:
     void PrintTiling() const;
     bool IsBigSliceSize() const;
 
-    platform_ascendc::SocVersion socVersion_ = platform_ascendc::SocVersion::ASCEND950;
     ge::DataType dataType_ = ge::DT_UNDEFINED;
     int64_t clrBlockNum_{0};
     int64_t clrBlockWsSize_{0};
