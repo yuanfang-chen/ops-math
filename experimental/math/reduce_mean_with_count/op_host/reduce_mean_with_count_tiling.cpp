@@ -639,7 +639,7 @@ static void BitsetToMask2(
     // HACK g++/clang++
     for(size_t shift=a_coord_bitset._Find_first(), i=0;
         shift<a_coord_bitset.size();
-        shift=a_coord_bitset._Find_next(i), i++
+        shift=a_coord_bitset._Find_next(shift), i++
     ) {
         BitsetToMask(low64, r_coord_bitset<<shift, mask[i], maxLen);
     }
