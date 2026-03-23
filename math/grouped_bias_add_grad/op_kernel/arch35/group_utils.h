@@ -49,7 +49,7 @@ __aicore__ inline T CeilDiv(T a, T b)
     return (a + b - 1) / b;
 }
 
-template<typename PromoteDataT>
+template<typename T, typename PromoteDataT>
 __aicore__ inline void FindProcessedHLen(int64_t maxPerHLen, int64_t usedUbSize, int64_t g, int64_t curH, int64_t& hMainLen, int64_t& hTailLen, int64_t& loops)
 {
 /*
@@ -65,10 +65,12 @@ __aicore__ inline void FindProcessedHLen(int64_t maxPerHLen, int64_t usedUbSize,
                 hMainLen： 主循环处理的h长度
                 hTailLen： 最后一次需要处理的h长度
 */
-    int64_t perMaxH = FloorAlign(usedUbSize / sizeof(PromoteDataT) / g, ALIGN_BYTE / sizeof(PromoteDataT));
+    int64_t perMaxH = FloorAlign(usedUbSize / sizeof(T) / g, ALIGN_BYTE / sizeof(T));
+    perMaxH = perMaxH / (sizeof(PromoteDataT) / sizeof(T));
     if (maxPerHLen < perMaxH) {
         perMaxH = maxPerHLen;
     }
+    perMaxH = FloorAlign<int64_t>(perMaxH, static_cast<int64_t>(ALIGN_BYTE / sizeof(T)));
     loops = CeilDiv<int64_t>(curH, perMaxH); // 循环次数
     hMainLen = perMaxH;
     hTailLen = curH - (loops - 1) * hMainLen;
