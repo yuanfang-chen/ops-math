@@ -221,31 +221,24 @@ public:
                         copyInParams.blockCount = tempFactor;
                         loopParams.loop1SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                         loopParams.loop1DstStride = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
-                    } else {
-                        copyInParams.srcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T) - copyInParams.blockLen;
                     }   
                 } else if (tempIndex == LOOP2PARAM_IDX){
                     if (tiledInShape_[i] > 1 || i == 0){
                         loopParams.loop1Size = tempFactor;
                         loopParams.loop2SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                         loopParams.loop2DstStride = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
-                    } else {
-                        loopParams.loop1SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                     }  
                 } else if (tempIndex == OUTLOOP1_IDX){
                     if (tiledInShape_[i] > 1 || i == 0){
                         loopParams.loop2Size = tempFactor;
                         outSrcStride1 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                         outDstStride1 = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
-                    } else {
-                        loopParams.loop2SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                     }  
                 } else if (tempIndex == OUTLOOP2_IDX){
                     if (tiledInShape_[i] > 1 || i == 0){
                         outerLoop1 = tempFactor;
                         outSrcStride2 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
-                    } else {
-                        outSrcStride1 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
+                        outDstStride2 = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
                     }  
                 } else {
                     outerLoop2 = tempFactor;
