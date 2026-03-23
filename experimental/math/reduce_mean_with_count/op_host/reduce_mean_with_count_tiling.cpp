@@ -720,6 +720,7 @@ static void FillTilingInfo(
                 coordInfo = &axis.R_QAxis;
             } else {
                 coordInfo = &axis.A_QAxis;
+                out_stride *= dimInfo.dim[dim_e];
             }
             
             coordInfo->stride[coordInfo->dimCount] = stride;
@@ -990,22 +991,75 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     std::cout << "BigBlockInfo: n_r=" << bigBlockInfo.n_r 
               << ", n_a=" << bigBlockInfo.n_a << std::endl;
 
-    std::cout << "TilingData: N_r=" << tiling->N_r 
-              << ", N_a=" << tiling->N_a 
-              << ", n_r=" << tiling->n_r 
-              << ", n_a=" << tiling->n_a 
-              << ", ylen=" << tiling->ylen << std::endl;
-
-    const auto& axis = tiling->arsFAxis;
-    std::cout << "ARsFAxis: R_QAxis.dimCount=" << axis.R_QAxis.dimCount
-              << ", A_QAxis.dimCount=" << axis.A_QAxis.dimCount << 
-std::endl;
-    std::cout << "sf[0]=" << axis.sf[0] << ", sf[1]=" << axis.sf[1] << 
-std::endl;
-    std::cout << "sfa[0]=" << axis.sfa[0] << ", sfa[1]=" << axis.sfa[1] << 
-std::endl;
-    std::cout << "method=" << optimumMethod << 
-std::endl;
+        std::cout << "========== ReduceMeanWithCountTilingData ==========" << std::endl;
+    
+    // ARsFAxis
+    std::cout << "--- ARsFAxis ---" << std::endl;
+    std::cout << "  A_QAxis.dimCount: " << (int)tiling->arsFAxis.A_QAxis.dimCount << std::endl;
+    std::cout << "  A_QAxis.stride: ";
+    for (int i = 0; i < tiling->arsFAxis.A_QAxis.dimCount && i < HALF_MAX_DIM_SIZE; ++i) {
+        std::cout << tiling->arsFAxis.A_QAxis.stride[i] << " ";
+    }
+    std::cout << std::endl;
+    std::cout << "  A_QAxis.len: ";
+    for (int i = 0; i < tiling->arsFAxis.A_QAxis.dimCount && i < HALF_MAX_DIM_SIZE; ++i) {
+        std::cout << tiling->arsFAxis.A_QAxis.len[i] << " ";
+    }
+    std::cout << std::endl;
+    std::cout << "  A_QAxis.out_stride: ";
+    for (int i = 0; i < tiling->arsFAxis.A_QAxis.dimCount && i < HALF_MAX_DIM_SIZE; ++i) {
+        std::cout << tiling->arsFAxis.A_QAxis.out_stride[i] << " ";
+    }
+    std::cout << std::endl;
+    
+    std::cout << "  R_QAxis.dimCount: " << (int)tiling->arsFAxis.R_QAxis.dimCount << std::endl;
+    std::cout << "  R_QAxis.stride: ";
+    for (int i = 0; i < tiling->arsFAxis.R_QAxis.dimCount && i < HALF_MAX_DIM_SIZE; ++i) {
+        std::cout << tiling->arsFAxis.R_QAxis.stride[i] << " ";
+    }
+    std::cout << std::endl;
+    std::cout << "  R_QAxis.len: ";
+    for (int i = 0; i < tiling->arsFAxis.R_QAxis.dimCount && i < HALF_MAX_DIM_SIZE; ++i) {
+        std::cout << tiling->arsFAxis.R_QAxis.len[i] << " ";
+    }
+    std::cout << std::endl;
+    
+    std::cout << "  sf[2]: [" << tiling->arsFAxis.sf[0] << ", " << tiling->arsFAxis.sf[1] << "]" << std::endl;
+    std::cout << "  sf_AlignedToVectorW: " << tiling->arsFAxis.sf_AlignedToVectorW << std::endl;
+    std::cout << "  sfa[2]: [" << tiling->arsFAxis.sfa[0] << ", " << tiling->arsFAxis.sfa[1] << "]" << std::endl;
+    std::cout << "  sfa_AlignedToVectorW: " << tiling->arsFAxis.sfa_AlignedToVectorW << std::endl;
+    std::cout << "  f: " << tiling->arsFAxis.f << std::endl;
+    std::cout << "  e: " << tiling->arsFAxis.e << std::endl;
+    std::cout << "  s: " << tiling->arsFAxis.s << std::endl;
+    std::cout << "  es: " << tiling->arsFAxis.es << std::endl;
+    // mask 跳过打印
+    std::cout << "  isAIncomplete: " << tiling->arsFAxis.isAIncomplete << std::endl;
+    std::cout << "  isRIncomplete: " << tiling->arsFAxis.isRIncomplete << std::endl;
+    
+    // 其他成员
+    std::cout << "--- Other members ---" << std::endl;
+    std::cout << "  ib: " << tiling->ib << std::endl;
+    std::cout << "  N_r: " << tiling->N_r << std::endl;
+    std::cout << "  N_a: " << tiling->N_a << std::endl;
+    std::cout << "  n_r: " << tiling->n_r << std::endl;
+    std::cout << "  n_a: " << tiling->n_a << std::endl;
+    std::cout << "  ylen: " << tiling->ylen << std::endl;
+    
+    // Method1BlockAxis
+    std::cout << "--- Method1BlockAxis ---" << std::endl;
+    std::cout << "  nBigARounds: " << tiling->method1BlockAxis.nBigARounds << std::endl;
+    std::cout << "  nBigRRounds: " << tiling->method1BlockAxis.nBigRRounds << std::endl;
+    std::cout << "  nBigCores: " << tiling->method1BlockAxis.nBigCores << std::endl;
+    std::cout << "  ACountForRound[2]: [" << tiling->method1BlockAxis.ACountForRound[0] 
+              << ", " << tiling->method1BlockAxis.ACountForRound[1] << "]" << std::endl;
+    std::cout << "  ACountForBigRoundAlignedToVectorW: " 
+              << tiling->method1BlockAxis.ACountForBigRoundAlignedToVectorW << std::endl;
+    std::cout << "  RCountForCore[2][2]: [[" << tiling->method1BlockAxis.RCountForCore[0][0] 
+              << ", " << tiling->method1BlockAxis.RCountForCore[0][1] << "], ["
+              << tiling->method1BlockAxis.RCountForCore[1][0] << ", " 
+              << tiling->method1BlockAxis.RCountForCore[1][1] << "]]" << std::endl;
+    
+    std::cout << "====================================================" << std::endl;
 
 
 
