@@ -190,14 +190,10 @@ static aclnnStatus SplitToChunkCat(const aclTensorList* tensors, int64_t dim, in
             }
         }
         if (!tensorListOnce.empty()) {
-            if (tensorListOnce.size() == 1) {
-                tensorListB.emplace_back(tensorListOnce.front());
-            } else {
-                auto aclTensorListTail = executor->AllocTensorList(tensorListOnce.data(), tensorListOnce.size());
-                auto concatTensorTail = l0op::ChunkCat(aclTensorListTail, dim, numchunks, outType, executor);
-                CHECK_RET(concatTensorTail != nullptr, ACLNN_ERR_INNER_NULLPTR);
-                tensorListB.emplace_back(concatTensorTail);
-            }
+            auto aclTensorListTail = executor->AllocTensorList(tensorListOnce.data(), tensorListOnce.size());
+            auto concatTensorTail = l0op::ChunkCat(aclTensorListTail, dim, numchunks, outType, executor);
+            CHECK_RET(concatTensorTail != nullptr, ACLNN_ERR_INNER_NULLPTR);
+            tensorListB.emplace_back(concatTensorTail);
             tensorListOnce.clear();
         }
         tensorListA = tensorListB;
