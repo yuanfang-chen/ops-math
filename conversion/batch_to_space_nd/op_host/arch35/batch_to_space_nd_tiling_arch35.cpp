@@ -615,7 +615,7 @@ void BatchToSpaceNDTiling::SmallCSetInput(B2SNDSmallCTilingData* tilingData, siz
     }
 
     // crops
-    std::copy(*mergedInput_.crops, (*mergedInput_.crops) + mergedInput_.rank - 2, *(tilingData->crops));
+    std::copy(*mergedInput_.crops, (*mergedInput_.crops) + blockShapeDimNum_ * 2, *(tilingData->crops));
 }
 
 void BatchToSpaceNDTiling::SmallCDoubleTiling(
