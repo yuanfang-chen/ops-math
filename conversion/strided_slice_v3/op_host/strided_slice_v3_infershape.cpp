@@ -252,6 +252,7 @@ static ge::graphStatus StridedSliceV3InferShape(gert::InferShapeContext* context
 
     if (!DoInferShape(xShape, yShape, stridesTensor, beginTensor, endTensor, newAxis)) {
         return ge::GRAPH_FAILED;
+
     }
 
     OP_LOGI(OP_NAME, "out shape: %s", Ops::Base::ToString(*yShape).c_str());
