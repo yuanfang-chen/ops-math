@@ -32,16 +32,50 @@ namespace {
 B2SNDCompileInfo compileInfo;
 }
 
-TEST_F(BatchToSpaceNDTilingSimtTest, BatchToSpaceNDTilingSimtTest_1)
+TEST_F(BatchToSpaceNDTilingSimtTest, BatchToSpaceNDTilingSimtTest_emptyOutput)
+{
+    std::vector<int32_t> blockShapeValues = {2};
+    std::vector<int32_t> cropsValues = {2, 4};
+    size_t bsDimNum = blockShapeValues.size();
+    gert::TilingContextPara tilingContextPara(
+        "BatchToSpaceND",
+        {
+            {{{2, 3, 4}, {2, 3, 4}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{bsDimNum}, {bsDimNum}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{bsDimNum, 2}, {bsDimNum, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
+        },
+        {
+            {{{1, 0, 4}, {1, 0, 4}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    TilingInfo tilingInfo;
+    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
+    ASSERT_TRUE(tilingRet);
+    std::vector<int64_t> expectWorkspaces = {0};
+    EXPECT_EQ(tilingInfo.workspaceSizes, expectWorkspaces);
+    EXPECT_EQ(tilingInfo.tilingKey, 0b0'00000000'00000000);
+    ASSERT_EQ(tilingInfo.tilingDataSize, sizeof(B2SNDSimtTilingData));
+    B2SNDSimtTilingData* data = reinterpret_cast<B2SNDSimtTilingData*>(tilingInfo.tilingData.get());
+    EXPECT_EQ(data->totalBlock, 1);
+    EXPECT_EQ(data->mainCoreBlock, 1);
+    EXPECT_EQ(data->needCoreNum, 1);
+    EXPECT_EQ(data->mainCoreNum, 1);
+    EXPECT_EQ(data->blockSize, 16384);
+    EXPECT_EQ(data->tailBlockSize, 0);
+    EXPECT_EQ(tilingInfo.blockNum, 1);
+}
+
+TEST_F(BatchToSpaceNDTilingSimtTest, BatchToSpaceNDTilingSimtTest_4d_smallshape)
 {
     std::vector<int32_t> blockShapeValues = {2, 3, 5, 7};
     std::vector<int32_t> cropsValues = {0, 0, 0, 0, 0, 0, 0, 0};
+    size_t bsDimNum = blockShapeValues.size();
     gert::TilingContextPara tilingContextPara(
         "BatchToSpaceND",
         {
             {{{2 * 3 * 5 * 7 * 2, 3, 5, 7, 2, 3}, {2 * 3 * 5 * 7 * 2, 3, 5, 7, 2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
-            {{{4}, {4}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
-            {{{4, 2}, {4, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
+            {{{bsDimNum}, {bsDimNum}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{bsDimNum, 2}, {bsDimNum, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
         },
         {
             {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
@@ -52,7 +86,7 @@ TEST_F(BatchToSpaceNDTilingSimtTest, BatchToSpaceNDTilingSimtTest_1)
     ASSERT_TRUE(tilingRet);
     std::vector<int64_t> expectWorkspaces = {0};
     EXPECT_EQ(tilingInfo.workspaceSizes, expectWorkspaces);
-    EXPECT_EQ(tilingInfo.tilingKey, 0b0'00000000);
+    EXPECT_EQ(tilingInfo.tilingKey, 0b0'00000000'00000000);
     ASSERT_EQ(tilingInfo.tilingDataSize, sizeof(B2SNDSimtTilingData));
     B2SNDSimtTilingData* data = reinterpret_cast<B2SNDSimtTilingData*>(tilingInfo.tilingData.get());
     EXPECT_EQ(data->totalBlock, 17);
