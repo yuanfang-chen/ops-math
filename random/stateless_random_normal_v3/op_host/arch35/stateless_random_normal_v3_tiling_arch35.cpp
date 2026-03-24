@@ -65,17 +65,15 @@ OpTilingConfig StatelessRandomNormalV3Tiling::BuildOpConfig()
         auto outputDesc = ctx->GetOutputDesc(OUTPUT_IDX_Y);
         OP_CHECK_NULL_WITH_CONTEXT(ctx, outputDesc);
         uint32_t extraBufNum = 0;
-
         auto meanTensor = ctx->GetInputTensor(INPUT_IDX_MEAN);
         OP_CHECK_NULL_WITH_CONTEXT(ctx, meanTensor);
         if (meanTensor->GetShapeSize() > 1) {
-            extraBufNum++;  // mean 为 Tensor，需要额外 1 个 float buffer
+            extraBufNum++;  
         }
-
         auto stdevTensor = ctx->GetInputTensor(INPUT_IDX_STDEV);
         OP_CHECK_NULL_WITH_CONTEXT(ctx, stdevTensor);
         if (stdevTensor->GetShapeSize() > 1) {
-            extraBufNum++;  // stdev 为 Tensor，需要额外 1 个 float buffer
+            extraBufNum++;  
         }
 
         bufNum = sizeof(float) * (BASE_SPLIT_UB_NUM + extraBufNum);
@@ -86,7 +84,6 @@ OpTilingConfig StatelessRandomNormalV3Tiling::BuildOpConfig()
     config.isNeedSyncAll = true;
     return config;
 }
-
 
 StatelessRandomNormalV3Tiling::StatelessRandomNormalV3Tiling(gert::TilingContext* ctx) : RandomTilingArch35(ctx, BuildOpConfig()){}
 
