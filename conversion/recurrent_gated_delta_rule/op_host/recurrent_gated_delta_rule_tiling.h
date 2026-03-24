@@ -125,6 +125,7 @@ protected:
     RecurrentGatedDeltaRuleTilingData tilingData_;
     RecurrentGatedDeltaRuleInfo inputParams_;
     UbCalcContext ubCalcCtx_;
+    ge::DataType inputDtype_{ge::DT_BF16};
 };
 
 } // namespace optiling

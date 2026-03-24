@@ -108,7 +108,7 @@ ge::graphStatus RecurrentGatedDeltaRuleTiling::DoOpTiling()
 
 ge::graphStatus RecurrentGatedDeltaRuleTiling::DoLibApiTiling()
 {
-    tilingKey_ = 0;
+    tilingKey_ = (inputDtype_ == ge::DT_FLOAT16) ? 1 : 0;
     return ge::GRAPH_SUCCESS;
 };
 
@@ -177,14 +177,16 @@ ge::graphStatus RecurrentGatedDeltaRuleTiling::AnalyzeDtype()
     auto queryDtype = context_->GetInputDesc(QUERY_INDEX)->GetDataType();
     auto keyDtype = context_->GetInputDesc(KEY_INDEX)->GetDataType();
     auto valueDtype = context_->GetInputDesc(VALUE_INDEX)->GetDataType();
-    OP_CHECK_IF(queryDtype != ge::DT_BF16 || keyDtype != ge::DT_BF16 || valueDtype != ge::DT_BF16,
-                OP_LOGE(context_->GetNodeName(), "query dtype, key dtype and value dtype should be bfloat16"),
+    OP_CHECK_IF((queryDtype != ge::DT_BF16 && queryDtype != ge::DT_FLOAT16) ||
+                    keyDtype != queryDtype || valueDtype != queryDtype,
+                OP_LOGE(context_->GetNodeName(), "query/key/value dtype should be bfloat16 or float16 and consistent"),
                 return ge::GRAPH_FAILED);
+    inputDtype_ = queryDtype;
 
     auto betaDtype = context_->GetInputDesc(BETA_INDEX)->GetDataType();
     auto stateDtype = context_->GetInputDesc(STATE_INDEX)->GetDataType();
-    OP_CHECK_IF(betaDtype != ge::DT_BF16 || stateDtype != ge::DT_BF16,
-                OP_LOGE(context_->GetNodeName(), "beta dtype and state dtype should be bfloat16"),
+    OP_CHECK_IF(betaDtype != queryDtype || stateDtype != queryDtype,
+                OP_LOGE(context_->GetNodeName(), "beta/state dtype should match query dtype"),
                 return ge::GRAPH_FAILED);
 
     auto cuSeqlensDtype = context_->GetInputDesc(CUSEQLENS_INDEX)->GetDataType();

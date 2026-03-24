@@ -78,7 +78,7 @@ TEST_F(RecurrentGatedDeltaRuleTilingTest, Test0)
             {{{}, {}}, ge::DT_BF16, ge::FORMAT_ND},
         },
         {
-            {"scale_value", Ops::Transformer::AnyValue::CreateFrom<float>(1.0)},
+            {"scale_value", Ops::Math::AnyValue::CreateFrom<float>(1.0)},
 
         },
         &compileinfo
@@ -128,7 +128,7 @@ TEST_F(RecurrentGatedDeltaRuleTilingTest, SelectsDoubleOutputBufferProfile)
             {{{}, {}}, ge::DT_BF16, ge::FORMAT_ND},
         },
         {
-            {"scale_value", Ops::Transformer::AnyValue::CreateFrom<float>(1.0)},
+            {"scale_value", Ops::Math::AnyValue::CreateFrom<float>(1.0)},
         },
         &compileinfo
     );

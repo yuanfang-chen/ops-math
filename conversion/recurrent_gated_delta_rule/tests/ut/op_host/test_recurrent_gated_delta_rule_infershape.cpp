@@ -70,7 +70,7 @@ TEST_F(RecurrentGatedDeltaRuleTest, Test0)
             {{{}, {}}, ge::DT_BF16, ge::FORMAT_ND},
         },
         {
-            {"scale_value", Ops::Transformer::AnyValue::CreateFrom<float>(1.0)},
+            {"scale_value", Ops::Math::AnyValue::CreateFrom<float>(1.0)},
         }
     );
 

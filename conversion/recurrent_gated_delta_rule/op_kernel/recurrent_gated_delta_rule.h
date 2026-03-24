@@ -281,11 +281,17 @@ private:
         }
     }
 
-    __aicore__ inline void ReduceSumBaseline(LocalTensor<float> &dstTensor, const LocalTensor<float> &srcTensor,
+    __aicore__ inline void ReduceSumBaseline(LocalTensor<float> &dstTensor, LocalTensor<float> &srcTensor,
                                              uint32_t rows)
     {
+#if defined(__CCE_AICORE__) && __CCE_AICORE__ == 200
+        for (uint32_t row = 0; row < rows; ++row) {
+            WholeReduceSum(dstTensor[row], srcTensor[row * alignK_], alignK_, 1, 1, 1, FP32_NUM_PER_BLOCK);
+        }
+#else
         uint32_t stateShape[2] = {rows, alignK_};
         ReduceSum<float, Pattern::Reduce::AR, true>(dstTensor, srcTensor, stateShape, true);
+#endif
     }
 
     __aicore__ inline void ReduceSumAddFold(LocalTensor<float> &dstTensor, LocalTensor<float> &srcTensor,
