@@ -21,6 +21,7 @@
 #include "arch35/sort_merge_sort.h"
 #include "arch35/merge_sort_big_size.h"
 #include "arch35/sort_merge_big_batch.h"
+#include "arch35/sort_radix_small_axis_batched.h"
 
 using namespace AscendC;
 using namespace Sort;
@@ -145,6 +146,20 @@ __global__ __aicore__ void sort(
                 op.Process();
             } else {
                 Sort::SortMergeBigBatch<DTYPE_X, DTYPE_Y2, false> op;
+                op.Init(x, y1, y2, usrWorkspace, &tilingData, &pipe);
+                op.Process();
+            }
+        }
+        return;
+    }
+    if constexpr (schId == 5) {
+        if constexpr (IsSameType<float, DTYPE_X>::value && IsSameType<int32_t, DTYPE_Y2>::value) {
+            if constexpr (isDescend == 1) {
+                Sort::SortRadixSmallAxisBatched<DTYPE_X, uint32_t, DTYPE_Y2, true> op;
+                op.Init(x, y1, y2, usrWorkspace, &tilingData, &pipe);
+                op.Process();
+            } else {
+                Sort::SortRadixSmallAxisBatched<DTYPE_X, uint32_t, DTYPE_Y2, false> op;
                 op.Init(x, y1, y2, usrWorkspace, &tilingData, &pipe);
                 op.Process();
             }

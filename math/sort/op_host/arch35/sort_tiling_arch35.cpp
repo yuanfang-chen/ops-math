@@ -15,6 +15,7 @@
 #include "sort_tiling_arch35.h"
 
 #include <iostream>
+#include <limits>
 
 #include "log/log.h"
 #include "platform/platform_info.h"
@@ -41,7 +42,14 @@ const uint32_t CONST_14 = 14;
 const uint64_t SCH_ID_2 = 2;
 const uint64_t SCH_ID_3 = 3;
 const uint64_t SCH_ID_4 = 4;
+const uint64_t SCH_ID_5 = 5;
 const uint32_t CONST_2 = 2;
+const uint32_t SMALL_AXIS_THRESHOLD = 16;
+const uint32_t SMALL_AXIS_RADIX_BITS = 8;
+const uint32_t SMALL_AXIS_LOCAL_INDEX_BYTES = 2;
+const uint32_t SMALL_AXIS_BUCKET_COUNTER_BYTES = 2;
+const uint32_t SMALL_AXIS_BATCH_ALIGN = 8;
+const uint32_t SMALL_AXIS_BATCH_MIN = 8;
 const uint32_t MULTI_CORE_MERGE_SORT_MAX_SIZE = 32768;
 const uint32_t MERGE_SORT_DEALING_LIST_NUM = 4;
 const uint32_t MERGE_SORT_DATASIZE = 8;
@@ -113,7 +121,8 @@ ge::graphStatus CheckInputAndOutput(gert::TilingContext *context, SortTileInfo &
     OP_CHECK_IF(ubSize <= static_cast<uint64_t>(SIMT_UB),
         OP_LOGE(context->GetNodeName(), "allUb must greater than simtUb, but is %lu", ubSize),
         return ge::GRAPH_FAILED);
-    sortTileInfo.blockUbSize = Ops::Base::GetUbBlockSize(context);
+    const uint32_t BLOCK_UB = Ops::Base::GetUbBlockSize(context);
+    sortTileInfo.blockUbSize = BLOCK_UB;
     OP_LOGI(context->GetNodeName(), "ubSize is %ld, blockUbSize %u", ubSize, sortTileInfo.blockUbSize);
     sortTileInfo.ubSize = ubSize;
     auto inputShapePtr = context->GetInputShape(0);
@@ -302,6 +311,171 @@ bool IsRadixSortOneCore(SortTileInfo &sortTileInfo)
     int64_t tmpUb = static_cast<int64_t>(sortTileInfo.tmpUbSize);
     OP_LOGI("RadixSortTiling", "remainUb is %ld, tmpUb is %ld", remainUb, tmpUb);
     return tmpUb <= remainUb;
+}
+
+uint32_t AlignDownSmallAxis(uint32_t value, uint32_t align)
+{
+    if (align == 0) {
+        return value;
+    }
+    return (value / align) * align;
+}
+
+uint32_t AlignUpSmallAxis(uint32_t value, uint32_t align)
+{
+    if (align == 0) {
+        return value;
+    }
+    return CeilDivMul<uint32_t>(static_cast<int64_t>(value), static_cast<int64_t>(align));
+}
+
+bool IsSmallAxisDataTypeSupported(const SortTileInfo &sortTileInfo)
+{
+    return sortTileInfo.dataType == ge::DT_FLOAT && sortTileInfo.y2DtypeSize == sizeof(int32_t);
+}
+
+uint32_t GetSmallAxisKeyBytes(ge::DataType dataType)
+{
+    if (dataType == ge::DT_FLOAT) {
+        return sizeof(uint32_t);
+    }
+    return 0;
+}
+
+uint32_t GetSmallAxisPassCount(uint32_t keyBytes, uint32_t radixBits)
+{
+    return CeilDiv(static_cast<int64_t>(keyBytes * 8), static_cast<int64_t>(radixBits));
+}
+
+uint32_t ComputeSmallAxisRowBytes(uint32_t elemCount, uint32_t elemBytes, uint32_t blockUbSize)
+{
+    if (blockUbSize == 0) {
+        return 0;
+    }
+    uint64_t rawBytes = static_cast<uint64_t>(elemCount) * static_cast<uint64_t>(elemBytes);
+    if (rawBytes > static_cast<uint64_t>(std::numeric_limits<uint32_t>::max())) {
+        return 0;
+    }
+    return AlignUpSmallAxis(static_cast<uint32_t>(rawBytes), blockUbSize);
+}
+
+uint32_t ComputeSmallAxisBytesPerSeg(const SortTileInfo &sortTileInfo, uint32_t keyBytes, uint32_t bucketNum)
+{
+    if (sortTileInfo.blockUbSize == 0) {
+        return 0;
+    }
+    const uint32_t BLOCK_UB = sortTileInfo.blockUbSize;
+    // Small-axis path UB budget uses BLOCK_UB = Ops::Base::GetUbBlockSize() as the
+    // unified alignment granularity for every row stride and per-segment buffer size.
+    uint32_t segmentLen = static_cast<uint32_t>(sortTileInfo.sortAxisNum);
+    uint32_t valueRowBytes = ComputeSmallAxisRowBytes(segmentLen, sortTileInfo.dtypeSize, BLOCK_UB);
+    uint32_t keyRowBytes = ComputeSmallAxisRowBytes(segmentLen, keyBytes, BLOCK_UB);
+    uint32_t idxRowBytes = ComputeSmallAxisRowBytes(segmentLen, SMALL_AXIS_LOCAL_INDEX_BYTES, BLOCK_UB);
+    uint32_t bucketRowBytes = ComputeSmallAxisRowBytes(bucketNum, SMALL_AXIS_BUCKET_COUNTER_BYTES, BLOCK_UB);
+    if (valueRowBytes == 0 || keyRowBytes == 0 || idxRowBytes == 0 || bucketRowBytes == 0) {
+        return 0;
+    }
+
+    uint64_t bytesPerSeg = static_cast<uint64_t>(CONST_2) *
+                           (static_cast<uint64_t>(valueRowBytes) + static_cast<uint64_t>(keyRowBytes) +
+                               static_cast<uint64_t>(idxRowBytes)) +
+                           static_cast<uint64_t>(bucketRowBytes);
+    if (bytesPerSeg > static_cast<uint64_t>(std::numeric_limits<uint32_t>::max())) {
+        return 0;
+    }
+    return static_cast<uint32_t>(bytesPerSeg);
+}
+
+bool EstimateSmallAxisBatching(const SortTileInfo &sortTileInfo, uint32_t &batchSize, uint32_t &batchNum,
+    uint32_t &blockDim, uint32_t &bucketNum, uint32_t &passCount, uint32_t &keyBytes)
+{
+    if (!IsSmallAxisDataTypeSupported(sortTileInfo)) {
+        return false;
+    }
+    if (sortTileInfo.sortAxisNum <= 0 || sortTileInfo.sortAxisNum > SMALL_AXIS_THRESHOLD) {
+        return false;
+    }
+    if (sortTileInfo.unSortDimNum <= 1) {
+        return false;
+    }
+    if (sortTileInfo.blockUbSize == 0) {
+        return false;
+    }
+    keyBytes = GetSmallAxisKeyBytes(sortTileInfo.dataType);
+    if (keyBytes == 0) {
+        return false;
+    }
+    bucketNum = static_cast<uint32_t>(1U << SMALL_AXIS_RADIX_BITS);
+    passCount = GetSmallAxisPassCount(keyBytes, SMALL_AXIS_RADIX_BITS);
+    uint32_t reserveUb = UB_CONST_INT32;
+    if (sortTileInfo.ubSize <= SIMT_UB + reserveUb) {
+        return false;
+    }
+    uint32_t usableUb = sortTileInfo.ubSize - SIMT_UB - reserveUb;
+    uint32_t bytesPerSeg = ComputeSmallAxisBytesPerSeg(sortTileInfo, keyBytes, bucketNum);
+    if (bytesPerSeg == 0 || usableUb < bytesPerSeg) {
+        return false;
+    }
+    uint32_t sUbMax = usableUb / bytesPerSeg;
+    if (sUbMax == 0) {
+        return false;
+    }
+    uint32_t sParallelMax = static_cast<uint32_t>(std::max<int64_t>(1,
+        sortTileInfo.unSortDimNum / std::max<int64_t>(1, static_cast<int64_t>(sortTileInfo.maxCoreNum))));
+    uint32_t sCandidate = std::min(sUbMax, sParallelMax);
+    sCandidate = std::max(sCandidate, SMALL_AXIS_BATCH_MIN);
+    sCandidate = std::min(sCandidate, sUbMax);
+    batchSize = AlignDownSmallAxis(sCandidate, SMALL_AXIS_BATCH_ALIGN);
+    if (batchSize == 0) {
+        batchSize = 1;
+    }
+    batchNum = CeilDiv(sortTileInfo.unSortDimNum, static_cast<int64_t>(batchSize));
+    blockDim = std::min(sortTileInfo.maxCoreNum, batchNum);
+    if (batchNum == 0 || blockDim == 0) {
+        return false;
+    }
+    return true;
+}
+
+bool IsSmallAxisBatchedRadix(SortTileInfo &sortTileInfo)
+{
+    uint32_t batchSize = 0;
+    uint32_t batchNum = 0;
+    uint32_t blockDim = 0;
+    uint32_t bucketNum = 0;
+    uint32_t passCount = 0;
+    uint32_t keyBytes = 0;
+    return EstimateSmallAxisBatching(sortTileInfo, batchSize, batchNum, blockDim, bucketNum, passCount, keyBytes);
+}
+
+void GetSmallAxisBatchedRadix(gert::TilingContext *context, SortTileInfo &sortTileInfo)
+{
+    uint32_t batchSize = 0;
+    uint32_t batchNum = 0;
+    uint32_t blockDim = 0;
+    uint32_t bucketNum = 0;
+    uint32_t passCount = 0;
+    uint32_t keyBytes = 0;
+    bool ok = EstimateSmallAxisBatching(sortTileInfo, batchSize, batchNum, blockDim, bucketNum, passCount, keyBytes);
+    if (!ok) {
+        return;
+    }
+    sortTileInfo.numTileDataSize = static_cast<uint32_t>(sortTileInfo.sortAxisNum);
+    sortTileInfo.keyParams0 = batchSize;
+    sortTileInfo.keyParams1 = batchNum;
+    sortTileInfo.keyParams2 = bucketNum;
+    sortTileInfo.keyParams3 = passCount;
+    sortTileInfo.keyParams4 = SMALL_AXIS_RADIX_BITS;
+    sortTileInfo.keyParams5 = keyBytes;
+    sortTileInfo.coreNumNeed = blockDim;
+    sortTileInfo.lastDimNeedCore = blockDim;
+    sortTileInfo.lastDimTileNum = 1;
+    sortTileInfo.unsortedDimParallel = blockDim;
+    sortTileInfo.sortLoopTimes = batchNum;
+    sortTileInfo.tmpUbSize = 0;
+    size_t *userWorkSpaceSize = context->GetWorkspaceSizes(1);
+    userWorkSpaceSize[0] = 0;
+    context->SetScheduleMode(1);
 }
 
 uint32_t ComputeRemainUb(SortTileInfo &sortTileInfo, uint32_t tileData, uint32_t ubExtra, uint32_t tileFactor)
@@ -743,7 +917,10 @@ ge::graphStatus RadixSortTiling(gert::TilingContext *context, int32_t maxCoreNum
     sortTileInfo.isInt32 = static_cast<uint32_t>(isInt32);
     OP_LOGI(context->GetNodeName(), "isInt32 is %lu, isDescend is %lu", isInt32, isDescend);
     uint64_t schId = static_cast<uint64_t>(0);
-    if (IsMergeSort(sortTileInfo)) {
+    if (IsSmallAxisBatchedRadix(sortTileInfo)) {
+        schId = SCH_ID_5;
+        GetSmallAxisBatchedRadix(context, sortTileInfo);
+    } else if (IsMergeSort(sortTileInfo)) {
         schId = static_cast<uint64_t>(0);
         GetMergeSort(context, sortTileInfo);
     } else if (IsMergeSortMultiCore(sortTileInfo)) {
