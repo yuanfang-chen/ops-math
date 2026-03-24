@@ -46,6 +46,8 @@ static constexpr int64_t OUTPUT_INDEX_Y = 0;
 
 static constexpr size_t MAX_DIM_SIZE_X = 64;
 
+static constexpr int64_t CACHE_LINE_SIZE = 64;
+
 
 // ============================================================================
 // 平台信息获取
