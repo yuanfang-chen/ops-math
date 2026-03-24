@@ -96,7 +96,8 @@ TEST_F(RealTest, test_case_complex64)
     tilingData->tilingKey = 2;  // COMPLEX64_MODE
 
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    auto func = real;
+    using RealFuncType = void(*)(GM_ADDR, GM_ADDR, GM_ADDR, GM_ADDR);
+    RealFuncType func = reinterpret_cast<RealFuncType>(real);
     ICPU_RUN_KF(func, blockDim, x, y, workspace, (uint8_t*)(tilingData));
 
     std::string fileName = "./real_data/complex64_output_real.bin";
@@ -150,7 +151,8 @@ TEST_F(RealTest, test_case_float16)
     tilingData->tilingKey = 4;  // FLOAT16_MODE
 
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    auto func = real;
+    using RealFuncType = void(*)(GM_ADDR, GM_ADDR, GM_ADDR, GM_ADDR);
+    RealFuncType func = reinterpret_cast<RealFuncType>(real);
     ICPU_RUN_KF(func, blockDim, x, y, workspace, (uint8_t*)(tilingData));
 
     std::string fileName = "./real_data/float16_output_real.bin";
@@ -204,7 +206,8 @@ TEST_F(RealTest, test_case_float32)
     tilingData->tilingKey = 5;  // FLOAT_MODE
 
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    auto func = real;
+    using RealFuncType = void(*)(GM_ADDR, GM_ADDR, GM_ADDR, GM_ADDR);
+    RealFuncType func = reinterpret_cast<RealFuncType>(real);
     ICPU_RUN_KF(func, blockDim, x, y, workspace, (uint8_t*)(tilingData));
 
     std::string fileName = "./real_data/float32_output_real.bin";
