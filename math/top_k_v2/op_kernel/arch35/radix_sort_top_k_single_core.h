@@ -107,6 +107,7 @@ private:
     uint32_t tailTileNum_ = 0;
     // B轴尾块大小
     uint32_t tailBatchNum_ = 0;
+    bool needSortWithIndex_ = false;
 
     UNSIGNED_TYPE histDataMask = 0;
     UNSIGNED_TYPE highBitMask = 0;
@@ -161,6 +162,12 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
     workSpaceOffset = workSpaceOffset * sizeof(T_INDEX);
 
     if (IS_SORT) {
+        if (this->k_ <= SUPPORT_SORT_MAX_SIZE && this->k_ * sizeof(T) <= SUPPORT_SORT_MAX_BYTE_SIZE) {
+            needSortWithIndex_ = false;
+        }
+        needSortWithIndex_ = true;
+    }
+    if (needSortWithIndex_) {
         // sort 尾轴的大小
         uint32_t lastAxisNumForSort = tilingData->lastAxisNumForSort;
         // sort 外轴的大小
@@ -213,8 +220,8 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
     for(int32_t i = 0; i < loopCount; i++) {
         ProcessSingleTopK(i);
     }
-    this->tPipe_->Reset();
-    if (IS_SORT) {
+    if (needSortWithIndex_) {
+        this->tPipe_->Reset();
         sortwithindexForTopK<T_INDEX_TO>(topkValuesGmAddr_, topkIndicesGmAddr_, valueAddr_, indicesAddr_,
             sortWithIndexWorkspace_, tilingDataPtr_, this->tPipe_);
     }
@@ -357,6 +364,11 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
     }
     // 调用高阶API计算TopTileK，并搬运到输出Gm上
     CalTileTopK2CopyOut(loopTime);
+
+    // 如果需要，则在核内进行排序 
+    if (IS_SORT && !needSortWithIndex_) {
+        SortTopKRes(loopTime); 
+    }
 }
 
 template <typename T, typename UNSIGNED_TYPE, int32_t NUM_PASS, bool IS_LARGEST, bool IS_SORT, typename T_INDEX, typename T_INDEX_TO>
@@ -492,7 +504,7 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
     AscendC::LocalTensor<T> valuesLocal = this->valuesQue_.template DeQue<T>();
     AscendC::DataCopyExtParams dataCopyParamValue{static_cast<uint16_t>(1),
                                                 static_cast<uint32_t>(k * sizeof(T)), 0, 0, 0};
-    if (IS_SORT) {
+    if (needSortWithIndex_) {
         AscendC::DataCopyPad(topkValuesGm_[offset], valuesLocal, dataCopyParamValue);
     } else {
         AscendC::DataCopyPad(this->valuesGm_[offset], valuesLocal, dataCopyParamValue);
@@ -503,7 +515,7 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
     AscendC::LocalTensor<T_INDEX_TO> indicesLocal = this->indicesQue_.template DeQue<T_INDEX_TO>();
     AscendC::DataCopyExtParams dataCopyParamIndex{static_cast<uint16_t>(1),
                                                 static_cast<uint32_t>(k * sizeof(T_INDEX_TO)), 0, 0, 0};
-    if (IS_SORT) {
+    if (needSortWithIndex_) {
         AscendC::DataCopyPad(topkIndicesGm_[offset], indicesLocal, dataCopyParamIndex);
     } else {
         AscendC::DataCopyPad(this->indicesGm_[offset], indicesLocal, dataCopyParamIndex);

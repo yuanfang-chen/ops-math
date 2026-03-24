@@ -44,6 +44,7 @@ const uint32_t INT32_BYTE = 4;
 const uint32_t SORT_AND_TOP_K_THRESHOLD = 10000000;
 const uint32_t CONST_SIMT_SPACE = 32768; // 获取到的UB大小需要预留32KB给simt
 const uint32_t SUPPORT_SORT_MAX_BYTE_SIZE = 8000;
+const uint32_t SUPPORT_SORT_MAX_SIZE = 2000;
 const float LAST_LOOP_CORE_UTILIZATION = 0.7;
 const uint32_t SMALL_LOOP_UPPER_NUM = 4;
 const uint32_t SMALL_LOOP_LOWER_NUM = 2;
@@ -1142,10 +1143,20 @@ void PrintTilindDataSort(gert::TilingContext *context, topkV2DataInfo::SortTileI
     return;
 }
 
-bool needSortWithIndex(TopKV2TilingDataSimd& topkTilingData, bool isSorted)
+bool needSortWithIndex(TopKV2TilingDataSimd& topkTilingData, bool isSorted, ge::DataType dataType)
 {
-    if (isSorted && (topkTilingData.get_modeType() == topkV2DataInfo::SINGLE_CORE_MODE ||
-        topkTilingData.get_modeType() == topkV2DataInfo::MULT_CORE_MODE)) {
+    if (isSorted && topkTilingData.get_modeType() == topkV2DataInfo::MULT_CORE_MODE &&) {
+        if(topkTilingData.get_topKRealValue() <= SUPPORT_SORT_MAX_SIZE) {
+            return false;
+        }
+        return true;
+    }
+    uint32_t xDtypeSize = static_cast<uint32_t>(topkV2DataInfo::tilingDataTypeBitMap.find(dataType)->second);
+    if (isSorted && topkTilingData.get_modeType() == topkV2DataInfo::SINGLE_CORE_MODE) {
+        if (topkTilingData.get_topKRealValue() <= SUPPORT_SORT_MAX_SIZE &&
+            topkTilingData.get_topKRealValue() * xDtypeSize <= SUPPORT_SORT_MAX_BYTE_SIZE) {
+            return false;
+        }
         return true;
     }
     return false;
@@ -1378,7 +1389,7 @@ ge::graphStatus TopKV2Tiling(gert::TilingContext* context, int32_t maxCoreNum)
     }
 
     // sortWithIndex tiling&workspace计算流程，
-    if (needSortWithIndex(topkTilingData, *isSorted)) {
+    if (needSortWithIndex(topkTilingData, *isSorted, dataType)) {
         OP_CHECK_IF(sortWithIndex::RadixSortTilingOfIdx(context, topkTilingData, maxCoreNum, &usrSize) != ge::GRAPH_SUCCESS,
             OP_LOGE(context->GetNodeName(), "SortWithIndex Tiling Simt calc failed"), return ge::GRAPH_FAILED);
     }
