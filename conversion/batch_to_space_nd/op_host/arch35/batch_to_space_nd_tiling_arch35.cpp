@@ -281,7 +281,13 @@ ge::graphStatus BatchToSpaceNDTiling::CheckBlockShape()
     originBlockShapeDim_ = blockShape.GetDimNum();
     OP_CHECK_IF(
         originBlockShapeDim_ < MIN_BLOCK_SHAPE_DIM,
-        OP_LOGE(context_, "the dim of block_shape should be more than %lu", MIN_BLOCK_SHAPE_DIM),
+        OP_LOGE(context_, "the dimension of block_shape should be greater than %lu", MIN_BLOCK_SHAPE_DIM),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        originBlockShapeDim_ >= originInput_.rank,
+        OP_LOGE(
+            context_, "input rank (%u) should be greater than the dimension of block_shape (%lu)", originInput_.rank,
+            originBlockShapeDim_),
         return ge::GRAPH_FAILED);
 
     // block_shape 为正数
