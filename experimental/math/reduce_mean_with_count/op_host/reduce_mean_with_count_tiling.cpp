@@ -44,7 +44,7 @@ static constexpr int64_t ATTR_INDEX_KEEP_DIMS = 1;
 
 static constexpr int64_t OUTPUT_INDEX_Y = 0;
 
-static constexpr size_t MAX_DIM_SIZE_X = 64;
+static constexpr size_t MAX_DIM_SIZE_X = 8;
 
 static constexpr int64_t CACHE_LINE_SIZE = 64;
 
