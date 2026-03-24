@@ -251,7 +251,6 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevBothTensor(cons
             }
         }
     }
-
     meanInQue_.FreeTensor(meanLocal);
     stdevInQue_.FreeTensor(stdevLocal);
     outQue_.EnQue(yOutput);
@@ -305,7 +304,6 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevMeanScalar(cons
             }
         }
     }
-
     stdevInQue_.FreeTensor(stdevLocal);
     outQue_.EnQue(yOutput);
 }
@@ -358,7 +356,6 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevStdevScalar(con
             }
         }
     }
-
     meanInQue_.FreeTensor(meanLocal);
     outQue_.EnQue(yOutput);
 }
