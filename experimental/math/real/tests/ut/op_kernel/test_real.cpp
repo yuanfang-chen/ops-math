@@ -11,7 +11,7 @@
 #include <array>
 #include <vector>
 #include "gtest/gtest.h"
-#include "../../../op_kernel/real_tiling_data.h"
+#include "../../../../op_host/real_tiling.h"
 
 #ifdef __CCE_KT_TEST__
 #include "tikicpulib.h"
