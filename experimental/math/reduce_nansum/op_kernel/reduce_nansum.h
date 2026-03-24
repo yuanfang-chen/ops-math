@@ -212,12 +212,11 @@ __aicore__ inline void ReduceNansum<T>::ReduceNansumAxes0(){
         AscendC::LocalTensor<T> tileLocal = inQueueInput.DeQue<T>();
         AscendC::LocalTensor<float> tileFloat = tmpFloat.Get<float>();
 
-        if(keyType == 1){ 
+        // 使用if constexpr编译时判断类型,避免bf16类型转换错误
+        if constexpr (std::is_same_v<T, float>) {
+            AscendC::DataCopy(tileFloat, tileLocal, curTileLen);
+        } else {
             AscendC::Cast(tileFloat, tileLocal, AscendC::RoundMode::CAST_NONE, curTileLen);
-        }else{
-            for(uint32_t i = 0; i < curTileLen; ++i){
-                tileFloat.SetValue(i, tileLocal.GetValue(i));
-            }
         }
 
         // Replace NaN with 0
@@ -283,12 +282,11 @@ __aicore__ inline void ReduceNansum<T>::ReduceNansumAxes1(){
         CopyIn(t);
         AscendC::LocalTensor<T> tileLocal = inQueueInput.DeQue<T>();
         AscendC::LocalTensor<float> tileFloat = tmpFloat.Get<float>();
-        if(keyType == 1){
+        // 使用if constexpr编译时判断类型,避免bf16类型转换错误
+        if constexpr (std::is_same_v<T, float>) {
+            AscendC::DataCopy(tileFloat, tileLocal, curTileLen);
+        } else {
             AscendC::Cast(tileFloat, tileLocal, AscendC::RoundMode::CAST_NONE, curTileLen);
-        }else{ 
-            for(uint32_t i = 0; i < curTileLen; ++i){
-                tileFloat.SetValue(i, tileLocal.GetValue(i));
-            }
         }
 
         // Replace NaN with 0
@@ -350,12 +348,11 @@ __aicore__ inline void ReduceNansum<T>::ReduceNansumAxesAll(){
         AscendC::LocalTensor<T> tileLocal = inQueueInput.DeQue<T>();
 
         AscendC::LocalTensor<float> tileFloat = tmpFloat.Get<float>();
-        if(keyType == 1){ 
+        // 使用if constexpr编译时判断类型,避免bf16类型转换错误
+        if constexpr (std::is_same_v<T, float>) {
+            AscendC::DataCopy(tileFloat, tileLocal, curTileLen);
+        } else {
             AscendC::Cast(tileFloat, tileLocal, AscendC::RoundMode::CAST_NONE, curTileLen);
-        }else{
-            for(uint32_t i = 0; i < curTileLen; ++i){
-                tileFloat.SetValue(i, tileLocal.GetValue(i));
-            }
         }
 
         // Replace NaN with 0
