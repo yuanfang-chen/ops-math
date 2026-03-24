@@ -25,10 +25,13 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
     GM_ADDR x, GM_ADDR count, GM_ADDR count_sum, GM_ADDR y, GM_ADDR workspace,
     const ReduceMeanWithCountTilingData* tilingData)
 {
-    const int64_t fullInputBlockLen = n_A * sn_R * tilingData->arsFAxis.sf_AlignedToVectorW;
-    const int64_t reduce1BlockLen = n_A * sn_R * tilingData->arsFAxis.sfa_AlignedToVectorW;
-    const int64_t reduce2BlockLen = 2 * tilingData->arsFAxis.sfa_AlignedToVectorW;
-    const int64_t outBlockLen = n_A * tilingData->arsFAxis.sfa_AlignedToVectorW;
+    const auto n_A = tilingData->n_a;
+    const auto sn_R = tilingData->n_r / AscendC::GetBlockNum();
+
+    const int64_t fullInputBlockLen = n_A * sn_R * tilingData->sf_AlignedToVectorW;
+    const int64_t reduce1BlockLen = n_A * sn_R * tilingData->sfa_AlignedToVectorW;
+    const int64_t reduce2BlockLen = 2 * tilingData->sfa_AlignedToVectorW;
+    const int64_t outBlockLen = n_A * tilingData->sfa_AlignedToVectorW;
 
     const int64_t blockIdx = AscendC::GetBlockIdx();
 
@@ -70,27 +73,27 @@ template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ClearAccumulatedSum(const Method1Block &block) {
     LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
     DTYPE zero{0};
-    AscendC::Duplicate(accumulatedResult, zero, block.snA*tilingData->arsFAxis.sfa_AlignedToVectorW);
+    AscendC::Duplicate(accumulatedResult, zero, block.snA*tilingData->sfa_AlignedToVectorW);
 }
 
 
 template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessA()
 {
-    const Method1BlockAxis &axis1 = tilingData->method1BlockAxis;
     Method1Block method1Block;
-    uint64_t &A = method1Block.A;
-    uint64_t &R = method1Block.A;
-
-    method1Block.blockIdx = AscendC::GetBlockIdx();
 
     for (uint64_t A = 0; A < tilingData->N_a; A+=tilingData->n_a) {
         method1Block.A = A;
-        method1Block.snA = Get_s_nA(method1Block, tilingData->method1BlockAxis);
+        method1Block.snA = AscendC::Std::min(tilingData->N_a, A+tilingData->n_a)-A;
         ClearAccumulatedSum(method1Block);
         
-        for (roundR = 0; roundR < tilingData->N_r; roundR+=tilingData->n_r) {
-            uint64_t availableCores = GetAvailableRCores(method1Block, tilingData->method1BlockAxis);
+        for (uint64_t R = 0; R < tilingData->N_r; R+=tilingData->n_r) {
+            const uint64_t current_n_r = AscendC::Std::min(tilingData->N_r, R+tilingData->n_r) - R;
+            const uint64_t current_sn_r_small = current_n_r / AscendC::GetBlockNum();
+            const auto current_big_cores = current_n_r % AscendC::GetBlockNum();
+
+            method1Block.snR = current_sn_r_small + (AscendC::GetBlockIdx() < current_big_cores ? 1 : 0);
+
             if(method1Block.snR > 0) {
                 CopyInA(method1Block);
                 ReduceInsideCore(method1Block);

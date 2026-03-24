@@ -30,10 +30,26 @@ static constexpr double LAMBDA_2 = 1.0; //性能超参数，搜索确定
 #include "reduce_mean_with_count_address.h"
 
 struct ReduceMeanWithCountTilingData {
-    ARsFAxis arsFAxis;
-    int64_t N_r, N_a;
-    int64_t n_r, n_a;
+    AQAxis A_QAxis;
+    QAxis R_QAxis;
+
+    // 完整小块、不完整小块
+    int sf[2];
+    int sf_AlignedToVectorW;
+    int sfa[2];
+    int sfa_AlignedToVectorW;
+
+    int32_t f;
+
+    int32_t e, s, es;
+
+    uint64_t mask[SMALL_BLOCK_A_COORDS_UPPER][4];
+
+    bool isAIncomplete;
+    bool isRIncomplete;
+
+    uint64_t N_r, N_a;
+    uint64_t n_r, n_a;
     int64_t ylen;
-    Method1BlockAxis method1BlockAxis;
 };
 #endif

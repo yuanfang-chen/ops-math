@@ -30,6 +30,10 @@
 #define REDUCE_MEAN_WITH_COUNT_HALF 1
 #define REDUCE_MEAN_WITH_COUNT_BF 27
 
+#ifndef LOCAL
+#include "graph/c_types.h"
+#endif
+
 ASCENDC_TPL_ARGS_DECL(
     ReduceMeanWithCount,
     ASCENDC_TPL_DATATYPE_DECL(D_T_X, C_DT_FLOAT16, C_DT_BF16, C_DT_FLOAT, ASCENDC_TPL_INPUT(0)),

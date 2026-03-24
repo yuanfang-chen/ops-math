@@ -18,6 +18,7 @@
 
 #include "kernel_operator.h"
 #include "reduce_mean_with_count_address.h"
+#include "reduce_mean_with_count_tiling_data.h"
 
 namespace NsReduceMeanWithCount {
 __aicore__ inline static int64_t GetPhysicalOffsetByQAxis(uint64_t Q, const QAxis &axis)
@@ -40,69 +41,69 @@ __aicore__ inline static int64_t GetPhysicalOutputOffsetByAAxis(uint64_t A, cons
     return res;    
 }
 
-__aicore__ inline static int64_t GetPhysicalInputOffsetByARPos(ARPos pos, const ARsFAxis &axis)
+__aicore__ inline static int64_t GetPhysicalInputOffsetByARPos(ARPos pos, const ReduceMeanWithCountTilingData *tiling)
 {
-    return GetPhysicalOffsetByQAxis(pos.A, axis.A_QAxis) + 
-        GetPhysicalOffsetByQAxis(pos.R, axis.R_QAxis);
+    return GetPhysicalOffsetByQAxis(pos.A, tiling->A_QAxis) + 
+        GetPhysicalOffsetByQAxis(pos.R, tiling->R_QAxis);
 }
 
 
 __aicore__ inline static PhysicalAddressBlock toPhysicalAddressBlockInput(
-    const ARPos &pos, const ARsFAxis &axis
+    const ARPos &pos, const ReduceMeanWithCountTilingData *tiling
 )
 {
     PhysicalAddressBlock res;
-    res.begin = GetPhysicalOffsetByQAxis(pos.A, axis.A_QAxis) + 
-        GetPhysicalOffsetByQAxis(pos.R, axis.R_QAxis);
+    res.begin = GetPhysicalOffsetByQAxis(pos.A, tiling->A_QAxis) + 
+        GetPhysicalOffsetByQAxis(pos.R, tiling->R_QAxis);
     bool isIncomplete = 
-        (axis.isAIncomplete || axis.isRIncomplete) &&
-        (res.begin / axis.f % axis.e + axis.s > axis.e);
-    res.len = axis.sf[isIncomplete];
+        (tiling->isAIncomplete || tiling->isRIncomplete) &&
+        (res.begin / tiling->f % tiling->e + tiling->s > tiling->e);
+    res.len = tiling->sf[isIncomplete];
     return res;
 }
 
 __aicore__ inline static PhysicalAddressBlock toPhysicalAddressBlockOutput(
-    const ARPos &pos, const ARsFAxis &axis
+    const ARPos &pos, const ReduceMeanWithCountTilingData *tiling
 )
 {
     PhysicalAddressBlock res;
-    res.begin = GetPhysicalOutputOffsetByAAxis(pos.A, axis.A_QAxis);
+    res.begin = GetPhysicalOutputOffsetByAAxis(pos.A, tiling->A_QAxis);
 
     bool isAIncomplete = 
-        (axis.isAIncomplete) &&
-        (pos.A % axis.A_QAxis.len[0] + 1 == pos.A % axis.A_QAxis.len[0]);
-    res.len = axis.sfa[isAIncomplete];
+        (tiling->isAIncomplete) &&
+        (pos.A % tiling->A_QAxis.len[0] + 1 == pos.A % tiling->A_QAxis.len[0]);
+    res.len = tiling->sfa[isAIncomplete];
     return res;
 }
 
 __aicore__ inline static PhysicalAddressBlock toPhysicalAddressBlockOutput(
-    size_t Apos, const ARsFAxis &axis
+    size_t Apos, const ReduceMeanWithCountTilingData *tiling
 )
 {
     PhysicalAddressBlock res;
-    res.begin = GetPhysicalOutputOffsetByAAxis(Apos, axis.A_QAxis);
+    res.begin = GetPhysicalOutputOffsetByAAxis(Apos, tiling->A_QAxis);
 
     bool isAIncomplete = 
-        (axis.isAIncomplete) &&
-        (Apos % axis.A_QAxis.len[0] + 1 == Apos % axis.A_QAxis.len[0]);
-    res.len = axis.sfa[isAIncomplete];
+        (tiling->isAIncomplete) &&
+        (Apos % tiling->A_QAxis.len[0] + 1 == Apos % tiling->A_QAxis.len[0]);
+    res.len = tiling->sfa[isAIncomplete];
     return res;
 }
 
 // 搬入数据按 R 为行 A 为列进行存储，便于单个核心Add
 // 每行 s_nA 个大块，每个块对齐至 sF_AlignedToVectorW
 __aicore__ inline static PhysicalAddressBlock toPhysicalAddressBlockStorage(
-    ARPos pos, int64_t s_nA, const ARsFAxis &axis
+    ARPos pos, int64_t s_nA, const ReduceMeanWithCountTilingData *tiling
 )
 {
     PhysicalAddressBlock res;
-    res.begin = (pos.R * s_nA + pos.A) * axis.sf_AlignedToVectorW;
+    res.begin = (pos.R * s_nA + pos.A) * tiling->sf_AlignedToVectorW;
     
     
     bool isAIncomplete = 
-        (axis.isAIncomplete) &&
-        (pos.A % axis.A_QAxis.len[0] + 1 == pos.A % axis.A_QAxis.len[0]);
-    res.len = axis.sf[isAIncomplete];
+        (tiling->isAIncomplete) &&
+        (pos.A % tiling->A_QAxis.len[0] + 1 == pos.A % tiling->A_QAxis.len[0]);
+    res.len = tiling->sf[isAIncomplete];
     return res;
 }
 

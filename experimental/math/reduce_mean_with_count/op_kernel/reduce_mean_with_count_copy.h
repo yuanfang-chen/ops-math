@@ -29,14 +29,13 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInA(const Method1Block
     AscendC::LocalTensor<T> countLocal = inputQueueCount_.AllocTensor<T>();
     AscendC::LocalTensor<T> countSumLocal = inputQueueCountSum_.AllocTensor<T>();
 
-    ARPos inputPos = toARPos(block, tilingData->method1BlockAxis, tilingData->n_r);
 
     PhysicalAddressBlock inputAddressBlock, storageAddressBlock;
 
     for (uint64_t r = 0; r < block.snR; r++) {
         for (uint64_t a = 0; a < block.snA; a++) {
-            inputAddressBlock = toPhysicalAddressBlockInput(ARPos{inputPos.A+a, inputPos.R+r}, tilingData->arsFAxis);
-            storageAddressBlock = toPhysicalAddressBlockStorage(ARPos{a,r}, block.snA, tilingData->arsFAxis);
+            inputAddressBlock = toPhysicalAddressBlockInput(ARPos{block.A+a, block.R+r}, tilingData);
+            storageAddressBlock = toPhysicalAddressBlockStorage(ARPos{a,r}, block.snA, tilingData);
 
             CopyInSmallBlock(
                 xLocal,
@@ -45,7 +44,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInA(const Method1Block
                 inputAddressBlock.begin,
                 storageAddressBlock.begin,
                 storageAddressBlock.len,
-                tilingData->arsFAxis.sf_AlignedToVectorW
+                tilingData->sf_AlignedToVectorW
             );
         }
     }
@@ -96,9 +95,9 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::Accumulate(const Method1Bl
 
     uint64_t dst_begin = 0, src_begin = 0;
     for (int64_t core_a = 0; core_a < block.snA; core_a++) {
-        AscendC::Add(accumulatedResult[dst_begin], accumulatedResult[dst_begin], reducedTempTensor[src_begin], tilingData->arsFAxis.sfa[0]);
-        dst_begin += tilingData->arsFAxis.sfa_AlignedToVectorW;
-        src_begin += block.snR * tilingData->arsFAxis.sfa_AlignedToVectorW;
+        AscendC::Add(accumulatedResult[dst_begin], accumulatedResult[dst_begin], reducedTempTensor[src_begin], tilingData->sfa[0]);
+        dst_begin += tilingData->sfa_AlignedToVectorW;
+        src_begin += block.snR * tilingData->sfa_AlignedToVectorW;
     }
 }
 
@@ -110,13 +109,13 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOutA(const Method1Bloc
     LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
 
     PRINTF("accumulatedResult A=%lu, R=%lu\n", block.A, block.R);
-    DumpTensor(accumulatedResult, __LINE__+20000, block.snA * tilingData->arsFAxis.sfa_AlignedToVectorW);
+    DumpTensor(accumulatedResult, __LINE__+20000, block.snA * tilingData->sfa_AlignedToVectorW);
 
     AscendC::LocalTensor<T> outputLocal = outputQueueY_.AllocTensor<T>();
     if constexpr(std::is_same<T,DTYPE>::value) {
-        AscendC::DataCopy(outputLocal, accumulatedResult, block.snA * tilingData->arsFAxis.sfa_AlignedToVectorW);
+        AscendC::DataCopy(outputLocal, accumulatedResult, block.snA * tilingData->sfa_AlignedToVectorW);
     } else {
-        AscendC::Cast(outputLocal, accumulatedResult, RoundMode::CAST_ODD, block.snA * tilingData->arsFAxis.sfa_AlignedToVectorW);
+        AscendC::Cast(outputLocal, accumulatedResult, RoundMode::CAST_ODD, block.snA * tilingData->sfa_AlignedToVectorW);
     }
     outputQueueY_.EnQue<T>(outputLocal);
 
@@ -124,17 +123,16 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOutA(const Method1Bloc
 
     outputLocal = outputQueueY_.DeQue<T>();
 
-    size_t pos = toAPos(block, tilingData->method1BlockAxis);
     uint64_t local_begin = 0;
     PhysicalAddressBlock out;
     DataCopyExtParams dataCopyExtParams{1, 0, 0, 0, 0};
 
-    for (int64_t core_a = 0; core_a < block.snA; core_a++, pos++) {
-        out = toPhysicalAddressBlockOutput(pos, tilingData->arsFAxis);
+    for (int64_t core_a = 0; core_a < block.snA; core_a++) {
+        out = toPhysicalAddressBlockOutput(block.A+core_a, tilingData);
         dataCopyExtParams.blockLen = out.len*sizeof(T);
         AscendC::DataCopyPad(yGM[out.begin], outputLocal[local_begin], dataCopyExtParams);
         
-        local_begin += tilingData->arsFAxis.sfa_AlignedToVectorW;
+        local_begin += tilingData->sfa_AlignedToVectorW;
     }
 
     outputQueueY_.FreeTensor(outputLocal);

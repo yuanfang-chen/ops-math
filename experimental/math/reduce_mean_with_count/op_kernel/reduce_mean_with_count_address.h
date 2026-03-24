@@ -16,6 +16,8 @@
 #ifndef __REDUCE_MEAN_WITH_COUNT_ADDRESS_H_INCLUDED__
 #define __REDUCE_MEAN_WITH_COUNT_ADDRESS_H_INCLUDED__
 
+#include <cstdint>
+
 static constexpr int64_t MAX_DIM_SIZE = 8;
 static constexpr int64_t HALF_MAX_DIM_SIZE = (MAX_DIM_SIZE+1)/2;
 
@@ -43,47 +45,18 @@ struct ARBlock {
     ARPos pos, length;
 };
 
-struct Method1Block {
-    uint64_t roundA;
-    uint64_t roundR;
-    int32_t blockIdx;
-    int32_t snA; //<当前轮计算的A数量
-    int32_t snR; //<当前轮当前核心计算的R数量
+struct Method1Block : ARPos {
+    uint64_t snA; //<当前轮计算的A数量
+    uint64_t snR; //<当前轮当前核心计算的R数量
 };
 
 struct QAxis {
     int8_t dimCount;
-    int64_t stride[HALF_MAX_DIM_SIZE]; //stride[0]是stride[d]*s
-    int64_t len[HALF_MAX_DIM_SIZE]; //len[0]是 floor(d/s)
+    uint64_t stride[HALF_MAX_DIM_SIZE]; //stride[0]是stride[d]*s
+    uint64_t len[HALF_MAX_DIM_SIZE]; //len[0]是 floor(d/s)
 };
 struct AQAxis : public QAxis {
-    int64_t out_stride[HALF_MAX_DIM_SIZE]; //stride[0]是stride[d]*s
-};
-
-struct ARsFAxis {
-    AQAxis A_QAxis;
-    QAxis R_QAxis;
-
-    // 完整小块、不完整小块
-    int sf[2];
-    int sf_AlignedToVectorW;
-    int sfa[2];
-    int sfa_AlignedToVectorW;
-
-    int32_t f;
-
-    int32_t e, s, es;
-
-    uint64_t mask[SMALL_BLOCK_A_COORDS_UPPER][4];
-
-    bool isAIncomplete;
-    bool isRIncomplete;
-};
-
-struct Method1BlockAxis {
-    int64_t nBigRRounds;
-    int64_t nBigCores;
-
+    uint64_t out_stride[HALF_MAX_DIM_SIZE]; //stride[0]是stride[d]*s
 };
 
 
