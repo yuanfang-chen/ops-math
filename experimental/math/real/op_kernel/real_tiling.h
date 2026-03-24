@@ -40,6 +40,38 @@ struct RealTilingData {
     int64_t perOfTailCore;
     int64_t tailOfTailCore;
     int64_t tilingKey;
+
+    // Getter methods
+    int64_t get_totalCoreNum() const { return totalCoreNum; }
+    int64_t get_totalUbSize() const { return totalUbSize; }
+    int64_t get_totalLength() const { return totalLength; }
+    int64_t get_usedCoreNum() const { return usedCoreNum; }
+    int64_t get_ubOneLoopNum() const { return ubOneLoopNum; }
+    int64_t get_numOfPerCore() const { return numOfPerCore; }
+    int64_t get_loopOfPerCore() const { return loopOfPerCore; }
+    int64_t get_perOfPerCore() const { return perOfPerCore; }
+    int64_t get_tailOfPerCore() const { return tailOfPerCore; }
+    int64_t get_numOfTailCore() const { return numOfTailCore; }
+    int64_t get_loopOfTailCore() const { return loopOfTailCore; }
+    int64_t get_perOfTailCore() const { return perOfTailCore; }
+    int64_t get_tailOfTailCore() const { return tailOfTailCore; }
+    int64_t get_tilingKey() const { return tilingKey; }
+
+    // Setter methods
+    void set_totalCoreNum(int64_t value) { totalCoreNum = value; }
+    void set_totalUbSize(int64_t value) { totalUbSize = value; }
+    void set_totalLength(int64_t value) { totalLength = value; }
+    void set_usedCoreNum(int64_t value) { usedCoreNum = value; }
+    void set_ubOneLoopNum(int64_t value) { ubOneLoopNum = value; }
+    void set_numOfPerCore(int64_t value) { numOfPerCore = value; }
+    void set_loopOfPerCore(int64_t value) { loopOfPerCore = value; }
+    void set_perOfPerCore(int64_t value) { perOfPerCore = value; }
+    void set_tailOfPerCore(int64_t value) { tailOfPerCore = value; }
+    void set_numOfTailCore(int64_t value) { numOfTailCore = value; }
+    void set_loopOfTailCore(int64_t value) { loopOfTailCore = value; }
+    void set_perOfTailCore(int64_t value) { perOfTailCore = value; }
+    void set_tailOfTailCore(int64_t value) { tailOfTailCore = value; }
+    void set_tilingKey(int64_t value) { tilingKey = value; }
 };
 
 struct RealTilingParam {
