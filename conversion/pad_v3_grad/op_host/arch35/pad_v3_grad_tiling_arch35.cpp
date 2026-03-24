@@ -30,6 +30,7 @@ static constexpr uint64_t SYS_WORK_SPACE_SIZE = 16 * 1024 * 1024;
 static constexpr size_t PADDINGS_IDX = 1;
 static constexpr size_t PAIR = 2;
 static constexpr uint8_t MAX_DIM_NUM = 8;
+static constexpr uint8_t NON_CONSTANT_MAX_DIM_NUM = 5;
 static constexpr uint64_t EXPANSION_FACTOR = 2;
 
 template <typename T>
@@ -370,6 +371,11 @@ ge::graphStatus PadV3GradACTiling::GetShapesAndDtypes()
     if (dimNum_ > MAX_DIM_NUM) 
     {
         OP_LOGE(context_, "input shape dim should <= 8, please check.");
+        return ge::GRAPH_FAILED;
+    }
+    if (padMode_ != TPL_MODE_CONSTANT && dimNum_ > NON_CONSTANT_MAX_DIM_NUM) 
+    {
+        OP_LOGE(context_, "non-constant mode, the input shape dim should <= 5, please check.");
         return ge::GRAPH_FAILED;
     }
     for (uint16_t i = 0; i < dimNum_; ++i) 
