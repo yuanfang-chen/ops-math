@@ -75,10 +75,10 @@ private:
     ge::graphStatus DoTilingModeCircular();
     ge::graphStatus DoTilingModeConstant();
 
-    void DoTilingWithSIMTEdge();    // edge模板DoTilingWithSIMT
-    void DoTilingWithSIMTMirror(); // reflect模板DoTilingWithSIMT
-    void DoTilingWithSIMTCircular();
-    void DoTilingWithSIMTConstant();
+    ge::graphStatus DoTilingWithSIMTEdge();    // edge模板DoTilingWithSIMT
+    ge::graphStatus DoTilingWithSIMTMirror(); // reflect模板DoTilingWithSIMT
+    ge::graphStatus DoTilingWithSIMTCircular();
+    ge::graphStatus DoTilingWithSIMTConstant();
     void FillsAndPrintTilingData();
 
     ge::graphStatus GetShapesAndDtypes();

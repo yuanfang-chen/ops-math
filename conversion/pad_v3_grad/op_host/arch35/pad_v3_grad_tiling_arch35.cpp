@@ -30,6 +30,7 @@ static constexpr uint64_t SYS_WORK_SPACE_SIZE = 16 * 1024 * 1024;
 static constexpr size_t PADDINGS_IDX = 1;
 static constexpr size_t PAIR = 2;
 static constexpr uint8_t MAX_DIM_NUM = 8;
+static constexpr uint8_t BIG_SHAPE_SUPPORTED_MAX_DIM_NUM = 6;
 static constexpr uint64_t EXPANSION_FACTOR = 2;
 
 template <typename T>
@@ -43,33 +44,43 @@ std::string PadV3GradACTiling::ToString(const T* value, size_t size)
     return r;
 }
 
-void PadV3GradACTiling::DoTilingWithSIMTMirror()
+ge::graphStatus PadV3GradACTiling::DoTilingWithSIMTMirror()
 {
     isBigShape_ = false;
     if (inShapeSize_ * EXPANSION_FACTOR + 1 > INT32_MAX || outShapeSize_ * EXPANSION_FACTOR + 1 > INT32_MAX) {
+        OP_CHECK_IF(
+            dimNum_ > BIG_SHAPE_SUPPORTED_MAX_DIM_NUM,
+            OP_LOGE(context_, "dimensions over 6 with huge size are not supported."), return ge::GRAPH_FAILED);
         isBigShape_ = true;
     }
+    return ge::GRAPH_SUCCESS;
 }
-void PadV3GradACTiling::DoTilingWithSIMTEdge()
+ge::graphStatus PadV3GradACTiling::DoTilingWithSIMTEdge()
 {
     isBigShape_ = false;
     if (inShapeSize_ > INT32_MAX || outShapeSize_ > INT32_MAX) {
         isBigShape_ = true;
     }
+    return ge::GRAPH_SUCCESS;
 }
-void PadV3GradACTiling::DoTilingWithSIMTCircular()
+ge::graphStatus PadV3GradACTiling::DoTilingWithSIMTCircular()
+{
+    isBigShape_ = false;
+    if (inShapeSize_ > INT32_MAX || outShapeSize_ > INT32_MAX) {
+        OP_CHECK_IF(
+            dimNum_ > BIG_SHAPE_SUPPORTED_MAX_DIM_NUM,
+            OP_LOGE(context_, "dimensions over 6 with huge size are not supported."), return ge::GRAPH_FAILED);
+        isBigShape_ = true;
+    }
+    return ge::GRAPH_SUCCESS;
+}
+ge::graphStatus PadV3GradACTiling::DoTilingWithSIMTConstant()
 {
     isBigShape_ = false;
     if (inShapeSize_ > INT32_MAX || outShapeSize_ > INT32_MAX) {
         isBigShape_ = true;
     }
-}
-void PadV3GradACTiling::DoTilingWithSIMTConstant()
-{
-    isBigShape_ = false;
-    if (inShapeSize_ > INT32_MAX || outShapeSize_ > INT32_MAX) {
-        isBigShape_ = true;
-    }
+    return ge::GRAPH_SUCCESS;
 }
 
 void PadV3GradACTiling::FillsAndPrintTilingData()
@@ -263,7 +274,9 @@ ge::graphStatus PadV3GradACTiling::DoTilingModeEdge()
     {
         EmptyTensorCollapse();
     }
-    DoTilingWithSIMTEdge();
+    OP_CHECK_IF(
+        DoTilingWithSIMTEdge() == ge::GRAPH_FAILED,
+        OP_LOGE(context_, "PadV3GradACTiling Constant DoTilingWithSIMTEdge error."), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 ge::graphStatus PadV3GradACTiling::DoTilingModeMirror()
@@ -278,7 +291,9 @@ ge::graphStatus PadV3GradACTiling::DoTilingModeMirror()
     {
         EmptyTensorCollapse();
     }
-    DoTilingWithSIMTMirror();
+    OP_CHECK_IF(
+        DoTilingWithSIMTMirror() == ge::GRAPH_FAILED,
+        OP_LOGE(context_, "PadV3GradACTiling Constant DoTilingWithSIMTMirror error."), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 ge::graphStatus PadV3GradACTiling::DoTilingModeCircular()
@@ -293,7 +308,9 @@ ge::graphStatus PadV3GradACTiling::DoTilingModeCircular()
     {
         EmptyTensorCollapse();
     }
-    DoTilingWithSIMTCircular();
+    OP_CHECK_IF(
+        DoTilingWithSIMTCircular() == ge::GRAPH_FAILED,
+        OP_LOGE(context_, "PadV3GradACTiling Constant DoTilingWithSIMTCircular error."), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 ge::graphStatus PadV3GradACTiling::DoTilingModeConstant()
@@ -309,7 +326,9 @@ ge::graphStatus PadV3GradACTiling::DoTilingModeConstant()
     {
         EmptyTensorCollapse();
     }
-    DoTilingWithSIMTConstant();
+    OP_CHECK_IF(
+        DoTilingWithSIMTConstant() == ge::GRAPH_FAILED,
+        OP_LOGE(context_, "PadV3GradACTiling Constant DoTilingWithSIMTConstant error."), return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
 }
 
