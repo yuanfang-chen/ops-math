@@ -286,7 +286,7 @@ ge::graphStatus BatchToSpaceNDTiling::CheckBlockShape()
     OP_CHECK_IF(
         originBlockShapeDim_ >= originInput_.rank,
         OP_LOGE(
-            context_, "input rank (%lu) should be greater than the dimension of block_shape (%lu)", originInput_.rank,
+            context_, "input rank (%u) should be greater than the dimension of block_shape (%lu)", originInput_.rank,
             originBlockShapeDim_),
         return ge::GRAPH_FAILED);
 
