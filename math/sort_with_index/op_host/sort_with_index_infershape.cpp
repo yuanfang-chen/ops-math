@@ -65,7 +65,7 @@ ge::graphStatus InferShape4SortWithIndex(gert::InferShapeContext* context)
     }
 
     // 在动态场景下，由于shape不确定，不校验x和index的shape一致性
-    OP_LOGD(context->GetNodeName(), "isDynamicShape=[%d]", indexShape->GetDim(i), isDynamicShape);
+    OP_LOGD(context->GetNodeName(), "isDynamicShape=[%d]", isDynamicShape);
     if (!isDynamicShape) {
         OP_CHECK_IF((*xShape != *indexShape),
         OP_LOGE(context->GetNodeName(), "input[x] and input[index] shape is different, infershape failed."),
