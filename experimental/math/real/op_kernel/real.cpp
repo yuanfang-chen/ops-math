@@ -32,23 +32,23 @@ extern "C" __global__ __aicore__ void real(GM_ADDR x, GM_ADDR y, GM_ADDR workspa
     GET_TILING_DATA_WITH_STRUCT(RealTilingData, realTilingData, tiling);
 
     TPipe pipe;
-    if (TILING_KEY_IS(COMPLEX32_MODE)) {
+    if (realTilingData.tilingKey == 1) {  // COMPLEX32_MODE
         RealKernel<int32_t, half> op;
         op.Init(x, y, &realTilingData, &pipe);
         op.Process();
-    } else if (TILING_KEY_IS(COMPLEX64_MODE)) {
+    } else if (realTilingData.tilingKey == 2) {  // COMPLEX64_MODE
         RealKernel<int64_t, float> op;
         op.Init(x, y, &realTilingData, &pipe);
         op.Process();
-    } else if (TILING_KEY_IS(COMPLEX128_MODE)) {
+    } else if (realTilingData.tilingKey == 3) {  // COMPLEX128_MODE
         RealKernel<int64_t, double> op;
         op.Init(x, y, &realTilingData, &pipe);
         op.Process();
-    } else if (TILING_KEY_IS(FLOAT16_MODE)) {
+    } else if (realTilingData.tilingKey == 4) {  // FLOAT16_MODE
         RealKernel<half, half> op;
         op.Init(x, y, &realTilingData, &pipe);
         op.Process();
-    } else if (TILING_KEY_IS(FLOAT_MODE)) {
+    } else if (realTilingData.tilingKey == 5) {  // FLOAT_MODE
         RealKernel<float, float> op;
         op.Init(x, y, &realTilingData, &pipe);
         op.Process();
