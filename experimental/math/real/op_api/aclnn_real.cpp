@@ -1,144 +1,161 @@
 /**
- * Copyright (c) 2026 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include "aclnn_real.h"
 #include "real.h"
-#include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
-#include "aclnn/aclnn_base.h"
-#include "op_api/op_api_def.h"
-#include "aclnn_kernels/common/op_error_check.h"
+#include "opdev/op_log.h"
+#include "opdev/op_dfx.h"
 #include "opdev/common_types.h"
 #include "opdev/data_type_utils.h"
-#include "opdev/format_utils.h"
-#include "opdev/op_dfx.h"
-#include "opdev/op_executor.h"
-#include "opdev/op_log.h"
-#include "opdev/tensor_view_utils.h"
+#include "opdev/make_op_executor.h"
 #include "opdev/platform.h"
+#include "aclnn_kernels/common/op_error_check.h"
 
 using namespace op;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-// 根据API定义，需要列出所能支持的所有dtype
-// Real算子支持complex32, complex64, complex128, float16, float作为输入
-static const std::initializer_list<op::DataType> ASCEND910_DTYPE_INPUT_SUPPORT_LIST = {
-    DataType::DT_COMPLEX32, DataType::DT_COMPLEX64, DataType::DT_FLOAT16, DataType::DT_FLOAT};
+static const std::initializer_list<DataType> ASCEND910B_DTYPE_SUPPORT_LIST = {
+  DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_COMPLEX32, DataType::DT_COMPLEX64, DataType::DT_COMPLEX128
+};
 
-static const std::initializer_list<op::DataType> ASCEND910B_DTYPE_INPUT_SUPPORT_LIST = {
-    DataType::DT_COMPLEX32, DataType::DT_COMPLEX64, DataType::DT_COMPLEX128, DataType::DT_FLOAT16, DataType::DT_FLOAT};
+static const std::initializer_list<DataType> OTHER_DTYPE_SUPPORT_LIST = {
+  DataType::DT_COMPLEX64, DataType::DT_COMPLEX128
+};
 
-static const std::initializer_list<op::DataType> DTYPE_OUT_LIST = {
-    DataType::DT_FLOAT16, DataType::DT_FLOAT, DataType::DT_DOUBLE};
+static const std::initializer_list<std::pair<DataType, DataType>> DTYPE_SUPPORT_LIST = {
+    {DataType::DT_COMPLEX64, DataType::DT_FLOAT}, {DataType::DT_COMPLEX32, DataType::DT_FLOAT16},
+    {DataType::DT_COMPLEX128, DataType::DT_DOUBLE}, {DataType::DT_FLOAT16, DataType::DT_FLOAT16},
+    {DataType::DT_FLOAT, DataType::DT_FLOAT}};
 
 static const std::initializer_list<DataType>& GetDtypeSupportList() {
   if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
       GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93) {
-    return ASCEND910B_DTYPE_INPUT_SUPPORT_LIST;
+    return ASCEND910B_DTYPE_SUPPORT_LIST;
   } else {
-    return ASCEND910_DTYPE_INPUT_SUPPORT_LIST;
+    return OTHER_DTYPE_SUPPORT_LIST;
   }
 }
 
-// 检查输入和输出的数据类型是否在算子的支持列表内
-static bool CheckDtypeValid(const aclTensor* input, const aclTensor* out) {
-  // 检查输入的数据类型是否在算子的支持列表内
-  auto supportList = GetDtypeSupportList();
-  OP_CHECK_DTYPE_NOT_SUPPORT(input, supportList, return false);
+static bool SpecialDtypeTensorNeedPassthrough(const aclTensor *self) {
+  if (self->GetDataType() == DataType::DT_FLOAT ||
+      self->GetDataType() == DataType::DT_FLOAT16) {
+    return true;
+  }
 
-  // 检查输出的数据类型是否在算子的支持列表内
-  OP_CHECK_DTYPE_NOT_SUPPORT(out, DTYPE_OUT_LIST, return false);
-
-  return true;
+  return false;
 }
 
-// 检查输入和输出是否是空指针
-static inline bool CheckNotNull(const aclTensor* input, const aclTensor* out) {
-  // 检查输入是否是空指针
-  OP_CHECK_NULL(input, return false);
-
-  // 检查输出是否是空指针
+static bool CheckNotNull(const aclTensor *self, const aclTensor *out) {
+  OP_CHECK_NULL(self, return false);
   OP_CHECK_NULL(out, return false);
 
   return true;
 }
 
-static bool CheckShape(const aclTensor* input, const aclTensor* out) {
-  // input和out的shape必须一致
-  OP_CHECK_SHAPE_NOT_EQUAL(input, out, return false);
-
-  // input的维度必须小于等于8
-  OP_CHECK_MAX_DIM(input, MAX_SUPPORT_DIMS_NUMS, return false);
+static bool CheckDtypeValid(const aclTensor *self) {
+  // 检查self的数据类型是否在支持列表内
+  auto supportList = GetDtypeSupportList();
+  OP_CHECK_DTYPE_NOT_SUPPORT(self, supportList, return false);
 
   return true;
 }
 
-static aclnnStatus CheckParams(const aclTensor* input, const aclTensor* out) {
+static bool CheckShape(const aclTensor *self, const aclTensor *out) {
+  // 所有算子的维度都不能超过8
+  OP_CHECK_MAX_DIM(self, ACLNN_MAX_SHAPE_RANK, return false);
+
+  // self和out的shape必须一致
+  OP_CHECK_SHAPE_NOT_EQUAL(self, out, return false);
+
+  return true;
+}
+
+static bool CheckInOutDtypeMatch(const aclTensor *self, const aclTensor *out) {
+  auto found = std::find(DTYPE_SUPPORT_LIST.begin(), DTYPE_SUPPORT_LIST.end(),
+                std::pair<DataType, DataType>(self->GetDataType(), out->GetDataType()));
+  if (found != DTYPE_SUPPORT_LIST.end()) {
+      return true;
+  }
+  OP_LOGE(ACLNN_ERR_PARAM_INVALID, "when dtype of input is [%s] output is [%s],the param is invalid.",
+          ToString(self->GetDataType()).GetString(), ToString(out->GetDataType()).GetString());
+  return false;
+}
+
+static aclnnStatus CheckParams(const aclTensor *self, const aclTensor *out) {
   // 1. 检查参数是否为空指针
-  CHECK_RET(CheckNotNull(input, out), ACLNN_ERR_PARAM_NULLPTR);
-  // 2. 检查输入的数据类型是否在API支持的数据类型范围之内，需要根据api定义校验
-  CHECK_RET(CheckDtypeValid(input, out), ACLNN_ERR_PARAM_INVALID);
-  // 3. 检查输入的数据的值是否合理
-  CHECK_RET(CheckShape(input, out), ACLNN_ERR_PARAM_INVALID);
+  CHECK_RET(CheckNotNull(self, out), ACLNN_ERR_PARAM_NULLPTR);
+
+  // 2. 检查输入的数据类型是否在API支持的数据类型范围内，需要根据api定义校验
+  CHECK_RET(CheckDtypeValid(self), ACLNN_ERR_PARAM_INVALID);
+
+  // 3. 检查输入输出数据类型是否匹配
+  CHECK_RET(CheckInOutDtypeMatch(self, out), ACLNN_ERR_PARAM_INVALID);
+
+  // 4. 检查shape是否满足约束
+  CHECK_RET(CheckShape(self, out), ACLNN_ERR_PARAM_INVALID);
+
   return ACLNN_SUCCESS;
 }
 
-static aclnnStatus ExecRealGetWorkspaceSize(const aclTensor* input, aclTensor* out, uint64_t* workspaceSize,
-                                            aclOpExecutor** executor) {
-  // 创建OpExecutor
+aclnnStatus aclnnRealGetWorkspaceSize(const aclTensor *self, aclTensor *out,
+                                     uint64_t *workspaceSize, aclOpExecutor **executor) {
+  L2_DFX_PHASE_1(aclnnReal, DFX_IN(self), DFX_OUT(out));
+
+  // 固定写法，创建OpExecutor
   auto uniqueExecutor = CREATE_EXECUTOR();
   CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
 
-  // 参数检查
-  auto ret = CheckParams(input, out);
+  // 固定写法，参数检查
+  auto ret = CheckParams(self, out);
   CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
-  if (input->IsEmpty()) {
-    // 根据实际支持情况补充
+  // 空Tensor处理
+  if (self->IsEmpty()) {
     *workspaceSize = 0;
     uniqueExecutor.ReleaseTo(executor);
     return ACLNN_SUCCESS;
   }
 
-  auto inputContiguous = l0op::Contiguous(input, uniqueExecutor.get());
-  CHECK_RET(inputContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
+  // self如果非连续，需要转换
+  auto selfContiguous = l0op::Contiguous(self, uniqueExecutor.get());
+  CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-  // 执行L0算子
-  auto realOutRet = l0op::Real(inputContiguous, uniqueExecutor.get());
-  CHECK_RET(realOutRet != nullptr, ACLNN_ERR_INNER_NULLPTR);
+  // FLOAT和FLOAT16类型，直接拷贝透传
+  if (SpecialDtypeTensorNeedPassthrough(selfContiguous)) {
+    auto viewCopyResult = l0op::ViewCopy(selfContiguous, out, uniqueExecutor.get());
+    *workspaceSize = uniqueExecutor->GetWorkspaceSize();
+    uniqueExecutor.ReleaseTo(executor);
+    return (viewCopyResult != nullptr) ? ACLNN_SUCCESS : ACLNN_ERR_INNER_NULLPTR;
+  }
 
-  auto castOut = l0op::Cast(realOutRet, out->GetDataType(), uniqueExecutor.get());
-  CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+  // 调用l0算子Real进行计算
+  auto realResult = l0op::Real(selfContiguous, uniqueExecutor.get());
+  CHECK_RET(realResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-  // 将计算结果拷贝到输出out上，out可能是非连续的tensor
-  auto viewCopyResult = l0op::ViewCopy(castOut, out, uniqueExecutor.get());
+  // 如果出参out是非连续Tensor，需要把计算完的连续Tensor转非连续
+  auto viewCopyResult = l0op::ViewCopy(realResult, out, uniqueExecutor.get());
   CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-  // 获取计算过程中需要使用的workspace大小
+  // 固定写法，获取计算过程中需要使用的workspace大小
   *workspaceSize = uniqueExecutor->GetWorkspaceSize();
-  // 需要把 uniqueExecutor持有executor转移给executor
   uniqueExecutor.ReleaseTo(executor);
   return ACLNN_SUCCESS;
 }
 
-aclnnStatus aclnnRealGetWorkspaceSize(const aclTensor* input, aclTensor* out, uint64_t* workspaceSize,
-                                      aclOpExecutor** executor) {
-  L2_DFX_PHASE_1(aclnnReal, DFX_IN(input), DFX_OUT(out));
-  return ExecRealGetWorkspaceSize(input, out, workspaceSize, executor);
-}
-
-aclnnStatus aclnnReal(void* workspace, uint64_t workspaceSize, aclOpExecutor* executor, const aclrtStream stream) {
-  // 固定写法，调用框架能力，完成计算
+aclnnStatus aclnnReal(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream) {
   L2_DFX_PHASE_2(aclnnReal);
+
   return CommonOpExecutorRun(workspace, workspaceSize, executor, stream);
 }
 
