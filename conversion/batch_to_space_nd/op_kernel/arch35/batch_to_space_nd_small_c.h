@@ -520,7 +520,7 @@ public:
                         MicroAPI::Add(tmpCompareReg, outIdx5Reg, tmpModReg, offsetMask);
                         MicroAPI::Select(outIdx5Reg, tmpCompareReg, outIdx5Reg, offsetMask);
                     }
-                    for (uint16_t i = 0; i < noBs1Axis; ++i) {
+                    for (uint16_t i = 0; i < noBs2Axis; ++i) {
                         MicroAPI::Adds(tmpModReg, outIdx6Reg, offset2, mask);
                         MicroAPI::Duplicate(tmpSizeReg, shape6);
                         MicroAPI::Div(tmpCalReg, tmpModReg, tmpSizeReg, mask);
@@ -697,8 +697,7 @@ public:
             hasFirst = (hasFirst > 0 && copyOutParamsF.blockLen > 0) ? 1 : 0;
             hasLast = (hasLast > 0 && copyOutParamsL.blockLen > 0) ? 1 : 0;
             uint64_t inOffset = hasFirst ? ubOutStride_[axis1 - 1]: 0;
-            uint64_t outOffset = hasFirst ? (td_->croppedInShape[indexMap_[axis1]] - td_->crops[indexMap_[axis1]][0] %
-             td_->croppedInShape[indexMap_[axis1]]) * outStride_[axis1] : 0;
+            uint64_t outOffset = hasFirst ? (td_->croppedInShape[indexMap_[axis1]] - cropOffset_[indexMap_[axis1]][0]) * outStride_[axis1] : 0;
             uint64_t inOffsetL = ubOutStride_[axis1 - 2] - ubOutStride_[axis1 - 1];
             uint64_t outOffsetL = outOffset + copyOutParams.blockCount * outStride_[axis1 - 1];
             if (axis2 == 0){
