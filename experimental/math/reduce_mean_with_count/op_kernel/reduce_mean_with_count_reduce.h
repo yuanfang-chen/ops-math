@@ -107,7 +107,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::SmallReduce(const Method1Bl
 // 单次WholeReduceSum处理路径
 template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessSingleReduce(
-    int32_t sfa, int32_t sfaAligned, int32_t sfAligned, const Method1Block &block)
+    int32_t sfa, int32_t sfa_Aligned, int32_t sf_Aligned, const Method1Block &block)
 {
     AscendC::LocalTensor<DTYPE> x_count_sum = calcTmp5.Get<DTYPE>();
     AscendC::LocalTensor<DTYPE> reducedTempTensor = calcTmp6.Get<DTYPE>();
@@ -132,8 +132,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessSingleReduce(
             }
             
             // 更新偏移量
-            reducedTempTensorOffset += sfaAligned;
-            smallBlockOffset += sfAligned;
+            reducedTempTensorOffset += sfa_Aligned;
+            smallBlockOffset += sf_Aligned;
 
         }
     }
@@ -142,7 +142,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessSingleReduce(
 // 双次WholeReduceSum处理路径（处理512字节数据块）
 template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
-    int32_t sfa, int32_t sfaAligned, int32_t sfAligned, const Method1Block &block)
+    int32_t sfa, int32_t sfa_Aligned, int32_t sf_Aligned, const Method1Block &block)
 {
     AscendC::LocalTensor<DTYPE> x_count_sum = calcTmp5.Get<DTYPE>();
     AscendC::LocalTensor<DTYPE> reducedTempTensor = calcTmp6.Get<DTYPE>();
@@ -173,7 +173,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
                 if constexpr(sizeof(DTYPE)==2) {
                     // half第二次归约：处理sf_Aligned后256字节，128个元素
                     AscendC::WholeReduceSum(
-                        reduceTempTensor2[innerA + sfaAligned],                  // dst
+                        reduceTempTensor2[innerA + sfa_Aligned],                  // dst
                         x_count_sum[smallBlockOffset + kVectorOpDataBlockLen], // src
                         &tilingData->arsFAxis.mask[innerA][2],                // mask
                         1,                                             // repeatTime
@@ -184,7 +184,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
                 } else if constexpr(sizeof(DTYPE)==4) {
                     // float第二次归约：处理sf_Aligned后256字节，64个元素
                     AscendC::WholeReduceSum(
-                        reduceTempTensor2[innerA + sfaAligned],                  // dst
+                        reduceTempTensor2[innerA + sfa_Aligned],                  // dst
                         x_count_sum[smallBlockOffset + kVectorOpDataBlockLen], // src
                         &tilingData->arsFAxis.mask[innerA][1],                // mask
                         1,                                             // repeatTime
@@ -199,13 +199,15 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
             AscendC::Add(
                 reducedTempTensor[reducedTempTensorOffset],
                 reduceTempTensor2,
-                reduceTempTensor2[sfaAligned],
+                reduceTempTensor2[sfa_Aligned],
                 sfa
             );
+            PRINTF("smallReduce2 sizeof(dtype)==2 A=%lu, R=%lu\n", block.roundA, block.roundR);
+            DumpTensor(reducedTempTensor[reducedTempTensorOffset], __LINE__+20000, sfa_Aligned);
             
             // 更新偏移量
-            reducedTempTensorOffset += sfaAligned;
-            smallBlockOffset += sfAligned;
+            reducedTempTensorOffset += sfa_Aligned;
+            smallBlockOffset += sf_Aligned;
         }
     }
 }
@@ -219,7 +221,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduceA(const Method1Blo
 
         // 归约R轴，二叉树求和
         for(int delta_r=1; delta_r<block.snR; delta_r*=2) {
-            for(int r=0; r<block.snR-delta_r; r+=delta_r) {
+            for(int r=0; r<block.snR-delta_r; r+=delta_r*2) {
                 AscendC::LocalTensor<DTYPE> A = reducedTempTensor[
                     (a+r*block.snA) * tilingData->arsFAxis.sfa_AlignedToVectorW
                 ];

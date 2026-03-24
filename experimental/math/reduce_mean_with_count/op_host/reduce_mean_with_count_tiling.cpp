@@ -389,7 +389,11 @@ static SmallBlockInfo SearchSmallBlockInfo(
                 out.f = now_F;
                 out.dim_e = i;
                 out.s = now_s;
-                out.sfa = now_s * fa;
+                if(dimInfo.isR[i]) {
+                    out.sfa = fa;
+                } else {
+                    out.sfa = now_s * fa;
+                }
             }
         }
         if(!dimInfo.isR[i]) {
@@ -507,14 +511,14 @@ static BigBlockInfo SearchBigBlockInfo(
     uint64_t ubSize, uint64_t elementSize1, uint64_t elementSize2,
     int64_t coreNum,
     const SmallBlockInfo &smallBlockInfo,
-    int &optimumMethod
+    uint32_t &optimumMethod
 )
 {
     BigBlockInfo res;
 
     int64_t n_r = 1, best_n_r=1;
     int64_t N_r=smallBlockInfo.N_r, N_a=smallBlockInfo.N_a, sfa=smallBlockInfo.sfa;
-    int currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_A;
+    uint32_t currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_A;
     double lossA, minLoss = std::numeric_limits<double>::max();
 
     int64_t C = std::min(CalcC(ubSize, elementSize1, elementSize2, smallBlockInfo.s*smallBlockInfo.f, sfa), N_r*N_a);
@@ -687,6 +691,7 @@ static void FillTilingInfo(
                 out_stride *= dimInfo.dim[i];
             }
         }
+        fa = out_stride;
 
         // 从dim_e开始计算
         QAxis *coordInfo;
@@ -699,11 +704,10 @@ static void FillTilingInfo(
             axis.A_QAxis.out_stride[coordInfo->dimCount] = out_stride*s;
             out_stride *= dimInfo.dim[dim_e];
         }
-
         // 因为不会加 dim[es] 中 i_{dim[es]} = ceil(e/s)（最后一块）的长度
         // 所以不需要特殊处理
         coordInfo->stride[coordInfo->dimCount] = stride * s;
-        fa = out_stride;
+        
         coordInfo->len[coordInfo->dimCount] = Ops::Base::CeilDiv(dimInfo.dim[dim_e], static_cast<size_t>(s));
 
         if(dimInfo.dim[dim_e] % s != 0) {
@@ -740,13 +744,19 @@ static void FillTilingInfo(
         const int kIncomplete = 1;
 
         const int completeLen = s;
-        const int incompleteLen = dimInfo.dim[smallBlockInfo.dim_e] % smallBlockInfo.s;
+        const int incompleteLen = dimInfo.dim[dim_e] % smallBlockInfo.s;
         axis.sf[kComplete] = completeLen * smallBlockInfo.f;
         axis.sf[kIncomplete] = incompleteLen * smallBlockInfo.f;
         axis.sf_AlignedToVectorW = Ops::Base::CeilAlign(axis.sf[kComplete],
             VECTOR_SIZE_W / elementSizeT);
-        axis.sfa[kComplete] = completeLen * fa;
-        axis.sfa[kIncomplete] = incompleteLen * fa;
+        if(dimInfo.isR[dim_e]) {
+            axis.sfa[kComplete] = fa;
+            axis.sfa[kIncomplete] = fa;
+        } else {
+            axis.sfa[kComplete] = completeLen * fa;
+            axis.sfa[kIncomplete] = incompleteLen * fa;
+        }
+        
         axis.sfa_AlignedToVectorW = Ops::Base::CeilAlign(axis.sfa[kComplete],
             VECTOR_SIZE_W / elementSizeT);
         axis.f = smallBlockInfo.f;

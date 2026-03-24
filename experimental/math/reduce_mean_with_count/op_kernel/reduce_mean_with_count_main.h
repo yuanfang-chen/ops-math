@@ -104,10 +104,10 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessA()
 
     method1Block.blockIdx = AscendC::GetBlockIdx();
 
-    for (roundA = 0; roundA < tilingData->n_a; roundA++) {
+    for (roundA = 0; roundA < tilingData->n_a; roundA+=method1Block.snA) {
         method1Block.snA = Get_s_nA(method1Block, tilingData->method1BlockAxis);
         ClearAccumulatedSum(method1Block);
-        for (roundR = 0; roundR < tilingData->n_r; roundR++) {
+        for (roundR = 0; roundR < tilingData->n_r; roundR+=method1Block.snR) {
             method1Block.snR = Get_s_nR(method1Block, tilingData->method1BlockAxis);
             uint64_t availableCores = GetAvailableRCores(method1Block, tilingData->method1BlockAxis);
             if(method1Block.snR > 0) {
@@ -122,7 +122,6 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessA()
         if (GetBlockIdx() == 0) {
             CopyOutA(method1Block);
         }
-
     }
 }
 
