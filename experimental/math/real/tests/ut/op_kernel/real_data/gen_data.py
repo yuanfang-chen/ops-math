@@ -25,22 +25,22 @@ def gen_data_and_golden(shape_str, d_type="float32"):
     d_type_dict = {
         "float32": np.float32,
         "float16": np.float16,
-        "complex64": np.complex64,
-        "complex128": np.complex128,
+        "complex32": np.complex64,
+        "complex64": np.complex128,
     }
     np_type = d_type_dict[d_type]
     shape = parse_str_to_shape_list(shape_str)
     size = np.prod(shape)
 
     # Real 算子从复数输入中提取实部
-    if d_type in ["complex64", "complex128"]:
+    if d_type in ["complex32", "complex64"]:
         # 生成复数输入
         input_x = np.random.uniform(-10, 10, shape).astype(np_type) + \
                   1j * np.random.uniform(-10, 10, shape).astype(np_type)
         # Golden 数据是复数的实部
-        golden = np.real(input_x).astype(np.float32 if d_type == "complex64" else np.float64)
+        golden = np.real(input_x).astype(np.float16 if d_type == "complex32" else np.float32)
         input_x.astype(np_type).tofile(f"{d_type}_input_real.bin")
-        golden.astype(np.float32 if d_type == "complex64" else np.float64).tofile(f"{d_type}_golden_real.bin")
+        golden.astype(np.float16 if d_type == "complex32" else np.float32).tofile(f"{d_type}_golden_real.bin")
     else:
         # 对于实数类型，Real 算子是恒等变换
         input_x = np.random.uniform(-10, 10, shape).astype(np_type)
