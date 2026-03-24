@@ -27,6 +27,13 @@
 #include "opdev/op_executor.h"
 #include "opdev/op_log.h"
 #include "opdev/tensor_view_utils.h"
+#include "math/ones_like/op_api/ones_like.h"
+#include "math/zero_op/op_api/zero_op.h"
+#include "math/equal/op_api/equal.h"
+#include "conversion/fill/op_api/fill.h"
+#include "math/select/op_api/select.h"
+#include "math/sub/op_api/sub.h"
+#include "math/mul/op_api/mul.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -155,16 +162,59 @@ aclnnStatus aclnnInplaceUniformGetWorkspaceSize(
         op::DataType dtype = selfRef->GetDataType();
         aclScalar* fromScalar = nullptr;
         aclScalar* toScalar = nullptr;
-        if (dtype == op::DataType::DT_FLOAT16 || dtype == op::DataType::DT_BF16) {
-            fromScalar = CreateScalar(static_cast<float>(from), selfRef->GetDataType(), uniqueExecutor.get());
-            toScalar = CreateScalar(static_cast<float>(to), selfRef->GetDataType(), uniqueExecutor.get());
-        } else {
-            fromScalar = uniqueExecutor.get()->AllocScalar(static_cast<float>(from));
-            toScalar = uniqueExecutor.get()->AllocScalar(static_cast<float>(to));
-        }
+        fromScalar = uniqueExecutor.get()->AllocScalar(static_cast<float>(from));
+        toScalar = uniqueExecutor.get()->AllocScalar(static_cast<float>(to));
         CHECK_RET(fromScalar != nullptr, ACLNN_ERR_INNER_NULLPTR);
         CHECK_RET(toScalar != nullptr, ACLNN_ERR_INNER_NULLPTR);
-        computeOut = l0op::DSARandomUniform(inputShapeArray, seed, offset, fromScalar, toScalar, uniqueExecutor.get());
+        auto zeroScalar = uniqueExecutor.get()->AllocScalar(static_cast<float>(0.0f));
+        auto oneScalar = uniqueExecutor.get()->AllocScalar(static_cast<float>(1.0f));
+        CHECK_RET(zeroScalar != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        CHECK_RET(oneScalar != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        auto uniformOut = l0op::DSARandomUniform(inputShapeArray, seed, offset, zeroScalar, oneScalar, uniqueExecutor.get());
+        CHECK_RET(uniformOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        // 生成to、from tensor
+        const aclTensor* dims = nullptr;
+        if (selfRef->GetViewShape().GetDimNum() != 0) {
+            dims = uniqueExecutor.get()->ConvertToTensor(inputShape.data(), inputShape.size(), op::ToOpDataType(ACL_INT64));
+        } else {
+            FVector<int64_t> tmp;
+            tmp.push_back(1);
+            dims = uniqueExecutor.get()->ConvertToTensor(tmp.data(), tmp.size(), op::ToOpDataType(ACL_INT64));
+            inputShapeArray = uniqueExecutor.get()->AllocIntArray(tmp.data(), tmp.size());
+        }
+        CHECK_RET(dims != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        CHECK_RET(inputShapeArray != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        const aclTensor* fromTmpTensor = uniqueExecutor.get()->ConvertToTensor(fromScalar, dtype);
+        CHECK_RET(fromTmpTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        const aclTensor* toTmpTensor = uniqueExecutor.get()->ConvertToTensor(toScalar, dtype);
+        CHECK_RET(toTmpTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        auto fromTensor = l0op::Fill(dims, fromTmpTensor, inputShapeArray, uniqueExecutor.get());
+        CHECK_RET(fromTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        auto toTensor = l0op::Fill(dims, toTmpTensor, inputShapeArray, uniqueExecutor.get());
+        CHECK_RET(toTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        auto rangeTensor = l0op::Sub(toTensor, fromTensor, uniqueExecutor.get());
+        CHECK_RET(rangeTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        auto rangeFP32Tensor = l0op::Cast(rangeTensor, op::DataType::DT_FLOAT, uniqueExecutor.get());
+        CHECK_RET(rangeFP32Tensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        // auto value = static_cast<scalar_t>(rand * range + from); rand、range为op_math_t，from为scalar_t
+        auto mulsOut = l0op::Mul(uniformOut, rangeFP32Tensor, uniqueExecutor.get());
+        CHECK_RET(mulsOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        auto fromFP32Tensor = l0op::Cast(fromTmpTensor, mulsOut->GetDataType(), uniqueExecutor.get());
+        CHECK_RET(fromFP32Tensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        auto addOut = l0op::Add(mulsOut, fromFP32Tensor, uniqueExecutor.get());
+        CHECK_RET(addOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        auto uniformCastOut = l0op::Cast(addOut, dtype, uniqueExecutor.get());
+        CHECK_RET(uniformCastOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+        // 将生成的随机数结果中的to转为from (auto reverse_bound_value = value == to ? from : value;)
+        auto equalResult = l0op::Equal(uniformCastOut, toTensor, uniqueExecutor.get());
+        CHECK_RET(equalResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+        computeOut = l0op::SelectV2(equalResult, fromTensor, uniformCastOut, uniqueExecutor.get());
+        CHECK_RET(computeOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
     } else {
         int32_t alg = 1;
         auto uniformOut = l0op::StatelessRandomUniformV2(selfRef, seed, offset, alg, uniqueExecutor.get());
