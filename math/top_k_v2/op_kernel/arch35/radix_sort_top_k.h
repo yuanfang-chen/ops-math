@@ -231,8 +231,9 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
     if (IS_SORT) {
         if (topkValueInput_ <= SUPPORT_SORT_MAX_SIZE) {
             needSortWithIndex_ = false;
+        } else {
+            needSortWithIndex_ = true;
         }
-        needSortWithIndex_ = true;
     }
     if (needSortWithIndex_) {
         // sortWithIndex 尾轴的大小

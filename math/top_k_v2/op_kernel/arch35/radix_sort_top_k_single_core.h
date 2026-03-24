@@ -164,8 +164,9 @@ __aicore__ inline void RadixSortTopKSingleCore<T, UNSIGNED_TYPE, NUM_PASS, IS_LA
     if (IS_SORT) {
         if (this->k_ <= SUPPORT_SORT_MAX_SIZE && this->k_ * sizeof(T) <= SUPPORT_SORT_MAX_BYTE_SIZE) {
             needSortWithIndex_ = false;
+        } else {
+            needSortWithIndex_ = true;
         }
-        needSortWithIndex_ = true;
     }
     if (needSortWithIndex_) {
         // sort 尾轴的大小
