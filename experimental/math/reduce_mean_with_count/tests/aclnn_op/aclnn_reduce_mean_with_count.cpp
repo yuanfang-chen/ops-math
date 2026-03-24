@@ -354,7 +354,7 @@ int run_case_Test_002(const std::string& timestamp, const std::map<std::string, 
 
     // 1. DECLARATIONS
     // Attributes
-    std::vector<int64_t> axes = {-2};
+    std::vector<int64_t> axes = {0, 1};
     aclIntArray* axesAcl = nullptr;
     bool keep_dims = false;
 
@@ -386,58 +386,58 @@ int run_case_Test_002(const std::string& timestamp, const std::map<std::string, 
     { // Scope for input 'x'
         std::string finalDataPath;
         finalDataPath = defaultDataDir + "/input/x.bin";
-        std::vector<int64_t> xShape = {64, 64, 128};
+        std::vector<int64_t> xShape = {64, 64};
         if (outputShapes.count("x") > 0) {
             xShape = outputShapes.at("x");
             INFO_LOG("Output Shape Override applied for input x");
         }
         size_t xSize = GetShapeSize(xShape);
-        std::vector<aclFloat16> xHostData(xSize);
+        std::vector<float> xHostData(xSize);
         size_t xFileSize = 0;
-        ReadFile(finalDataPath, xFileSize, xHostData.data(), xSize * sizeof(uint16_t));
-        ret = CreateInputTensor(xHostData, xShape, &xDeviceAddr, aclDataType::ACL_FLOAT16, &xTensor);
+        ReadFile(finalDataPath, xFileSize, xHostData.data(), xSize * sizeof(float));
+        ret = CreateInputTensor(xHostData, xShape, &xDeviceAddr, aclDataType::ACL_FLOAT, &xTensor);
         CHECK_RET(ret == SUCCESS, return FAILED);
     }
     { // Scope for input 'count'
         std::string finalDataPath;
         finalDataPath = defaultDataDir + "/input/count.bin";
-        std::vector<int64_t> countShape = {64, 64, 128};
+        std::vector<int64_t> countShape = {64, 64};
         if (outputShapes.count("count") > 0) {
             countShape = outputShapes.at("count");
             INFO_LOG("Output Shape Override applied for input count");
         }
         size_t countSize = GetShapeSize(countShape);
-        std::vector<aclFloat16> countHostData(countSize);
+        std::vector<float> countHostData(countSize);
         size_t countFileSize = 0;
-        ReadFile(finalDataPath, countFileSize, countHostData.data(), countSize * sizeof(uint16_t));
-        ret = CreateInputTensor(countHostData, countShape, &countDeviceAddr, aclDataType::ACL_FLOAT16, &countTensor);
+        ReadFile(finalDataPath, countFileSize, countHostData.data(), countSize * sizeof(float));
+        ret = CreateInputTensor(countHostData, countShape, &countDeviceAddr, aclDataType::ACL_FLOAT, &countTensor);
         CHECK_RET(ret == SUCCESS, return FAILED);
     }
     { // Scope for input 'count_sum'
         std::string finalDataPath;
         finalDataPath = defaultDataDir + "/input/count_sum.bin";
-        std::vector<int64_t> count_sumShape = {64, 64, 128};
+        std::vector<int64_t> count_sumShape = {64, 64};
         if (outputShapes.count("count_sum") > 0) {
             count_sumShape = outputShapes.at("count_sum");
             INFO_LOG("Output Shape Override applied for input count_sum");
         }
         size_t count_sumSize = GetShapeSize(count_sumShape);
-        std::vector<aclFloat16> count_sumHostData(count_sumSize);
+        std::vector<float> count_sumHostData(count_sumSize);
         size_t count_sumFileSize = 0;
-        ReadFile(finalDataPath, count_sumFileSize, count_sumHostData.data(), count_sumSize * sizeof(uint16_t));
-        ret = CreateInputTensor(count_sumHostData, count_sumShape, &count_sumDeviceAddr, aclDataType::ACL_FLOAT16, &count_sumTensor);
+        ReadFile(finalDataPath, count_sumFileSize, count_sumHostData.data(), count_sumSize * sizeof(float));
+        ret = CreateInputTensor(count_sumHostData, count_sumShape, &count_sumDeviceAddr, aclDataType::ACL_FLOAT, &count_sumTensor);
         CHECK_RET(ret == SUCCESS, return FAILED);
     }
     INFO_LOG("Input preparation success.");
 
     // Prepare Outputs
     { // Scope for output 'y'
-        std::vector<int64_t> yShape = {64, 128};
+        std::vector<int64_t> yShape = {1};
         if (outputShapes.count("y") > 0) {
             yShape = outputShapes.at("y");
             INFO_LOG("Output Shape Override applied for output y");
         }
-        ret = CreateOutputTensor(yShape, sizeof(uint16_t), &yDeviceAddr, aclDataType::ACL_FLOAT16, &yTensor);
+        ret = CreateOutputTensor(yShape, sizeof(float), &yDeviceAddr, aclDataType::ACL_FLOAT, &yTensor);
         CHECK_RET(ret == SUCCESS, return FAILED);
     }
     INFO_LOG("Output preparation success.");
@@ -456,13 +456,13 @@ int run_case_Test_002(const std::string& timestamp, const std::map<std::string, 
     { // Scope for retrieving output 'y'
         std::string finalOutputPath;
         finalOutputPath = defaultDataDir + "/output/y.bin";
-        std::vector<int64_t> yShape = {64, 128};
+        std::vector<int64_t> yShape = {1};
         if (outputShapes.count("y") > 0) { yShape = outputShapes.at("y"); }
         size_t ySize = GetShapeSize(yShape);
-        std::vector<aclFloat16> yResultData(ySize);
-        ret = aclrtMemcpy(yResultData.data(), ySize * sizeof(uint16_t), yDeviceAddr, ySize * sizeof(uint16_t), ACL_MEMCPY_DEVICE_TO_HOST);
+        std::vector<float> yResultData(ySize);
+        ret = aclrtMemcpy(yResultData.data(), ySize * sizeof(float), yDeviceAddr, ySize * sizeof(float), ACL_MEMCPY_DEVICE_TO_HOST);
         CHECK_RET(ret == SUCCESS, LOG_PRINT("Copy result failed.\n"); return FAILED);
-        WriteFile(finalOutputPath, yResultData.data(), ySize * sizeof(uint16_t));
+        WriteFile(finalOutputPath, yResultData.data(), ySize * sizeof(float));
     }
     INFO_LOG("Write output success.");
 

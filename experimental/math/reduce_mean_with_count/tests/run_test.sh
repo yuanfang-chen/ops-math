@@ -1,7 +1,18 @@
 #!/bin/bash
 # AscendC算子
 export LD_LIBRARY_PATH=/home/developer/Ascend/cann-8.5.0/opp/vendors/custom_math/op_api/lib/:${LD_LIBRARY_PATH}
+#float32
+KERNEL=ReduceMeanWithCount_420e77aa6d1d84b914a6632ecd8c63ab_high_performance.o
+# KERNEL=ReduceMeanWithCount_420e77aa6d1d84b914a6632ecd8c63ab_high_precision.o
 
+#float16
+# KERNEL=ReduceMeanWithCount_5f4a448ea0c2c8c1b11936087c4cd259_high_performance.o
+# KERNEL=ReduceMeanWithCount_5f4a448ea0c2c8c1b11936087c4cd259_high_precision.o
+
+#bfloat16
+# KERNEL=ReduceMeanWithCount_e09355cdba30e138738e0bd915dd65c8_high_performance.o
+# KERNEL=ReduceMeanWithCount_e09355cdba30e138738e0bd915dd65c8_high_precision.o
+export LAUNCH_KERNEL_PATH=/home/developer/Ascend/cann-8.5.0/opp/vendors/custom_math/op_impl/ai_core/tbe/kernel/ascend910b/reduce_mean_with_count/${KERNEL}
 # ACLNN算子
 # export LD_LIBRARY_PATH=$LD_LIBRARY_PATH
 
@@ -32,6 +43,16 @@ elif [ "$1" = "-d" ]; then
     TESTCASE=$((10#$2))
     VARIABLE=$3
     NEWTEST="d"
+elif [ "$1" = "msdebug" ]; then
+    # 确保提供了测试点编号
+    if [ $# -lt 2 ]; then
+        echo "错误: -d 选项后缺少测试点编号"
+        exit 1
+    fi
+    # 执行 program1 -n 测试点编号
+    TESTCASE=$((10#$2))
+    VARIABLE=$3
+    NEWTEST="msdebug"
 else
     # 执行 p2 -n 测试点编号
     p2 -n "$1"
@@ -90,6 +111,11 @@ echo "TESTTIME=$TESTTIME"
 
 if [ "1$NEWTEST" == "1d" ]; then
     python3 -i dump.py "$max_dir/Test_$TESTCASE.json"
+elif [ "1$NEWTEST" == "1msdebug" ]; then
+    msdebug \
+        -O 'b reduce_mean_with_count.cpp:23'\
+        -- aclnn_op/build/execute_reduce_mean_with_count_op \
+        --case_name "Test_$TESTCASE" --timestamp $TESTTIME
 else
     aclnn_op/build/execute_reduce_mean_with_count_op --case_name "Test_$TESTCASE" --timestamp $TESTTIME
     python3 -i dump.py "$max_dir/Test_$TESTCASE.json"

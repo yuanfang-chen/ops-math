@@ -1,0 +1,41 @@
+{
+    // 使用 IntelliSense 了解相关属性。 
+    // 悬停以查看现有属性的描述。
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "msdebug",
+            "type": "msdebug-mi",
+            "request": "launch",
+            "target": "experimental/math/reduce_mean_with_count/tests/aclnn_op/build/execute_reduce_mean_with_count_op",
+            "targetArgs": [
+                "--case_name",
+                "Test_001",
+                "--timestamp",
+                "20260325211107"
+            ],
+            "environment": [
+                {
+                    "name": "LD_LIBRARY_PATH",
+                    "value": "/home/developer/Ascend/cann-8.5.0/opp/vendors/custom_math/op_api/lib/:${LD_LIBRARY_PATH}"
+                },
+                // {
+                //     // float32
+                //     "name": "LAUNCH_KERNEL_PATH",
+                //     "value": "/home/developer/Ascend/cann-8.5.0/opp/vendors/custom_math/op_impl/ai_core/tbe/kernel/ascend910b/reduce_mean_with_count/ReduceMeanWithCount_420e77aa6d1d84b914a6632ecd8c63ab_high_performance.o"
+                // },
+                {
+                    // float16
+                    "name": "LAUNCH_KERNEL_PATH",
+                    "value": "/home/developer/Ascend/cann-8.5.0/opp/vendors/custom_math/op_impl/ai_core/tbe/kernel/ascend910b/reduce_mean_with_count/ReduceMeanWithCount_5f4a448ea0c2c8c1b11936087c4cd259_high_performance.o"
+                },
+                // {
+                //     // bfloat16
+                //     "name": "LAUNCH_KERNEL_PATH",
+                //     "value": "/home/developer/Ascend/cann-8.5.0/opp/vendors/custom_math/op_impl/ai_core/tbe/kernel/ascend910b/reduce_mean_with_count/ReduceMeanWithCount_e09355cdba30e138738e0bd915dd65c8_high_performance.o"
+                // }
+            ],
+            "cwd": "${workspaceRoot}"
+        }
+    ]
+}

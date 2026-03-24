@@ -16,6 +16,7 @@ from ml_dtypes import bfloat16
 DTYPE_MAP = {
     "float16": np.float16,
     "float32": np.float32,
+    "float": np.float32,
     "float64": np.float64,
     "int8": np.int8,
     "int16": np.int16,
