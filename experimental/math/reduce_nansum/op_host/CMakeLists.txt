@@ -9,4 +9,4 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
 
-add_op_host(reduce_nansum_def.cpp reduce_nansum_infershape.cpp reduce_nansum_tiling.cpp)
+add_modules_sources(OPTYPE reduce_nansum ACLNNTYPE aclnn)
