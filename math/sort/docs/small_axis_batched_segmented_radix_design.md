@@ -165,19 +165,23 @@ This is one of the main differences from the existing large-axis radix pipeline.
 
 Within one core, one batch contains `S` segments, each of length `N`.
 
-Logical layout inside UB:
+Logical layout inside UB (ping-pong doubled for sorting):
 
 ```text
-values[S][N]
-keys[S][N]
-indices[S][N]
+valuesPing[S][N], valuesPong[S][N]
+keysPing[S][N],   keysPong[S][N]
+idxPing[S][N],    idxPong[S][N]
+bucketState[S][bucketNum]
 ```
 
 Where:
 
-- `values` stores payload values
-- `keys` stores radix-sortable transformed keys
-- `indices` stores local indices `0..N-1`
+- `values` stores payload values (ping-pong pair)
+- `keys` stores radix-sortable transformed keys (ping-pong pair)
+- `idx` stores internal local indices `0..N-1` as `uint16` (ping-pong pair)
+- `bucketState` stores histogram and prefix state per segment
+
+During writeback, `valuePong` is reused as scratch space for output index type conversion (e.g., `uint16` to `int32`). This is safe because sorting has completed and the pong buffer is idle. For the currently supported `fp32` + `int32` path, `sizeof(T) == sizeof(OUT_IDX_T)`, so the buffer size and row stride match exactly.
 
 ### Internal Index Type
 
@@ -186,9 +190,9 @@ Internal indices do not need to match the final output dtype.
 For small-axis sorting:
 
 - internal index can be stored as `uint16`
-- final output index can be converted to `int32` or `int64` during writeback
+- final output index can be converted to `int32` or `int64` during writeback by reusing an idle pong buffer
 
-This reduces UB usage significantly.
+This reduces UB usage significantly without requiring any additional buffer.
 
 ## Stable Sorting Guarantee
 
@@ -335,9 +339,15 @@ For radix width `R`, with ping-pong buffers:
 
 ```text
 bytesPerSeg =
-    2 * N * (keyBytes + valueBytes + localIndexBytes)
-    + R * bucketCounterBytes
+    2 * alignRow(N, keyBytes)
+    + 2 * alignRow(N, valueBytes)
+    + 2 * alignRow(N, localIndexBytes)
+    + 1 * alignRow(R, bucketCounterBytes)
 ```
+
+Where `alignRow(count, elemBytes) = align_up(count * elemBytes, blockUbSize)`.
+
+Note: each row is aligned to `blockUbSize` (typically 32 bytes) because kernel buffer allocation requires aligned strides. No separate output index conversion buffer is needed because `valuePong` is reused for this purpose after sorting completes.
 
 Recommended initial choices:
 
@@ -359,11 +369,17 @@ Worst-case estimate for all-dtype support with:
 - `localIndexBytes = 2`
 - radix width `r = 8`, so `R = 256`
 - `bucketCounterBytes = 2`
+- `blockUbSize = 32`
 
-Then:
+Then (assuming 32-byte row alignment):
 
 ```text
-bytesPerSeg = 2 * 16 * (8 + 8 + 2) + 256 * 2
+keyRow      = align_up(16 * 8, 32) = 128
+valueRow    = align_up(16 * 8, 32) = 128
+idxRow      = align_up(16 * 2, 32) = 32
+bucketRow   = align_up(256 * 2, 32) = 512
+
+bytesPerSeg = 2 * (128 + 128 + 32) + 512
             = 576 + 512
             = 1088 bytes
 ```
@@ -607,17 +623,23 @@ Per-segment estimate:
 
 ```text
 bytesPerSeg =
-    2 * N * (keyBytes + valueBytes + localIndexBytes)
-    + bucketNum * bucketCounterBytes
+    2 * alignRow(N, keyBytes)
+    + 2 * alignRow(N, valueBytes)
+    + 2 * alignRow(N, localIndexBytes)
+    + 1 * alignRow(bucketNum, bucketCounterBytes)
 ```
 
-The first term covers ping-pong storage for:
+Where `alignRow(count, elemBytes) = align_up(count * elemBytes, blockUbSize)`.
+
+The first three ping-pong terms cover:
 
 - keys
 - values
 - internal local indices
 
-The second term covers one histogram/prefix buffer reused in place.
+The last term covers one histogram/prefix buffer reused in place.
+
+Output index type conversion reuses `valuePong` after sorting completes, so no separate buffer is needed.
 
 UB upper bound:
 
@@ -779,10 +801,11 @@ void GetSmallAxisBatchedRadix(gert::TilingContext *context, SortTileInfo &info) 
     uint32_t keyBits = keyBytes * 8;
     uint32_t passCount = CeilDiv(keyBits, radixBits);
 
-    uint32_t reserveUb = (info.y2DtypeSize == sizeof(int64_t)) ? UB_CONST_INT64 : UB_CONST_INT32;
+    uint32_t reserveUb = UB_CONST_INT32;  // Phase 1 only supports int32 output index
     uint32_t usableUb = info.ubSize - SIMT_UB - reserveUb;
-    uint32_t bytesPerSeg = 2 * info.sortAxisNum * (keyBytes + info.dtypeSize + localIndexBytes) +
-                           bucketNum * bucketCounterBytes;
+    // Each row is aligned to blockUbSize; use ComputeSmallAxisBytesPerSeg in real code.
+    // Must account for all 8 kernel buffers including idxOutBuf.
+    uint32_t bytesPerSeg = ComputeSmallAxisBytesPerSeg(info, keyBytes, bucketNum);
 
     uint32_t sUbMax = usableUb / bytesPerSeg;
     uint32_t alpha = 1;
@@ -969,9 +992,9 @@ Recommended first-version UB layout:
 - `keysPing[S][N]`
 - `keysPong[S][N]`
 - `valuesPing[S][N]`
-- `valuesPong[S][N]`
-- `idxPing[S][N]`
-- `idxPong[S][N]`
+- `valuesPong[S][N]` (also reused as output index scratch during writeback)
+- `idxPing[S][N]` (internal `uint16` indices)
+- `idxPong[S][N]` (internal `uint16` indices)
 - `bucketState[S][bucketNum]`
 
 Initial recommendation:

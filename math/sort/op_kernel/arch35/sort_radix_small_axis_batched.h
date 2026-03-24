@@ -58,7 +58,6 @@ private:
     TBuf<TPosition::VECCALC> keyPongBuf_;
     TBuf<TPosition::VECCALC> idxPingBuf_;
     TBuf<TPosition::VECCALC> idxPongBuf_;
-    TBuf<TPosition::VECCALC> idxOutBuf_;
     TBuf<TPosition::VECCALC> bucketBuf_;
 
     LocalTensor<T> valuePing_;
@@ -67,7 +66,6 @@ private:
     LocalTensor<KT> keyPong_;
     LocalTensor<uint16_t> idxPing_;
     LocalTensor<uint16_t> idxPong_;
-    LocalTensor<OUT_IDX_T> idxOut_;
     LocalTensor<uint16_t> bucketState_;
 
     uint32_t blockIdx_ = 0;
@@ -83,7 +81,6 @@ private:
     uint32_t valueRowElems_ = 0;
     uint32_t keyRowElems_ = 0;
     uint32_t idxRowElems_ = 0;
-    uint32_t idxOutRowElems_ = 0;
     uint32_t bucketRowElems_ = 0;
 };
 
@@ -127,7 +124,6 @@ __aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::I
     valueRowElems_ = GetRowElems(segmentLen_, sizeof(T));
     keyRowElems_ = GetRowElems(segmentLen_, sizeof(KT));
     idxRowElems_ = GetRowElems(segmentLen_, sizeof(uint16_t));
-    idxOutRowElems_ = GetRowElems(segmentLen_, sizeof(OUT_IDX_T));
     bucketRowElems_ = GetRowElems(bucketNum_, sizeof(uint16_t));
 
     inputXGm_.SetGlobalBuffer((__gm__ T *)x);
@@ -144,7 +140,6 @@ __aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::I
     pipe_->InitBuffer(keyPongBuf_, segmentsPerBatch_ * keyRowElems_ * sizeof(KT));
     pipe_->InitBuffer(idxPingBuf_, segmentsPerBatch_ * idxRowElems_ * sizeof(uint16_t));
     pipe_->InitBuffer(idxPongBuf_, segmentsPerBatch_ * idxRowElems_ * sizeof(uint16_t));
-    pipe_->InitBuffer(idxOutBuf_, segmentsPerBatch_ * idxOutRowElems_ * sizeof(OUT_IDX_T));
     pipe_->InitBuffer(bucketBuf_, segmentsPerBatch_ * bucketRowElems_ * sizeof(uint16_t));
 
     valuePing_ = valuePingBuf_.Get<T>();
@@ -153,7 +148,6 @@ __aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::I
     keyPong_ = keyPongBuf_.Get<KT>();
     idxPing_ = idxPingBuf_.Get<uint16_t>();
     idxPong_ = idxPongBuf_.Get<uint16_t>();
-    idxOut_ = idxOutBuf_.Get<OUT_IDX_T>();
     bucketState_ = bucketBuf_.Get<uint16_t>();
 }
 
@@ -185,6 +179,9 @@ __aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::L
         int64_t gmOffset = (segStart + static_cast<int64_t>(seg)) * static_cast<int64_t>(segmentLen_);
         DataCopyPad(valuePing_[seg * valueRowElems_], inputXGm_[gmOffset], copyParam, padParams);
     }
+    event_t eventId = static_cast<event_t>(pipe_->FetchEventID(HardEvent::MTE2_S));
+    SetFlag<HardEvent::MTE2_S>(eventId);
+    WaitFlag<HardEvent::MTE2_S>(eventId);
 }
 
 template <typename T, typename KT, typename OUT_IDX_T, bool IsDescend>
@@ -239,6 +236,9 @@ __aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::C
 {
     uint32_t bucketCount = validSegs * bucketRowElems_;
     Duplicate(bucketState_, static_cast<uint16_t>(0), bucketCount);
+    event_t eventId = static_cast<event_t>(pipe_->FetchEventID(HardEvent::V_S));
+    SetFlag<HardEvent::V_S>(eventId);
+    WaitFlag<HardEvent::V_S>(eventId);
 }
 
 template <typename T, typename KT, typename OUT_IDX_T, bool IsDescend>
@@ -332,21 +332,30 @@ __aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::S
     if (validSegs == 0) {
         return;
     }
+    // Reuse valuePong_ as scratch for output index conversion.
+    // After sorting completes, valuePong_ is idle. Since sizeof(T) == sizeof(OUT_IDX_T)
+    // for the currently supported fp32+int32 path, the buffer size and row stride match.
+    LocalTensor<OUT_IDX_T> idxOutScratch = valuePong_.template ReinterpretCast<OUT_IDX_T>();
     DataCopyExtParams valueCopyParam{1, static_cast<uint32_t>(segmentLen_ * sizeof(T)), 0, 0, 0};
     DataCopyExtParams idxCopyParam{1, static_cast<uint32_t>(segmentLen_ * sizeof(OUT_IDX_T)), 0, 0, 0};
     __ubuf__ uint16_t *idxPingPtr = (__ubuf__ uint16_t *)idxPing_.GetPhyAddr();
-    __ubuf__ OUT_IDX_T *idxOutPtr = (__ubuf__ OUT_IDX_T *)idxOut_.GetPhyAddr();
+    __ubuf__ OUT_IDX_T *idxOutPtr = (__ubuf__ OUT_IDX_T *)idxOutScratch.GetPhyAddr();
     for (uint32_t seg = 0; seg < validSegs; ++seg) {
         int64_t gmOffset = (segStart + static_cast<int64_t>(seg)) * static_cast<int64_t>(segmentLen_);
         uint32_t valueBase = seg * valueRowElems_;
         uint32_t idxBase = seg * idxRowElems_;
-        uint32_t idxOutBase = seg * idxOutRowElems_;
         DataCopyPad(outValueGm_[gmOffset], valuePing_[valueBase], valueCopyParam);
         for (uint32_t j = 0; j < segmentLen_; ++j) {
-            idxOutPtr[idxOutBase + j] = static_cast<OUT_IDX_T>(idxPingPtr[idxBase + j]);
+            idxOutPtr[valueBase + j] = static_cast<OUT_IDX_T>(idxPingPtr[idxBase + j]);
         }
-        DataCopyPad(outIdxGm_[gmOffset], idxOut_[idxOutBase], idxCopyParam);
+        event_t eventId = static_cast<event_t>(pipe_->FetchEventID(HardEvent::S_MTE3));
+        SetFlag<HardEvent::S_MTE3>(eventId);
+        WaitFlag<HardEvent::S_MTE3>(eventId);
+        DataCopyPad(outIdxGm_[gmOffset], idxOutScratch[valueBase], idxCopyParam);
     }
+    event_t eventId = static_cast<event_t>(pipe_->FetchEventID(HardEvent::MTE3_S));
+    SetFlag<HardEvent::MTE3_S>(eventId);
+    WaitFlag<HardEvent::MTE3_S>(eventId);
 }
 
 template <typename T, typename KT, typename OUT_IDX_T, bool IsDescend>
@@ -364,50 +373,12 @@ __aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::P
         LoadBatch(segStart, validSegs);
         InitLocalIndices(validSegs);
         TransformKeys(validSegs);
-        if (blockIdx_ == 0 && batchId == 0) {
-            printf("[small-axis] after_transform pass=0 segLen=%u validSegs=%u\n", segmentLen_, validSegs);
-            for (uint32_t j = 0; j < segmentLen_ && j < 16; ++j) {
-                printf("[small-axis] transform j=%u value=%f key=0x%x idx=%u\n", j,
-                    static_cast<float>(valuePing_.GetValue(j)), static_cast<unsigned int>(keyPing_.GetValue(j)),
-                    static_cast<unsigned int>(idxPing_.GetValue(j)));
-            }
-        }
         for (uint32_t passId = 0; passId < passCount_; ++passId) {
             ClearBucketState(validSegs);
             BuildSegmentedHistogram(passId, validSegs);
-            if (blockIdx_ == 0 && batchId == 0) {
-                printf("[small-axis] after_hist pass=%u\n", passId);
-                for (uint32_t bucket = 0; bucket < bucketNum_ && bucket < 16; ++bucket) {
-                    printf("[small-axis] hist bucket=%u val=%u\n", bucket,
-                        static_cast<unsigned int>(bucketState_.GetValue(bucket)));
-                }
-            }
             BuildSegmentedPrefix(validSegs);
-            if (blockIdx_ == 0 && batchId == 0) {
-                printf("[small-axis] after_prefix pass=%u\n", passId);
-                for (uint32_t bucket = 0; bucket < bucketNum_ && bucket < 16; ++bucket) {
-                    printf("[small-axis] prefix bucket=%u val=%u\n", bucket,
-                        static_cast<unsigned int>(bucketState_.GetValue(bucket)));
-                }
-            }
             StableSegmentedScatter(passId, validSegs);
             SwapPingPong();
-            if (blockIdx_ == 0 && batchId == 0) {
-                printf("[small-axis] after_swap pass=%u\n", passId);
-                for (uint32_t j = 0; j < segmentLen_ && j < 16; ++j) {
-                    printf("[small-axis] swap j=%u value=%f key=0x%x idx=%u\n", j,
-                        static_cast<float>(valuePing_.GetValue(j)), static_cast<unsigned int>(keyPing_.GetValue(j)),
-                        static_cast<unsigned int>(idxPing_.GetValue(j)));
-                }
-            }
-        }
-        if (blockIdx_ == 0 && batchId == 0) {
-            printf("[small-axis] before_store pass=%u\n", passCount_);
-            for (uint32_t j = 0; j < segmentLen_ && j < 16; ++j) {
-                printf("[small-axis] store j=%u value=%f key=0x%x idx=%u\n", j,
-                    static_cast<float>(valuePing_.GetValue(j)), static_cast<unsigned int>(keyPing_.GetValue(j)),
-                    static_cast<unsigned int>(idxPing_.GetValue(j)));
-            }
         }
         StoreBatch(segStart, validSegs);
     }
