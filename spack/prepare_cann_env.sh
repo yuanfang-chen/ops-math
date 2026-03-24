@@ -7,7 +7,7 @@ script_path="${BASH_SOURCE[0]}"
 script_dir="$(cd "$(dirname "$script_path")" && pwd)"
 develop_path="$script_dir/.."
 
-# 包名定义，遵循规范：cann-组件名
+# 包名定义，遵循规范：cann-组件名@版本号，只有已支持的版本号可使用spack安装，可通过spack versions cann-ops-math查看已支持的版本
 PACKAGE_NAME="cann-ops-math@8.5.0-beta.1"
 # Spack 安装目录，默认安装在用户家目录下
 SPACK_INSTALL_DIR="$HOME"

@@ -11,6 +11,7 @@ prepare_cann_env.sh会一键式搭建spack环境并安装ops-math的全部依赖
 ```bash
 # 进入代码根目录
 cd ${local_repo_path}/ops-math
+git checkout 8.5.0-beta.1 # 有些分支由于cann-toolkit包未发布或不匹配会导致安装失败
 source spack/prepare_cann_env.sh
 ```
 #### 方法二：手动配置环境（适合高级用户或自定义配置）
@@ -124,7 +125,7 @@ spack install --only dependencies cann-ops-math
 
 #### 方法一、使用spack的构建方式：
 ```
-spack install
+spack install  # 默认使用--jit --pkg选项，可通过修改prepare_cann_env.sh或者使用spack change cann-ops-math@8.5.0-beta.1+...来修改
 ```
 
 #### 方法二、只使用spack的构建环境，构建脚本依旧使用build.sh：
@@ -142,7 +143,7 @@ exit    # 退出子进程
 spack location -i cann-ops-math
 ```
 
-即可查看ops-math安装位置
+即可查看ops-math编译生成run包的位置，run已自动安装到ASCEND_HOME下
 
 ## 二、修改代码后重新构建
 
@@ -155,8 +156,7 @@ spack uninstall -y cann-ops-math
 如果想指定不同的构建参数，可通过更换spack变体来实现
 （不更改构建参数，可跳过此步骤）
 ```
-spack remove cann-ops-math
-spack add cann-ops-math +pkg +jit soc=ascend910b # 举例
+spack change cann-ops-math@8.5.0-beta.1 +pkg +jit soc=ascend910b # 举例
 ```
 ### 3. 重新进行依赖解析
 ```
