@@ -210,6 +210,7 @@ template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduceA(const Method1Block &block)
 {
     AscendC::LocalTensor<DTYPE> reducedTempTensor = calcTmp6.Get<DTYPE>();
+
     for(int a=0; a<block.snA; a++) {
 
         // 归约R轴，二叉树求和
@@ -239,7 +240,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore(const Met
     const size_t blockIdx = GetBlockIdx();
     const size_t smallBlockSize = block.snA * tilingData->sfa_AlignedToVectorW;
 
-    bool finished = block.snR==0;
+    bool finished = false;
 
     AscendC::GlobalTensor<DTYPE> reduceInGlobalMemory = workGlobalMemory[smallBlockSize*(blockIdx/2)];
     AscendC::LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
