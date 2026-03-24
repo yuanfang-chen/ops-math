@@ -145,23 +145,23 @@ public:
         uint32_t endIdx = (blockIdx_ + 1L) * perCoreCount;
         endIdx = endIdx < totalCount ? endIdx : totalCount;
 
-        int sum = getTileNumPrefixSum(startIdx);
-
-        uint64_t curOutIndex[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
-        uint64_t outIndex[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
-        uint64_t inIndex[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
-
-        convert(outIndex, sum);
-
-        // Update outIndex for next iteration
-        for (uint8_t i = 0; i < rank_; i++) {
-            curOutIndex[i] = outIndex[i];
-        }
         if ((rank_ == 4 && ubAxis_ == 1) || (rank_ == 5 && ubAxis_ == 2)) {
+            int sum = getTileNumPrefixSum(startIdx);
+
+            uint64_t curOutIndex[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+            uint64_t outIndex[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+            uint64_t inIndex[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+
+            convert(outIndex, sum);
+
+            // Update outIndex for next iteration
+            for (uint8_t i = 0; i < rank_; i++) {
+                curOutIndex[i] = outIndex[i];
+            }
             for (uint32_t idx = startIdx; idx < endIdx; idx++) {
                 uint32_t ubAxisInCopyNum = 0;
                 LocalTensor<T> srcLocal = input[((idx - startIdx) & (BUFFER_NUM - 1)) * outputTileSize_ / sizeof(T)];
-                // // CopyIn
+                // CopyIn
                 CopyIn(srcLocal, curOutIndex, inIndex, ubAxisInCopyNum, idx, (idx - startIdx));
                 SetEvent<HardEvent::MTE2_MTE3>(HardEvent::MTE2_MTE3);
                 // CopyOut
@@ -186,11 +186,6 @@ public:
                 // CopyOut
                 CopyOut(srcLocal, outIndex, ubAxisInCopyNum);
                 SetEvent<HardEvent::MTE3_V>(HardEvent::MTE3_V);
-
-                // // Update outIndex for next iteration
-                // for (uint8_t i = 0; i < rank_; i++) {
-                //     outIndex[i] = curOutIndex[i];
-                // }
             }
         }
     }
