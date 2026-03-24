@@ -884,9 +884,12 @@ public:
             curOutStride = curOutStride * tiledInShape_[outI];
             //W/H/D轴需处理crop
             if (outI > BLOCK_DIM_NUM) {
-                if (!copyMode_[outI - BLOCK_DIM_NUM - 1]) {
-                    uint64_t cropOff = (cropOffset_[outI - BLOCK_DIM_NUM - 1][0]
-                    + cropOffset_[outI - BLOCK_DIM_NUM - 1][1]) * ubOutStride_[i] / tiledInShape_[indexMap_[i + 1]];
+                int8_t bsI = outI - BLOCK_DIM_NUM - 1;
+                bool flag = (bsI == inUbAxis_ || bsI == outUbAxis_) && !noCut_
+                 && cropOffset_[bsI][1] > 0 && cropOffset_[bsI][1] < tiledInShape_[bsI];
+                if (!copyMode_[bsI] && !flag) {
+                    uint64_t cropOff = (cropOffset_[bsI][0]
+                    + cropOffset_[bsI][1]) * ubOutStride_[i] / tiledInShape_[indexMap_[i + 1]];
                     curOutStride = curOutStride > cropOff ? curOutStride - cropOff : 0;
                     ubOutStride_[i] = (ubOutStride_[i] > curOutStride) ? curOutStride : ubOutStride_[i];
                 }
