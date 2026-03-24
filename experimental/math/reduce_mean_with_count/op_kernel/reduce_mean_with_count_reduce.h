@@ -93,9 +93,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::SmallReduce(const Method1Bl
     const int32_t sfa_Aligned = tilingData->arsFAxis.sfa_AlignedToVectorW;
     const int32_t sf_Aligned = tilingData->arsFAxis.sf_AlignedToVectorW;
     
-    // TODO 处理不同大小的mask！
     PRINTF("sf_Aligned=%d, VECTOR_OP_MASK_LENGTH = %lu\n", sf_Aligned, VECTOR_OP_MASK_LENGTH / sizeof(DTYPE) * 2);
-    if (sf_Aligned <= VECTOR_OP_MASK_LENGTH / sizeof(DTYPE) * 2) {
+    if (sf_Aligned <= VECTOR_OP_MASK_LENGTH / sizeof(DTYPE)) {
         ProcessSingleReduce(sfa, sfa_Aligned, sf_Aligned, block);
     } else {
         ProcessDoubleReduce(sfa, sfa_Aligned, sf_Aligned, block);
@@ -165,23 +164,35 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
                 AscendC::WholeReduceSum(
                     reduceTempTensor2[innerA],                              // dst
                     x_count_sum[smallBlockOffset],                         // src
-                    tilingData->arsFAxis.mask[innerA][0],                // mask
+                    &tilingData->arsFAxis.mask[innerA][0],                // mask
                     1,                                             // repeatTime
                     1,                                           // dstRepStride
                     1,                                           // srcBlkStride
                     1                                            // srcRepStride
                 );
-                
-                // 第二次归约：处理sf_Aligned后256字节
-                AscendC::WholeReduceSum(
-                    reduceTempTensor2[innerA + sfaAligned],                  // dst
-                    x_count_sum[smallBlockOffset + kVectorOpDataBlockLen], // src
-                    tilingData->arsFAxis.mask[innerA][1],                // mask
-                    1,                                             // repeatTime
-                    1,                                           // dstRepStride
-                    1,                                           // srcBlkStride
-                    1                                            // srcRepStride
-                );
+                if constexpr(sizeof(DTYPE)==2) {
+                    // half第二次归约：处理sf_Aligned后256字节，128个元素
+                    AscendC::WholeReduceSum(
+                        reduceTempTensor2[innerA + sfaAligned],                  // dst
+                        x_count_sum[smallBlockOffset + kVectorOpDataBlockLen], // src
+                        &tilingData->arsFAxis.mask[innerA][2],                // mask
+                        1,                                             // repeatTime
+                        1,                                           // dstRepStride
+                        1,                                           // srcBlkStride
+                        1                                            // srcRepStride
+                    );
+                } else if constexpr(sizeof(DTYPE)==4) {
+                    // float第二次归约：处理sf_Aligned后256字节，64个元素
+                    AscendC::WholeReduceSum(
+                        reduceTempTensor2[innerA + sfaAligned],                  // dst
+                        x_count_sum[smallBlockOffset + kVectorOpDataBlockLen], // src
+                        &tilingData->arsFAxis.mask[innerA][1],                // mask
+                        1,                                             // repeatTime
+                        1,                                           // dstRepStride
+                        1,                                           // srcBlkStride
+                        1                                            // srcRepStride
+                    );
+                }
             }
             
             // 合并两次归约的结果
