@@ -65,7 +65,7 @@ struct RealCompileInfo {
 enum class RealTilingKey : int64_t {
     TILINGKEY_COMPLEX32 = 1,
     TILINGKEY_COMPLEX64 = 2,
-    TILINGKEY_COMPLEX128 = 3
+    TILINGKEY_COMPLEX128 = 3,
     TILINGKEY_FLOAT16 = 4,
     TILINGKEY_FLOAT = 5,
 };
