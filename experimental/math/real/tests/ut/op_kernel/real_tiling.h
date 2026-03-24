@@ -17,7 +17,7 @@
 #define _REAL_TILING_H_
 
 #include <cstdint>
-#include "../../../op_kernel/real_tiling_data.h"
+#include "../../../op_kernel/real_tiling.h"
 #include "kernel_tiling/kernel_tiling.h"
 #include "../../../op_kernel/real_kernel.h"
 
