@@ -65,8 +65,8 @@ TEST_F(RealTest, test_case_complex32)
     system("cd ./real_data/ && python3 gen_data.py '(1, 32)' 'complex32'");
 
     uint32_t dataCount = 32;
-    // complex32 = 2 * half = 4 bytes
-    size_t inputByteSize = dataCount * sizeof(std::complex<half>);
+    // complex32在kernel中用int32_t表示（4字节）
+    size_t inputByteSize = dataCount * sizeof(int32_t);
     std::string xfileName = "./real_data/complex32_input_real.bin";
 
     uint8_t* x = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 32));

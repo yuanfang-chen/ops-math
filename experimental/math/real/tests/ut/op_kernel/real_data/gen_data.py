@@ -25,24 +25,42 @@ def gen_data_and_golden(shape_str, d_type="float32"):
     d_type_dict = {
         "float32": np.float32,
         "float16": np.float16,
-        "complex32": np.complex64,
-        "complex64": np.complex128,
     }
-    np_type = d_type_dict[d_type]
     shape = parse_str_to_shape_list(shape_str)
     size = np.prod(shape)
 
     # Real 算子从复数输入中提取实部
-    if d_type in ["complex32", "complex64"]:
-        # 生成复数输入
-        input_x = np.random.uniform(-10, 10, shape).astype(np_type) + \
-                  1j * np.random.uniform(-10, 10, shape).astype(np_type)
-        # Golden 数据是复数的实部
-        golden = np.real(input_x).astype(np.float16 if d_type == "complex32" else np.float32)
-        input_x.astype(np_type).tofile(f"{d_type}_input_real.bin")
-        golden.astype(np.float16 if d_type == "complex32" else np.float32).tofile(f"{d_type}_golden_real.bin")
+    if d_type == "complex32":
+        # complex32 = 2 * half = 4 bytes, kernel用int32_t表示
+        # 使用结构化数组生成正确的二进制格式
+        real_part = np.random.uniform(-10, 10, shape).astype(np.float16)
+        imag_part = np.random.uniform(-10, 10, shape).astype(np.float16)
+        # 创建结构化数组：2个float16 (real, imag)
+        complex32_dtype = np.dtype([('real', np.float16), ('imag', np.float16)])
+        input_x = np.empty(shape, dtype=complex32_dtype)
+        input_x['real'] = real_part
+        input_x['imag'] = imag_part
+        # Golden 数据是复数的实部 (float16)
+        golden = real_part.astype(np.float16)
+        input_x.tofile(f"{d_type}_input_real.bin")
+        golden.tofile(f"{d_type}_golden_real.bin")
+    elif d_type == "complex64":
+        # complex64 = 2 * float32 = 8 bytes, kernel用int64_t表示
+        # 使用结构化数组生成正确的二进制格式
+        real_part = np.random.uniform(-10, 10, shape).astype(np.float32)
+        imag_part = np.random.uniform(-10, 10, shape).astype(np.float32)
+        # 创建结构化数组：2个float32 (real, imag)
+        complex64_dtype = np.dtype([('real', np.float32), ('imag', np.float32)])
+        input_x = np.empty(shape, dtype=complex64_dtype)
+        input_x['real'] = real_part
+        input_x['imag'] = imag_part
+        # Golden 数据是复数的实部 (float32)
+        golden = real_part.astype(np.float32)
+        input_x.tofile(f"{d_type}_input_real.bin")
+        golden.tofile(f"{d_type}_golden_real.bin")
     else:
         # 对于实数类型，Real 算子是恒等变换
+        np_type = d_type_dict[d_type]
         input_x = np.random.uniform(-10, 10, shape).astype(np_type)
         golden = input_x.copy()
         input_x.astype(np_type).tofile(f"{d_type}_input_real.bin")
