@@ -3,22 +3,18 @@
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF KIND, EITHER EXPRESS OR IMPLIED,
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
  * \file real_tiling_data.h
- * \brief Real tiling data structure for UT
+ * \brief tiling data struct
  */
 
-#ifndef CANN_CUSTOM_OPS_REAL_TILING_DATA_UT_H
-#define CANN_CUSTOM_OPS_REAL_TILING_DATA_UT_H
-
-#include <cstdint>
-
-namespace optiling {
+#ifndef _REAL_TILING_DATA_H_
+#define _REAL_TILING_DATA_H_
 
 struct RealTilingData {
     int64_t totalCoreNum = 0;      // 物理总核数
@@ -37,6 +33,4 @@ struct RealTilingData {
     int64_t tilingKey = 0;         // tilingKey
 };
 
-} // namespace optiling
-
-#endif // CANN_CUSTOM_OPS_REAL_TILING_DATA_UT_H
+#endif // _REAL_TILING_DATA_H_

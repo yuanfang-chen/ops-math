@@ -13,6 +13,7 @@
  * \brief real
  */
 
+#include "real_tiling_data.h"
 #include "real_kernel.h"
 
 using namespace AscendC;
