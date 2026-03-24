@@ -97,6 +97,12 @@ __aicore__ inline void SortAndTopKMoreCore<T1, T2, UT, T3, isDescend>::InitParam
     dbOffset = this->CeilDivMul(dbOffset, oneBlockNumB32);
     this->outIdxDbWK_.SetGlobalBuffer((__gm__ uint32_t *)(workspace + wkOffset), dbOffset);
     wkOffset = wkOffset + dbOffset * sizeof(uint32_t);
+
+    dbOffset = this->totalDataNum_ * this->unsortedDimParallel_;
+    if constexpr (sizeof(T2) == sizeof(int64_t)) {
+        dbOffset = dbOffset * Sort::CONST_2;
+    }
+    dbOffset = this->CeilDivMul(dbOffset, oneBlockNumB32);
     sortOutIdxGM_.SetGlobalBuffer((__gm__ uint32_t *)(workspace + wkOffset), dbOffset);
     wkOffset = wkOffset + dbOffset * sizeof(uint32_t);
 
