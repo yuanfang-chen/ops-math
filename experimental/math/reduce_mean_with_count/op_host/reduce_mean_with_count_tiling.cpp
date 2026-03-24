@@ -476,13 +476,13 @@ struct BigBlockInfo {
  * @param n_r 每轮R数量
  * @return 损失值
  */
-// static double LossB(uint64_t K, uint64_t N_r, uint64_t N_a, uint64_t C, uint64_t n_r) {
-//     uint64_t n_a = Ops::Base::FloorDiv(C, n_r);
-//     return static_cast<double>(n_r) *
-//         Ops::Base::CeilDiv(N_r, n_r)  *
-//         Ops::Base::CeilDiv(N_a, n_a) *
-//         Ops::Base::CeilDiv(n_a, K);
-// }
+static double LossB(uint64_t K, uint64_t N_r, uint64_t N_a, uint64_t C, uint64_t n_r) {
+    uint64_t n_a = Ops::Base::FloorDiv(C, n_r);
+    return static_cast<double>(n_r) *
+        Ops::Base::CeilDiv(N_r, n_r)  *
+        Ops::Base::CeilDiv(N_a, n_a) *
+        Ops::Base::CeilDiv(n_a, K);
+}
 
 /**
  * @brief 计算下一个搜索点
@@ -532,7 +532,7 @@ static BigBlockInfo SearchBigBlockInfo(
 
     while(n_r<=C && n_r<=N_r) {
         // lossA = LossA(coreNum, N_r, N_a, C, n_r);
-        // lossB = LossB(coreNum, N_r, N_a, C, n_r);
+        lossB = LossB(coreNum, N_r, N_a, C, n_r);
 
         // if(lossA < lossB) {
             // if(lossA < minLoss) {
