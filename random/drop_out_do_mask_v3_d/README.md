@@ -18,7 +18,7 @@
 - 计算公式：
 
 $$
-out_i=\begin{cases}
+gradOutput_i=\begin{cases}
 0,&\text { with probability }keep\_prob \\
 \frac{1}{1-keep\_prob}self_i, &\text { with probability }1-keep\_prob
 \end{cases}
@@ -66,7 +66,7 @@ $$
     <tr>
       <td>y</td>
       <td>输出</td>
-      <td>公式中的out，数据类型需要是self可转换的数据类型，shape需要与self一致。</td>
+      <td>公式中的gradOutput，数据类型需要是self可转换的数据类型，shape需要与self一致。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
     </tr>
