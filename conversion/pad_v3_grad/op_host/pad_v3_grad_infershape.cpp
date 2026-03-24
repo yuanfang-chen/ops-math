@@ -25,7 +25,7 @@ constexpr size_t INDEX_PADDINGS = 1;
 constexpr size_t INDEX_Y = 0;
 constexpr size_t INDEX_PADDINGS_CONTIGUOUS = 1;
 constexpr size_t PAIR = 2;
-// static constexpr int64_t UNKNOWN_DIM_VALUE_ = -1L;
+static constexpr int64_t UNKNOWN_DIM_VALUE_ = -1L;
 } // namespace
 
 namespace ops {
@@ -43,7 +43,7 @@ static ge::graphStatus PadV3GradInfershape(
     OP_LOGD(context->GetNodeName(), "Begin to do PadV3GradInfershape");
     OP_LOGD(context->GetNodeName(), "input x = %s", Ops::Base::ToString(*x_shape).c_str());
     // input shape check
-    size_t input_dim_size = static_cast<size_t>(x_shape->GetDimNum());
+    size_t input_dim_size = x_shape->GetDimNum();
     OP_CHECK_IF(
         input_dim_size == 0, OP_LOGE(context->GetNodeName(), "input shape cannot empty"), return ge::GRAPH_FAILED);
     // pad size check
@@ -65,35 +65,34 @@ static ge::graphStatus PadV3GradInfershape(
     for (size_t i = 0; i < input_dim_size; ++i) {
         auto pad_front = paddings_value[index_cof * i];
         auto pad_end = paddings_value[index_cof * i + index_offset];
-        y_shape->SetDim(i, x_shape->GetDim(i) - pad_front - pad_end);
 
-        // int64_t dim_value =
-        //     x_shape->GetDim(i) == UNKNOWN_DIM_VALUE_ ? UNKNOWN_DIM_VALUE_ : (x_shape->GetDim(i) - pad_front - pad_end);
-        // if (x_shape->GetDim(i) != UNKNOWN_DIM_VALUE_ && dim_value < 0) {
-        //     OP_LOGE(
-        //         context->GetNodeName(),
-        //         "The output shape at index %zu is %ld, but output shape CANNOT contain negative values. x_shape at "
-        //         "index %zu: %ld, corresponding pad_front: %ld, corresponding pad_end: %ld.",
-        //         i, dim_value, i, x_shape->GetDim(i), static_cast<int64_t>(pad_front), static_cast<int64_t>(pad_end));
-        //     return ge::GRAPH_FAILED;
-        // }
-        // y_shape->SetDim(i, dim_value);
+        int64_t dim_value =
+            x_shape->GetDim(i) == UNKNOWN_DIM_VALUE_ ? UNKNOWN_DIM_VALUE_ : (x_shape->GetDim(i) - pad_front - pad_end);
+        if (x_shape->GetDim(i) != UNKNOWN_DIM_VALUE_ && dim_value < 0) {
+            OP_LOGE(
+                context->GetNodeName(),
+                "The output shape at index %zu is %ld, but output shape CANNOT contain negative values. x_shape at "
+                "index %zu: %ld, corresponding pad_front: %ld, corresponding pad_end: %ld.",
+                i, dim_value, i, x_shape->GetDim(i), static_cast<int64_t>(pad_front), static_cast<int64_t>(pad_end));
+            return ge::GRAPH_FAILED;
+        }
+        y_shape->SetDim(i, dim_value);
     }
     OP_LOGD(context->GetNodeName(), "output y = %s", Ops::Base::ToString(*y_shape).c_str());
     OP_LOGD(context->GetNodeName(), "End to do PadV3GradInfershape");
     return ge::GRAPH_SUCCESS;
 }
 
-// static ge::graphStatus SetAllUnknownDim(const int64_t rank, gert::Shape* output_shape)
-// {
-//     output_shape->SetDimNum(rank);
-//     for (int64_t i = 0; i < rank; ++i) {
-//         output_shape->SetDim(i, UNKNOWN_DIM_VALUE_);
-//     }
-//     OP_LOGD("SetAllUnknownDim", "set all dim = -1, output = %s", Ops::Base::ToString(*output_shape).c_str());
+static ge::graphStatus SetAllUnknownDim(const int64_t rank, gert::Shape* output_shape)
+{
+    output_shape->SetDimNum(rank);
+    for (int64_t i = 0; i < rank; ++i) {
+        output_shape->SetDim(i, UNKNOWN_DIM_VALUE_);
+    }
+    OP_LOGD("SetAllUnknownDim", "set all dim = -1, output = %s", Ops::Base::ToString(*output_shape).c_str());
 
-//     return ge::GRAPH_SUCCESS;
-// }
+    return ge::GRAPH_SUCCESS;
+}
 
 static ge::graphStatus InferShape4PadV3Grad(gert::InferShapeContext* context)
 {
@@ -102,17 +101,17 @@ static ge::graphStatus InferShape4PadV3Grad(gert::InferShapeContext* context)
     gert::Shape* y_shape = context->GetOutputShape(INDEX_Y);
     OP_CHECK_NULL_WITH_CONTEXT(context, y_shape);
 
-    // if (Ops::Base::IsUnknownRank(*x_shape)) {
-    //     Ops::Base::SetUnknownRank(*y_shape);
-    //     return GRAPH_SUCCESS;
-    // }
+    if (Ops::Base::IsUnknownRank(*x_shape)) {
+        Ops::Base::SetUnknownRank(*y_shape);
+        return GRAPH_SUCCESS;
+    }
 
     const gert::Tensor* paddings_tensor = context->GetInputTensor(INDEX_PADDINGS);
     OP_CHECK_NULL_WITH_CONTEXT(context, paddings_tensor);
 
-    // if (!IsConstTensor(paddings_tensor)) {
-    //     return SetAllUnknownDim(x_shape->GetDimNum(), y_shape);
-    // }
+    if (!IsConstTensor(paddings_tensor)) {
+        return SetAllUnknownDim(x_shape->GetDimNum(), y_shape);
+    }
 
     ge::DataType paddings_dtype = paddings_tensor->GetDataType();
     switch (paddings_dtype) {
