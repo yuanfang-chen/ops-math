@@ -10,7 +10,7 @@
 
 #include <iostream>
 #include <gtest/gtest.h>
-#include "../../../op_host/real_tiling.h"
+#include "../../../op_kernel/real_tiling.h"
 #include "tiling_context_faker.h"
 #include "tiling_case_executor.h"
 
