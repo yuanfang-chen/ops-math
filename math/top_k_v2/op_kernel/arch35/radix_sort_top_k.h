@@ -197,6 +197,7 @@ public:
     uint32_t topkAcApiTmpBufferSize_ = 0;
     UNSIGNED_TYPE histDataMask = 0;
     UNSIGNED_TYPE highBitMask = 0;
+    bool needSortWithIndex_ = false;
 
     uint64_t oneBlock_ = Ops::Base::GetUbBlockSize();
 };
@@ -226,7 +227,14 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
     workSpaceOffset += CeilDivMul(lastDimTileNum_ * unsortedDimParallel_, oneBlockNumB32);
     tileTopkRemainValueGm_.SetGlobalBuffer((__gm__ uint32_t*)workspace_ + workSpaceOffset,
                                    lastDimTileNum_ * unsortedDimParallel_);
+
     if (IS_SORT) {
+        if (this->k_ <= SUPPORT_SORT_MAX_SIZE) {
+            needSortWithIndex_ = false;
+        }
+        needSortWithIndex_ = true;
+    }
+    if (needSortWithIndex_) {
         // sortWithIndex 尾轴的大小
         uint32_t lastAxisNumForSort = tilingData->lastAxisNumForSort;
         // sortWithIndex 外轴的大小
@@ -311,8 +319,8 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
         uint64_t loopOffset = i * unsortedDimParallel_ * totalDataNum_;
         ProcessMultiBlockTopK(inputValueGm_[loopOffset]);
     }
-    pipe.Reset();
-    if (IS_SORT) {
+    if (needSortWithIndex_) {
+        pipe.Reset();
         sortwithindexForTopK<T_INDEX_TO>(topkValuesGmAddr_, topkIndicesGmAddr_, valueAddr_, indicesAddr_,
             sortWithIndexWorkspace_, tilingDataPtr_, &pipe);
     }
@@ -637,6 +645,13 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
     }
     PipeBarrier<PIPE_ALL>();
     SyncAll();
+    if (IS_SORT && !needSortWithIndex_) { 
+         if (NUM_PASS != B64_BITE_SIZE) { 
+            SortTopKRes(xLocal); 
+         } else if (NUM_PASS == B64_BITE_SIZE && topkValueInitInput_ <= (SUPPORT_SORT_MAX_SIZE / 2)) { 
+            SortTopKRes(xLocal); 
+         } 
+     }
     inQueueX_.FreeTensor(xLocal);
 }
 
@@ -936,7 +951,7 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
         static_cast<uint16_t>(1),
         static_cast<uint32_t>(topKValue * sizeof(T)),
         0, 0, 0};
-    if (IS_SORT) {
+    if (needSortWithIndex_) {
         AscendC::DataCopyPad(topkValuesGm_[gmOffset + tileOffset], topkValueOutLocal, dataCopyParamValue);
     } else {
         AscendC::DataCopyPad(topkValueGm_[gmOffset + tileOffset], topkValueOutLocal, dataCopyParamValue);
@@ -948,7 +963,7 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
         static_cast<uint16_t>(1),
         static_cast<uint32_t>(topKValue * sizeof(T_INDEX_TO)),
         0, 0, 0};
-    if (IS_SORT) {
+    if (needSortWithIndex_) {
         AscendC::DataCopyPad(topkIndicesGm_[gmOffset + tileOffset], topkValueOutIndexLocal, dataCopyParamIndex);
     } else {
         AscendC::DataCopyPad(topkValueIndexGm_[gmOffset + tileOffset], topkValueOutIndexLocal, dataCopyParamIndex);
