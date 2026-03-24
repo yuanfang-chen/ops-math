@@ -16,7 +16,6 @@
 #include "register/op_impl_registry.h"
 #include "util/shape_util.h"
 #include "log/log.h"
-#include <vector>
 
 using namespace ge;
 namespace ops
