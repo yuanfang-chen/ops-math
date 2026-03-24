@@ -10,6 +10,7 @@
 
 #include <array>
 #include <vector>
+#include <complex>
 #include "gtest/gtest.h"
 #include "real_tiling_data.h"
 
@@ -136,7 +137,7 @@ TEST_F(real_test, test_case_complex64) {
     uint32_t totalLength = 8;
 
     // inputs
-    size_t x_size = totalLength * sizeof(complex64);
+    size_t x_size = totalLength * sizeof(std::complex<float>);
     size_t y_size = totalLength * sizeof(float);
     size_t tiling_data_size = sizeof(RealTilingData);
 
@@ -147,9 +148,9 @@ TEST_F(real_test, test_case_complex64) {
     uint32_t numBlocks = 1;
 
     // Generate test data for complex64
-    std::vector<complex64> input_data(totalLength);
+    std::vector<std::complex<float>> input_data(totalLength);
     for (uint32_t i = 0; i < totalLength; i++) {
-        input_data[i] = complex64(i + 0.5, i * 2.0);
+        input_data[i] = std::complex<float>(i + 0.5f, i * 2.0f);
     }
 
     errno_t ret = memcpy_s(x, x_size, input_data.data(), x_size);
@@ -397,7 +398,7 @@ TEST_F(real_test, test_case_large_complex64) {
     uint32_t totalLength = 1024;
 
     // inputs
-    size_t x_size = totalLength * sizeof(complex64);
+    size_t x_size = totalLength * sizeof(std::complex<float>);
     size_t y_size = totalLength * sizeof(float);
     size_t tiling_data_size = sizeof(RealTilingData);
 
@@ -408,9 +409,9 @@ TEST_F(real_test, test_case_large_complex64) {
     uint32_t numBlocks = 1;
 
     // Generate test data
-    std::vector<complex64> input_data(totalLength);
+    std::vector<std::complex<float>> input_data(totalLength);
     for (uint32_t i = 0; i < totalLength; i++) {
-        input_data[i] = complex64(i * 0.1, i * 0.2);
+        input_data[i] = std::complex<float>(i * 0.1f, i * 0.2f);
     }
 
     errno_t ret = memcpy_s(x, x_size, input_data.data(), x_size);
