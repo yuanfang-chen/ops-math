@@ -42,25 +42,18 @@ ge::graphStatus InferShape4SortWithIndex(gert::InferShapeContext* context)
     const gert::Shape* indexShape = context->GetInputShape(INDEX_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context, indexShape);
 
-    bool isDynamicShape = false;
-    uint32_t xDimNum =  xShape->GetDimNum();
-    for (uint32_t i = 0; i < xDimNum; i++) {
-        int64_t dim = xShape->GetDim(i);
-        if (dim < 0) {
-            isDynamicShape = true;
-            break;
+    auto HasDynamicDim = [](const gert::Shape* shape) -> bool {
+        uint32_t dimNum = shape->GetDimNum();
+        for (uint32_t i = 0; i < dimNum; i++) {
+            if (shape->GetDim(i) < 0) {
+                return true;
+            }
         }
-    }
-    uint32_t indexDimNum =  indexShape->GetDimNum();
-    for (uint32_t i = 0; i < indexDimNum; i++) {
-        int64_t dim = indexShape->GetDim(i);
-        if (dim < 0) {
-            isDynamicShape = true;
-            break;
-        }
-    }
+        return false;
+    };
 
-    // 在动态场景下，由于shape不确定，不校验x和index的shape一致性
+    bool isDynamicShape = HasDynamicDim(xShape) || HasDynamicDim(indexShape);
+
     OP_LOGD(context->GetNodeName(), "isDynamicShape=[%d]", isDynamicShape);
     if (!isDynamicShape) {
         OP_CHECK_IF((*xShape != *indexShape),
