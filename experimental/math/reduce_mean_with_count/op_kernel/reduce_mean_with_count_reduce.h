@@ -251,8 +251,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore(const Met
 
     // assert blockIdx < availableCores
 
-    int eventID = 1;
-    for(size_t i=1; i<GetBlockIdx(); i<<=1, eventID++) {
+    for(size_t i=1; i<AscendC::GetBlockNum(); i<<=1) {
         
         // 搬入
         if(i>1 && !finished) {
@@ -268,7 +267,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore(const Met
 
         // 搬出
         if(!finished) {
-            if((blockIdx & i)==1) {
+            if(blockIdx & i) {
                 AscendC::SetAtomicAdd<DTYPE>();
                 AscendC::DataCopy(
                     workGlobalMemory[smallBlockSize*((blockIdx-i)/2)],

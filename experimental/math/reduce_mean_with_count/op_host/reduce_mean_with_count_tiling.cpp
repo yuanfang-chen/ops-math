@@ -503,7 +503,9 @@ static inline int64_t GoNext(int64_t k, int64_t x) {
  * @return 容量
  */
 static inline int64_t CalcC(uint64_t ubSize, uint64_t elementSizeT, uint64_t elementSizeD, uint64_t sf, uint64_t sfa) {
-    return Ops::Base::FloorDiv((ubSize - 2*sfa*elementSizeD)/4*3, (8*elementSizeT + 9*elementSizeD)*sf);
+    const auto sf_aligned = Ops::Base::CeilAlign(sf, VECTOR_SIZE_W / elementSizeT);
+    const auto sfa_aligned = Ops::Base::CeilAlign(sfa, VECTOR_SIZE_W / elementSizeT);
+    return Ops::Base::FloorDiv((ubSize - 2*sfa_aligned*elementSizeD)/4*3, (8*elementSizeT + 9*elementSizeD)*sf_aligned);
 }
 
 /**
@@ -840,6 +842,7 @@ static ge::graphStatus AllocateWorkSpaceForMethodA(
 
     // 设置总的workspace的数值大小，总的workspace空间由框架来申请并管理。
     currentWorkspace[0] = tmp + sysWorkspaceSize;
+    
 std::cout << "Debug tmp calculation:" << std::endl;
 std::cout << "  sna = " << sna << std::endl;
 std::cout << "  snr = " << snr << std::endl;
