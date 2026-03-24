@@ -54,21 +54,21 @@ static inline int64_t Div(int64_t a, int64_t b)
 static ge::graphStatus CheckDtypeIsValid(
     gert::TilingContext* context, ge::DataType input, ge::DataType output)
 {
-    std::set<ge::DataType> inputDtype = {ge::DT_COMPLEX32, ge::DT_COMPLEX64, ge::DT_FLOAT16, ge::DT_FLOAT};
-    std::set<ge::DataType> outputDtype = {ge::DT_FLOAT16, ge::DT_FLOAT};
+    std::set<ge::DataType> inputDtype = {ge::DT_COMPLEX32, ge::DT_COMPLEX64, ge::DT_COMPLEX128, ge::DT_FLOAT16, ge::DT_FLOAT};
+    std::set<ge::DataType> outputDtype = {ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE};
 
     OP_CHECK_IF(
         inputDtype.count(input) == 0,
         OP_LOGE(
             context->GetNodeName(),
-            "Input dtype(%s) is invalid, it should be complex32, complex64, float16 or float.",
+            "Input dtype(%s) is invalid, it should be complex32, complex64, complex128, float16 or float.",
             Ops::Base::ToString(input).c_str()),
         return ge::GRAPH_FAILED);
     OP_CHECK_IF(
         outputDtype.count(output) == 0,
         OP_LOGE(
             context->GetNodeName(),
-            "Output dtype(%s) is invalid, it should be float16 or float.",
+            "Output dtype(%s) is invalid, it should be float16, float or double.",
             Ops::Base::ToString(output).c_str()),
         return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
@@ -207,7 +207,6 @@ protected:
     }
 
     NpuArch npuArch_;
-    RealTilingData tilingData_;
     RealTilingParam tilingParam_;
 };
 
@@ -221,6 +220,9 @@ static ge::graphStatus SetTilingTilingKeyForReal(
             break;
         case ge::DT_COMPLEX64:
             tilingKey = static_cast<int64_t>(RealTilingKey::TILINGKEY_COMPLEX64);
+            break;
+        case ge::DT_COMPLEX128:
+            tilingKey = static_cast<int64_t>(RealTilingKey::TILINGKEY_COMPLEX128);
             break;
         case ge::DT_FLOAT16:
             tilingKey = static_cast<int64_t>(RealTilingKey::TILINGKEY_FLOAT16);
@@ -277,47 +279,42 @@ ge::graphStatus RealMemBaseTilingClass::DoOpTiling()
 
 ge::graphStatus RealMemBaseTilingClass::PostTiling()
 {
-    tilingData_.set_totalCoreNum(tilingParam_.totalCoreNum);
-    tilingData_.set_totalUbSize(tilingParam_.totalUbSize);
-    tilingData_.set_totalLength(tilingParam_.totalLength);
-    tilingData_.set_usedCoreNum(tilingParam_.usedCoreNum);
-    tilingData_.set_ubOneLoopNum(tilingParam_.ubOneLoopNum);
-    tilingData_.set_numOfPerCore(tilingParam_.numOfPerCore);
-    tilingData_.set_loopOfPerCore(tilingParam_.loopOfPerCore);
-    tilingData_.set_perOfPerCore(tilingParam_.perOfPerCore);
-    tilingData_.set_tailOfPerCore(tilingParam_.tailOfPerCore);
-    tilingData_.set_numOfTailCore(tilingParam_.numOfTailCore);
-    tilingData_.set_loopOfTailCore(tilingParam_.loopOfTailCore);
-    tilingData_.set_perOfTailCore(tilingParam_.perOfTailCore);
-    tilingData_.set_tailOfTailCore(tilingParam_.tailOfTailCore);
-    tilingData_.set_tilingKey(tilingParam_.tilingKey);
+    RealTilingData* tiling = context_->GetTilingData<RealTilingData>();
+    OP_CHECK_NULL_WITH_CONTEXT(context_, tiling);
+
+    tiling->totalCoreNum = tilingParam_.totalCoreNum;
+    tiling->totalUbSize = tilingParam_.totalUbSize;
+    tiling->totalLength = tilingParam_.totalLength;
+    tiling->usedCoreNum = tilingParam_.usedCoreNum;
+    tiling->ubOneLoopNum = tilingParam_.ubOneLoopNum;
+    tiling->numOfPerCore = tilingParam_.numOfPerCore;
+    tiling->loopOfPerCore = tilingParam_.loopOfPerCore;
+    tiling->perOfPerCore = tilingParam_.perOfPerCore;
+    tiling->tailOfPerCore = tilingParam_.tailOfPerCore;
+    tiling->numOfTailCore = tilingParam_.numOfTailCore;
+    tiling->loopOfTailCore = tilingParam_.loopOfTailCore;
+    tiling->perOfTailCore = tilingParam_.perOfTailCore;
+    tiling->tailOfTailCore = tilingParam_.tailOfTailCore;
+    tiling->tilingKey = tilingParam_.tilingKey;
 
     // 设置 userWorkspace
     size_t* userWorkspaceSize = context_->GetWorkspaceSizes(WORKSPACE_COUNT);
     OP_CHECK_NULL_WITH_CONTEXT(context_, userWorkspaceSize);
     userWorkspaceSize[0] = RESERVED_WORKSPACE;
 
-    auto rawTilingDataPtr = context_->GetRawTilingData();
-    OP_CHECK_NULL_WITH_CONTEXT(context_, rawTilingDataPtr);
-    if (tilingData_.GetDataSize() > rawTilingDataPtr->GetCapacity()) {
-        return ge::GRAPH_FAILED;
-    }
-    tilingData_.SaveToBuffer(rawTilingDataPtr->GetData(), rawTilingDataPtr->GetCapacity());
-    rawTilingDataPtr->SetDataSize(tilingData_.GetDataSize());
-
-    context_->SetBlockDim(tilingData_.get_usedCoreNum());
-    context_->SetTilingKey(tilingData_.get_tilingKey());
+    context_->SetBlockDim(tiling->usedCoreNum);
+    context_->SetTilingKey(tiling->tilingKey);
 
     OP_LOGD(
         context_->GetNodeName(),
         "tilingData: totalLength=%ld, totalCoreNum=%ld, totalUbSize=%ld, usedCoreNum=%ld, ubOneLoopNum=%ld, "
         "numOfPerCore=%ld, loopOfPerCore=%ld, perOfPerCore=%ld, tailOfPerCore=%ld, "
         "numOfTailCore=%ld, loopOfTailCore=%ld, perOfTailCore=%ld, tailOfTailCore=%ld, tilingKey=%ld",
-        tilingData_.get_totalLength(), tilingData_.get_totalCoreNum(), tilingData_.get_totalUbSize(),
-        tilingData_.get_usedCoreNum(), tilingData_.get_ubOneLoopNum(),
-        tilingData_.get_numOfPerCore(), tilingData_.get_loopOfPerCore(), tilingData_.get_perOfPerCore(),
-        tilingData_.get_tailOfPerCore(), tilingData_.get_numOfTailCore(), tilingData_.get_loopOfTailCore(),
-        tilingData_.get_perOfTailCore(), tilingData_.get_tailOfTailCore(), tilingData_.get_tilingKey());
+        tiling->totalLength, tiling->totalCoreNum, tiling->totalUbSize,
+        tiling->usedCoreNum, tiling->ubOneLoopNum,
+        tiling->numOfPerCore, tiling->loopOfPerCore, tiling->perOfPerCore,
+        tiling->tailOfPerCore, tiling->numOfTailCore, tiling->loopOfTailCore,
+        tiling->perOfTailCore, tiling->tailOfTailCore, tiling->tilingKey);
 
     return ge::GRAPH_SUCCESS;
 }

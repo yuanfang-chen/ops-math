@@ -22,22 +22,13 @@ using namespace RealNs;
 // Tiling key constants
 #define COMPLEX32_MODE 1
 #define COMPLEX64_MODE 2
+#define COMPLEX128_MODE 3
 #define FLOAT16_MODE 4
 #define FLOAT_MODE 5
 
 extern "C" __global__ __aicore__ void real(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
-    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
-    if (workspace == nullptr) {
-        return;
-    }
-    SetSysWorkspace(workspace);
-    GM_ADDR userWs = GetUserWorkspace(workspace);
-    if (userWs == nullptr) {
-        return;
-    }
-
-    REGISTER_TILING_DATA_CLASS(Real, RealTilingData);
+    REGISTER_TILING_DEFAULT(RealTilingData);
     GET_TILING_DATA_WITH_STRUCT(RealTilingData, realTilingData, tiling);
 
     TPipe pipe;
@@ -47,6 +38,10 @@ extern "C" __global__ __aicore__ void real(GM_ADDR x, GM_ADDR y, GM_ADDR workspa
         op.Process();
     } else if (TILING_KEY_IS(COMPLEX64_MODE)) {
         RealKernel<int64_t, float> op;
+        op.Init(x, y, &realTilingData, &pipe);
+        op.Process();
+    } else if (TILING_KEY_IS(COMPLEX128_MODE)) {
+        RealKernel<int64_t, double> op;
         op.Init(x, y, &realTilingData, &pipe);
         op.Process();
     } else if (TILING_KEY_IS(FLOAT16_MODE)) {

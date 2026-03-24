@@ -25,11 +25,6 @@ class RealTiling : public testing::Test {
   }
 };
 
-struct RealCompileInfo {
-    int32_t totalCoreNum = 30;
-    uint64_t ubSizePlatForm = 0;
-};
-
 // Test case for complex32 -> float16
 TEST_F(RealTiling, test_real_complex32) {
     RealCompileInfo compileInfo = {8, 262144};
