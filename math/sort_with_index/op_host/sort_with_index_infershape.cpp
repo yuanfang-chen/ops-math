@@ -57,7 +57,7 @@ ge::graphStatus InferShape4SortWithIndex(gert::InferShapeContext* context)
     }
     uint32_t indexDimNum =  indexShape->GetDimNum();
     for (uint32_t i = 0; i < indexDimNum; i++) {
-        int64_t dim = xShape->GetDim(i);
+        int64_t dim = indexShape->GetDim(i);
         if (dim < 0) {
             isDynamicShape = true;
         }
