@@ -224,7 +224,7 @@ private:
                     DoCopyInAxisH(src, outIndex, inIndex, ubAxisInCopyNum, idx);
                     break;
                 case 3:
-                    DoCopyInAxisN(src, outIndex, inIndex, ubAxisInCopyNum, idx);
+                    DoCopyInAxisN4(src, outIndex, inIndex, ubAxisInCopyNum, idx);
                     break;
                 default:
                     break;
@@ -392,12 +392,9 @@ private:
         copyInParams.srcStride = (strideC - originC_) * sizeof(T);
         copyInParams.dstStride = 0;
         DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
-
         LoopModeParams loopParams;
         loopParams.loop2Size = 1;
-        // loopParams.loop1Size = cond ? 1 : ubAxisInCopyNum / wBlockShape;
         loopParams.loop1SrcStride = originC_ * sizeof(T);
-        // loopParams.loop1DstStride = alignC_ * wBlockShape * sizeof(T);
 
         for (uint32_t widx = 0; widx < wLoop; widx++) {
             uint32_t wIndex = widx % wLoop;
@@ -408,7 +405,6 @@ private:
                 wSize);
             uint64_t ubInOffset = W * alignC_;
             W += ubWInCopyNum;
-
             Conver2InIndex(loopOutIndex, inIndex);
             uint64_t inAddr = 0;
             for (uint8_t i = 0; i < rank_; i++) {
@@ -679,7 +675,7 @@ private:
             copyOutParams.dstStride = 0;
         } else if (ubAxis_ == rank_ - 2) {
             copyOutParams.blockCount = ubAxisOutCopyNum;
-            copyOutParams.blockLen = outStride_[ubAxis_] * sizeof(T);
+            copyOutParams.blockLen = originC_ * sizeof(T);
             copyOutParams.srcStride = 0;
             copyOutParams.dstStride = 0;
         } else if (ubAxis_ == rank_ - 3 && rank_ == 3) {
