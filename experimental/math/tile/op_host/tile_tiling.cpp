@@ -23,7 +23,7 @@
 
 namespace optiling {
 
-constexpr int32_t TILE_BUFFER_NUM = 3;
+constexpr int32_t TILE_BUFFER_NUM = 2;
 
 struct TileCompileInfo {};
 
@@ -141,6 +141,30 @@ static void ComputeTilingParams(TileTilingData& tilingData, const std::vector<in
     int32_t totalWork = splitByMult ? (outerCount * innerMult) : outerCount;
     if (totalWork < blockDim) {
         tilingData.blockDim = (totalWork > 0) ? totalWork : 1;
+    }
+
+    tilingData.repeatPeriod = 0;
+    tilingData.repeatInputPeriod = 0;
+    if (!splitByMult && ndim >= 2) {
+        int32_t rowsPerCore = (outerCount + tilingData.blockDim - 1) / tilingData.blockDim;
+        int32_t bestSaved = 0;
+        for (int32_t d = ndim - 2; d >= 0; d--) {
+            if (multiples[d] <= 1) { continue; }
+            int32_t stride_d = 1;
+            for (int32_t dd = d + 1; dd < ndim - 1; dd++) {
+                stride_d *= tilingData.outputShape[dd];
+            }
+            int32_t iPeriod = shape[d] * stride_d;
+            int32_t oPeriod = tilingData.outputShape[d] * stride_d;
+            if (iPeriod <= 0 || iPeriod > rowsPerCore) { continue; }
+            int32_t saved = rowsPerCore - (rowsPerCore / oPeriod + 1) * iPeriod;
+            if (saved < 0) { saved = rowsPerCore - iPeriod; }
+            if (saved > bestSaved) {
+                bestSaved = saved;
+                tilingData.repeatPeriod = oPeriod;
+                tilingData.repeatInputPeriod = iPeriod;
+            }
+        }
     }
 }
 

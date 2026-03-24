@@ -50,8 +50,10 @@ private:
     __aicore__ inline void ProcessPerRow(int32_t maxBatch, int32_t innerDimAligned,
                                          bool isInnerAligned, int32_t inputBytes);
     __aicore__ inline void ProcessLargeInner(int32_t bufElems);
+    __aicore__ inline void ProcessScalarBuild(int32_t innerDimAligned, int32_t bufElems);
     __aicore__ inline int32_t SrcOff(int32_t outerIdx);
     __aicore__ inline void ProcessFlatResident();
+    __aicore__ inline void ProcessChunkedFlatResident();
 
     __aicore__ inline void WaitMTE3();
 
@@ -67,6 +69,7 @@ private:
     bool splitByMult;
     int32_t blockDimVal;
     int32_t bufferBytes;
+    int32_t tilingRepeatPeriod, tilingRepeatInputPeriod;
 };
 
 template <typename T>
@@ -79,6 +82,8 @@ __aicore__ inline void TileOpImpl<T>::Init(GM_ADDR inputGm, GM_ADDR outputGm, co
     if (elemBytes <= 0) { elemBytes = 1; }
     blockDimVal = tilingPtr->blockDim;
     bufferBytes = tilingPtr->ubSize > 0 ? tilingPtr->ubSize : DEFAULT_BUFFER_BYTES;
+    tilingRepeatPeriod = tilingPtr->repeatPeriod;
+    tilingRepeatInputPeriod = tilingPtr->repeatInputPeriod;
     for (int32_t idx = 0; idx < numDims; idx++) {
         inputShape[idx] = tilingPtr->inputShape[idx];
         multiples[idx] = tilingPtr->multiples[idx];
@@ -118,6 +123,15 @@ __aicore__ inline void TileOpImpl<T>::Init(GM_ADDR inputGm, GM_ADDR outputGm, co
         }
     } else {
         int32_t rowsPerCore = (outerCount + blockDimVal - 1) / blockDimVal;
+        int32_t rowBytes = outputInnerDim * elemBytes;
+        if (rowBytes > 0 && rowBytes % DATA_BLOCK_BYTES != 0) {
+            int32_t g = rowBytes; int32_t bv = DATA_BLOCK_BYTES;
+            while (bv) { int32_t t = bv; bv = g % bv; g = t; }
+            int32_t alignStep = DATA_BLOCK_BYTES / g;
+            if (alignStep > 1 && rowsPerCore > alignStep) {
+                rowsPerCore = ((rowsPerCore + alignStep - 1) / alignStep) * alignStep;
+            }
+        }
         myStartRow = coreId * rowsPerCore;
         myEndRow = myStartRow + rowsPerCore;
         if (myEndRow > outerCount) { myEndRow = outerCount; }
@@ -145,16 +159,43 @@ __aicore__ inline void TileOpImpl<T>::Process()
     bool isOutputAligned = (outputInnerDim == outputDimAligned);
 
     int32_t inputAligned = ((totalInputElems + alignElems - 1) / alignElems) * alignElems;
+    int32_t seedRows = totalInputElems / innerDim;
+    int32_t inputUbElems = isInnerAligned ? inputAligned : (seedRows * innerDimAligned);
+    int32_t cacheUbElems = seedRows * outputDimAligned;
+    int32_t rowsPerCore = (outerCount + blockDimVal - 1) / blockDimVal;
+    bool canCacheFR = !splitByMult && !isInnerAligned && innerMult > 1
+        && inputUbElems <= bufElems && cacheUbElems <= bufElems
+        && rowsPerCore >= seedRows * innerDim;
+    if (canCacheFR) {
+        ProcessFlatResident();
+        return;
+    }
     if (!splitByMult && inputAligned <= bufElems && outputDimAligned <= bufElems
         && totalOutputElems >= totalInputElems * 16 && totalInputElems <= 256) {
         ProcessFlatResident();
         return;
     }
 
+    if (!splitByMult && !isInnerAligned && innerMult > 1 && outputDimAligned <= bufElems) {
+        int32_t maxSeedChunkIn = bufElems / innerDimAligned;
+        int32_t maxSeedChunkOut = bufElems / outputDimAligned;
+        int32_t maxSeedPerChunk = (maxSeedChunkIn < maxSeedChunkOut) ? maxSeedChunkIn : maxSeedChunkOut;
+        if (maxSeedPerChunk >= 1 && seedRows > 0) {
+            int32_t numChunks = (seedRows + maxSeedPerChunk - 1) / maxSeedPerChunk;
+            if (numChunks > 1 && innerMult > numChunks
+                && seedRows * innerDim <= rowsPerCore) {
+                ProcessChunkedFlatResident();
+                return;
+            }
+        }
+    }
+
     if (innerDimAligned > bufElems) {
         ProcessLargeInner(bufElems);
     } else if (splitByMult) {
         ProcessSplitMult(innerDimAligned, bufElems, isInnerAligned, inputBytes);
+    } else if (!isInnerAligned && innerMult > 1 && innerDim <= 8 && outputInnerDim <= bufElems) {
+        ProcessScalarBuild(innerDimAligned, bufElems);
     } else {
         bool useDoubling = isInnerAligned && (innerMult >= 4) && (innerDim * 2 <= bufElems);
         bool canBuild = (outputDimAligned <= bufElems) && isInnerAligned && (innerMult > 2) && !useDoubling;
@@ -176,39 +217,78 @@ __aicore__ inline void TileOpImpl<T>::ProcessSplitMult(int32_t innerDimAligned, 
         int32_t multStart = (outer == myStartRow) ? myStartMult : 0;
         int32_t multEnd = (outer == myEndRow - 1) ? myEndMult : innerMult;
         int32_t multCount = multEnd - multStart;
+        int32_t totalElems = multCount * innerDim;
+        bool canDouble = (innerDim % alignElems == 0);
         LocalTensor<T> inBuf = inQue.AllocTensor<T>();
         DataCopy(inBuf, gmIn[srcOff], innerDimAligned);
         inQue.EnQue(inBuf);
         LocalTensor<T> inData = inQue.DeQue<T>();
-        LocalTensor<T> outBuf = outQue.AllocTensor<T>();
-        DataCopy(outBuf, inData, innerDimAligned);
-        inQue.FreeTensor(inData);
-        int32_t curLen = innerDim;
-        bool canDouble = (innerDim % alignElems == 0);
-        while (canDouble && curLen * 2 <= bufElems && curLen < multCount * innerDim) {
-            int32_t copyAligned = ((curLen + alignElems - 1) / alignElems) * alignElems;
-            DataCopy(outBuf[curLen], outBuf, copyAligned);
-            curLen *= 2;
-        }
-        outQue.EnQue(outBuf);
-        LocalTensor<T> outData = outQue.DeQue<T>();
-        int32_t written = 0;
-        int32_t totalElems = multCount * innerDim;
-        while (written < totalElems) {
-            int32_t chunk = curLen;
-            if (written + chunk > totalElems) { chunk = totalElems - written; }
-            int32_t chunkAligned = ((chunk + alignElems - 1) / alignElems) * alignElems;
-            int32_t gmOffset = dstBase + multStart * innerDim + written;
-            if (chunk == chunkAligned) {
-                DataCopy(gmOut[gmOffset], outData, chunk);
+        if (!canDouble && innerDim <= 8 && totalElems <= bufElems) {
+            LocalTensor<T> outBuf = outQue.AllocTensor<T>();
+            if (innerDim <= 3) {
+                T sv0 = inData.GetValue(0);
+                T sv1 = (innerDim > 1) ? inData.GetValue(1) : sv0;
+                T sv2 = (innerDim > 2) ? inData.GetValue(2) : sv0;
+                for (int32_t m = 0; m < multCount; m++) {
+                    int32_t base = m * innerDim;
+                    outBuf.SetValue(base, sv0);
+                    if (innerDim > 1) { outBuf.SetValue(base + 1, sv1); }
+                    if (innerDim > 2) { outBuf.SetValue(base + 2, sv2); }
+                }
             } else {
-                DataCopyExtParams writeParams{1, static_cast<uint32_t>(chunk * elemBytes), 0, 0, 0};
-                DataCopyPad(gmOut[gmOffset], outData, writeParams);
+                T sv[8];
+                for (int32_t e = 0; e < innerDim; e++) {
+                    sv[e] = inData.GetValue(e);
+                }
+                for (int32_t m = 0; m < multCount; m++) {
+                    int32_t base = m * innerDim;
+                    for (int32_t e = 0; e < innerDim; e++) {
+                        outBuf.SetValue(base + e, sv[e]);
+                    }
+                }
             }
-            written += chunk;
+            inQue.FreeTensor(inData);
+            outQue.EnQue(outBuf);
+            LocalTensor<T> outData = outQue.DeQue<T>();
+            int32_t gmOffset = dstBase + multStart * innerDim;
+            int32_t totalAligned = ((totalElems + alignElems - 1) / alignElems) * alignElems;
+            if (totalElems == totalAligned) {
+                DataCopy(gmOut[gmOffset], outData, totalElems);
+            } else {
+                DataCopyExtParams wp{1, static_cast<uint32_t>(totalElems * elemBytes), 0, 0, 0};
+                DataCopyPad(gmOut[gmOffset], outData, wp);
+            }
+            WaitMTE3();
+            outQue.FreeTensor(outData);
+        } else {
+            LocalTensor<T> outBuf = outQue.AllocTensor<T>();
+            DataCopy(outBuf, inData, innerDimAligned);
+            inQue.FreeTensor(inData);
+            int32_t curLen = innerDim;
+            while (canDouble && curLen * 2 <= bufElems && curLen < totalElems) {
+                int32_t copyAligned = ((curLen + alignElems - 1) / alignElems) * alignElems;
+                DataCopy(outBuf[curLen], outBuf, copyAligned);
+                curLen *= 2;
+            }
+            outQue.EnQue(outBuf);
+            LocalTensor<T> outData = outQue.DeQue<T>();
+            int32_t written = 0;
+            while (written < totalElems) {
+                int32_t chunk = curLen;
+                if (written + chunk > totalElems) { chunk = totalElems - written; }
+                int32_t chunkAligned = ((chunk + alignElems - 1) / alignElems) * alignElems;
+                int32_t gmOffset = dstBase + multStart * innerDim + written;
+                if (chunk == chunkAligned) {
+                    DataCopy(gmOut[gmOffset], outData, chunk);
+                } else {
+                    DataCopyExtParams writeParams{1, static_cast<uint32_t>(chunk * elemBytes), 0, 0, 0};
+                    DataCopyPad(gmOut[gmOffset], outData, writeParams);
+                }
+                written += chunk;
+            }
+            WaitMTE3();
+            outQue.FreeTensor(outData);
         }
-        WaitMTE3();
-        outQue.FreeTensor(outData);
     }
 }
 
@@ -316,23 +396,31 @@ __aicore__ inline void TileOpImpl<T>::ProcessPerRow(int32_t maxBatch, int32_t in
         int32_t curSrc = SrcOff(outer);
         bool rowAligned = (outputInnerDim % alignElems == 0);
         if (outer > 0) {
-            for (int32_t dim = 0; dim < numDims - 1; dim++) {
+            for (int32_t dim = numDims - 2; dim < numDims - 1; dim++) {
                 int32_t period = 1;
                 for (int32_t dd = dim; dd < numDims - 1; dd++) { period *= outputShape[dd]; }
                 int32_t inputPeriod = 1;
                 for (int32_t dd = dim; dd < numDims - 1; dd++) { inputPeriod *= inputShape[dd]; }
                 if (period > inputPeriod && outer >= inputPeriod) {
-                    int32_t srcRow = outer % inputPeriod;
+                    int32_t srcRow = outer - inputPeriod;
                     int32_t srcGmAddr = srcRow * outputInnerDim;
                     int32_t dstGmAddr = outer * outputInnerDim;
                     bool srcOk = (srcGmAddr * elemBytes % DATA_BLOCK_BYTES == 0);
                     bool dstOk = (dstGmAddr * elemBytes % DATA_BLOCK_BYTES == 0);
-                    bool gmAddrOk = rowAligned;
+                    bool srcByteAligned = (srcGmAddr * elemBytes % DATA_BLOCK_BYTES == 0);
+                    bool gmAddrOk = rowAligned || srcByteAligned;
                     if (gmAddrOk && srcRow >= myStartRow && srcRow < outer && SrcOff(srcRow) == curSrc) {
                         isRepeat = true;
                         repeatSrcGm = srcGmAddr;
                         int32_t repeatBlockSize = inputPeriod;
                         if (batchSize > repeatBlockSize) { batchSize = repeatBlockSize; }
+                        int32_t innerPeriod = (dim < numDims - 2) ? (period / outputShape[dim]) : period;
+                        int32_t remainInPeriod = innerPeriod - (outer % innerPeriod);
+                        if (batchSize > remainInPeriod) { batchSize = remainInPeriod; }
+                        if (!rowAligned) {
+                            if (batchSize > 1) { batchSize--; }
+                            else { isRepeat = false; }
+                        }
                         break;
                     }
                 }
@@ -344,7 +432,8 @@ __aicore__ inline void TileOpImpl<T>::ProcessPerRow(int32_t maxBatch, int32_t in
             int32_t copyElems = batchSize * outputInnerDim;
             int32_t bufElemsLocal = bufferBytes / elemBytes;
             int32_t copied = 0;
-            if (rowAligned) {
+            bool srcStartAligned = (repeatSrcGm * elemBytes % DATA_BLOCK_BYTES == 0);
+            if (rowAligned || srcStartAligned) {
                 while (copied < copyElems) {
                     int32_t chunk = copyElems - copied;
                     if (chunk > bufElemsLocal) { chunk = (bufElemsLocal / alignElems) * alignElems; }
@@ -358,48 +447,11 @@ __aicore__ inline void TileOpImpl<T>::ProcessPerRow(int32_t maxBatch, int32_t in
                     inQue.FreeTensor(cpData);
                     outQue.EnQue(cpOut);
                     LocalTensor<T> cpOutData = outQue.DeQue<T>();
-                    if (chunk == chunkAligned) {
-                        DataCopy(gmOut[dstGm + copied], cpOutData, chunkAligned);
-                    } else {
-                        DataCopyExtParams wpx{1, static_cast<uint32_t>(chunk * elemBytes), 0, 0, 0};
-                        DataCopyPad(gmOut[dstGm + copied], cpOutData, wpx);
-                    }
+                    DataCopyExtParams wpx{1, static_cast<uint32_t>(chunk * elemBytes), 0, 0, 0};
+                    DataCopyPad(gmOut[dstGm + copied], cpOutData, wpx);
                     WaitMTE3();
                     outQue.FreeTensor(cpOutData);
                     copied += chunk;
-                }
-            } else {
-                int32_t outputBytes = outputInnerDim * elemBytes;
-                int32_t outputDimAlignedLocal = ((outputInnerDim + alignElems - 1) / alignElems) * alignElems;
-                int32_t rowsPerChunk = bufElemsLocal / outputDimAlignedLocal;
-                if (rowsPerChunk < 1) { rowsPerChunk = 1; }
-                DataCopyExtParams rp1{1, static_cast<uint32_t>(outputBytes), 0, 0, 0};
-                DataCopyPadExtParams<T> pp{false, 0, 0, 0};
-                DataCopyExtParams wp1{1, static_cast<uint32_t>(outputBytes), 0, 0, 0};
-                int32_t rowsDone = 0;
-                while (rowsDone < batchSize) {
-                    int32_t rowBatch = batchSize - rowsDone;
-                    if (rowBatch > rowsPerChunk) { rowBatch = rowsPerChunk; }
-                    LocalTensor<T> cpIn = inQue.AllocTensor<T>();
-                    for (int32_t r = 0; r < rowBatch; r++) {
-                        DataCopyPad(cpIn[r * outputDimAlignedLocal],
-                                    gmOut[repeatSrcGm + (rowsDone + r) * outputInnerDim], rp1, pp);
-                    }
-                    inQue.EnQue(cpIn);
-                    LocalTensor<T> cpData = inQue.DeQue<T>();
-                    LocalTensor<T> cpOut = outQue.AllocTensor<T>();
-                    int32_t cpAligned = rowBatch * outputDimAlignedLocal;
-                    DataCopy(cpOut, cpData, cpAligned);
-                    inQue.FreeTensor(cpData);
-                    outQue.EnQue(cpOut);
-                    LocalTensor<T> cpOutData = outQue.DeQue<T>();
-                    for (int32_t r = 0; r < rowBatch; r++) {
-                        DataCopyPad(gmOut[dstGm + (rowsDone + r) * outputInnerDim],
-                                    cpOutData[r * outputDimAlignedLocal], wp1);
-                    }
-                    WaitMTE3();
-                    outQue.FreeTensor(cpOutData);
-                    rowsDone += rowBatch;
                 }
             }
         } else {
@@ -438,6 +490,137 @@ __aicore__ inline void TileOpImpl<T>::ProcessPerRow(int32_t maxBatch, int32_t in
         outer += batchSize;
     }
 }
+
+template <typename T>
+__aicore__ inline void TileOpImpl<T>::ProcessScalarBuild(int32_t innerDimAligned, int32_t bufElems)
+{
+    int32_t maxBatchIn = bufElems / innerDimAligned;
+    int32_t maxBatchOut = bufElems / outputInnerDim;
+    int32_t maxBatch = (maxBatchIn < maxBatchOut) ? maxBatchIn : maxBatchOut;
+    if (maxBatch < 1) { maxBatch = 1; }
+
+    int32_t repeatPeriod = tilingRepeatPeriod;
+    int32_t repeatInputPeriod = tilingRepeatInputPeriod;
+    bool hasRepeat = (repeatPeriod > repeatInputPeriod && repeatInputPeriod > 0);
+    int32_t rowBytes = outputInnerDim * elemBytes;
+    if (hasRepeat && rowBytes > 0 && rowBytes % DATA_BLOCK_BYTES != 0) {
+        bool startAligned = (myStartRow * rowBytes % DATA_BLOCK_BYTES == 0);
+        if (startAligned) {
+            int32_t g = rowBytes; int32_t bv = DATA_BLOCK_BYTES;
+            while (bv) { int32_t t = bv; bv = g % bv; g = t; }
+            int32_t alignStep = DATA_BLOCK_BYTES / g;
+            if (alignStep > 1 && maxBatch >= alignStep) {
+                maxBatch = (maxBatch / alignStep) * alignStep;
+            }
+        }
+    }
+
+    int32_t outer = myStartRow;
+    while (outer < myEndRow) {
+        int32_t batchSize = myEndRow - outer;
+        if (batchSize > maxBatch) { batchSize = maxBatch; }
+
+        bool isRepeat = false;
+        int32_t repeatSrcGm = 0;
+        if (hasRepeat && outer >= myStartRow + repeatInputPeriod
+            && (outer % repeatPeriod) >= repeatInputPeriod) {
+            int32_t srcRow = outer - repeatInputPeriod;
+            isRepeat = true;
+            repeatSrcGm = srcRow * outputInnerDim;
+            if (batchSize > repeatInputPeriod) { batchSize = repeatInputPeriod; }
+            int32_t remainInPeriod = repeatPeriod - (outer % repeatPeriod);
+            if (batchSize > remainInPeriod) { batchSize = remainInPeriod; }
+        }
+
+        if (isRepeat) {
+            int32_t dstGm = outer * outputInnerDim;
+            int32_t copyElems = batchSize * outputInnerDim;
+            int32_t bufElemsLocal = bufferBytes / elemBytes;
+            int32_t copied = 0;
+            while (copied < copyElems) {
+                int32_t chunk = copyElems - copied;
+                if (chunk > bufElemsLocal) { chunk = (bufElemsLocal / alignElems) * alignElems; }
+                int32_t chunkAligned = ((chunk + alignElems - 1) / alignElems) * alignElems;
+                int32_t chunkBytes = chunk * elemBytes;
+                int32_t srcByteAddr = (repeatSrcGm + copied) * elemBytes;
+                LocalTensor<T> cpIn = inQue.AllocTensor<T>();
+                if (srcByteAddr % DATA_BLOCK_BYTES == 0) {
+                    DataCopy(cpIn, gmOut[repeatSrcGm + copied], chunkAligned);
+                } else {
+                    DataCopyExtParams rp{1, static_cast<uint32_t>(chunkBytes), 0, 0, 0};
+                    DataCopyPadExtParams<T> pp{false, 0, 0, 0};
+                    DataCopyPad(cpIn, gmOut[repeatSrcGm + copied], rp, pp);
+                }
+                inQue.EnQue(cpIn);
+                LocalTensor<T> cpData = inQue.DeQue<T>();
+                LocalTensor<T> cpOut = outQue.AllocTensor<T>();
+                DataCopy(cpOut, cpData, chunkAligned);
+                inQue.FreeTensor(cpData);
+                outQue.EnQue(cpOut);
+                LocalTensor<T> cpOutData = outQue.DeQue<T>();
+                DataCopyExtParams wpx{1, static_cast<uint32_t>(chunkBytes), 0, 0, 0};
+                DataCopyPad(gmOut[dstGm + copied], cpOutData, wpx);
+                WaitMTE3();
+                outQue.FreeTensor(cpOutData);
+                copied += chunk;
+            }
+        } else {
+            LocalTensor<T> inBuf = inQue.AllocTensor<T>();
+            for (int32_t bIdx = 0; bIdx < batchSize; bIdx++) {
+                DataCopy(inBuf[bIdx * innerDimAligned], gmIn[SrcOff(outer + bIdx)], innerDimAligned);
+            }
+            inQue.EnQue(inBuf);
+            LocalTensor<T> inData = inQue.DeQue<T>();
+
+            LocalTensor<T> outBuf = outQue.AllocTensor<T>();
+            for (int32_t bIdx = 0; bIdx < batchSize; bIdx++) {
+                int32_t srcBase = bIdx * innerDimAligned;
+                int32_t dstBase = bIdx * outputInnerDim;
+                if (innerDim <= 3) {
+                    T cv0 = inData.GetValue(srcBase);
+                    T cv1 = (innerDim > 1) ? inData.GetValue(srcBase + 1) : cv0;
+                    T cv2 = (innerDim > 2) ? inData.GetValue(srcBase + 2) : cv0;
+                    for (int32_t mIdx = 0; mIdx < innerMult; mIdx++) {
+                        int32_t dstOff = dstBase + mIdx * innerDim;
+                        outBuf.SetValue(dstOff, cv0);
+                        if (innerDim > 1) { outBuf.SetValue(dstOff + 1, cv1); }
+                        if (innerDim > 2) { outBuf.SetValue(dstOff + 2, cv2); }
+                    }
+                } else {
+                    T cached[8];
+                    for (int32_t e = 0; e < innerDim; e++) {
+                        cached[e] = inData.GetValue(srcBase + e);
+                    }
+                    for (int32_t mIdx = 0; mIdx < innerMult; mIdx++) {
+                        int32_t dstOff = dstBase + mIdx * innerDim;
+                        for (int32_t e = 0; e < innerDim; e++) {
+                            outBuf.SetValue(dstOff + e, cached[e]);
+                        }
+                    }
+                }
+            }
+            inQue.FreeTensor(inData);
+
+            outQue.EnQue(outBuf);
+            LocalTensor<T> outData = outQue.DeQue<T>();
+
+            int32_t totalOutElems = batchSize * outputInnerDim;
+            int32_t totalOutAligned = ((totalOutElems + alignElems - 1) / alignElems) * alignElems;
+            if (totalOutElems == totalOutAligned) {
+                DataCopy(gmOut[outer * outputInnerDim], outData, totalOutElems);
+            } else {
+                DataCopyExtParams wp{1, static_cast<uint32_t>(totalOutElems * elemBytes), 0, 0, 0};
+                DataCopyPad(gmOut[outer * outputInnerDim], outData, wp);
+            }
+
+            WaitMTE3();
+            outQue.FreeTensor(outData);
+        }
+        outer += batchSize;
+    }
+}
+
+
 
 template <typename T>
 __aicore__ inline void TileOpImpl<T>::WaitMTE3()
@@ -487,12 +670,10 @@ __aicore__ inline void TileOpImpl<T>::ProcessFlatResident()
     inQue.EnQue(inBuf);
     LocalTensor<T> inData = inQue.DeQue<T>();
 
-    int32_t effectiveRowElems = innerAligned ? outputDimAligned : (innerMult * innerDimAligned);
-    int32_t overrun = (innerMult > 1 && innerAligned) ? (innerDimAligned - innerDim) : 0;
-    int32_t maxBatch = (bufElems - overrun) / effectiveRowElems;
-    if (maxBatch < 1) { maxBatch = 1; }
+    bool useScalarFR = !innerAligned && innerMult > 1 && innerDim <= 8;
+    bool useCachedFR = !innerAligned && innerMult > 1 && !useScalarFR;
+    int32_t seedRowCountFR = totalInputElems / innerDim;
 
-    int32_t outer = myStartRow;
     int32_t currentSrcOff = 0;
     int32_t outCoords[MAX_DIM];
     int32_t inCoords[MAX_DIM];
@@ -506,6 +687,58 @@ __aicore__ inline void TileOpImpl<T>::ProcessFlatResident()
         }
     }
 
+    if (useCachedFR) {
+        int32_t cacheRowElems = outputDimAligned;
+        DataCopyExtParams wpRow{1, static_cast<uint32_t>(outputBytes), 0, 0, 0};
+
+        LocalTensor<T> outBuf = outQue.AllocTensor<T>();
+        for (int32_t s = 0; s < seedRowCountFR; s++) {
+            int32_t srcUb = s * innerDimAligned;
+            int32_t dstUb = s * cacheRowElems;
+            for (int32_t m = 0; m < innerMult; m++) {
+                for (int32_t e = 0; e < innerDim; e++) {
+                    outBuf.SetValue(dstUb + m * innerDim + e, inData.GetValue(srcUb + e));
+                }
+            }
+        }
+        outQue.EnQue(outBuf);
+        LocalTensor<T> outData = outQue.DeQue<T>();
+
+        for (int32_t outer = myStartRow; outer < myEndRow; outer++) {
+            int32_t cacheIdx = currentSrcOff / innerDim;
+            DataCopyPad(gmOut[outer * outputInnerDim], outData[cacheIdx * cacheRowElems], wpRow);
+
+            for (int32_t d = numDims - 2; d >= 0; d--) {
+                outCoords[d]++;
+                if (outCoords[d] < outputShape[d]) {
+                    inCoords[d]++;
+                    if (inCoords[d] >= inputShape[d]) {
+                        currentSrcOff -= (inputShape[d] - 1) * inputStrides[d];
+                        inCoords[d] = 0;
+                    } else {
+                        currentSrcOff += inputStrides[d];
+                    }
+                    break;
+                }
+                currentSrcOff -= inCoords[d] * inputStrides[d];
+                outCoords[d] = 0;
+                inCoords[d] = 0;
+            }
+        }
+        WaitMTE3();
+        outQue.FreeTensor(outData);
+        inQue.FreeTensor(inData);
+        return;
+    }
+
+    int32_t effectiveRowElems = innerAligned ? outputDimAligned
+        : (useScalarFR ? outputInnerDim : (innerMult * innerDimAligned));
+    int32_t overrun = (innerMult > 1 && innerAligned) ? (innerDimAligned - innerDim) : 0;
+    int32_t maxBatch = (bufElems - overrun) / effectiveRowElems;
+    if (maxBatch < 1) { maxBatch = 1; }
+
+    int32_t outer = myStartRow;
+
     while (outer < myEndRow) {
         int32_t batchSize = myEndRow - outer;
         if (batchSize > maxBatch) { batchSize = maxBatch; }
@@ -515,8 +748,8 @@ __aicore__ inline void TileOpImpl<T>::ProcessFlatResident()
             int32_t srcOff = innerAligned ? currentSrcOff
                 : ((currentSrcOff / innerDim) * innerDimAligned);
             int32_t outOff = bIdx * effectiveRowElems;
-            DataCopy(outBuf[outOff], inData[srcOff], innerDimAligned);
             if (innerAligned) {
+                DataCopy(outBuf[outOff], inData[srcOff], innerDimAligned);
                 int32_t copies = 1;
                 while (copies * 2 <= innerMult) {
                     int32_t cpLen = ((copies * innerDim + alignElems - 1) / alignElems) * alignElems;
@@ -527,7 +760,31 @@ __aicore__ inline void TileOpImpl<T>::ProcessFlatResident()
                     int32_t remLen = (((innerMult - copies) * innerDim + alignElems - 1) / alignElems) * alignElems;
                     DataCopy(outBuf[outOff + copies * innerDim], outBuf[outOff], remLen);
                 }
+            } else if (useScalarFR) {
+                if (innerDim <= 3) {
+                    T fc0 = inData.GetValue(srcOff);
+                    T fc1 = (innerDim > 1) ? inData.GetValue(srcOff + 1) : fc0;
+                    T fc2 = (innerDim > 2) ? inData.GetValue(srcOff + 2) : fc0;
+                    for (int32_t m = 0; m < innerMult; m++) {
+                        int32_t dstOff = outOff + m * innerDim;
+                        outBuf.SetValue(dstOff, fc0);
+                        if (innerDim > 1) { outBuf.SetValue(dstOff + 1, fc1); }
+                        if (innerDim > 2) { outBuf.SetValue(dstOff + 2, fc2); }
+                    }
+                } else {
+                    T fc[8];
+                    for (int32_t e = 0; e < innerDim; e++) {
+                        fc[e] = inData.GetValue(srcOff + e);
+                    }
+                    for (int32_t m = 0; m < innerMult; m++) {
+                        int32_t dstOff = outOff + m * innerDim;
+                        for (int32_t e = 0; e < innerDim; e++) {
+                            outBuf.SetValue(dstOff + e, fc[e]);
+                        }
+                    }
+                }
             } else {
+                DataCopy(outBuf[outOff], inData[srcOff], innerDimAligned);
                 for (int32_t m = 1; m < innerMult; m++) {
                     DataCopy(outBuf[outOff + m * innerDimAligned], inData[srcOff], innerDimAligned);
                 }
@@ -553,7 +810,16 @@ __aicore__ inline void TileOpImpl<T>::ProcessFlatResident()
         outQue.EnQue(outBuf);
         LocalTensor<T> outData = outQue.DeQue<T>();
 
-        if (!innerAligned && innerMult > 1) {
+        if (useScalarFR) {
+            int32_t totalOutElems = batchSize * outputInnerDim;
+            int32_t totalOutAligned = ((totalOutElems + alignElems - 1) / alignElems) * alignElems;
+            if (totalOutElems == totalOutAligned) {
+                DataCopy(gmOut[outer * outputInnerDim], outData, totalOutElems);
+            } else {
+                DataCopyExtParams wp{1, static_cast<uint32_t>(totalOutElems * elemBytes), 0, 0, 0};
+                DataCopyPad(gmOut[outer * outputInnerDim], outData, wp);
+            }
+        } else if (!innerAligned && innerMult > 1) {
             int32_t inputBytesLocal = innerDim * elemBytes;
             DataCopyExtParams wp{1, static_cast<uint32_t>(inputBytesLocal), 0, 0, 0};
             for (int32_t bIdx = 0; bIdx < batchSize; bIdx++) {
@@ -581,6 +847,102 @@ __aicore__ inline void TileOpImpl<T>::ProcessFlatResident()
     }
 
     inQue.FreeTensor(inData);
+}
+
+template <typename T>
+__aicore__ inline void TileOpImpl<T>::ProcessChunkedFlatResident()
+{
+    int32_t bufElems = bufferBytes / elemBytes;
+    int32_t innerDimAligned = ((innerDim + alignElems - 1) / alignElems) * alignElems;
+    int32_t outputDimAligned = ((outputInnerDim + alignElems - 1) / alignElems) * alignElems;
+    if (outputDimAligned < 1) { outputDimAligned = alignElems; }
+    int32_t outputBytes = outputInnerDim * elemBytes;
+    int32_t seedRowCount = totalInputElems / innerDim;
+
+    int32_t maxSeedChunkIn = bufElems / innerDimAligned;
+    int32_t maxSeedChunkOut = bufElems / outputDimAligned;
+    int32_t maxSeedPerChunk = (maxSeedChunkIn < maxSeedChunkOut) ? maxSeedChunkIn : maxSeedChunkOut;
+    if (maxSeedPerChunk < 1) { maxSeedPerChunk = 1; }
+
+    DataCopyExtParams wpRow{1, static_cast<uint32_t>(outputBytes), 0, 0, 0};
+
+    for (int32_t seedStart = 0; seedStart < seedRowCount; seedStart += maxSeedPerChunk) {
+        int32_t seedEnd = seedStart + maxSeedPerChunk;
+        if (seedEnd > seedRowCount) { seedEnd = seedRowCount; }
+        int32_t chunkSeedCount = seedEnd - seedStart;
+
+        LocalTensor<T> inBuf = inQue.AllocTensor<T>();
+        for (int32_t s = 0; s < chunkSeedCount; s++) {
+            int32_t gmAddr = (seedStart + s) * innerDim;
+            int32_t readLen = innerDimAligned;
+            if (gmAddr + readLen > totalInputElems) {
+                readLen = ((totalInputElems - gmAddr + alignElems - 1) / alignElems) * alignElems;
+            }
+            DataCopy(inBuf[s * innerDimAligned], gmIn[gmAddr], readLen);
+        }
+        inQue.EnQue(inBuf);
+        LocalTensor<T> inData = inQue.DeQue<T>();
+
+        LocalTensor<T> outBuf = outQue.AllocTensor<T>();
+        for (int32_t s = 0; s < chunkSeedCount; s++) {
+            int32_t srcUb = s * innerDimAligned;
+            int32_t dstUb = s * outputDimAligned;
+            for (int32_t m = 0; m < innerMult; m++) {
+                for (int32_t e = 0; e < innerDim; e++) {
+                    outBuf.SetValue(dstUb + m * innerDim + e, inData.GetValue(srcUb + e));
+                }
+            }
+        }
+        inQue.FreeTensor(inData);
+        outQue.EnQue(outBuf);
+        LocalTensor<T> outData = outQue.DeQue<T>();
+
+        int32_t seedStrides[MAX_DIM];
+        for (int32_t d = 0; d < numDims - 1; d++) {
+            seedStrides[d] = inputStrides[d] / innerDim;
+        }
+
+        int32_t currentSeedIdx = 0;
+        int32_t outCoords[MAX_DIM];
+        int32_t inCoords[MAX_DIM];
+        {
+            int32_t temp = myStartRow;
+            for (int32_t d = numDims - 2; d >= 0; d--) {
+                outCoords[d] = temp % outputShape[d];
+                temp /= outputShape[d];
+                inCoords[d] = outCoords[d] % inputShape[d];
+                currentSeedIdx += inCoords[d] * seedStrides[d];
+            }
+        }
+
+        for (int32_t outer = myStartRow; outer < myEndRow; outer++) {
+            if (currentSeedIdx >= seedStart && currentSeedIdx < seedEnd) {
+                int32_t localIdx = currentSeedIdx - seedStart;
+                DataCopyPad(gmOut[outer * outputInnerDim],
+                            outData[localIdx * outputDimAligned], wpRow);
+            }
+
+            for (int32_t d = numDims - 2; d >= 0; d--) {
+                outCoords[d]++;
+                if (outCoords[d] < outputShape[d]) {
+                    inCoords[d]++;
+                    if (inCoords[d] >= inputShape[d]) {
+                        currentSeedIdx -= (inputShape[d] - 1) * seedStrides[d];
+                        inCoords[d] = 0;
+                    } else {
+                        currentSeedIdx += seedStrides[d];
+                    }
+                    break;
+                }
+                currentSeedIdx -= inCoords[d] * seedStrides[d];
+                outCoords[d] = 0;
+                inCoords[d] = 0;
+            }
+        }
+
+        WaitMTE3();
+        outQue.FreeTensor(outData);
+    }
 }
 
 template <typename T>
