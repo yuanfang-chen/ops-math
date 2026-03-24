@@ -32,7 +32,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceInsideCore(const Meth
     SmallReduce(block);
 
     // 大块归约
-    BigReduceA(block);
+    BigReduce(block);
 }
 
 template <typename T, typename DTYPE>
@@ -220,7 +220,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
 
 // 归约掉核内小块间的R
 template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduceA(const Method1Block &block)
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduce(const Method1Block &block)
 {
     AscendC::LocalTensor<DTYPE> reducedTempTensor = calcTmp6.Get<DTYPE>();
 

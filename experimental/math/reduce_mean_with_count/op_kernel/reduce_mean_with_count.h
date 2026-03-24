@@ -39,9 +39,15 @@ public:
 
     __aicore__ inline void ProcessA();
 
+    __aicore__ inline void InitB(
+        GM_ADDR x, GM_ADDR count, GM_ADDR count_sum, GM_ADDR y, GM_ADDR workspace,
+        const ReduceMeanWithCountTilingData* tilingData);
+
+    __aicore__ inline void ProcessB();
+
 private:
     __aicore__ inline void CopyInA(const Method1Block &block);
-    __aicore__ inline void CopyOutA(const Method1Block &block);
+    __aicore__ inline void CopyOut(const Method1Block &block);
 
     __aicore__ inline void ClearAccumulatedSum(const Method1Block &block);
 
@@ -49,7 +55,7 @@ private:
 
     __aicore__ inline void CalcMeanWithCount(const Method1Block &block);
     __aicore__ inline void SmallReduce(const Method1Block &block);
-    __aicore__ inline void BigReduceA(const Method1Block &block);
+    __aicore__ inline void BigReduce(const Method1Block &block);
     __aicore__ inline void ReduceBetweenCore(const Method1Block &block);
 
     __aicore__ inline void Accumulate(const Method1Block &block);

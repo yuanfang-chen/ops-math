@@ -110,7 +110,79 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessA()
             ReduceBetweenCore(method1Block);
         }
         if (GetBlockIdx() == 0) {
-            CopyOutA(method1Block);
+            CopyOut(method1Block);
+        }
+    }
+}
+
+
+template <typename T, typename DTYPE>
+__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitB(
+    GM_ADDR x, GM_ADDR count, GM_ADDR count_sum, GM_ADDR y, GM_ADDR workspace,
+    const ReduceMeanWithCountTilingData* tilingData)
+{
+    const auto n_A = tilingData->n_a;
+    const auto sn_R = tilingData->n_r / AscendC::GetBlockNum();
+
+    const int64_t fullInputBlockLen = n_A * sn_R * tilingData->sf_AlignedToVectorW;
+    const int64_t reduce1BlockLen = n_A * sn_R * tilingData->sfa_AlignedToVectorW;
+    const int64_t reduce2BlockLen = 2 * tilingData->sfa_AlignedToVectorW;
+    const int64_t outBlockLen = n_A * tilingData->sfa_AlignedToVectorW;
+
+    const int64_t blockIdx = AscendC::GetBlockIdx();
+
+    xGm.SetGlobalBuffer((__gm__ T*)x);
+    countGm.SetGlobalBuffer((__gm__ T*)count);
+    countSumGm.SetGlobalBuffer((__gm__ T*)count_sum);
+    pipe_.InitBuffer(inputQueueX_, DOUBLE_BUFFER_NUM, fullInputBlockLen * sizeof(T));
+    pipe_.InitBuffer(inputQueueCount_, DOUBLE_BUFFER_NUM, fullInputBlockLen * sizeof(T));
+    pipe_.InitBuffer(inputQueueCountSum_, DOUBLE_BUFFER_NUM, fullInputBlockLen * sizeof(T));
+
+    if constexpr (!std::is_same<T, DTYPE>::value) {
+        // 转换类型
+        pipe_.InitBuffer(calcTmp1, fullInputBlockLen * sizeof(DTYPE));
+        pipe_.InitBuffer(calcTmp2, fullInputBlockLen * sizeof(DTYPE));
+        pipe_.InitBuffer(calcTmp3, fullInputBlockLen * sizeof(DTYPE));
+    }
+
+    pipe_.InitBuffer(calcTmp4, fullInputBlockLen * sizeof(DTYPE));
+    pipe_.InitBuffer(calcTmp5, fullInputBlockLen * sizeof(DTYPE));
+    
+    pipe_.InitBuffer(calcTmp8, outBlockLen * sizeof(DTYPE));
+    pipe_.InitBuffer(calcTmp9, outBlockLen * sizeof(DTYPE));
+    pipe_.InitBuffer(calcTmp10, outBlockLen * sizeof(DTYPE));
+
+    pipe_.InitBuffer(outputQueueY_, DOUBLE_BUFFER_NUM, reduce1BlockLen * sizeof(T));
+
+    this->tilingData = tilingData;
+}
+
+template <typename T, typename DTYPE>
+__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessB()
+{
+    Method1Block method1Block;
+
+    for (uint64_t A = 0; A < tilingData->N_a; A+=tilingData->n_a) {
+        const uint64_t current_n_a = AscendC::Std::min(tilingData->N_a, A+tilingData->n_a) - A;
+        const uint64_t current_sn_a_small = current_n_a / AscendC::GetBlockNum();
+        const auto current_big_cores = current_n_a % AscendC::GetBlockNum();
+
+        method1Block.A = A + current_sn_a_small * AscendC::GetBlockIdx() + AscendC::Std::min(static_cast<uint64_t>(AscendC::GetBlockIdx()), current_big_cores);
+        method1Block.snA = current_sn_a_small + (AscendC::GetBlockIdx() < current_big_cores ? 1 : 0);
+        
+        if(method1Block.snA > 0) {
+            ClearAccumulatedSum(method1Block);
+            for (uint64_t R = 0; R < tilingData->N_r; R+=tilingData->n_r) {
+                method1Block.R = R;
+                method1Block.snR = AscendC::Std::min(tilingData->N_r, R+tilingData->n_r) - R;
+                
+                if(method1Block.snR > 0) {
+                    CopyInA(method1Block);
+                    ReduceInsideCore(method1Block);
+                    Accumulate(method1Block);
+                }
+            }
+            CopyOut(method1Block);
         }
     }
 }

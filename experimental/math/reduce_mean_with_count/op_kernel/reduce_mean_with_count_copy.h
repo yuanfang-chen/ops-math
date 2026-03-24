@@ -92,7 +92,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInSmallBlock(
 }
 
 template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOutA(const Method1Block &block)
+__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOut(const Method1Block &block)
 {
     // 转换
 
