@@ -231,8 +231,9 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
     if (IS_SORT) {
         if (topkValueInput_ <= SUPPORT_SORT_MAX_SIZE) {
             needSortWithIndex_ = false;
+        } else {
+            needSortWithIndex_ = true;
         }
-        needSortWithIndex_ = true;
     }
     if (needSortWithIndex_) {
         // sortWithIndex 尾轴的大小
@@ -645,7 +646,7 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
     }
     PipeBarrier<PIPE_ALL>();
     SyncAll();
-    if (IS_SORT && !needSortWithIndex_) { 
+    if (IS_SORT && (startTileId == 0) && !needSortWithIndex_) { 
          if (NUM_PASS != topkV2::B64_BITE_SIZE) { 
             SortTopKRes(xLocal); 
          } else if (NUM_PASS == topkV2::B64_BITE_SIZE && topkValueInitInput_ <= (SUPPORT_SORT_MAX_SIZE / 2)) { 
