@@ -74,7 +74,7 @@ struct ARsFAxis {
 
     int32_t e, s, es;
 
-    uint64_t mask[SMALL_BLOCK_A_COORDS_UPPER][2][2];
+    uint64_t mask[SMALL_BLOCK_A_COORDS_UPPER][4];
 
     bool isAIncomplete;
     bool isRIncomplete;

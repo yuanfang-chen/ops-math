@@ -109,7 +109,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOutA(const Method1Bloc
 
     LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
 
-    PRINTF("accumulatedResult\n");
+    PRINTF("accumulatedResult A=%lu, R=%lu\n", block.roundA, block.roundR);
     DumpTensor(accumulatedResult, __LINE__+20000, block.snA * tilingData->arsFAxis.sfa_AlignedToVectorW);
 
     AscendC::LocalTensor<T> outputLocal = outputQueueY_.AllocTensor<T>();

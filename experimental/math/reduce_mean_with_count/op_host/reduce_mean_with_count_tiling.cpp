@@ -602,15 +602,13 @@ static void DuplicateBitset(
 static void BitsetToMask(
     const std::bitset<SMALL_BLOCK_LEN_UPPER> &low64,
     const std::bitset<SMALL_BLOCK_LEN_UPPER> &bitset,
-    uint64_t mask[2][2],
+    uint64_t mask[4],
     int maxLen
 )
-{
-    uint64_t *mask_flat = &mask[0][0];
-    std::bitset<SMALL_BLOCK_LEN_UPPER> bitset2{bitset};
+{    std::bitset<SMALL_BLOCK_LEN_UPPER> bitset2{bitset};
     for(size_t i=0; i<4; i++) {
         uint64_t mask2 = maxLen<64 ? (maxLen>0 ? (1ULL << maxLen)-1 : 0ULL) : -1ULL;
-        mask_flat[i] = (bitset2&low64).to_ullong() & mask2;
+        mask[i] = (bitset2&low64).to_ullong() & mask2;
         bitset2 >>= std::numeric_limits<uint64_t>::digits;
         maxLen-=64;
     }
@@ -619,7 +617,7 @@ static void BitsetToMask(
 static void BitsetToMask2(
     const std::bitset<SMALL_BLOCK_LEN_UPPER> &r_coord_bitset,
     const std::bitset<SMALL_BLOCK_LEN_UPPER> &a_coord_bitset,
-    uint64_t mask[][2][2],
+    uint64_t mask[][4],
     const int maxLen
 )
 {
@@ -637,7 +635,7 @@ static void FillMask(
     int64_t dim_e,
     int64_t s,
     const MergedDimInfo &dimInfo,
-    uint64_t mask[][2][2],
+    uint64_t mask[][4],
     const int maxLen
 )
 {
