@@ -8,8 +8,6 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ---------------------------------------------------------------------------------------------------------
 
-add_all_modules_sources(OPTYPE real ACLNNTYPE aclnn_exclude)
-
 file(GLOB SUBDIRECTORIES LIST_DIRECTORIES true RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/*)
 # 遍历子目录
 foreach(SUBDIR ${SUBDIRECTORIES})
