@@ -24,6 +24,8 @@ def compare_data(golden_file_lists, output_file_lists, d_type):
         np_dtype = np.float32
     elif d_type == "float64":
         np_dtype = np.float64
+    elif d_type == "complex32":
+        np_dtype = np.float16  # complex32 的实部是 float16
     elif d_type == "complex64":
         np_dtype = np.float32  # complex64 的实部是 float32
     elif d_type == "complex128":
@@ -33,7 +35,7 @@ def compare_data(golden_file_lists, output_file_lists, d_type):
     elif d_type == "bool":
         np_dtype = np.bool_
     else:
-        raise ValueError("d_type must in [float16, float32, float64, complex64, complex128, int32, bool]")
+        raise ValueError("d_type must in [float16, float32, float64, complex32, complex64, complex128, int32, bool]")
 
     data_same = True
     for gold, out in zip(golden_file_lists, output_file_lists):

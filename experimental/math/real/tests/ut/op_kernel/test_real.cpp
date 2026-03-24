@@ -55,6 +55,64 @@ inline T1 CeilAlign(T1 a, T2 b)
     return (a + b - 1) / b * b;
 }
 
+// Test case for complex32 -> float16
+TEST_F(RealTest, test_case_complex32)
+{
+    system("pwd");
+    system("ls -la real_data 2>/dev/null || echo 'real_data not found'");
+
+    uint32_t blockDim = 1;
+    system("cd ./real_data/ && python3 gen_data.py '(1, 32)' 'complex32'");
+
+    uint32_t dataCount = 32;
+    // complex32 = 2 * half = 4 bytes
+    size_t inputByteSize = dataCount * sizeof(std::complex<half>);
+    std::string xfileName = "./real_data/complex32_input_real.bin";
+
+    uint8_t* x = (uint8_t*)AscendC::GmAlloc(CeilAlign(inputByteSize, 32));
+    ReadFile(xfileName, inputByteSize, x, inputByteSize);
+    size_t outputByteSize = dataCount * sizeof(half);
+    uint8_t* y = (uint8_t*)AscendC::GmAlloc(CeilAlign(outputByteSize, 32));
+
+    size_t workspaceSize = 32 * 1024 * 1024;
+    uint8_t* workspace = (uint8_t*)AscendC::GmAlloc(workspaceSize);
+    uint8_t* tiling = (uint8_t*)AscendC::GmAlloc(sizeof(RealTilingData));
+
+    RealTilingData* tilingData = reinterpret_cast<RealTilingData*>(tiling);
+
+    tilingData->totalCoreNum = 1;
+    tilingData->totalUbSize = 1024 * 1024;
+    tilingData->totalLength = dataCount;
+    tilingData->usedCoreNum = 1;
+    tilingData->ubOneLoopNum = 1024;
+    tilingData->numOfPerCore = dataCount;
+    tilingData->loopOfPerCore = 1;
+    tilingData->perOfPerCore = dataCount;
+    tilingData->tailOfPerCore = dataCount;
+    tilingData->numOfTailCore = dataCount;
+    tilingData->loopOfTailCore = 1;
+    tilingData->perOfTailCore = dataCount;
+    tilingData->tailOfTailCore = dataCount;
+    tilingData->tilingKey = 1;  // COMPLEX32_MODE
+
+    // 执行核函数
+    ICPU_SET_TILING_KEY(tilingData->tilingKey);
+    AscendC::SetKernelMode(KernelMode::AIV_MODE);
+    using RealFuncType = void(*)(GM_ADDR, GM_ADDR, GM_ADDR, GM_ADDR);
+    RealFuncType func = reinterpret_cast<RealFuncType>(::real);
+    ICPU_RUN_KF(func, blockDim, x, y, workspace, (uint8_t*)(tilingData));
+
+    std::string fileName = "./real_data/complex32_output_real.bin";
+    WriteFile(fileName, y, outputByteSize);
+
+    AscendC::GmFree((void*)(x));
+    AscendC::GmFree((void*)(y));
+    AscendC::GmFree((void*)workspace);
+    AscendC::GmFree((void*)tiling);
+
+    system("cd ./real_data/ && python3 compare_data.py 'complex32'");
+}
+
 // Test case for complex64 -> float32
 TEST_F(RealTest, test_case_complex64)
 {
