@@ -1,0 +1,40 @@
+/**
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
+/*!
+ * ile hard_swish_grad_custom_def.cpp
+ * rief aicore info for hard swish grad custom op
+ */
+
+#include "register/op_def_registry.h"
+
+namespace ops {
+static const std::vector<ge::DataType> dataType = {ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_BF16};
+static const std::vector<ge::Format> format = {ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND};
+
+class HardSwishGradCustom : public OpDef {
+public:
+    explicit HardSwishGradCustom(const char* name) : OpDef(name) {
+        this->Input("dy").ParamType(REQUIRED).DataType(dataType).UnknownShapeFormat(format);
+        this->Input("x").ParamType(REQUIRED).DataType(dataType).UnknownShapeFormat(format);
+        this->Output("dx").ParamType(REQUIRED).DataType(dataType).UnknownShapeFormat(format);
+
+        OpAICoreConfig aicoreConfig;
+        aicoreConfig.DynamicCompileStaticFlag(true)
+            .DynamicRankSupportFlag(true)
+            .DynamicShapeSupportFlag(true)
+            .ExtendCfgInfo("opFile.value", "hard_swish_grad_custom_apt");
+        this->AICore().AddConfig("ascend950", aicoreConfig);
+        this->AICore().AddConfig("mc62cm12a", aicoreConfig);
+    }
+};
+
+OP_ADD(HardSwishGradCustom);
+} // namespace ops
