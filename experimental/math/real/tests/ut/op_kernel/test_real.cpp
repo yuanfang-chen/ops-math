@@ -95,6 +95,8 @@ TEST_F(RealTest, test_case_complex64)
     tilingData->tailOfTailCore = dataCount;
     tilingData->tilingKey = 2;  // COMPLEX64_MODE
 
+    // 执行核函数
+    ICPU_SET_TILING_KEY(tilingData->tilingKey);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
     using RealFuncType = void(*)(GM_ADDR, GM_ADDR, GM_ADDR, GM_ADDR);
     RealFuncType func = reinterpret_cast<RealFuncType>(::real);
@@ -150,6 +152,8 @@ TEST_F(RealTest, test_case_float16)
     tilingData->tailOfTailCore = dataCount;
     tilingData->tilingKey = 4;  // FLOAT16_MODE
 
+    // 执行核函数
+    ICPU_SET_TILING_KEY(tilingData->tilingKey);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
     using RealFuncType = void(*)(GM_ADDR, GM_ADDR, GM_ADDR, GM_ADDR);
     RealFuncType func = reinterpret_cast<RealFuncType>(::real);
@@ -205,6 +209,8 @@ TEST_F(RealTest, test_case_float32)
     tilingData->tailOfTailCore = dataCount;
     tilingData->tilingKey = 5;  // FLOAT_MODE
 
+    // 执行核函数
+    ICPU_SET_TILING_KEY(tilingData->tilingKey);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
     using RealFuncType = void(*)(GM_ADDR, GM_ADDR, GM_ADDR, GM_ADDR);
     RealFuncType func = reinterpret_cast<RealFuncType>(::real);

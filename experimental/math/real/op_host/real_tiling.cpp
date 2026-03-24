@@ -221,9 +221,6 @@ static ge::graphStatus SetTilingTilingKeyForReal(
         case ge::DT_COMPLEX64:
             tilingKey = static_cast<int64_t>(RealTilingKey::TILINGKEY_COMPLEX64);
             break;
-        case ge::DT_COMPLEX128:
-            tilingKey = static_cast<int64_t>(RealTilingKey::TILINGKEY_COMPLEX128);
-            break;
         case ge::DT_FLOAT16:
             tilingKey = static_cast<int64_t>(RealTilingKey::TILINGKEY_FLOAT16);
             break;
