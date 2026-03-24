@@ -54,33 +54,27 @@ __aicore__ inline void PadV3GradEdgeSimt<T>::Init(GM_ADDR x, GM_ADDR y, const Pa
 }
 
 template <uint8_t DIM, typename U>
-__simt_callee__ __aicore__ bool IsCut(U* inIndex, __ubuf__ U* inShapes)
-{
-    // 判断当前输入位置是否被裁剪
-    for (uint8_t i = 0; i < DIM; i++) {
-        if (inIndex[i] < 0 || inIndex[i] >= inShapes[i]) {
-            return true;
-        }
-    }
-    return false;
-}
-
-template <uint8_t DIM, typename U, typename GmOffsetType>
 __simt_callee__ __aicore__ void CalScope(
-    GmOffsetType (*scopeIndex)[2], U* inIndex, U* outIndex, __ubuf__ U* rightPads, __ubuf__ U* outShapes)
+    U (*scopeIndex)[2], U* inIndex, U* outIndex, __ubuf__ U* rightPads, __ubuf__ U* inShapes, __ubuf__ U* outShapes)
 {
+    int8_t flag = 0;
     for (uint8_t i = 0; i < DIM; i++) {
+        // 判断是否被裁剪
+        flag = 0;
+        if (inIndex[i] < 0 || inIndex[i] >= inShapes[i]) {
+            flag = 1;
+        }
         // 判断起始范围
         if (outIndex[i] == 0) {
             scopeIndex[i][0] = 0;
         } else {
-            scopeIndex[i][0] = inIndex[i];
+            scopeIndex[i][0] = inIndex[i] + flag;
         }
         // 判断结束范围
         if (outIndex[i] == outShapes[i] - 1) {
             scopeIndex[i][1] = inIndex[i] + rightPads[i];
         } else {
-            scopeIndex[i][1] = inIndex[i];
+            scopeIndex[i][1] = inIndex[i] - flag;
         }
     }
 }
@@ -100,17 +94,11 @@ __simt_vf__ LAUNCH_BOUND(EDGE_THREAD_DIM) __aicore__ void SimtComputeEdgeDimOne(
         // 计算输入输出索引
         CalPos<DIM, U, GmOffsetType>(yIdx, inIndex, outIndex, outStrides, leftPads, magics, shifts);
 
-        GmOffsetType scopeIndex[DIM][2]; // 每个维度的padding范围
-        if (IsCut<DIM, U>(inIndex, inShapes)) {
-            outputGM[idx] = 0;
-        } else {
-            CalScope<DIM, U, GmOffsetType>(scopeIndex, inIndex, outIndex, rightPads, outShapes);
+        U scopeIndex[DIM][2]; // 每个维度的padding范围
+            CalScope<DIM, U>(scopeIndex, inIndex, outIndex, rightPads, inShapes, outShapes);
 
             CastType total = 0;
-            CastType bias = 0; // 误差累计项
-            CastType total2 = 0;
-            CastType bias2 = 0; // 误差累计项
-            for (GmOffsetType a0 = scopeIndex[0][0]; a0 <= scopeIndex[0][1]; ++a0) {
+            for (U a0 = scopeIndex[0][0]; a0 <= scopeIndex[0][1]; ++a0) {
                 GmOffsetType inputOffset = a0;
                 CastType tmpVal;
                 if constexpr (std::is_same_v<T, bfloat16_t>) {
@@ -120,20 +108,9 @@ __simt_vf__ LAUNCH_BOUND(EDGE_THREAD_DIM) __aicore__ void SimtComputeEdgeDimOne(
                 } else {
                     tmpVal = inputGM[inputOffset];
                 }
-                if (a0 < scopeIndex[0][1] / 2) {
-                    CastType tmpValFix = tmpVal - bias;
-                    CastType tmpTotal = total + tmpValFix;
-                    bias = (tmpTotal - total) - tmpValFix;
-                    total = tmpTotal;
-                } else {
-                    CastType tmpValFix = tmpVal - bias2;
-                    CastType tmpTotal = total2 + tmpValFix;
-                    bias2 = (tmpTotal - total2) - tmpValFix;
-                    total2 = tmpTotal;
-                }
+                total += tmpVal;
             }
-            CopyOut<T, CastType, GmOffsetType>(idx, outputGM, total + total2);
-        }
+            CopyOut<T, CastType, GmOffsetType>(idx, outputGM, total);
     }
 }
 
@@ -152,18 +129,13 @@ __simt_vf__ LAUNCH_BOUND(EDGE_HALF_THREAD_DIM) __aicore__ void SimtComputeEdgeDi
         // 计算输入输出索引
         CalPos<DIM, U, GmOffsetType>(yIdx, inIndex, outIndex, outStrides, leftPads, magics, shifts);
 
-        GmOffsetType scopeIndex[DIM][2]; // 每个维度的padding范围
-        if (IsCut<DIM, U>(inIndex, inShapes)) {
-            outputGM[idx] = 0;
-        } else {
-            CalScope<DIM, U, GmOffsetType>(scopeIndex, inIndex, outIndex, rightPads, outShapes);
+        U scopeIndex[DIM][2]; // 每个维度的padding范围
+
+            CalScope<DIM, U>(scopeIndex, inIndex, outIndex, rightPads, inShapes, outShapes);
 
             CastType total = 0;
-            CastType bias = 0; // 误差累计项
-            CastType total2 = 0;
-            CastType bias2 = 0; // 误差累计项
-            for (GmOffsetType a0 = scopeIndex[0][0]; a0 <= scopeIndex[0][1]; ++a0) {
-                for (GmOffsetType a1 = scopeIndex[1][0]; a1 <= scopeIndex[1][1]; ++a1) {
+            for (U a0 = scopeIndex[0][0]; a0 <= scopeIndex[0][1]; ++a0) {
+                for (U a1 = scopeIndex[1][0]; a1 <= scopeIndex[1][1]; ++a1) {
                     GmOffsetType inputOffset = a0 * inStrides[0] + a1;
                     CastType tmpVal;
                     if constexpr (std::is_same_v<T, bfloat16_t>) {
@@ -173,21 +145,11 @@ __simt_vf__ LAUNCH_BOUND(EDGE_HALF_THREAD_DIM) __aicore__ void SimtComputeEdgeDi
                     } else {
                         tmpVal = inputGM[inputOffset];
                     }
-                    if (a1 < scopeIndex[1][1] / 2) {
-                        CastType tmpValFix = tmpVal - bias;
-                        CastType tmpTotal = total + tmpValFix;
-                        bias = (tmpTotal - total) - tmpValFix;
-                        total = tmpTotal;
-                    } else {
-                        CastType tmpValFix = tmpVal - bias2;
-                        CastType tmpTotal = total2 + tmpValFix;
-                        bias2 = (tmpTotal - total2) - tmpValFix;
-                        total2 = tmpTotal;
-                    }
+                    total += tmpVal;
                 }
             }
-            CopyOut<T, CastType, GmOffsetType>(idx, outputGM, total + total2);
-        }
+            CopyOut<T, CastType, GmOffsetType>(idx, outputGM, total);
+
     }
 }
 
@@ -206,19 +168,14 @@ __simt_vf__ LAUNCH_BOUND(EDGE_QUATER_THREAD_DIM) __aicore__ void SimtComputeEdge
         // 计算输入输出索引
         CalPos<DIM, U, GmOffsetType>(yIdx, inIndex, outIndex, outStrides, leftPads, magics, shifts);
 
-        GmOffsetType scopeIndex[DIM][2]; // 每个维度的padding范围
-        if (IsCut<DIM, U>(inIndex, inShapes)) {
-            outputGM[idx] = 0;
-        } else {
-            CalScope<DIM, U, GmOffsetType>(scopeIndex, inIndex, outIndex, rightPads, outShapes);
+        U scopeIndex[DIM][2]; // 每个维度的padding范围
+
+            CalScope<DIM, U>(scopeIndex, inIndex, outIndex, rightPads, inShapes, outShapes);
 
             CastType total = 0;
-            CastType total2 = 0;
-            CastType bias = 0;  // 误差累计项
-            CastType bias2 = 0; // 误差累计项
-            for (GmOffsetType a0 = scopeIndex[0][0]; a0 <= scopeIndex[0][1]; ++a0) {
-                for (GmOffsetType a1 = scopeIndex[1][0]; a1 <= scopeIndex[1][1]; ++a1) {
-                    for (GmOffsetType a2 = scopeIndex[2][0]; a2 <= scopeIndex[2][1]; ++a2) {
+            for (U a0 = scopeIndex[0][0]; a0 <= scopeIndex[0][1]; ++a0) {
+                for (U a1 = scopeIndex[1][0]; a1 <= scopeIndex[1][1]; ++a1) {
+                    for (U a2 = scopeIndex[2][0]; a2 <= scopeIndex[2][1]; ++a2) {
                         GmOffsetType inputOffset = a0 * inStrides[0] + a1 * inStrides[1] + a2;
                         CastType tmpVal;
                         if constexpr (std::is_same_v<T, bfloat16_t>) {
@@ -228,22 +185,12 @@ __simt_vf__ LAUNCH_BOUND(EDGE_QUATER_THREAD_DIM) __aicore__ void SimtComputeEdge
                         } else {
                             tmpVal = inputGM[inputOffset];
                         }
-                        if (a2 < scopeIndex[2][1] / 2) {
-                            CastType tmpValFix = tmpVal - bias;
-                            CastType tmpTotal = total + tmpValFix;
-                            bias = (tmpTotal - total) - tmpValFix;
-                            total = tmpTotal;
-                        } else {
-                            CastType tmpValFix = tmpVal - bias2;
-                            CastType tmpTotal = total2 + tmpValFix;
-                            bias2 = (tmpTotal - total2) - tmpValFix;
-                            total2 = tmpTotal;
-                        }
+                        total += tmpVal;
                     }
                 }
             }
-            CopyOut<T, CastType, GmOffsetType>(idx, outputGM, total + total2);
-        }
+            CopyOut<T, CastType, GmOffsetType>(idx, outputGM, total);
+
     }
 }
 
@@ -262,20 +209,15 @@ __simt_vf__ LAUNCH_BOUND(EDGE_EIGHTH_THREAD_DIM) __aicore__ void SimtComputeEdge
         // 计算输入输出索引
         CalPos<DIM, U, GmOffsetType>(yIdx, inIndex, outIndex, outStrides, leftPads, magics, shifts);
 
-        GmOffsetType scopeIndex[DIM][2]; // 每个维度的padding范围
-        if (IsCut<DIM, U>(inIndex, inShapes)) {
-            outputGM[idx] = 0;
-        } else {
-            CalScope<DIM, U, GmOffsetType>(scopeIndex, inIndex, outIndex, rightPads, outShapes);
+        U scopeIndex[DIM][2]; // 每个维度的padding范围
+
+            CalScope<DIM, U>(scopeIndex, inIndex, outIndex, rightPads, inShapes, outShapes);
 
             CastType total = 0;
-            CastType total2 = 0;
-            CastType bias = 0;  // 误差累计项
-            CastType bias2 = 0; // 误差累计项
-            for (GmOffsetType a0 = scopeIndex[0][0]; a0 <= scopeIndex[0][1]; ++a0) {
-                for (GmOffsetType a1 = scopeIndex[1][0]; a1 <= scopeIndex[1][1]; ++a1) {
-                    for (GmOffsetType a2 = scopeIndex[2][0]; a2 <= scopeIndex[2][1]; ++a2) {
-                        for (GmOffsetType a3 = scopeIndex[3][0]; a3 <= scopeIndex[3][1]; ++a3) {
+            for (U a0 = scopeIndex[0][0]; a0 <= scopeIndex[0][1]; ++a0) {
+                for (U a1 = scopeIndex[1][0]; a1 <= scopeIndex[1][1]; ++a1) {
+                    for (U a2 = scopeIndex[2][0]; a2 <= scopeIndex[2][1]; ++a2) {
+                        for (U a3 = scopeIndex[3][0]; a3 <= scopeIndex[3][1]; ++a3) {
                             GmOffsetType inputOffset = a0 * inStrides[0] + a1 * inStrides[1] + a2 * inStrides[2] + a3;
                             CastType tmpVal;
                             if constexpr (std::is_same_v<T, bfloat16_t>) {
@@ -285,23 +227,13 @@ __simt_vf__ LAUNCH_BOUND(EDGE_EIGHTH_THREAD_DIM) __aicore__ void SimtComputeEdge
                             } else {
                                 tmpVal = inputGM[inputOffset];
                             }
-                            if (a3 < scopeIndex[3][1] / 2) {
-                                CastType tmpValFix = tmpVal - bias;
-                                CastType tmpTotal = total + tmpValFix;
-                                bias = (tmpTotal - total) - tmpValFix;
-                                total = tmpTotal;
-                            } else {
-                                CastType tmpValFix = tmpVal - bias2;
-                                CastType tmpTotal = total2 + tmpValFix;
-                                bias2 = (tmpTotal - total2) - tmpValFix;
-                                total2 = tmpTotal;
-                            }
+                            total += tmpVal;
                         }
                     }
                 }
             }
-            CopyOut<T, CastType, GmOffsetType>(idx, outputGM, total + total2);
-        }
+            CopyOut<T, CastType, GmOffsetType>(idx, outputGM, total);
+
     }
 }
 
@@ -320,21 +252,16 @@ __simt_vf__ LAUNCH_BOUND(EDGE_EIGHTH_THREAD_DIM) __aicore__ void SimtComputeEdge
         // 计算输入输出索引
         CalPos<DIM, U, GmOffsetType>(yIdx, inIndex, outIndex, outStrides, leftPads, magics, shifts);
 
-        GmOffsetType scopeIndex[DIM][2]; // 每个维度的padding范围
-        if (IsCut<DIM, U>(inIndex, inShapes)) {
-            outputGM[idx] = 0;
-        } else {
-            CalScope<DIM, U, GmOffsetType>(scopeIndex, inIndex, outIndex, rightPads, outShapes);
+        U scopeIndex[DIM][2]; // 每个维度的padding范围
+
+            CalScope<DIM, U>(scopeIndex, inIndex, outIndex, rightPads, inShapes, outShapes);
 
             CastType total = 0;
-            CastType total2 = 0;
-            CastType bias = 0;  // 误差累计项
-            CastType bias2 = 0; // 误差累计项
-            for (GmOffsetType a0 = scopeIndex[0][0]; a0 <= scopeIndex[0][1]; ++a0) {
-                for (GmOffsetType a1 = scopeIndex[1][0]; a1 <= scopeIndex[1][1]; ++a1) {
-                    for (GmOffsetType a2 = scopeIndex[2][0]; a2 <= scopeIndex[2][1]; ++a2) {
-                        for (GmOffsetType a3 = scopeIndex[3][0]; a3 <= scopeIndex[3][1]; ++a3) {
-                            for (GmOffsetType a4 = scopeIndex[4][0]; a4 <= scopeIndex[4][1]; ++a4) {
+            for (U a0 = scopeIndex[0][0]; a0 <= scopeIndex[0][1]; ++a0) {
+                for (U a1 = scopeIndex[1][0]; a1 <= scopeIndex[1][1]; ++a1) {
+                    for (U a2 = scopeIndex[2][0]; a2 <= scopeIndex[2][1]; ++a2) {
+                        for (U a3 = scopeIndex[3][0]; a3 <= scopeIndex[3][1]; ++a3) {
+                            for (U a4 = scopeIndex[4][0]; a4 <= scopeIndex[4][1]; ++a4) {
                                 GmOffsetType inputOffset =
                                     a0 * inStrides[0] + a1 * inStrides[1] + a2 * inStrides[2] + a3 * inStrides[3] + a4;
                                 CastType tmpVal;
@@ -345,223 +272,14 @@ __simt_vf__ LAUNCH_BOUND(EDGE_EIGHTH_THREAD_DIM) __aicore__ void SimtComputeEdge
                                 } else {
                                     tmpVal = inputGM[inputOffset];
                                 }
-                                if (a4 < scopeIndex[4][1] / 2) {
-                                    CastType tmpValFix = tmpVal - bias;
-                                    CastType tmpTotal = total + tmpValFix;
-                                    bias = (tmpTotal - total) - tmpValFix;
-                                    total = tmpTotal;
-                                } else {
-                                    CastType tmpValFix = tmpVal - bias2;
-                                    CastType tmpTotal = total2 + tmpValFix;
-                                    bias2 = (tmpTotal - total2) - tmpValFix;
-                                    total2 = tmpTotal;
-                                }
+                                total += tmpVal;
                             }
                         }
                     }
                 }
             }
-            CopyOut<T, CastType, GmOffsetType>(idx, outputGM, total + total2);
-        }
-    }
-}
+            CopyOut<T, CastType, GmOffsetType>(idx, outputGM, total);
 
-template <typename T, int32_t DIM, typename U, typename GmOffsetType, typename CastType>
-__simt_vf__ LAUNCH_BOUND(EDGE_EIGHTH_THREAD_DIM) __aicore__ void SimtComputeEdgeDimSix(
-    __gm__ T* inputGM, __gm__ volatile T* outputGM, GmOffsetType outputSize, uint32_t blockIdx, uint32_t blockNum,
-    __ubuf__ U* inShapes, __ubuf__ U* outShapes, __ubuf__ U* inStrides, __ubuf__ U* outStrides, __ubuf__ U* leftPads,
-    __ubuf__ U* rightPads, __ubuf__ GmOffsetType* magics, __ubuf__ GmOffsetType* shifts)
-{
-    for (uint32_t idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
-         idx += blockNum * Simt::GetThreadNum()) {
-        U inIndex[DIM]{0};
-        U outIndex[DIM]{0};
-        GmOffsetType yIdx = idx;
-
-        // 计算输入输出索引
-        CalPos<DIM, U, GmOffsetType>(yIdx, inIndex, outIndex, outStrides, leftPads, magics, shifts);
-
-        GmOffsetType scopeIndex[DIM][2]; // 每个维度的padding范围
-        if (IsCut<DIM, U>(inIndex, inShapes)) {
-            outputGM[idx] = 0;
-        } else {
-            CalScope<DIM, U, GmOffsetType>(scopeIndex, inIndex, outIndex, rightPads, outShapes);
-
-            CastType total = 0;
-            CastType total2 = 0;
-            CastType bias = 0;  // 误差累计项
-            CastType bias2 = 0; // 误差累计项
-            for (GmOffsetType a0 = scopeIndex[0][0]; a0 <= scopeIndex[0][1]; ++a0) {
-                for (GmOffsetType a1 = scopeIndex[1][0]; a1 <= scopeIndex[1][1]; ++a1) {
-                    for (GmOffsetType a2 = scopeIndex[2][0]; a2 <= scopeIndex[2][1]; ++a2) {
-                        for (GmOffsetType a3 = scopeIndex[3][0]; a3 <= scopeIndex[3][1]; ++a3) {
-                            for (GmOffsetType a4 = scopeIndex[4][0]; a4 <= scopeIndex[4][1]; ++a4) {
-                                for (GmOffsetType a5 = scopeIndex[5][0]; a5 <= scopeIndex[5][1]; ++a5) {
-                                    GmOffsetType inputOffset = a0 * inStrides[0] + a1 * inStrides[1] +
-                                                               a2 * inStrides[2] + a3 * inStrides[3] +
-                                                               a4 * inStrides[4] + a5;
-                                    CastType tmpVal;
-                                    if constexpr (std::is_same_v<T, bfloat16_t>) {
-                                        tmpVal = __bfloat162float(inputGM[inputOffset]);
-                                    } else if constexpr (std::is_same_v<T, float16_t>) {
-                                        tmpVal = __half2float(inputGM[inputOffset]);
-                                    } else {
-                                        tmpVal = inputGM[inputOffset];
-                                    }
-                                    if (a5 < scopeIndex[5][1] / 2) {
-                                        CastType tmpValFix = tmpVal - bias;
-                                        CastType tmpTotal = total + tmpValFix;
-                                        bias = (tmpTotal - total) - tmpValFix;
-                                        total = tmpTotal;
-                                    } else {
-                                        CastType tmpValFix = tmpVal - bias2;
-                                        CastType tmpTotal = total2 + tmpValFix;
-                                        bias2 = (tmpTotal - total2) - tmpValFix;
-                                        total2 = tmpTotal;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            CopyOut<T, CastType, GmOffsetType>(idx, outputGM, total + total2);
-        }
-    }
-}
-
-template <typename T, int32_t DIM, typename U, typename GmOffsetType, typename CastType>
-__simt_vf__ LAUNCH_BOUND(EDGE_SIXTEENTH_THREAD_DIM) __aicore__ void SimtComputeEdgeDimSeven(
-    __gm__ T* inputGM, __gm__ volatile T* outputGM, GmOffsetType outputSize, uint32_t blockIdx, uint32_t blockNum,
-    __ubuf__ U* inShapes, __ubuf__ U* outShapes, __ubuf__ U* inStrides, __ubuf__ U* outStrides, __ubuf__ U* leftPads,
-    __ubuf__ U* rightPads, __ubuf__ GmOffsetType* magics, __ubuf__ GmOffsetType* shifts)
-{
-    for (GmOffsetType idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
-         idx += blockNum * Simt::GetThreadNum()) {
-        U inIndex[DIM]{0};
-        U outIndex[DIM]{0};
-        GmOffsetType yIdx = idx;
-
-        // 计算输入输出索引
-        CalPos<DIM, U, GmOffsetType>(yIdx, inIndex, outIndex, outStrides, leftPads, magics, shifts);
-
-        GmOffsetType scopeIndex[DIM][2]; // 每个维度的padding范围
-        if (IsCut<DIM, U>(inIndex, inShapes)) {
-            outputGM[idx] = 0;
-        } else {
-            CalScope<DIM, U, GmOffsetType>(scopeIndex, inIndex, outIndex, rightPads, outShapes);
-
-            CastType total = 0;
-            CastType total2 = 0;
-            CastType bias = 0;  // 误差累计项
-            CastType bias2 = 0; // 误差累计项
-            for (GmOffsetType a0 = scopeIndex[0][0]; a0 <= scopeIndex[0][1]; ++a0) {
-                for (GmOffsetType a1 = scopeIndex[1][0]; a1 <= scopeIndex[1][1]; ++a1) {
-                    for (GmOffsetType a2 = scopeIndex[2][0]; a2 <= scopeIndex[2][1]; ++a2) {
-                        for (GmOffsetType a3 = scopeIndex[3][0]; a3 <= scopeIndex[3][1]; ++a3) {
-                            for (GmOffsetType a4 = scopeIndex[4][0]; a4 <= scopeIndex[4][1]; ++a4) {
-                                for (GmOffsetType a5 = scopeIndex[5][0]; a5 <= scopeIndex[5][1]; ++a5) {
-                                    for (GmOffsetType a6 = scopeIndex[6][0]; a6 <= scopeIndex[6][1]; ++a6) {
-                                        GmOffsetType inputOffset = a0 * inStrides[0] + a1 * inStrides[1] +
-                                                                   a2 * inStrides[2] + a3 * inStrides[3] +
-                                                                   a4 * inStrides[4] + a5 * inStrides[5] + a6;
-                                        CastType tmpVal;
-                                        if constexpr (std::is_same_v<T, bfloat16_t>) {
-                                            tmpVal = __bfloat162float(inputGM[inputOffset]);
-                                        } else if constexpr (std::is_same_v<T, float16_t>) {
-                                            tmpVal = __half2float(inputGM[inputOffset]);
-                                        } else {
-                                            tmpVal = inputGM[inputOffset];
-                                        }
-                                        if (a6 < scopeIndex[6][1] / 2) {
-                                            CastType tmpValFix = tmpVal - bias;
-                                            CastType tmpTotal = total + tmpValFix;
-                                            bias = (tmpTotal - total) - tmpValFix;
-                                            total = tmpTotal;
-                                        } else {
-                                            CastType tmpValFix = tmpVal - bias2;
-                                            CastType tmpTotal = total2 + tmpValFix;
-                                            bias2 = (tmpTotal - total2) - tmpValFix;
-                                            total2 = tmpTotal;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            CopyOut<T, CastType, GmOffsetType>(idx, outputGM, total + total2);
-        }
-    }
-}
-
-template <typename T, int32_t DIM, typename U, typename GmOffsetType, typename CastType>
-__simt_vf__ LAUNCH_BOUND(EDGE_SIXTEENTH_THREAD_DIM) __aicore__ void SimtComputeEdgeDimEight(
-    __gm__ T* inputGM, __gm__ volatile T* outputGM, GmOffsetType outputSize, uint32_t blockIdx, uint32_t blockNum,
-    __ubuf__ U* inShapes, __ubuf__ U* outShapes, __ubuf__ U* inStrides, __ubuf__ U* outStrides, __ubuf__ U* leftPads,
-    __ubuf__ U* rightPads, __ubuf__ GmOffsetType* magics, __ubuf__ GmOffsetType* shifts)
-{
-    for (GmOffsetType idx = blockIdx * Simt::GetThreadNum() + Simt::GetThreadIdx(); idx < outputSize;
-         idx += blockNum * Simt::GetThreadNum()) {
-        U inIndex[DIM]{0};
-        U outIndex[DIM]{0};
-        GmOffsetType yIdx = idx;
-
-        // 计算输入输出索引
-        CalPos<DIM, U, GmOffsetType>(yIdx, inIndex, outIndex, outStrides, leftPads, magics, shifts);
-
-        GmOffsetType scopeIndex[DIM][2]; // 每个维度的padding范围
-        if (IsCut<DIM, U>(inIndex, inShapes)) {
-            outputGM[idx] = 0;
-        } else {
-            CalScope<DIM, U, GmOffsetType>(scopeIndex, inIndex, outIndex, rightPads, outShapes);
-
-            CastType total = 0;
-            CastType total2 = 0;
-            CastType bias = 0;  // 误差累计项
-            CastType bias2 = 0; // 误差累计项
-            for (GmOffsetType a0 = scopeIndex[0][0]; a0 <= scopeIndex[0][1]; ++a0) {
-                for (GmOffsetType a1 = scopeIndex[1][0]; a1 <= scopeIndex[1][1]; ++a1) {
-                    for (GmOffsetType a2 = scopeIndex[2][0]; a2 <= scopeIndex[2][1]; ++a2) {
-                        for (GmOffsetType a3 = scopeIndex[3][0]; a3 <= scopeIndex[3][1]; ++a3) {
-                            for (GmOffsetType a4 = scopeIndex[4][0]; a4 <= scopeIndex[4][1]; ++a4) {
-                                for (GmOffsetType a5 = scopeIndex[5][0]; a5 <= scopeIndex[5][1]; ++a5) {
-                                    for (GmOffsetType a6 = scopeIndex[6][0]; a6 <= scopeIndex[6][1]; ++a6) {
-                                        for (GmOffsetType a7 = scopeIndex[7][0]; a7 <= scopeIndex[7][1]; ++a7) {
-                                            GmOffsetType inputOffset = a0 * inStrides[0] + a1 * inStrides[1] +
-                                                                       a2 * inStrides[2] + a3 * inStrides[3] +
-                                                                       a4 * inStrides[4] + a5 * inStrides[5] +
-                                                                       a6 * inStrides[6] + a7;
-                                            CastType tmpVal;
-                                            if constexpr (std::is_same_v<T, bfloat16_t>) {
-                                                tmpVal = __bfloat162float(inputGM[inputOffset]);
-                                            } else if constexpr (std::is_same_v<T, float16_t>) {
-                                                tmpVal = __half2float(inputGM[inputOffset]);
-                                            } else {
-                                                tmpVal = inputGM[inputOffset];
-                                            }
-                                            if (a7 < scopeIndex[7][1] / 2) {
-                                                CastType tmpValFix = tmpVal - bias;
-                                                CastType tmpTotal = total + tmpValFix;
-                                                bias = (tmpTotal - total) - tmpValFix;
-                                                total = tmpTotal;
-                                            } else {
-                                                CastType tmpValFix = tmpVal - bias2;
-                                                CastType tmpTotal = total2 + tmpValFix;
-                                                bias2 = (tmpTotal - total2) - tmpValFix;
-                                                total2 = tmpTotal;
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            CopyOut<T, CastType, GmOffsetType>(idx, outputGM, total + total2);
-        }
     }
 }
 
@@ -609,10 +327,6 @@ __aicore__ inline void PadV3GradEdgeSimt<T>::Process()
     }
     DataSyncBarrier<MemDsbT::UB>();
 
-    // 饱和模式
-    SetCtrlSpr<60, 60>(1);
-    SetCtrlSpr<48, 48>(0);
-
     if (mDimNum == 1) {
         Simt::VF_CALL<SimtComputeEdgeDimOne<T, 1, U, GmOffsetType, CastType>>(
             Simt::Dim3(EDGE_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()),
@@ -636,21 +350,6 @@ __aicore__ inline void PadV3GradEdgeSimt<T>::Process()
     } else if (mDimNum == 5) {
         Simt::VF_CALL<SimtComputeEdgeDimFive<T, 5, U, GmOffsetType, CastType>>(
             Simt::Dim3(EDGE_EIGHTH_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()),
-            (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum, inShapes, outShapes,
-            inStrides, outStrides, leftPads, rightPads, magics, shifts);
-    } else if (mDimNum == 6) {
-        Simt::VF_CALL<SimtComputeEdgeDimSix<T, 6, U, GmOffsetType, CastType>>(
-            Simt::Dim3(EDGE_EIGHTH_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()),
-            (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum, inShapes, outShapes,
-            inStrides, outStrides, leftPads, rightPads, magics, shifts);
-    } else if (mDimNum == 7) {
-        Simt::VF_CALL<SimtComputeEdgeDimSeven<T, 7, U, GmOffsetType, CastType>>(
-            Simt::Dim3(EDGE_SIXTEENTH_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()),
-            (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum, inShapes, outShapes,
-            inStrides, outStrides, leftPads, rightPads, magics, shifts);
-    } else if (mDimNum == 8) {
-        Simt::VF_CALL<SimtComputeEdgeDimEight<T, 8, U, GmOffsetType, CastType>>(
-            Simt::Dim3(EDGE_SIXTEENTH_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()),
             (__gm__ volatile T*)(mOutputGM_.GetPhyAddr()), outputSize, mBlockIdx_, blockNum, inShapes, outShapes,
             inStrides, outStrides, leftPads, rightPads, magics, shifts);
     }
