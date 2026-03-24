@@ -45,8 +45,8 @@ namespace ge {
 REG_OP(ChunkCat)
     .DYNAMIC_INPUT(x, TensorType({DT_FLOAT, DT_FLOAT16, DT_BF16}))
     .OUTPUT(y, TensorType({DT_FLOAT, DT_FLOAT16, DT_BF16}))
-    .ATTR(dim, Int, 1)
-    .ATTR(num_chunks, Int, 1)
+    .REQUIRED_ATTR(dim, Int)
+    .REQUIRED_ATTR(num_chunks, Int)
     .OP_END_FACTORY_REG(ChunkCat)
 } // namespace ge
 
