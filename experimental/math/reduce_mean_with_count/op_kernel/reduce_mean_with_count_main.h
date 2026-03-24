@@ -92,12 +92,15 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessA()
             const uint64_t current_sn_r_small = current_n_r / AscendC::GetBlockNum();
             const auto current_big_cores = current_n_r % AscendC::GetBlockNum();
 
+            method1Block.R = R + current_sn_r_small * AscendC::GetBlockIdx() + AscendC::Std::min(static_cast<uint64_t>(AscendC::GetBlockIdx()), current_big_cores);
             method1Block.snR = current_sn_r_small + (AscendC::GetBlockIdx() < current_big_cores ? 1 : 0);
 
             if(method1Block.snR > 0) {
                 CopyInA(method1Block);
                 ReduceInsideCore(method1Block);
                 Accumulate(method1Block);
+            } else {
+                break;
             }
         }
         if(GetBlockNum()>1) {
