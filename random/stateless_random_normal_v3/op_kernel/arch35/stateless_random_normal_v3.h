@@ -38,10 +38,8 @@ public:
     __aicore__ inline void Process();
 
 private:
-    // CopyIn: 将 mean/stdev Tensor 数据从 GM 搬运到 UB（搬运与计算分离）
     __aicore__ inline void CopyInMeanStdev(const uint32_t calCount);
     __aicore__ static inline T ScalarCastToT(float val);
-    // 四种 ApplyMeanStdev 变体，按 mean/stdev 的 scalar/tensor 组合分离，VF 内无 if 分支
     __aicore__ inline void ApplyMeanStdevBothTensor(const uint32_t calCount);
     __aicore__ inline void ApplyMeanStdevMeanScalar(const uint32_t calCount);
     __aicore__ inline void ApplyMeanStdevStdevScalar(const uint32_t calCount);
@@ -65,14 +63,10 @@ private:
     TBuf<QuePosition::VECCALC> uniformResult_;
     TQue<QuePosition::VECOUT, BUFFER_NUM> outQue_;
 
-    // Tensor 场景下 mean/stdev 的独立搬运 buffer（CopyIn 专用）
-    // 仅在对应输入为 Tensor 时由 Init 初始化
+    // Tensor 场景下 mean/stdev 的独立搬运 buffer（CopyIn 专用）仅在对应输入为 Tensor 时由 Init 初始化
     TQue<QuePosition::VECIN, 1> meanInQue_;
     TQue<QuePosition::VECIN, 1> stdevInQue_;
 
-    // uint32_t blockNum_ = 0;
-    // uint64_t blockTilingSize_ = 0;
-    // uint64_t tailBlockTilingSize_ = 0;
     uint32_t ubTilingSize_ = 0;
     int64_t currBlockTilingSize_ = 0;
     uint32_t currUbTilingSize_ = 0;
@@ -80,12 +74,8 @@ private:
     uint64_t currOffset_ = 0;
     uint32_t ubLoopCnt_ = 0;
     uint32_t counter_[ALG_COUNTER_SIZE] = {0};
-
-
     bool meanIsTensor_ = false;
     bool stdevIsTensor_ = false;
-
-    // 标量场景下缓存的 mean/stdev 值，Init 中一次性从 GM 读取
     float meanScalar_ = 0.0f;
     float stdevScalar_ = 0.0f;
 
@@ -128,11 +118,9 @@ __aicore__ inline void StatelessRandomNormalV3<T>::Init(
     pipe_->InitBuffer(philoxQueBufY_, bufSize);
     pipe_->InitBuffer(uniformResult_, bufSize);
     pipe_->InitBuffer(outQue_, BUFFER_NUM, bufSize);
-
-    // Tensor 场景：为 mean/stdev 分配独立的 CopyIn buffer
-    // Scalar 场景：一次性从 GM 读取标量值并缓存
     meanIsTensor_ = !(tiling_->isRandom & MEAN_SCALAR_FLAG);
     stdevIsTensor_ = !(tiling_->isRandom & STDEV_SCALAR_FLAG);
+    
     if (meanIsTensor_) {
         pipe_->InitBuffer(meanInQue_, 1, bufSize);
     } else {
@@ -359,9 +347,7 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevStdevScalar(con
     __local_mem__ T* yOutputAddr = (__local_mem__ T*)yOutput.GetPhyAddr();
     __local_mem__ float* meanAddr = (__local_mem__ float*)meanLocal.GetPhyAddr();
 
-    // stdev 标量类型转换在 VEC_SCOPE 外完成
     T scaleStdev = ScalarCastToT(stdevScalar_);
-
     uint32_t loopsize = Ops::Base::GetVRegSize() / sizeof(float);
     uint16_t looptimes = Ops::Base::CeilDiv(calCount, loopsize);
     uint32_t Count = calCount;
@@ -382,8 +368,6 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevStdevScalar(con
                 MicroAPI::DataCopy(yOutputAddr, vRegResult, aReg, curMask);
             }
         } else {
-            // stdev Scalar: Duplicate 填充寄存器（参考 BothScalar）
-            // mean Tensor: float32 Cast 到 T（参考 BothTensor）
             MicroAPI::RegTensor<T> vRegY, vRegMean, vRegTmp, vRegResult, vRegStdev;
             MicroAPI::RegTensor<float> vRegMeanF;
             MicroAPI::MaskReg maskAll = MicroAPI::CreateMask<float, MicroAPI::MaskPattern::ALL>();
@@ -415,8 +399,6 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevBothScalar(cons
     LocalTensor<T> yOutput = outQue_.DeQue<T>();
     __local_mem__ T* yOutputAddr = (__local_mem__ T*)yOutput.GetPhyAddr();
 
-    // 标量值已在 Init 中缓存到 meanScalar_ / stdevScalar_
-    // 类型转换在 VEC_SCOPE 外完成，减少 VF 内分支
     T scaleStdev = ScalarCastToT(stdevScalar_);
     T scaleMean = ScalarCastToT(meanScalar_);
 
