@@ -276,14 +276,20 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::Process()
             CalcMaxHLen(currRowWidth, currHIdx, maxProcessBlocks, processHBlocks, processHLen);
             int64_t processHLenAlign = utils::CeilAlign<int64_t>(processHLen, BLOCK_UB_SIZE);
             int64_t dataCopyOffset = currRowCumSum * inputCol_ + currHIdx * H_CUT_BLOCK_SIZE / sizeof(T);
+
             CopyDataIn(processHLen * sizeof(T), currRowWidth, dataCopyOffset);
+
             uint32_t srcShape[2] = {static_cast<uint32_t>(currRowWidth), static_cast<uint32_t>(processHLenAlign)};
             LocalTensor<PromoteDataT> outputTensor = outQue_.AllocTensor<PromoteDataT>();
+
             ReduceSum<PromoteDataT, AscendC::Pattern::Reduce::RA, true>(outputTensor, xTensor_, srcShape, false);
+
             outQue_.EnQue<PromoteDataT>(outputTensor);
             outputTensor = outQue_.DeQue<PromoteDataT>();
+
             int64_t outputDataOffset = currRowIdx * inputCol_ + currHIdx * H_CUT_BLOCK_SIZE / sizeof(T);
             CopyDataOut(outputDataOffset, outputTensor, processHLen);
+
             xQue_.FreeTensor(xTensor_);
             outQue_.FreeTensor(outputTensor);
             currBlockIdx += processHBlocks;
@@ -294,16 +300,20 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::Process()
             int64_t dataCopyOffset = currRowCumSum * inputCol_ + currHIdx * H_CUT_BLOCK_SIZE / sizeof(T);
             
             CopyDataIn(currHLen * sizeof(T), currRowWidth, dataCopyOffset);
+
             uint32_t srcShape[2] = {static_cast<uint32_t>(currRowWidth), static_cast<uint32_t>(currHLenAlign)};
             LocalTensor<PromoteDataT> outputTensor = outQue_.AllocTensor<PromoteDataT>();
+
             ReduceSum<PromoteDataT, AscendC::Pattern::Reduce::RA, true>(outputTensor, xTensor_, srcShape, false);
+
             outQue_.EnQue<PromoteDataT>(outputTensor);
             outputTensor = outQue_.DeQue<PromoteDataT>();
+
             int64_t outputDataOffset = currRowIdx * inputCol_ + currHIdx * H_CUT_BLOCK_SIZE / sizeof(T);
             CopyDataOut(outputDataOffset, outputTensor, currHLen);
+
             xQue_.FreeTensor(xTensor_);
             outQue_.FreeTensor(outputTensor);
-
             currBlockIdx += 1;
             i += 1;
         }
@@ -336,6 +346,7 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::BinaryReduceSum(int64_t cu
     // 1.前bisectionTail_块切分的G相同
     for (; i < bisectionTail_; i++) {
         int64_t offsetLeft = copyAddr + (i + bisectionPos_) * mainG_ * inputCol_;
+
         if (i == bisectionTail_ - 1) {
             CopyDataIn(singleH * sizeof(T), tailG_, offsetLeft);
         } else {
@@ -346,10 +357,6 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::BinaryReduceSum(int64_t cu
         tempRes_ = tempResBuf_.template Get<PromoteDataT>();
         ReduceSum<PromoteDataT, AscendC::Pattern::Reduce::RA, true>(tempRes_, xTensor_, srcShape, false);
 
-        event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
-        SetFlag<HardEvent::V_MTE2>(eventId);
-        WaitFlag<HardEvent::V_MTE2>(eventId);
-
         xQue_.FreeTensor(xTensor_);
 
         int64_t offsetRight = copyAddr + i * mainG_ * inputCol_;
@@ -359,18 +366,11 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::BinaryReduceSum(int64_t cu
         srcShape[0] = static_cast<uint32_t>(mainG_);
         ReduceSum<PromoteDataT, AscendC::Pattern::Reduce::RA, true>(computeRes_, xTensor_, srcShape, false);
 
-        eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
-        SetFlag<HardEvent::V_MTE2>(eventId);
-        WaitFlag<HardEvent::V_MTE2>(eventId);
-
         xQue_.FreeTensor(xTensor_);
         Add(computeRes_, computeRes_, tempRes_, 1 * singleH);
 
-        eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
-        SetFlag<HardEvent::V_MTE2>(eventId);
-        WaitFlag<HardEvent::V_MTE2>(eventId);
-
         tempResBuf_.FreeTensor(tempRes_);
+
         int64_t cacheID = utils::GetCacheID(i);
         cacheStride_ = utils::CeilDiv<int64_t>(static_cast<int64_t>(singleH), static_cast<int64_t>(ELEMENT_ONE_REPEAT_COMPUTE)) *
                        ELEMENT_ONE_REPEAT_COMPUTE;
@@ -380,14 +380,11 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::BinaryReduceSum(int64_t cu
     // 2.剩下的块
     for (; i < bisectionPos_; i++) {
         int64_t offset = copyAddr + i * mainG_ * inputCol_;
+
         CopyDataIn(singleH * sizeof(T), mainG_, offset);
 
         uint32_t srcShape[2] = {static_cast<uint32_t>(mainG_), static_cast<uint32_t>(singleHAlign)};
         ReduceSum<PromoteDataT, AscendC::Pattern::Reduce::RA, true>(computeRes_, xTensor_, srcShape, false);
-
-        event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
-        SetFlag<HardEvent::V_MTE2>(eventId);
-        WaitFlag<HardEvent::V_MTE2>(eventId);
 
         xQue_.FreeTensor(xTensor_);
 

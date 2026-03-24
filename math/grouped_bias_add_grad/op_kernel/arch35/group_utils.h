@@ -71,6 +71,7 @@ __aicore__ inline void FindProcessedHLen(int64_t maxPerHLen, int64_t usedUbSize,
         perMaxH = maxPerHLen;
     }
     perMaxH = FloorAlign<int64_t>(perMaxH, static_cast<int64_t>(ALIGN_BYTE / sizeof(T)));
+    
     loops = CeilDiv<int64_t>(curH, perMaxH); // 循环次数
     hMainLen = perMaxH;
     hTailLen = curH - (loops - 1) * hMainLen;

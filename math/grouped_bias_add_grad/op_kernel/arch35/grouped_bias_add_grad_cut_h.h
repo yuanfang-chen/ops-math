@@ -379,30 +379,17 @@ __aicore__ inline void GroupedBiasAddGradSplitH<T, U>::BinaryRedeuceSum(int64_t 
         uint32_t srcShape[2] = {(i == bisectionTail_ - 1) ? static_cast<uint32_t>(tailG_) : static_cast<uint32_t>(mainG_), static_cast<uint32_t>(singleHAlign)};
         tempRes_ = tempResBuf_.template Get<PromoteDataT>();
         ReduceSum<PromoteDataT, AscendC::Pattern::Reduce::RA, true>(tempRes_, xTensor_, srcShape, false);
-
-        event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
-        SetFlag<HardEvent::V_MTE2>(eventId);
-        WaitFlag<HardEvent::V_MTE2>(eventId);
-
+        
         xQue_.FreeTensor(xTensor_);
 
         int64_t offsetRight = srcIndex_ + (loop * BLOCK_SIZE) + i * mainG_ * inputShape_[1];
-
         CopyDataIn(offsetRight, singleH, mainG_);
 
         srcShape[0] = static_cast<uint32_t>(mainG_);
         ReduceSum<PromoteDataT, AscendC::Pattern::Reduce::RA, true>(computeRes_, xTensor_, srcShape, false);
-
-        eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
-        SetFlag<HardEvent::V_MTE2>(eventId);
-        WaitFlag<HardEvent::V_MTE2>(eventId);
-
+        
         xQue_.FreeTensor(xTensor_);
-
         Add(computeRes_, computeRes_, tempRes_, 1 * singleH);
-        eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
-        SetFlag<HardEvent::V_MTE2>(eventId);
-        WaitFlag<HardEvent::V_MTE2>(eventId);
 
         tempResBuf_.FreeTensor(tempRes_);
         int64_t cacheID = utils::GetCacheID(i);
@@ -418,10 +405,6 @@ __aicore__ inline void GroupedBiasAddGradSplitH<T, U>::BinaryRedeuceSum(int64_t 
 
         uint32_t srcShape[2] = {static_cast<uint32_t>(mainG_), static_cast<uint32_t>(singleHAlign)};
         ReduceSum<PromoteDataT, AscendC::Pattern::Reduce::RA, true>(computeRes_, xTensor_, srcShape, false);
-
-        event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
-        SetFlag<HardEvent::V_MTE2>(eventId);
-        WaitFlag<HardEvent::V_MTE2>(eventId);
 
         xQue_.FreeTensor(xTensor_);
 
