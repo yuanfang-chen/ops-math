@@ -262,7 +262,7 @@ private:
         for (uint8_t i = 0; i < rank_; i++) {
             inAddr += inIndex[i] * inStride_[i];
         }
-        uint32_t copyInNum = ubAxisInCopyNum * inStride_[ubAxis_];
+        uint32_t copyInNum = ubAxisInCopyNum * inStride_[ubAxis_]; // 为1
         DataCopyExtParams copyInParams;
         copyInParams.blockCount = 1;
         copyInParams.blockLen = copyInNum * sizeof(T);
@@ -291,22 +291,24 @@ private:
         bool cond = ubAxisInCopyNum <= wBlockShape;
         DataCopyExtParams copyInParams;
         copyInParams.blockCount = cond ? ubAxisInCopyNum : wBlockShape;
-        copyInParams.blockLen = inStride_[ubAxis_] * sizeof(T);
-        copyInParams.srcStride = (strideC - inStride_[ubAxis_]) * sizeof(T);
+        copyInParams.blockLen = originC_ * sizeof(T);
+        copyInParams.srcStride = (strideC - originC_) * sizeof(T);
         copyInParams.dstStride = 0;
         DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
 
         LoopModeParams loopParams;
         loopParams.loop2Size = 1;
         loopParams.loop1Size = cond ? 1 : ubAxisInCopyNum / wBlockShape;
-        loopParams.loop1SrcStride = inStride_[ubAxis_] * sizeof(T);
+        loopParams.loop1SrcStride = originC_ * sizeof(T);
         loopParams.loop1DstStride = alignC_ * wBlockShape * sizeof(T);
         SetLoopModePara(loopParams, DataCopyMVType::OUT_TO_UB);
         DataCopyPad(src, inputGm_[inAddr], copyInParams, padParams);
         ResetLoopModePara(DataCopyMVType::OUT_TO_UB);
     }
 
-    __aicore__ inline void GetAxisLoop(uint8_t ubAxis, uint32_t ubFactor, uint32_t& headLoop, uint32_t& headMode, uint32_t& centerLoop,uint32_t& centerMode,uint32_t& centerBSLoop, uint32_t& tailLoop, uint32_t& tailMode, uint32_t& totalLoop)
+    __aicore__ inline void GetAxisLoop(
+        uint8_t ubAxis, uint32_t ubFactor, uint32_t& headLoop, uint32_t& headMode, uint32_t& centerLoop,
+        uint32_t& centerMode, uint32_t& centerBSLoop, uint32_t& tailLoop, uint32_t& tailMode, uint32_t& totalLoop)
     {
         uint32_t tmp = tdPtr_->input.crops[ubAxis - 1][0] % tdPtr_->input.blockShape[ubAxis - 1];
         uint32_t headCountAxis = tmp == 0 ? 0 : tdPtr_->input.blockShape[ubAxis - 1] - tmp;
@@ -333,18 +335,22 @@ private:
     {
         uint32_t wSize = tdPtr_->input.outShape[ubAxis_];
         uint32_t wFactor = ubFactor_;
-        uint32_t headLoop{0}, headMode{0}, centerLoop{0}, centerMode{0}, centerBSLoop{0}, tailLoop{0}, tailMode{0}, wLoop{0};
-        GetAxisLoop(ubAxis_, wFactor, headLoop, headMode, centerLoop, centerMode, centerBSLoop, tailLoop, tailMode, wLoop);
-        
+        uint32_t headLoop{0}, headMode{0}, centerLoop{0}, centerMode{0}, centerBSLoop{0}, tailLoop{0}, tailMode{0},
+            wLoop{0};
+        GetAxisLoop(
+            ubAxis_, wFactor, headLoop, headMode, centerLoop, centerMode, centerBSLoop, tailLoop, tailMode, wLoop);
+
         uint32_t wIndex = idx % wLoop;
         GetCopyInNum(
-            ubAxisInCopyNum, wIndex, headLoop, headMode, centerLoop, centerMode, tailLoop, tailMode, centerBSLoop, wFactor);
+            ubAxisInCopyNum, wIndex, headLoop, headMode, centerLoop, centerMode, tailLoop, tailMode, centerBSLoop,
+            wFactor);
 
         // calc outIndex
         uint32_t totalWIndex = idx / wLoop * wSize;
         uint32_t tmpCopyNum = 0;
         for (int i = 0; i < wIndex; i++) {
-            GetCopyInNum(tmpCopyNum, i, headLoop, headMode, centerLoop, centerMode, tailLoop, tailMode, centerBSLoop, wFactor);
+            GetCopyInNum(
+                tmpCopyNum, i, headLoop, headMode, centerLoop, centerMode, tailLoop, tailMode, centerBSLoop, wFactor);
             totalWIndex += tmpCopyNum;
         }
 
@@ -363,19 +369,21 @@ private:
         ubAxisInCopyNum = (idx == tdPtr_->totalCount - 1) ? ubTailFactor : ubFactor_;
 
         // 换算成切W的逻辑，将loop2用起来作为N上的循环
-        uint32_t headLoop{0}, headMode{0}, centerLoop{0}, centerMode{0}, centerBSLoop{0}, tailLoop{0}, tailMode{0}, wLoop{0};
+        uint32_t headLoop{0}, headMode{0}, centerLoop{0}, centerMode{0}, centerBSLoop{0}, tailLoop{0}, tailMode{0},
+            wLoop{0};
         uint32_t wSize = tdPtr_->input.outShape[ubAxis_ + 1];
-        GetAxisLoop(ubAxis_ + 1, wSize, headLoop, headMode, centerLoop, centerMode, centerBSLoop, tailLoop, tailMode, wLoop);
+        GetAxisLoop(
+            ubAxis_ + 1, wSize, headLoop, headMode, centerLoop, centerMode, centerBSLoop, tailLoop, tailMode, wLoop);
 
         uint32_t strideC = tdPtr_->input.outShape[0];
-        for(uint8_t i = 0; i < rank_; i++) {
-            if(i != 0) {
+        for (uint8_t i = 0; i < rank_; i++) {
+            if (i != 0) {
                 strideC *= tdPtr_->input.inShape[i];
             }
         }
 
         // translate idx(in N) to widx(in W)
-        outIndex[0] = idx * ubFactor_; // 每个核上处理ubAxisInCopyNum个N
+        outIndex[0] = idx * ubFactor_;                  // 每个核上处理ubAxisInCopyNum个N
         uint64_t loopOutIndex[3] = {outIndex[0], 0, 0}; // 原始outIndex用于多次输入后的合并输出，不要污染而启用新变量
         uint32_t W = 0;
         uint64_t wBlockShape = tdPtr_->input.blockShape[blockShapeSize_ - 1];
@@ -391,11 +399,13 @@ private:
         loopParams.loop1SrcStride = originC_ * sizeof(T);
         // loopParams.loop1DstStride = alignC_ * wBlockShape * sizeof(T);
 
-        for(uint32_t widx = 0; widx < wLoop; widx++) {
-            uint32_t wIndex = widx%wLoop;
+        for (uint32_t widx = 0; widx < wLoop; widx++) {
+            uint32_t wIndex = widx % wLoop;
             uint32_t ubWInCopyNum = 0;
             loopOutIndex[1] = W;
-            GetCopyInNum(ubWInCopyNum, wIndex, headLoop, headMode, centerLoop, centerMode, tailLoop, tailMode, centerBSLoop, wSize);
+            GetCopyInNum(
+                ubWInCopyNum, wIndex, headLoop, headMode, centerLoop, centerMode, tailLoop, tailMode, centerBSLoop,
+                wSize);
             uint64_t ubInOffset = W * alignC_;
             W += ubWInCopyNum;
 
@@ -672,9 +682,9 @@ private:
             copyOutParams.blockLen = outStride_[ubAxis_] * sizeof(T);
             copyOutParams.srcStride = 0;
             copyOutParams.dstStride = 0;
-        } else if (ubAxis_ == rank_ - 3 && rank_ == 3 ) {
+        } else if (ubAxis_ == rank_ - 3 && rank_ == 3) {
             copyOutParams.blockCount = ubAxisOutCopyNum * tdPtr_->input.outShape[ubAxis_ + 1]; // N-Axis*L
-            copyOutParams.blockLen = originC_ * sizeof(T); // C
+            copyOutParams.blockLen = originC_ * sizeof(T);                                     // C
             copyOutParams.srcStride = 0;
             copyOutParams.dstStride = 0;
         }
