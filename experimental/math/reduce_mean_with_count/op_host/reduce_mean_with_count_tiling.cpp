@@ -940,20 +940,20 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     );
 
     // 搜索小分块
-    ge::DataType dataType = context->GetInputTensor(INPUT_INDEX_X)->GetDataType();
-    ge::DataType dataType2;
+    ge::DataType dataTypeT = context->GetInputTensor(INPUT_INDEX_X)->GetDataType();
+    ge::DataType dataTypeD;
     OP_CHECK_IF(
-        GetCast(dataType, dataType2)!= ge::GRAPH_SUCCESS,
+        GetCast(dataTypeT, dataTypeD)!= ge::GRAPH_SUCCESS,
         OP_LOGE(context, "invalid type"),
         return ge::GRAPH_FAILED
     );
 
-    const size_t elementSizeD = GetSizeByDataType(dataType);
-    const size_t elementSizeT = GetSizeByDataType(dataType2);
+    const size_t elementSizeT = GetSizeByDataType(dataTypeT);
+    const size_t elementSizeD = GetSizeByDataType(dataTypeD);
     SmallBlockInfo smallBlockInfo = SearchSmallBlockInfo(elementSizeT, elementSizeD, mergedDimInfo);
 
     // 搜索大分块
-    int optimumMethod;
+    uint32_t optimumMethod;
     // uint64_t ubSize, uint64_t elementSize1, uint64_t elementSize2, uint64_t sfa, int64_t coreNum, int64_t N_r, int64_t N_a, int &optimumMethod
     BigBlockInfo bigBlockInfo = SearchBigBlockInfo(
         ubSize, elementSizeD, elementSizeT, coreNum, smallBlockInfo, optimumMethod
@@ -964,11 +964,9 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     context->SetBlockDim(coreNum);
 
     
-    // TODO 计算 tilingKey
-    uint64_t tilingKey = 0;
-    tilingKey = GET_TPL_TILING_KEY(dataType, static_cast<uint64_t>(optimumMethod));
-    context->SetTilingKey(tilingKey);
-
+    // tilingKey
+    uint32_t D_T_X = static_cast<int>(dataTypeT);
+    ASCENDC_TPL_SEL_PARAM(context, D_T_X, optimumMethod);
 
     // 输出 tiling data
     ReduceMeanWithCountTilingData* tiling = context->GetTilingData<ReduceMeanWithCountTilingData>();
