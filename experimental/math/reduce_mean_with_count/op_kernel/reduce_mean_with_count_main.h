@@ -62,6 +62,8 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
     pipe_.InitBuffer(calcTmp6, reduce1BlockLen * sizeof(DTYPE));
     pipe_.InitBuffer(calcTmp7, reduce2BlockLen * sizeof(DTYPE));
     pipe_.InitBuffer(calcTmp8, outBlockLen * sizeof(DTYPE));
+    pipe_.InitBuffer(calcTmp9, outBlockLen * sizeof(DTYPE));
+    pipe_.InitBuffer(calcTmp10, outBlockLen * sizeof(DTYPE));
 
     pipe_.InitBuffer(outputQueueY_, DOUBLE_BUFFER_NUM, reduce1BlockLen * sizeof(T));
 
@@ -72,8 +74,10 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
 template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ClearAccumulatedSum(const Method1Block &block) {
     LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
+    LocalTensor<DTYPE> lastError = calcTmp9.Get<DTYPE>();
     DTYPE zero{0};
     AscendC::Duplicate(accumulatedResult, zero, block.snA*tilingData->sfa_AlignedToVectorW);
+    AscendC::Duplicate(lastError, zero, block.snA*tilingData->sfa_AlignedToVectorW);
 }
 
 

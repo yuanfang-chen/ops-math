@@ -423,12 +423,14 @@ static SmallBlockInfo SearchSmallBlockInfo(
         if(dimInfo.isR[out.dim_e]) {
             N_r *= Ops::Base::CeilDiv<int64_t>(dimInfo.dim[out.dim_e], out.s);
         } else {
+            printf("N_r = %ld, N_a = %ld, s = %ld\n", N_r, N_a, out.s);
             N_a *= Ops::Base::CeilDiv<int64_t>(dimInfo.dim[out.dim_e], out.s);
+            printf("N_r = %ld, N_a = %ld, s = %ld\n", N_r, N_a, out.s);
         }
 
         // 其他维
         for(size_t i=out.dim_e+1; i<dimInfo.dimSize; i++) {
-            if(dimInfo.isR[out.dim_e]) {
+            if(dimInfo.isR[i]) {
                 N_r *= dimInfo.dim[i];
             } else {
                 N_a *= dimInfo.dim[i];
@@ -437,6 +439,8 @@ static SmallBlockInfo SearchSmallBlockInfo(
     }
     out.N_r = N_r;
     out.N_a = N_a;
+
+    printf("N_r = %ld, N_a = %ld, s = %ld\n", N_r, N_a, out.s);
     return out;
 }
 
@@ -500,8 +504,8 @@ static inline int64_t GoNext(int64_t k, int64_t x) {
  * @param sfa sfa值
  * @return 容量
  */
-static inline int64_t CalcC(uint64_t ubSize, uint64_t elementSize1, uint64_t elementSize2, uint64_t sf, uint64_t sfa) {
-    return Ops::Base::FloorDiv((ubSize - 2*sfa*elementSize1)/4*3, (8*elementSize1 + 7*elementSize2)*sf);
+static inline int64_t CalcC(uint64_t ubSize, uint64_t elementSizeT, uint64_t elementSizeD, uint64_t sf, uint64_t sfa) {
+    return Ops::Base::FloorDiv((ubSize - 2*sfa*elementSizeD)/4*3, (8*elementSizeT + 9*elementSizeD)*sf);
 }
 
 /**
@@ -889,8 +893,6 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
         OP_LOGE(context, "GetPlatformInfo error"),
         return ge::GRAPH_FAILED
     );
-
-    coreNum=1;
 
     // 检查输入，获取shape
     gert::Shape inputShapeX;

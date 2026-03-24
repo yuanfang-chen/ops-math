@@ -90,23 +90,6 @@ __aicore__ inline static PhysicalAddressBlock ToPhysicalAddressBlockOutput(
     return res;
 }
 
-// 搬入数据按 R 为行 A 为列进行存储，便于单个核心Add
-// 每行 s_nA 个大块，每个块对齐至 sF_AlignedToVectorW
-__aicore__ inline static PhysicalAddressBlock ToPhysicalAddressBlockStorage(
-    ARPos pos, int64_t s_nA, const ReduceMeanWithCountTilingData *tiling
-)
-{
-    PhysicalAddressBlock res;
-    res.begin = (pos.R * s_nA + pos.A) * tiling->sf_AlignedToVectorW;
-    
-    
-    bool isAIncomplete = 
-        (tiling->isAIncomplete) &&
-        (pos.A % tiling->A_QAxis.len[0] + 1 == pos.A % tiling->A_QAxis.len[0]);
-    res.len = tiling->sf[isAIncomplete];
-    return res;
-}
-
 
 }
 

@@ -30,20 +30,21 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInA(const Method1Block
     AscendC::LocalTensor<T> countSumLocal = inputQueueCountSum_.AllocTensor<T>();
 
 
-    PhysicalAddressBlock inputAddressBlock, storageAddressBlock;
+    PhysicalAddressBlock inputAddressBlock;
+    int64_t local_offset;
 
     for (uint64_t r = 0; r < block.snR; r++) {
         for (uint64_t a = 0; a < block.snA; a++) {
             inputAddressBlock = ToPhysicalAddressBlockInput(ARPos{block.A+a, block.R+r}, tilingData);
-            storageAddressBlock = ToPhysicalAddressBlockStorage(ARPos{a,r}, block.snA, tilingData);
+            local_offset =  (r * block.snA + a) * tilingData->sf_AlignedToVectorW;
 
             CopyInSmallBlock(
                 xLocal,
                 countLocal,
                 countSumLocal,
                 inputAddressBlock.begin,
-                storageAddressBlock.begin,
-                storageAddressBlock.len,
+                local_offset,
+                inputAddressBlock.len,
                 tilingData->sf_AlignedToVectorW
             );
         }
@@ -86,19 +87,8 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInSmallBlock(
         AscendC::Duplicate<T>(count[begin], 0, len2);
         AscendC::Duplicate<T>(count_sum[begin], 1, len2);
     }
-}
 
-template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::Accumulate(const Method1Block &block) {
-    LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
-    LocalTensor<DTYPE> reducedTempTensor = calcTmp6.Get<DTYPE>();
-
-    uint64_t dst_begin = 0, src_begin = 0;
-    for (int64_t core_a = 0; core_a < block.snA; core_a++) {
-        AscendC::Add(accumulatedResult[dst_begin], accumulatedResult[dst_begin], reducedTempTensor[src_begin], tilingData->sfa[0]);
-        dst_begin += tilingData->sfa_AlignedToVectorW;
-        src_begin += block.snR * tilingData->sfa_AlignedToVectorW;
-    }
+    
 }
 
 template <typename T, typename DTYPE>

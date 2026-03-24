@@ -88,6 +88,8 @@ private:
     TBuf<QuePosition::VECCALC> calcTmp6;
     TBuf<QuePosition::VECCALC> calcTmp7;
     TBuf<QuePosition::VECCALC> calcTmp8;
+    TBuf<QuePosition::VECCALC> calcTmp9;
+    TBuf<QuePosition::VECCALC> calcTmp10;
 
     AscendC::GlobalTensor<T> xGm;
     AscendC::GlobalTensor<T> countGm;
