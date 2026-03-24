@@ -295,7 +295,6 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevMeanScalar(cons
                 AscendC::MicroAPI::AddrReg aRegT = AscendC::MicroAPI::CreateAddrReg<T>(i, loopsize);
                 AscendC::MicroAPI::AddrReg aRegF = AscendC::MicroAPI::CreateAddrReg<float>(i, loopsize);
                 MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_UNPACK_B16>(vRegY, yOutputAddr, aRegT);
-                // stdev: float32 → T
                 MicroAPI::DataCopy(vRegStdevF, stdevAddr, aRegF);
                 MicroAPI::Cast<T, float, castTraitB32ToB16>(vRegStdev, vRegStdevF, curMask);
                 MicroAPI::Mul(vRegTmp, vRegY, vRegStdev, curMask);
@@ -348,7 +347,6 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevStdevScalar(con
                 AscendC::MicroAPI::AddrReg aRegF = AscendC::MicroAPI::CreateAddrReg<float>(i, loopsize);
                 MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_UNPACK_B16>(vRegY, yOutputAddr, aRegT);
                 MicroAPI::Mul(vRegTmp, vRegY, vRegStdev, curMask);
-                // mean: float32 → T
                 MicroAPI::DataCopy(vRegMeanF, meanAddr, aRegF);
                 MicroAPI::Cast<T, float, castTraitB32ToB16>(vRegMean, vRegMeanF, curMask);
                 MicroAPI::Add(vRegResult, vRegTmp, vRegMean, curMask);
