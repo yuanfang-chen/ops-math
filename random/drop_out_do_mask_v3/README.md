@@ -19,7 +19,7 @@
 
 $$
 out_i=\begin{cases}
-0,&\text { with probability }1-keep\_prob \\
+0,&\text { with probability }keep\_prob \\
 \frac{1}{1-keep\_prob}self_i, &\text { with probability }1-keep\_prob
 \end{cases}
 $$
