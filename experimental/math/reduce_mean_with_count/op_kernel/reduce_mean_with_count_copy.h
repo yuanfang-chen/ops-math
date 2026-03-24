@@ -34,8 +34,8 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInA(const Method1Block
 
     for (uint64_t r = 0; r < block.snR; r++) {
         for (uint64_t a = 0; a < block.snA; a++) {
-            inputAddressBlock = toPhysicalAddressBlockInput(ARPos{block.A+a, block.R+r}, tilingData);
-            storageAddressBlock = toPhysicalAddressBlockStorage(ARPos{a,r}, block.snA, tilingData);
+            inputAddressBlock = ToPhysicalAddressBlockInput(ARPos{block.A+a, block.R+r}, tilingData);
+            storageAddressBlock = ToPhysicalAddressBlockStorage(ARPos{a,r}, block.snA, tilingData);
 
             CopyInSmallBlock(
                 xLocal,
@@ -128,7 +128,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOutA(const Method1Bloc
     DataCopyExtParams dataCopyExtParams{1, 0, 0, 0, 0};
 
     for (int64_t core_a = 0; core_a < block.snA; core_a++) {
-        out = toPhysicalAddressBlockOutput(block.A+core_a, tilingData);
+        out = ToPhysicalAddressBlockOutput(block.A+core_a, tilingData);
         dataCopyExtParams.blockLen = out.len*sizeof(T);
         AscendC::DataCopyPad(yGM[out.begin], outputLocal[local_begin], dataCopyExtParams);
         
