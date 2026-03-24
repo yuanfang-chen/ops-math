@@ -10,7 +10,7 @@
 
 /*!
  * \file reduce_mean_with_count.cpp
- * \brief
+ * \brief reduce_mean_with_count算子入口
  */
 
 #include "reduce_mean_with_count.h"

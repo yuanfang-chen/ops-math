@@ -24,15 +24,8 @@
 
 // 顺序算R剩余K个，然后二叉树归约R
 #define REDUCE_MEAN_WITH_COUNT_MEHOD_A 1
+// 每个核心串行计算R，将A分配给各个核心
 #define REDUCE_MEAN_WITH_COUNT_MEHOD_B 2
-
-#define REDUCE_MEAN_WITH_COUNT_FLOAT 0
-#define REDUCE_MEAN_WITH_COUNT_HALF 1
-#define REDUCE_MEAN_WITH_COUNT_BF 27
-
-#ifndef LOCAL
-#include "graph/c_types.h"
-#endif
 
 ASCENDC_TPL_ARGS_DECL(
     ReduceMeanWithCount,

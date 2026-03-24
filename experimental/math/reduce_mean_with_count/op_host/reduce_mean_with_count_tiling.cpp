@@ -280,18 +280,15 @@ struct SmallBlockInfo {
 };
 
 /**
- * @brief 计算向量得分
+ * @brief 计算向量得分 vector_score = (e * F) / ( ceil(s * F / W) * ceil(e / s) * W )
  * @param s 小块大小
  * @param F 前面维度乘积
  * @param e 当前维度大小
  * @param elementSize 元素大小
  * @return 向量得分
  */
-template <bool isTune = false>
 static double CalcVectorScore(int64_t s, int64_t F, int64_t e, size_t elementSize)
 {
-    // vector_score = (e * F) / ( ceil(s * F / W) * ceil(e / s) * W )
-    // cache_score = (e * F) / ( ceil(e * F / C) * C )
     int64_t e_s = Ops::Base::CeilDiv<int64_t>(e, s);
 
     double vectorScore = 1.0 / static_cast<double>(
@@ -299,39 +296,21 @@ static double CalcVectorScore(int64_t s, int64_t F, int64_t e, size_t elementSiz
         e_s
     );
 
-    if constexpr (isTune) {
-        printf(
-            "ReduceMeanWithCount",
-            "vectorScore = %f",
-            vectorScore
-        );
-    }
-
     return vectorScore * e*F;
 }
 
 /**
- * @brief 计算缓存得分
- * @param F 前面维度乘积
- * @param e 当前维度大小
+ * @brief 计算缓存得分 cache_score = (e * F) / ( ceil(e * F / C) * C )
+ * @param F 小块完整维度乘积
+ * @param e 切分维度大小
  * @param elementSize 元素大小
  * @return 缓存得分
  */
-template <bool isTune = false>
 static double CalcCacheScore(int64_t F, int64_t e, size_t elementSize)
 {
     double cacheScore = 1.0 / static_cast<double>(
         Ops::Base::CeilAlign<int64_t>(e*F, CACHE_LINE_SIZE/elementSize)
     );
-
-    if constexpr (isTune) {
-        printf(
-            "ReduceMeanWithCount",
-            "cacheScore = %f",
-            cacheScore
-        );
-    }
-
     return cacheScore * e*F;
 }
 
@@ -353,7 +332,6 @@ static SmallBlockInfo SearchSmallBlockInfo(
     out.f = -1;
     out.sfa = -1;
     
-
     const int kSmallBlockLenUpper = SMALL_BLOCK_SIZE_UPPER / elementSizeD;
     const int kSmallBlockLenLower = SMALL_BLOCK_SIZE_LOWER / elementSizeD;
 
@@ -420,9 +398,7 @@ static SmallBlockInfo SearchSmallBlockInfo(
         if(dimInfo.isR[out.dim_e]) {
             N_r *= Ops::Base::CeilDiv<int64_t>(dimInfo.dim[out.dim_e], out.s);
         } else {
-            printf("N_r = %ld, N_a = %ld, s = %ld\n", N_r, N_a, out.s);
             N_a *= Ops::Base::CeilDiv<int64_t>(dimInfo.dim[out.dim_e], out.s);
-            printf("N_r = %ld, N_a = %ld, s = %ld\n", N_r, N_a, out.s);
         }
 
         // 其他维
@@ -437,7 +413,6 @@ static SmallBlockInfo SearchSmallBlockInfo(
     out.N_r = N_r;
     out.N_a = N_a;
 
-    printf("N_r = %ld, N_a = %ld, s = %ld, smallblockInfo.sfa=%ld\n", N_r, N_a, out.s, out.sfa);
     return out;
 }
 

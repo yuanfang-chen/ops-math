@@ -21,11 +21,6 @@
 static constexpr int VECTOR_SIZE_W = 32;
 static constexpr int VECTOR_OP_MASK_LENGTH = 128;
 
-static constexpr int CACHE_LINE_SIZE = 64;
-static constexpr double LAMBDA_1 = 1.0; //性能超参数，搜索确定
-static constexpr double LAMBDA_2 = 1.0; //性能超参数，搜索确定
-
-
 
 #include "reduce_mean_with_count_address.h"
 
