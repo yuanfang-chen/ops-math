@@ -94,6 +94,24 @@ TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_ParamCheck_block_shape
     ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
 }
 
+TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_ParamCheck_block_shape_dim_ge_x_rank)
+{
+    std::vector<int32_t> blockShapeValues = {2, 2, 1};
+    std::vector<int32_t> cropsValues = {0, 0, 0, 0, 0, 0};
+    gert::TilingContextPara tilingContextPara(
+        "BatchToSpaceND",
+        {
+            {{{4, 2, 2}, {4, 2, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{3}, {3}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{3, 2}, {3, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_FAILED);
+}
+
 TEST_F(BatchToSpaceNDTilingTest, BatchToSpaceNDTilingTest_ParamCheck_block_shape_value_le_0)
 {
     std::vector<int32_t> blockShapeValues = {0};
