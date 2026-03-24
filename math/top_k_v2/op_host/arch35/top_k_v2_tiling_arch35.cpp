@@ -1121,16 +1121,16 @@ void PrintTilindDataSort(gert::TilingContext *context, topkV2DataInfo::SortTileI
 
 bool needSortWithIndex(TopKV2TilingDataSimd& topkTilingData, bool isSorted, ge::DataType dataType)
 {
-    if (isSorted && topkTilingData.get_modeType() == topkV2DataInfo::MULT_CORE_MODE &&) {
-        if(topkTilingData.get_topKRealValue() <= SUPPORT_SORT_MAX_SIZE) {
+    if (isSorted && topkTilingData.get_modeType() == topkV2DataInfo::MULT_CORE_MODE) {
+        if(topkTilingData.get_topKRealValue() <= topkV2DataInfo::SUPPORT_SORT_MAX_SIZE) {
             return false;
         }
         return true;
     }
     uint32_t xDtypeSize = static_cast<uint32_t>(topkV2DataInfo::tilingDataTypeBitMap.find(dataType)->second);
     if (isSorted && topkTilingData.get_modeType() == topkV2DataInfo::SINGLE_CORE_MODE) {
-        if (topkTilingData.get_topKRealValue() <= SUPPORT_SORT_MAX_SIZE &&
-            topkTilingData.get_topKRealValue() * xDtypeSize <= SUPPORT_SORT_MAX_BYTE_SIZE) {
+        if (topkTilingData.get_topKRealValue() <= topkV2DataInfo::SUPPORT_SORT_MAX_SIZE &&
+            topkTilingData.get_topKRealValue() * xDtypeSize <= topkV2DataInfo::SUPPORT_SORT_MAX_BYTE_SIZE) {
             return false;
         }
         return true;
