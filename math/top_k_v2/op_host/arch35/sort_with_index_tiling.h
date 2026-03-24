@@ -485,7 +485,6 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, TopKV2TilingD
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfo);
     uint64_t ubSize = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
-    // todo  SIMT_UB只算一次？
     OP_CHECK_IF(ubSize <= static_cast<uint64_t>(sortWithIndex::SIMT_UB),
         OP_LOGE(context->GetNodeName(), "block total ub size must greater than simtUb, "
         "but is %lu", ubSize), return ge::GRAPH_FAILED);

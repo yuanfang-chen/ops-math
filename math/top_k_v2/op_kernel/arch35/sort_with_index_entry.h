@@ -46,7 +46,6 @@ __aicore__ inline void generateOpForTopK(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM
     bool isInt32Range = tilingData->isInInt32RangeForSort == 1 ? true : false;
     bool isSingleBlock = tilingData->lastDimNeedCoreForSort == 1 ? true : false;
     uint32_t modeType = tilingData->modeTypeForSort;
-    TPipe pipe;
     if (isSingleBlock && SORT_WITH_INDEX_SMALL_SIZE_MODE == modeType) {
         if (isDescend) {
             SortWithIndexSingleBlock<XType, true, IndexType> radixSort;
@@ -90,7 +89,6 @@ __aicore__ inline void generateMergeSortOpForTopK(GM_ADDR x, GM_ADDR index, GM_A
     GM_ADDR globalWorkGm, const TopKV2TilingDataSimd* tilingData, TPipe* tPipe)
 {
     bool isDescend = (tilingData->isLargest > 0) ? true : false;
-    TPipe pipe;
     if (isDescend) {
         SortWithIndexMergeSort<XType, ConvertType, TopKV2TilingDataSimd, true, IndexType> mergeSort;
         mergeSort.Init(x, index, values, indices, globalWorkGm, tilingData, tPipe);
