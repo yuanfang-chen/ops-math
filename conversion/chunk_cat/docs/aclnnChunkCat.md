@@ -69,7 +69,7 @@ aclnnStatus aclnnChunkCat(
       <td>tensors（aclTensor*）</td>
       <td>输入</td>
       <td>输入的tensor列表。</td>
-      <td>列表内数据类型需一致</td>
+      <td>列表内数据类型需一致。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
       <td>1-8</td>
@@ -78,8 +78,8 @@ aclnnStatus aclnnChunkCat(
     <tr>
       <td>dim（int64_t）</td>
       <td>输入</td>
-      <td>需要切分块的维度</td>
-      <td>int类型的值，当前仅支持为0</td>
+      <td>需要切分块的维度。</td>
+      <td>int类型的值，当前仅支持为0。</td>
       <td>INT64</td>
       <td>-</td>
       <td>-</td>
@@ -88,7 +88,7 @@ aclnnStatus aclnnChunkCat(
     <tr>
       <td>numChunks（int64_t）</td>
       <td>输入</td>
-      <td>需要切分块的数量</td>
+      <td>需要切分块的数量。</td>
       <td>-</td>
       <td>INT64</td>
       <td>-</td>
@@ -98,7 +98,7 @@ aclnnStatus aclnnChunkCat(
     <tr>
       <td>out（aclTensor*）</td>
       <td>输出</td>
-      <td>输出tensor</td>
+      <td>输出tensor。</td>
       <td>数据类型所占字节数需要是输入数据类型所占字节数的非0整数倍。</td>
       <td>FLOAT、FLOAT16、BFLOAT16</td>
       <td>ND</td>
