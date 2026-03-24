@@ -16,9 +16,7 @@
 #ifndef CANN_CUSTOM_OPS_REAL_TILING_H
 #define CANN_CUSTOM_OPS_REAL_TILING_H
 
-#include "platform/platform_ascendc.h"
 #include "log/log.h"
-#include "platform/platform_info.h"
 #include "register/op_impl_registry.h"
 #include "register/tilingdata_base.h"
 #include "op_host/tiling_base.h"

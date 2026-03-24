@@ -20,6 +20,8 @@
 #include "util/math_util.h"
 #include "util/fp16.h"
 #include "../op_kernel/real_tiling.h"
+#include "platform/platform_ascendc.h"
+#include "platform/platform_info.h"
 
 namespace optiling {
 using namespace Ops::Math::OpTiling;
