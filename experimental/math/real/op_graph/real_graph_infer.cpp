@@ -23,7 +23,6 @@ static ge::graphStatus InferDataType4Real(gert::InferDataTypeContext* context)
 {
     OP_LOGD(context->GetNodeName(), "InferDataType4Real begin");
     DataType input_x_dtype = context->GetInputDataType(0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, input_x_dtype != DT_UNDEFINED);
 
     DataType output_dtype;
     if (input_x_dtype == DT_COMPLEX128) {
