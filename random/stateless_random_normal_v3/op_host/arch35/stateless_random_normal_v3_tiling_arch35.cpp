@@ -81,7 +81,7 @@ OpTilingConfig StatelessRandomNormalV3Tiling::BuildOpConfig()
     };
 
     config.coreAlignSize = CORE_ALIGN_SIZE;
-    config.isNeedSyncAll = true;
+    config.isNeedSyncAll = false;
     return config;
 }
 

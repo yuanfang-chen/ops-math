@@ -30,9 +30,9 @@ constexpr uint16_t RESULT_ELEMENT_CNT = 4;
 static constexpr uint16_t BLOCK_SIZE = Ops::Base::GetUbBlockSize();
 
 template <typename T>
-class StatelessRandomNormalV3 {
+class StatelessRandomNormalV3 : public RandomKernelBaseOp {
 public:
-    __aicore__ inline StatelessRandomNormalV3() {};
+    __aicore__ inline StatelessRandomNormalV3() : RandomKernelBaseOp(nullptr) {};
     __aicore__ inline void Init(GM_ADDR y, GM_ADDR mean, GM_ADDR stdev,
                                 const RandomUnifiedTilingDataStruct* __restrict tilingData, TPipe* pipe);
     __aicore__ inline void Process();
@@ -51,8 +51,6 @@ private:
     static constexpr uint32_t MEAN_SCALAR_FLAG = 1;
     static constexpr uint32_t STDEV_SCALAR_FLAG = 2;
 
-    const RandomUnifiedTilingDataStruct* tiling_ = nullptr;
-
     GlobalTensor<T> outputGm_;
     GlobalTensor<float> meanGm_;
     GlobalTensor<float> stdevGm_;
@@ -65,12 +63,9 @@ private:
     TQue<QuePosition::VECIN, 1> stdevInQue_;
 
     uint32_t ubTilingSize_ = 0;
-    int64_t currBlockTilingSize_ = 0;
     uint32_t currUbTilingSize_ = 0;
     uint64_t blockOffset_ = 0;
     uint64_t currOffset_ = 0;
-    uint32_t ubLoopCnt_ = 0;
-    uint32_t counter_[ALG_COUNTER_SIZE] = {0};
     bool meanIsTensor_ = false;
     bool stdevIsTensor_ = false;
     float meanScalar_ = 0.0f;
@@ -87,20 +82,13 @@ __aicore__ inline void StatelessRandomNormalV3<T>::Init(
     const RandomUnifiedTilingDataStruct* __restrict tilingData, TPipe* pipe)
 {
     tiling_ = tilingData;
-    RandomKernelBase::CopyArray<RandomKernelBase::ALG_COUNTER_SIZE>(counter_, tiling_->counter);
+    VarsInit();
 
-    auto blockIdx = GetBlockIdx();
-    blockOffset_ = static_cast<int64_t>(tiling_->normalCoreProNum) * blockIdx;
-
-    if (blockIdx == tiling_->usedCoreNum - 1) {
-        currBlockTilingSize_ = tiling_->tailCoreProNum;
-    } else {
-        currBlockTilingSize_ = tiling_->normalCoreProNum;
-    }
+    blockOffset_ = static_cast<int64_t>(tiling_->normalCoreProNum) * blockIdx_;
 
     ubTilingSize_ = tiling_->singleBufferSize;
-    if (ubTilingSize_ > currBlockTilingSize_) {
-        ubTilingSize_ = currBlockTilingSize_;
+    if (ubTilingSize_ > curCoreProNum_) {
+        ubTilingSize_ = curCoreProNum_;
     }
 
     outputGm_.SetGlobalBuffer((__gm__ T*)y);
@@ -133,21 +121,18 @@ template <typename T>
 __aicore__ inline void StatelessRandomNormalV3<T>::Process()
 {
     auto groupCnt = (blockOffset_ + RESULT_ELEMENT_CNT - 1) / RESULT_ELEMENT_CNT;
-    SkipLo(counter_, groupCnt);
-    ubLoopCnt_ = (currBlockTilingSize_ + ubTilingSize_ - 1) / ubTilingSize_;
-    for (auto idx = 0; idx < ubLoopCnt_; idx++) {
+    Skip(groupCnt);
+    for (auto idx = 0; idx < ubRepeatimes_; idx++) {
         currUbTilingSize_ = ubTilingSize_;
-        if ((idx == ubLoopCnt_ - 1) && (currBlockTilingSize_ % ubTilingSize_ != 0)) {
-            currUbTilingSize_ = currBlockTilingSize_ % ubTilingSize_;
+        if ((idx == ubRepeatimes_ - 1) && (curCoreProNum_ % ubTilingSize_ != 0)) {
+            currUbTilingSize_ = curCoreProNum_ % ubTilingSize_;
         }
         currOffset_ = blockOffset_ + idx * ubTilingSize_;
         LocalTensor<uint32_t> philoxRes = philoxQueBuf_.Get<uint32_t>();
         LocalTensor<float> yOutputTmp = uniformResult_.Get<float>();
         uint32_t uniformResCount = Ops::Base::CeilDiv(currUbTilingSize_,
             static_cast<uint32_t>(DOUBLE_UNIFORM_RESULT)) * DOUBLE_UNIFORM_RESULT;
-        PhiloxRandom<10>(
-            philoxRes, {tiling_->key[0], tiling_->key[1]},
-            {counter_[0], counter_[1], counter_[2], counter_[3]}, uniformResCount);
+        GenRandomSIMD(philoxRes, uniformResCount);
         Uint32ToFloat(yOutputTmp, philoxRes, uniformResCount);
 
         LocalTensor<float> v1Result = philoxQueBuf_.Get<float>();
@@ -184,7 +169,7 @@ __aicore__ inline void StatelessRandomNormalV3<T>::Process()
         outQue_.FreeTensor(copyOutput);
 
         groupCnt = (currUbTilingSize_ + RESULT_ELEMENT_CNT - 1) / RESULT_ELEMENT_CNT;
-        SkipLo(counter_, groupCnt);
+        Skip(groupCnt);
     }
 }
 
