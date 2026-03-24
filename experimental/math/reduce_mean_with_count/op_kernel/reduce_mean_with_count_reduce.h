@@ -195,8 +195,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
                 reduceTempTensor2[sfa_Aligned],
                 sfa
             );
-            PRINTF("smallReduce2 sizeof(dtype)==2 A=%lu, R=%lu\n", block.A+a, block.R+r);
-            DumpTensor(reducedTempTensor[reducedTempTensorOffset], __LINE__+20000, sfa_Aligned);
+            // PRINTF("smallReduce2 sizeof(dtype)==2 A=%lu, R=%lu\n", block.A+a, block.R+r);
+            // DumpTensor(reducedTempTensor[reducedTempTensorOffset], __LINE__+20000, sfa_Aligned);
             
             // 更新偏移量
             reducedTempTensorOffset += sfa_Aligned;
@@ -227,62 +227,61 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduceA(const Method1Blo
         }
     }
 
-    PRINTF("bigReduce A=%lu, R=%lu\n", block.A, block.R);
-    DumpTensor(reducedTempTensor, __LINE__+20000, block.snA*tilingData->sfa_AlignedToVectorW);
+    // PRINTF("bigReduce A=%lu, R=%lu\n", block.A, block.R);
+    // DumpTensor(reducedTempTensor, __LINE__+20000, block.snA*tilingData->sfa_AlignedToVectorW);
 }
 
 // 结果存放在reducedTempTensor中，长度为n_a * tilingData->innerACntAligned
 template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore(const Method1Block &block)
 {
-    size_t N_A = tilingData->N_a;
-    size_t blockIdx = GetBlockIdx();
-    size_t smallBlockSize = block.snA * tilingData->sfa_AlignedToVectorW;
+    const size_t N_A = tilingData->N_a;
+    const size_t blockIdx = GetBlockIdx();
+    const size_t smallBlockSize = block.snA * tilingData->sfa_AlignedToVectorW;
+
+    bool finished = block.snR==0;
 
     AscendC::GlobalTensor<DTYPE> reduceInGlobalMemory = workGlobalMemory[smallBlockSize*(blockIdx/2)];
     AscendC::LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
 
     // 搬出
-    if((blockIdx&1) == 0){
+    if((blockIdx&1) == 0 && !finished){
         AscendC::DataCopy(reduceInGlobalMemory, accumulatedResult, smallBlockSize);
     }
 
-    bool finished = false;
     // assert blockIdx < availableCores
 
-    if(!finished) {
-        int eventID = 1;
-        for(size_t i=1; i<GetBlockIdx(); i<<=1, eventID++) {
-            
-            // 搬入
-            if(i>1 && !finished) {
-                if(blockIdx & i) {
-                    AscendC::DataCopy(
-                        accumulatedResult,
-                        reduceInGlobalMemory,
-                        smallBlockSize
-                    );
-                }
+    int eventID = 1;
+    for(size_t i=1; i<GetBlockIdx(); i<<=1, eventID++) {
+        
+        // 搬入
+        if(i>1 && !finished) {
+            if(blockIdx & i) {
+                AscendC::DataCopy(
+                    accumulatedResult,
+                    reduceInGlobalMemory,
+                    smallBlockSize
+                );
             }
-            AscendC::SyncAll();
-
-            // 搬出
-            if(!finished) {
-                if((blockIdx & i)==1) {
-                    AscendC::SetAtomicAdd<DTYPE>();
-                    AscendC::DataCopy(
-                        workGlobalMemory[smallBlockSize*((blockIdx-i)/2)],
-                        accumulatedResult,
-                        smallBlockSize);
-                    AscendC::SetAtomicNone();
-
-                    finished = true;
-                    // 本核心任务完成
-
-                }
-            }
-            AscendC::SyncAll();
         }
+        AscendC::SyncAll();
+
+        // 搬出
+        if(!finished) {
+            if((blockIdx & i)==1) {
+                AscendC::SetAtomicAdd<DTYPE>();
+                AscendC::DataCopy(
+                    workGlobalMemory[smallBlockSize*((blockIdx-i)/2)],
+                    accumulatedResult,
+                    smallBlockSize);
+                AscendC::SetAtomicNone();
+
+                finished = true;
+                // 本核心任务完成
+
+            }
+        }
+        AscendC::SyncAll();
     }
     
 

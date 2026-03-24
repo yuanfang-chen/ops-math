@@ -365,37 +365,35 @@ static SmallBlockInfo SearchSmallBlockInfo(
         int64_t now_F = next_F;
         int64_t e = dimInfo.dim[i];
         next_F*=e;
-        if (next_F <= kSmallBlockLenLower) {
-            continue;
-        }
 
-        // now_F*e > kSmallBlockLenLower
-        
-        double cacheScore = CalcCacheScore(now_F, e, elementSizeT);
-        // 搜索 s，使得
-        // s*now_F >= smallBlockLenLower
-        // now_F <= smallBlockLenUpper，所以 now_s >= 1
-        int64_t now_s = Ops::Base::CeilDiv<int64_t>(kSmallBlockLenLower, now_F);
+        if (next_F > kSmallBlockLenLower) {
+            double cacheScore = CalcCacheScore(now_F, e, elementSizeT);
+            // 搜索 s，使得
+            // s*now_F >= smallBlockLenLower
+            // now_F <= smallBlockLenUpper，所以 now_s >= 1
+            int64_t now_s = Ops::Base::CeilDiv<int64_t>(kSmallBlockLenLower, now_F);
 
-        // s*now_F <= smallBlockLenUpper
-        const int64_t s_upper = Ops::Base::FloorDiv<int64_t>(kSmallBlockLenUpper, now_F);
+            // s*now_F <= smallBlockLenUpper
+            const int64_t s_upper = Ops::Base::FloorDiv<int64_t>(kSmallBlockLenUpper, now_F);
 
-        for(; now_s <= s_upper; now_s++) {
-            double vectorScore = CalcVectorScore(now_s, now_F, e, elementSizeD);
-            double totalScore = cacheScore + vectorScore;
-            if(totalScore >= maxScore) {
-                // 同样的分数尽量选更大的小块，因为小块归约成本较大
-                maxScore = totalScore;
-                out.f = now_F;
-                out.dim_e = i;
-                out.s = now_s;
-                if(dimInfo.isR[i]) {
-                    out.sfa = fa;
-                } else {
-                    out.sfa = now_s * fa;
+            for(; now_s <= s_upper; now_s++) {
+                double vectorScore = CalcVectorScore(now_s, now_F, e, elementSizeD);
+                double totalScore = cacheScore + vectorScore;
+                if(totalScore >= maxScore) {
+                    // 同样的分数尽量选更大的小块，因为小块归约成本较大
+                    maxScore = totalScore;
+                    out.f = now_F;
+                    out.dim_e = i;
+                    out.s = now_s;
+                    if(dimInfo.isR[i]) {
+                        out.sfa = fa;
+                    } else {
+                        out.sfa = now_s * fa;
+                    }
                 }
             }
         }
+
         if(!dimInfo.isR[i]) {
             fa *= dimInfo.dim[i];
         }
@@ -440,7 +438,7 @@ static SmallBlockInfo SearchSmallBlockInfo(
     out.N_r = N_r;
     out.N_a = N_a;
 
-    printf("N_r = %ld, N_a = %ld, s = %ld\n", N_r, N_a, out.s);
+    printf("N_r = %ld, N_a = %ld, s = %ld, smallblockInfo.sfa=%ld\n", N_r, N_a, out.s, out.sfa);
     return out;
 }
 
