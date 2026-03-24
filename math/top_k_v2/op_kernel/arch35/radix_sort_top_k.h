@@ -229,7 +229,7 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
                                    lastDimTileNum_ * unsortedDimParallel_);
 
     if (IS_SORT) {
-        if (this->k_ <= SUPPORT_SORT_MAX_SIZE) {
+        if (topkValueInput_ <= SUPPORT_SORT_MAX_SIZE) {
             needSortWithIndex_ = false;
         }
         needSortWithIndex_ = true;
@@ -646,9 +646,9 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
     PipeBarrier<PIPE_ALL>();
     SyncAll();
     if (IS_SORT && !needSortWithIndex_) { 
-         if (NUM_PASS != B64_BITE_SIZE) { 
+         if (NUM_PASS != topkV2::B64_BITE_SIZE) { 
             SortTopKRes(xLocal); 
-         } else if (NUM_PASS == B64_BITE_SIZE && topkValueInitInput_ <= (SUPPORT_SORT_MAX_SIZE / 2)) { 
+         } else if (NUM_PASS == topkV2::B64_BITE_SIZE && topkValueInitInput_ <= (SUPPORT_SORT_MAX_SIZE / 2)) { 
             SortTopKRes(xLocal); 
          } 
      }
