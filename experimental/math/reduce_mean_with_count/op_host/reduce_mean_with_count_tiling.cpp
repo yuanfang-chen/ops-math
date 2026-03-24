@@ -810,7 +810,6 @@ static void FillMethodATilingInfo(
     const int kSmallRCore=0, kBigRCoreIncrement=1;
 
     Method1BlockAxis &axis1 = out->method1BlockAxis;
-    axis1.nBigARounds = Ops::Base::FloorDiv(out->N_a, out->n_a);
     axis1.nBigRRounds = Ops::Base::FloorDiv(out->N_r, out->n_r);
     axis1.nBigCores = out->n_r % coreNum;
     axis1.nBigCores = axis1.nBigCores ? axis1.nBigCores : coreNum;
@@ -831,10 +830,6 @@ static void FillMethodATilingInfo(
     int64_t r_bs = RCountForBigRound / coreNum;
     int64_t r_bb = Ops::Base::CeilDiv(RCountForBigRound, coreNum);
     
-    axis1.RCountForCore[kSmallRRound][kSmallRCore] = r_ss;
-    axis1.RCountForCore[kSmallRRound][kBigRCoreIncrement] = r_sb - r_ss;
-    axis1.RCountForCore[kBigRRound][kSmallRCore] = r_bs;
-    axis1.RCountForCore[kBigRRound][kBigRCoreIncrement] = r_bb - r_bs;
 }
 
 // ============================================================================
@@ -863,7 +858,6 @@ static ge::graphStatus AllocateWorkSpaceForMethodA(
 
     // 归约临时内存 sn_A×sn_R×sfa_Aligned × floor(coreNum/2)
     size_t sna = data->n_a;
-    size_t snr = data->method1BlockAxis.RCountForCore[1][0] + data->method1BlockAxis.RCountForCore[1][1];
     size_t sfa_alignedD = Ops::Base::CeilAlign<size_t>(smallBlockInfo.sfa, VECTOR_SIZE_W/elementSizeD);
     size_t tmp = sna * snr * sfa_alignedD * Ops::Base::CeilDiv(coreNum, 2) * elementSizeD;
     
@@ -1083,17 +1077,12 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     
     // Method1BlockAxis
     std::cout << "--- Method1BlockAxis ---" << std::endl;
-    std::cout << "  nBigARounds: " << tiling->method1BlockAxis.nBigARounds << std::endl;
     std::cout << "  nBigRRounds: " << tiling->method1BlockAxis.nBigRRounds << std::endl;
     std::cout << "  nBigCores: " << tiling->method1BlockAxis.nBigCores << std::endl;
     std::cout << "  ACountForRound[2]: [" << tiling->method1BlockAxis.ACountForRound[0] 
               << ", " << tiling->method1BlockAxis.ACountForRound[1] << "]" << std::endl;
     std::cout << "  ACountForBigRoundAlignedToVectorW: " 
               << tiling->method1BlockAxis.ACountForBigRoundAlignedToVectorW << std::endl;
-    std::cout << "  RCountForCore[2][2]: [[" << tiling->method1BlockAxis.RCountForCore[0][0] 
-              << ", " << tiling->method1BlockAxis.RCountForCore[0][1] << "], ["
-              << tiling->method1BlockAxis.RCountForCore[1][0] << ", " 
-              << tiling->method1BlockAxis.RCountForCore[1][1] << "]]" << std::endl;
     
     std::cout << "====================================================" << std::endl;
 

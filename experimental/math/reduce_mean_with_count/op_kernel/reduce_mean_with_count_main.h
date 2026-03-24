@@ -25,8 +25,6 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
     GM_ADDR x, GM_ADDR count, GM_ADDR count_sum, GM_ADDR y, GM_ADDR workspace,
     const ReduceMeanWithCountTilingData* tilingData)
 {
-    const int64_t n_A = tilingData->method1BlockAxis.ACountForRound[0]+tilingData->method1BlockAxis.ACountForRound[1];
-    const int64_t sn_R = tilingData->method1BlockAxis.RCountForCore[1][0]+tilingData->method1BlockAxis.RCountForCore[1][1];
     const int64_t fullInputBlockLen = n_A * sn_R * tilingData->arsFAxis.sf_AlignedToVectorW;
     const int64_t reduce1BlockLen = n_A * sn_R * tilingData->arsFAxis.sfa_AlignedToVectorW;
     const int64_t reduce2BlockLen = 2 * tilingData->arsFAxis.sfa_AlignedToVectorW;
@@ -67,11 +65,6 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
     this->tilingData = tilingData;
 }
 
-__aicore__ inline static uint64_t GetAvailableRCores(const Method1Block &block, const Method1BlockAxis &axis1) {
-    const int kSmall = 0;
-    bool isBigRRound = block.roundA < axis1.nBigRRounds;
-    return !isBigRRound && axis1.RCountForCore[kSmall][kSmall]==0 ? axis1.nBigCores : AscendC::GetBlockNum();
-}
 
 template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ClearAccumulatedSum(const Method1Block &block) {
@@ -81,34 +74,22 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ClearAccumulatedSum(const 
 }
 
 
-__aicore__ inline static int64_t Get_s_nA(const Method1Block &block, const Method1BlockAxis &axis1) {
-    return axis1.ACountForRound[0] + (block.roundA < static_cast<uint64_t>(axis1.nBigARounds) ? axis1.ACountForRound[1]:0);
-}
-__aicore__ inline static int64_t Get_s_nR(const Method1Block &block, const Method1BlockAxis &axis1) {
-    const int kSmall = 0, kBig=1;
-    int isBigRRound = block.roundR < static_cast<uint64_t>(axis1.nBigRRounds) ? kBig: kSmall;
-
-    int64_t smallRRoundCount = axis1.RCountForCore[isBigRRound][0];
-    int64_t bigRRoundCount = smallRRoundCount + axis1.RCountForCore[isBigRRound][1];
-
-    return block.blockIdx < axis1.nBigCores ? bigRRoundCount: smallRRoundCount;
-}
-
 template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessA()
 {
     const Method1BlockAxis &axis1 = tilingData->method1BlockAxis;
     Method1Block method1Block;
-    uint64_t &roundA = method1Block.roundA;
-    uint64_t &roundR = method1Block.roundR;
+    uint64_t &A = method1Block.A;
+    uint64_t &R = method1Block.A;
 
     method1Block.blockIdx = AscendC::GetBlockIdx();
 
-    for (roundA = 0; roundA < tilingData->n_a; roundA+=method1Block.snA) {
+    for (uint64_t A = 0; A < tilingData->N_a; A+=tilingData->n_a) {
+        method1Block.A = A;
         method1Block.snA = Get_s_nA(method1Block, tilingData->method1BlockAxis);
         ClearAccumulatedSum(method1Block);
-        for (roundR = 0; roundR < tilingData->n_r; roundR+=method1Block.snR) {
-            method1Block.snR = Get_s_nR(method1Block, tilingData->method1BlockAxis);
+        
+        for (roundR = 0; roundR < tilingData->N_r; roundR+=tilingData->n_r) {
             uint64_t availableCores = GetAvailableRCores(method1Block, tilingData->method1BlockAxis);
             if(method1Block.snR > 0) {
                 CopyInA(method1Block);

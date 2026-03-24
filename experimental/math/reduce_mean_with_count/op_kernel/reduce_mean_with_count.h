@@ -63,9 +63,6 @@ private:
         int32_t fa, int32_t faAligned, int32_t sfAligned, const Method1Block &block);
 
 private:
-    __aicore__ inline void CopyInB(int32_t roundA, int32_t roundR);
-
-private:
     __aicore__ inline void CopyInSmallBlock(
         AscendC::LocalTensor<T>& x, AscendC::LocalTensor<T>& count, AscendC::LocalTensor<T>& count_sum,
         int64_t GM_offset, int64_t local_offset, int64_t local_len, int64_t sfAligned);

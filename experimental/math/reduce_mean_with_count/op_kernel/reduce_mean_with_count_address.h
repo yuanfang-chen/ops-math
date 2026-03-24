@@ -81,17 +81,9 @@ struct ARsFAxis {
 };
 
 struct Method1BlockAxis {
-    int64_t nBigARounds;
     int64_t nBigRRounds;
     int64_t nBigCores;
 
-    // [小轮次A，大轮次A增量]
-    int64_t ACountForRound[2];
-    int64_t ACountForBigRoundAlignedToVectorW;
-
-    // 小R轮次：[小核snR, 大核snR增量] R可能过小，导致一些核心没有任务
-    // 大R轮次：[小核snR, 大核snR增量]
-    int64_t RCountForCore[2][2];
 };
 
 

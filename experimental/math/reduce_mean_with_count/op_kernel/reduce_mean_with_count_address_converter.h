@@ -106,53 +106,6 @@ __aicore__ inline static PhysicalAddressBlock toPhysicalAddressBlockStorage(
     return res;
 }
 
-__aicore__ inline static ARPos toARPos(
-    const Method1Block &block, const Method1BlockAxis &axis1, int64_t n_R
-)
-{
-    uint64_t A;
-    uint64_t R;
-
-    const int64_t nBigARounds = axis1.nBigARounds;
-    int isBigARound = block.roundA < nBigARounds;
-
-    const int64_t nBigRRounds = axis1.nBigRRounds;
-    int isBigRRound = block.roundA < nBigRRounds;
-
-    const int64_t nBigCores = axis1.nBigCores;
-
-    constexpr int kSmall = 0, kBigIncrement = 1;
-
-    A = axis1.ACountForRound[kSmall] * block.roundA +
-        axis1.ACountForRound[kBigIncrement] * 
-        AscendC::Std::min(nBigARounds, static_cast<int64_t>(block.roundA));
-
-    R = axis1.RCountForCore[isBigRRound][kSmall] * block.blockIdx + 
-        axis1.RCountForCore[isBigRRound][kBigIncrement] *
-        AscendC::Std::min(nBigCores, static_cast<int64_t>(block.blockIdx)) +
-        block.roundR * n_R;
-    
-    return ARPos{A,R};
-}
-
-__aicore__ inline static uint64_t toAPos(
-    const Method1Block &block, const Method1BlockAxis &axis1
-) {
-    uint64_t A;
-
-    const int64_t nBigARounds = axis1.nBigARounds;
-    int isBigARound = block.roundA < nBigARounds;
-
-    constexpr int kSmall = 0, kBigIncrement = 1;
-
-    A = axis1.ACountForRound[kSmall] * block.roundA +
-        axis1.ACountForRound[kBigIncrement] * 
-        AscendC::Std::min(nBigARounds, static_cast<int64_t>(block.roundA));
-
-        
-    
-    return A;
-}
 
 }
 
