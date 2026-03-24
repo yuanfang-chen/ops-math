@@ -595,7 +595,7 @@ public:
                 tempOffset = (inIndex_[outI + BLOCK_DIM_NUM + 1] + cropIndex_[outI + BLOCK_DIM_NUM + 1])
                  * td_->oriInShape[outI] + inIndex_[outI] + cropIndex_[outI];
                 tempOffset = (tempOffset > td_->crops[outI][0]) ? tempOffset - td_->crops[outI][0] : 
-                    (tempOffset + tiledInShape_[outI] <= td_->crops[outI][0]) ? tiledInShape_[outI] - td_->crops[outI][0] % tiledInShape_[outI] : 0;
+                    (tempOffset + tiledInShape_[outI] <= td_->crops[outI][0]) ? td_->croppedInShape[outI] - td_->crops[outI][0] % td_->croppedInShape[outI] + inIndex_[outI]: 0;
                 outAddr = outAddr + tempOffset * outStride_[i];
             } else if (outI == BLOCK_DIM_NUM) {
                 outAddr = outAddr + inIndex_[outI] * outStride_[i];
