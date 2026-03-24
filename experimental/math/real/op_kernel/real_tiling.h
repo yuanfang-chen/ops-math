@@ -25,24 +25,22 @@ constexpr int64_t CORE_MINEST_NUM = 128;
 constexpr int64_t RESERVED_UB_SIZE = 256;
 constexpr size_t RESERVED_WORKSPACE = static_cast<size_t>(16 * 1024 * 1024);
 
-BEGIN_TILING_DATA_DEF(RealTilingData)
-TILING_DATA_FIELD_DEF(int64_t, totalCoreNum)     // 物理总核数
-TILING_DATA_FIELD_DEF(int64_t, totalUbSize)      // 总UB可用大小
-TILING_DATA_FIELD_DEF(int64_t, totalLength)      // 总处理元素个数
-TILING_DATA_FIELD_DEF(int64_t, usedCoreNum)      // 使用核数
-TILING_DATA_FIELD_DEF(int64_t, ubOneLoopNum)     // 单次循环UB可以处理元素个数上限
-TILING_DATA_FIELD_DEF(int64_t, numOfPerCore)     // 非尾核处理元素个数
-TILING_DATA_FIELD_DEF(int64_t, loopOfPerCore)    // 非尾核中loop次数
-TILING_DATA_FIELD_DEF(int64_t, perOfPerCore)     // 非尾核中非尾loop每次处理元素个数
-TILING_DATA_FIELD_DEF(int64_t, tailOfPerCore)    // 非尾核中尾loop处理元素个数
-TILING_DATA_FIELD_DEF(int64_t, numOfTailCore)    // 尾核处理元素个数
-TILING_DATA_FIELD_DEF(int64_t, loopOfTailCore)   // 尾核中loop次数
-TILING_DATA_FIELD_DEF(int64_t, perOfTailCore)    // 尾核中非尾loop处理元素个数
-TILING_DATA_FIELD_DEF(int64_t, tailOfTailCore)   // 尾核中尾loop处理的元素个数
-TILING_DATA_FIELD_DEF(int64_t, tilingKey)        // tilingKey
-END_TILING_DATA_DEF;
-
-REGISTER_TILING_DATA_CLASS(Real, RealTilingData)
+struct RealTilingData {
+    int64_t totalCoreNum;
+    int64_t totalUbSize;
+    int64_t totalLength;
+    int64_t usedCoreNum;
+    int64_t ubOneLoopNum;
+    int64_t numOfPerCore;
+    int64_t loopOfPerCore;
+    int64_t perOfPerCore;
+    int64_t tailOfPerCore;
+    int64_t numOfTailCore;
+    int64_t loopOfTailCore;
+    int64_t perOfTailCore;
+    int64_t tailOfTailCore;
+    int64_t tilingKey;
+};
 
 struct RealTilingParam {
     int64_t totalCoreNum;
