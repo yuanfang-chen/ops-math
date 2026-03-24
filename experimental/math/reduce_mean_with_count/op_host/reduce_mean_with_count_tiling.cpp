@@ -868,10 +868,14 @@ static ge::graphStatus GetCast(ge::DataType type, ge::DataType &out) {
             out=ge::DT_FLOAT;
             break;
         case ge::DT_FLOAT16:
-            out=ge::DT_FLOAT; //TODO
+#if defined(HIGH_PERFORMANCE) && HIGH_PERFORMANCE == 1
+            out=ge::DT_FLOAT; 
+#else
+            out=ge::DT_FLOAT16;
+#endif
             break;
         case ge::DT_BF16:
-            out=ge::DT_FLOAT16; //TODO
+            out=ge::DT_FLOAT; //TODO
             break;
         default:
             return ge::GRAPH_FAILED;
