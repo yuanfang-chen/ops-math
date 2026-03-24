@@ -466,23 +466,9 @@ aclnnStatus aclnnMultinomialTensorGetWorkspaceSize(const aclTensor *self, int64_
   auto offsetAddOut = AddOffsetTensor(offsetTensor, offset, uniqueExecutor.get());
   CHECK_RET(offsetAddOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
+  bool isAscend950 = GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND950;
   const aclTensor *multinomialOut;
-  if (GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND950) {
-      if (!replacement || numsamples == 1) {
-          auto randomUniform =
-              GetRandomUniformNoReplaceMentTensor(selfContiguous, seedTensor, offsetAddOut, uniqueExecutor.get());
-          CHECK_RET(randomUniform != nullptr, ACLNN_ERR_INNER_NULLPTR);
-          multinomialOut =
-              RunMultinomialNoReplaceMent(selfContiguous, numsamples, randomUniform, out, uniqueExecutor.get());
-      } else {
-          // RandomUniform, shape = {1, ..., 1, numsamples}
-          auto randomUniform =
-              GetRandomUniformReplaceMentTensor(numsamples, seedTensor, offsetAddOut, uniqueExecutor.get());
-          CHECK_RET(randomUniform != nullptr, ACLNN_ERR_INNER_NULLPTR);
-          multinomialOut =
-              RunMultinomialReplaceMent(selfContiguous, numsamples, randomUniform, out, uniqueExecutor.get());
-      }
-  } else if (!CheckSocVersionGe910B() || selfSize <= CPU_NPU_BOUNDARY) {
+  if ((!CheckSocVersionGe910B() && !isAscend950) || selfSize <= CPU_NPU_BOUNDARY) {
     multinomialOut = l0op::MultinomialWithReplacementTensor(selfContiguous,
                                                       numsamples,
                                                       replacement,
@@ -492,20 +478,19 @@ aclnnStatus aclnnMultinomialTensorGetWorkspaceSize(const aclTensor *self, int64_
   } else if (!replacement || numsamples == 1) {
     auto randomUniform = GetRandomUniformNoReplaceMentTensor(selfContiguous, seedTensor, offsetAddOut, uniqueExecutor.get());
     CHECK_RET(randomUniform != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    multinomialOut=RunMultinomialNoReplaceMent(selfContiguous,
+    multinomialOut = RunMultinomialNoReplaceMent(selfContiguous,
+                                                  numsamples,
+                                                  randomUniform,
+                                                  out,
+                                                  uniqueExecutor.get());
+  } else {
+    auto randomUniform = GetRandomUniformReplaceMentTensor(numsamples, seedTensor, offsetAddOut, uniqueExecutor.get());
+    CHECK_RET(randomUniform != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    multinomialOut = RunMultinomialReplaceMent(selfContiguous,
                                                 numsamples,
                                                 randomUniform,
                                                 out,
                                                 uniqueExecutor.get());
-  } else {
-    // RandomUniform, shape = {1, ..., 1, numsamples}
-    auto randomUniform = GetRandomUniformReplaceMentTensor(numsamples, seedTensor, offsetAddOut, uniqueExecutor.get());
-    CHECK_RET(randomUniform != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    multinomialOut=RunMultinomialReplaceMent(selfContiguous,
-                                              numsamples,
-                                              randomUniform,
-                                              out,
-                                              uniqueExecutor.get());
   }
   CHECK_RET(multinomialOut != nullptr, ACLNN_ERR_PARAM_NULLPTR);
 
