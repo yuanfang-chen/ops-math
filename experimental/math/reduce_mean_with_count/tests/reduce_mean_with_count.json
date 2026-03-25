@@ -1,0 +1,78 @@
+[
+    {
+        "op": "ReduceMeanWithCount",
+        "input_desc": [
+            {
+                "name": "x",
+                "param_type": "required",
+                "format": [
+                    "ND",
+                    "ND",
+                    "ND"
+                ],
+                "type": [
+                    "float16",
+                    "bfloat16",
+                    "float"
+                ]
+            },
+            {
+                "name": "count",
+                "param_type": "required",
+                "format": [
+                    "ND",
+                    "ND",
+                    "ND"
+                ],
+                "type": [
+                    "float16",
+                    "bfloat16",
+                    "float"
+                ]
+            },
+            {
+                "name": "count_sum",
+                "param_type": "required",
+                "format": [
+                    "ND",
+                    "ND",
+                    "ND"
+                ],
+                "type": [
+                    "float16",
+                    "bfloat16",
+                    "float"
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "y",
+                "param_type": "required",
+                "format": [
+                    "ND",
+                    "ND",
+                    "ND"
+                ],
+                "type": [
+                    "float16",
+                    "bfloat16",
+                    "float"
+                ]
+            }
+        ],
+        "attr_desc": [
+            {
+                "name": "axes",
+                "param_type": "required",
+                "type": "list_int"
+            },
+            {
+                "name": "keep_dims",
+                "param_type": "optional",
+                "type": "bool",
+                "value": false
+            }
+        ]
+    }
+]
