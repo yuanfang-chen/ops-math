@@ -1025,6 +1025,7 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     std::cout << "  n_a: " << tiling->n_a << std::endl;
     std::cout << "  ylen: " << tiling->ylen << std::endl;
     std::cout << "method == " << optimalMethod << std::endl;
+    std::cout << "coreNum == " << coreNum << std::endl;
     
     std::cout << "====================================================" << std::endl;
 

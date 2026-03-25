@@ -91,6 +91,7 @@ template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::SmallReduce(const Method1Block &block)
 {
     const size_t outlen = block.snR * block.snA * tilingData->sfa_AlignedToVectorW;
+    constexpr int32_t kVectorOpDataBlockLen = VECTOR_OP_MASK_LENGTH / sizeof(DTYPE) * 2;
 
     AscendC::LocalTensor<DTYPE> reducedTempTensor = calcTmp6.Get<DTYPE>();
     AscendC::LocalTensor<DTYPE> x_count_sum = calcTmp5.Get<DTYPE>();
@@ -99,14 +100,14 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::SmallReduce(const Method1Bl
     const int32_t sfa_Aligned = tilingData->sfa_AlignedToVectorW;
     const int32_t sf_Aligned = tilingData->sf_AlignedToVectorW;
     
-    if (sf_Aligned <= VECTOR_OP_MASK_LENGTH / sizeof(DTYPE)) {
+    if (sf_Aligned <= kVectorOpDataBlockLen) {
         ProcessSingleReduce(sfa, sfa_Aligned, sf_Aligned, block);
     } else {
         ProcessDoubleReduce(sfa, sfa_Aligned, sf_Aligned, block);
     }
-    PRINTF("sf_Aligned=%d, VECTOR_OP_MASK_LENGTH / sizeof(DTYPE)=%lu\n", sf_Aligned, VECTOR_OP_MASK_LENGTH / sizeof(DTYPE));
+    PRINTF("sf_Aligned=%d, kVectorOpDataBlockLen=%d\n", sf_Aligned, kVectorOpDataBlockLen);
     PRINTF("x_count_sum A=%lu, R=%lu\n", block.A, block.R);
-    DumpTensor(x_count_sum, __LINE__+20000, sfa_Aligned);
+    DumpTensor(x_count_sum, __LINE__+20000, sf_Aligned);
     PRINTF("reducedTempTensor A=%lu, R=%lu\n", block.A, block.R);
     DumpTensor(reducedTempTensor, __LINE__+20000, sfa_Aligned);
 
