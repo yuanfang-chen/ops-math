@@ -62,3 +62,5 @@ tbetoolkits-*.log
 *_result.csv
 
 /third_party
+
+experimental/math/reduce_mean_with_count/tests/op_test
