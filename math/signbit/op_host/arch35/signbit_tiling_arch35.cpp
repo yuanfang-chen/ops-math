@@ -30,14 +30,13 @@ using namespace SignbitOp;
 namespace optiling {
 const size_t SYS_WORKSPACE_SIZE = 16777216;
 
-const std::vector<ge::DataType> DTYPE_LIST = {ge::DT_BF16,  ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_INT8,
-                                                        ge::DT_UINT8, ge::DT_INT32,   ge::DT_INT64, ge::DT_UINT64,
-                                                        ge::DT_BOOL,  ge::DT_DOUBLE};
+const std::vector<ge::DataType> DTYPE_LIST = {ge::DT_BF16,  ge::DT_FLOAT16, ge::DT_FLOAT,  ge::DT_INT8, ge::DT_UINT8,
+                                              ge::DT_INT32, ge::DT_INT64,   ge::DT_UINT64, ge::DT_BOOL, ge::DT_DOUBLE};
 constexpr static uint64_t SIGNBIT_COMMON_TILING_PRIORITY = 0;
 
 class SignbitTiling {
 public:
-    explicit SignbitTiling(gert::TilingContext* context) : tilingContext(context) {};
+    explicit SignbitTiling(gert::TilingContext* context) : tilingContext(context){};
     ge::graphStatus RunTiling();
 
 protected:
@@ -52,22 +51,22 @@ private:
 };
 ge::graphStatus SignbitTiling::CheckDtype()
 {
-   auto inputDesc = tilingContext->GetInputDesc(0);
-   OP_CHECK_NULL_WITH_CONTEXT(tilingContext, inputDesc);
-   this->inputDtype = inputDesc->GetDataType();
-   OP_CHECK_IF(
+    auto inputDesc = tilingContext->GetInputDesc(0);
+    OP_CHECK_NULL_WITH_CONTEXT(tilingContext, inputDesc);
+    this->inputDtype = inputDesc->GetDataType();
+    OP_CHECK_IF(
         std::find(DTYPE_LIST.begin(), DTYPE_LIST.end(), inputDtype) == DTYPE_LIST.end(),
         OP_LOGE(
             tilingContext->GetNodeName(),
             "input1's dtype must be bf16/fp16/fp32/int8/uint8/int32/int64/uint64/bool/double,but: %s",
             ge::TypeUtils::DataTypeToSerialString(inputDtype).c_str()),
         return ge::GRAPH_FAILED);
-   return ge::GRAPH_SUCCESS;
+    return ge::GRAPH_SUCCESS;
 }
 
 ge::graphStatus SignbitTiling::CheckShape() const
 {
-   return ge::GRAPH_SUCCESS;
+    return ge::GRAPH_SUCCESS;
 }
 
 ge::graphStatus SignbitTiling::RunTiling()
@@ -86,34 +85,35 @@ ge::graphStatus SignbitTiling::RunTiling()
 
     ge::graphStatus ret = ge::GRAPH_FAILED;
     if (inputDtype == ge::DT_INT64) {
-        dType=TPL_INT64;
+        dType = TPL_INT64;
         ret = elewiseBaseTiling.DoTiling<SignbitIntegralOp::SignbitIntegralCompute<int64_t>::OpDag>(tiling->baseTiling);
     } else if (inputDtype == ge::DT_UINT64) {
-        dType=TPL_UINT64;
-        ret = elewiseBaseTiling.DoTiling<SignbitIntegralOp::SignbitIntegralCompute<uint64_t>::OpDag>(tiling->baseTiling);
+        dType = TPL_UINT64;
+        ret =
+            elewiseBaseTiling.DoTiling<SignbitIntegralOp::SignbitIntegralCompute<uint64_t>::OpDag>(tiling->baseTiling);
     } else if (inputDtype == ge::DT_INT32) {
-        dType=TPL_INT32;
+        dType = TPL_INT32;
         ret = elewiseBaseTiling.DoTiling<SignbitIntegralOp::SignbitIntegralCompute<int32_t>::OpDag>(tiling->baseTiling);
     } else if (inputDtype == ge::DT_FLOAT) {
-        dType=TPL_FP32;
+        dType = TPL_FP32;
         ret = elewiseBaseTiling.DoTiling<SignbitFloatCompute<float>::OpDag>(tiling->baseTiling);
     } else if (inputDtype == ge::DT_BF16) {
-        dType=TPL_BF16;
+        dType = TPL_BF16;
         ret = elewiseBaseTiling.DoTiling<SignbitFloatCompute<bfloat16_t>::OpDag>(tiling->baseTiling);
     } else if (inputDtype == ge::DT_FLOAT16) {
-        dType=TPL_FP16;
+        dType = TPL_FP16;
         ret = elewiseBaseTiling.DoTiling<SignbitFloatCompute<half>::OpDag>(tiling->baseTiling);
     } else if (inputDtype == ge::DT_UINT8) {
-        dType=TPL_UINT8;
+        dType = TPL_UINT8;
         ret = elewiseBaseTiling.DoTiling<SignbitIntegralOp::SignbitIntegralCompute<uint8_t>::OpDag>(tiling->baseTiling);
     } else if (inputDtype == ge::DT_INT8) {
-        dType=TPL_INT8;
+        dType = TPL_INT8;
         ret = elewiseBaseTiling.DoTiling<SignbitIntegralOp::SignbitIntegralCompute<int8_t>::OpDag>(tiling->baseTiling);
     } else if (inputDtype == ge::DT_BOOL) {
-        dType=TPL_BOOL;
+        dType = TPL_BOOL;
         ret = elewiseBaseTiling.DoTiling<SignbitIntegralOp::SignbitIntegralCompute<int8_t>::OpDag>(tiling->baseTiling);
     } else if (inputDtype == ge::DT_DOUBLE) {
-        dType=TPL_DOUBLE;
+        dType = TPL_DOUBLE;
         ret = elewiseBaseTiling.DoTiling<SignbitDoubleCompute<double>::OpDag>(tiling->baseTiling);
     } else {
         OP_LOGE(

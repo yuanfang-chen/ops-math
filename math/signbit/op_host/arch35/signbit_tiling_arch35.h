@@ -10,7 +10,7 @@
 
 /*!
  * \file signbit_tiling_arch35.h
- * \brief
+ * \brief 为arch35架构提供signbit算子的tiling编译信息结构体定义
  */
 
 #ifndef AIR_CXX_RUNTIME_V2_OP_IMPL_SIGNBIT_H
