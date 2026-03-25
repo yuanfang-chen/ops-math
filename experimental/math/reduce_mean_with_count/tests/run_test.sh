@@ -40,12 +40,13 @@ else
 fi
 
 if [ "1$NEWTEST" == "1y" ]; then
-    padded=$(printf "%03d" "$num")
+    padded=$(printf "%03d" "$TESTCASE")
+    echo Test_$padded
     python3 /mnt/workspace/gitCode/l_soda/ascendoptest-master/run_test.py \
         --op-path /home/developer/Ascend/cann-8.5.0/opp/vendors/custom_math/op_api \
         -i ir.json -c cases2.json --build -n Test_$padded
     if [ $? -eq 0 ]; then
-        return
+        exit
     fi
 fi
 
