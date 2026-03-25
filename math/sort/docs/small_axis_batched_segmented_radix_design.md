@@ -4,6 +4,11 @@
 
 Current sort performance is poor when the sort axis length `N` is very small, especially for cases such as `N = 2`. The root cause is not the arithmetic work of sorting itself, but the high fixed overhead of the current row-by-row implementation.
 
+Implementation review note:
+
+- before submitting changes for this schedule, also review `math/sort/docs/ascendc_kernel_tiling_checklist.md`
+- use that checklist to verify UB budgeting, buffer reuse, synchronization, registration scope, and design-doc/code alignment
+
 This design proposes a new optimization path for small sort axes:
 
 - process many rows together in one kernel batch
@@ -21,7 +26,7 @@ This path targets:
 - small sort axis lengths, such as `N <= 16` or `N <= 32`
 - batched row sorting where the sort axis is already guaranteed to be the last dimension by the upper-level entry path
 - stable sorting semantics
-- all dtypes currently supported by sort
+- integer dtypes as the first practical focus of this schedule
 
 This path does not attempt to replace all existing sort schedules. It is a dedicated optimization path for small-axis scenarios.
 
@@ -59,7 +64,7 @@ Before enabling the new schedule by default, quantitative baseline data should b
 
 - `N = 2, 4, 8, 16`
 - small, medium, and large `B`
-- representative dtypes such as `fp16`, `fp32`, `int32`, and `int64`
+- representative integer dtypes such as `int8`, `int16`, `int32`, and `int64`
 
 Recommended baseline metrics:
 
@@ -181,7 +186,10 @@ Where:
 - `idx` stores internal local indices `0..N-1` as `uint16` (ping-pong pair)
 - `bucketState` stores histogram and prefix state per segment
 
-During writeback, `valuePong` is reused as scratch space for output index type conversion (e.g., `uint16` to `int32`). This is safe because sorting has completed and the pong buffer is idle. For the currently supported `fp32` + `int32` path, `sizeof(T) == sizeof(OUT_IDX_T)`, so the buffer size and row stride match exactly.
+During writeback, output index conversion uses one of two strategies:
+
+- if `sizeof(T) == sizeof(OUT_IDX_T)` and row stride is compatible, an idle pong buffer may be reused as scratch
+- otherwise, a dedicated `idxOut` buffer is required and must be included in the UB model
 
 ### Internal Index Type
 
@@ -190,9 +198,11 @@ Internal indices do not need to match the final output dtype.
 For small-axis sorting:
 
 - internal index can be stored as `uint16`
-- final output index can be converted to `int32` or `int64` during writeback by reusing an idle pong buffer
+- final output index can be converted during writeback
+- scratch reuse is only valid when size and stride invariants hold
+- otherwise use a dedicated output-index scratch buffer
 
-This reduces UB usage significantly without requiring any additional buffer.
+This keeps the sorting path compact while still allowing a safe fallback when dtype sizes differ.
 
 ## Stable Sorting Guarantee
 
@@ -208,24 +218,23 @@ No extra stability repair step is needed.
 
 ## Dtype Strategy
 
-To support all current sort dtypes, value type and key type should be separated.
+Value type and key type should be separated. The current implementation focus is integer input with output index `int32`.
 
 Suggested mapping:
 
 - `bool` -> key type `uint8`
 - `uint8`, `int8` -> key type `uint8`
-- `uint16`, `int16`, `fp16`, `bf16` -> key type `uint16`
-- `uint32`, `int32`, `fp32` -> key type `uint32`
+- `uint16`, `int16` -> key type `uint16`
+- `uint32`, `int32` -> key type `uint32`
 - `uint64`, `int64` -> key type `uint64`
 
-The key transform rules must remain identical to current radix semantics:
+Current phase-one transform rules:
 
 - unsigned integers keep natural bit ordering
 - signed integers flip sign bit appropriately
-- floating-point values use the same twiddle transform as the current radix path
-- `NaN`, `+0`, and `-0` behavior must remain consistent with existing sort semantics
+- descending order is implemented by reversing the transformed key space
 
-This logic should be shared with or extracted from the current radix implementation rather than redefined independently.
+If floating-point support is reintroduced later, its twiddle rule must remain identical to the existing radix semantics rather than being redefined independently.
 
 ## Descending Order Strategy
 
@@ -314,7 +323,7 @@ usableUb = totalUb - simtReserve - reserveUb
 Recommended first-version reserve choice:
 
 ```text
-reserveUb = (output index width is int64) ? UB_CONST_INT64 : UB_CONST_INT32
+reserveUb = UB_CONST_INT32
 ```
 
 This keeps the new path aligned with the current sort tiling convention.
@@ -326,10 +335,9 @@ Where:
 
 Recommended initial alignment with current code:
 
-- when output index path is int32-like, use at least `UB_CONST_INT32 = 4096`
-- when output index path is int64-like, use at least `UB_CONST_INT64 = 7168`
+- for the current integer + `int32` output-index path, use at least `UB_CONST_INT32 = 4096`
 
-Because the new path uses internal local indices instead of final output-width indices during sorting, these values should be treated as conservative lower bounds for fixed reserve rather than copied mechanically. The final reserve formula must be verified against real UB buffer allocation in kernel code.
+Because the new path uses internal local indices instead of final output-width indices during sorting, this value should still be treated as a conservative lower bound. The final reserve formula must be verified against real UB buffer allocation in kernel code.
 
 These values can be revisited after implementation stabilizes.
 
@@ -342,12 +350,18 @@ bytesPerSeg =
     2 * alignRow(N, keyBytes)
     + 2 * alignRow(N, valueBytes)
     + 2 * alignRow(N, localIndexBytes)
+    + maybeIdxOutRow(N, outputIndexBytes)
     + 1 * alignRow(R, bucketCounterBytes)
 ```
 
 Where `alignRow(count, elemBytes) = align_up(count * elemBytes, blockUbSize)`.
 
-Note: each row is aligned to `blockUbSize` (typically 32 bytes) because kernel buffer allocation requires aligned strides. No separate output index conversion buffer is needed because `valuePong` is reused for this purpose after sorting completes.
+Where:
+
+- `maybeIdxOutRow(...) = 0` when output-index conversion reuses an idle pong buffer safely
+- `maybeIdxOutRow(...) = alignRow(N, outputIndexBytes)` when a dedicated `idxOut` scratch buffer is required
+
+Note: each row is aligned to `blockUbSize` (typically 32 bytes) because kernel buffer allocation requires aligned strides.
 
 Recommended initial choices:
 
@@ -384,7 +398,7 @@ bytesPerSeg = 2 * (128 + 128 + 32) + 512
             = 1088 bytes
 ```
 
-This gives the UB-driven upper bound for `S` after reserves are deducted.
+This gives the UB-driven upper bound for `S` after reserves are deducted. For the current integer + `int32` implementation, use the branch that matches the real kernel buffer layout.
 
 ## Choosing `S`
 
@@ -591,7 +605,7 @@ For the first implementation, use fixed conservative constants:
 - `localIndexBytes = 2`
 - `bucketCounterBytes = 2`
 - `simtReserve = 32KB`
-- `reserveUb = UB_CONST_INT32` or `UB_CONST_INT64`, chosen by output index width branch
+- `reserveUb = UB_CONST_INT32`
 
 This keeps the first version simple. Later tuning can introduce a 4-bit radix variant.
 
@@ -600,8 +614,8 @@ This keeps the first version simple. Later tuning can introduce a 4-bit radix va
 Suggested host-side key width derivation:
 
 - `bool`, `uint8`, `int8` -> `keyBytes = 1`
-- `uint16`, `int16`, `fp16`, `bf16` -> `keyBytes = 2`
-- `uint32`, `int32`, `fp32` -> `keyBytes = 4`
+- `uint16`, `int16` -> `keyBytes = 2`
+- `uint32`, `int32` -> `keyBytes = 4`
 - `uint64`, `int64` -> `keyBytes = 8`
 
 Suggested key bit width:
@@ -626,6 +640,7 @@ bytesPerSeg =
     2 * alignRow(N, keyBytes)
     + 2 * alignRow(N, valueBytes)
     + 2 * alignRow(N, localIndexBytes)
+    + maybeIdxOutRow(N, outputIndexBytes)
     + 1 * alignRow(bucketNum, bucketCounterBytes)
 ```
 
@@ -637,9 +652,14 @@ The first three ping-pong terms cover:
 - values
 - internal local indices
 
+The optional output-index term covers a dedicated `idxOut` scratch buffer when `valuePong` cannot be reused safely.
+
 The last term covers one histogram/prefix buffer reused in place.
 
-Output index type conversion reuses `valuePong` after sorting completes, so no separate buffer is needed.
+In the current integer + `int32` implementation, host tiling must follow the real kernel layout:
+
+- if `sizeof(T) == sizeof(OUT_IDX_T)` and row stride is compatible, `valuePong` may be reused
+- otherwise `idxOut` must be budgeted explicitly
 
 UB upper bound:
 
@@ -801,10 +821,10 @@ void GetSmallAxisBatchedRadix(gert::TilingContext *context, SortTileInfo &info) 
     uint32_t keyBits = keyBytes * 8;
     uint32_t passCount = CeilDiv(keyBits, radixBits);
 
-    uint32_t reserveUb = UB_CONST_INT32;  // Phase 1 only supports int32 output index
+    uint32_t reserveUb = UB_CONST_INT32;  // Current path only supports int32 output index
     uint32_t usableUb = info.ubSize - SIMT_UB - reserveUb;
     // Each row is aligned to blockUbSize; use ComputeSmallAxisBytesPerSeg in real code.
-    // Must account for all 8 kernel buffers including idxOutBuf.
+    // Must account for the real kernel buffer layout, including idxOutBuf when scratch reuse is not valid.
     uint32_t bytesPerSeg = ComputeSmallAxisBytesPerSeg(info, keyBytes, bucketNum);
 
     uint32_t sUbMax = usableUb / bytesPerSeg;
@@ -1210,7 +1230,7 @@ Goal:
 Suggested scope:
 
 - `N <= 16`
-- `fp32`
+- signed and unsigned integer types
 - output index `int32`
 - 8-bit radix passes
 - no inter-core synchronization
@@ -1230,9 +1250,7 @@ Required pieces:
 
 Add support for:
 
-- `fp16`
-- `bf16`
-- signed and unsigned integer types
+- floating-point types such as `fp16`, `bf16`, and `fp32`
 - `bool`
 - output `int64`
 
@@ -1269,7 +1287,8 @@ Validation should include:
 - ascending and descending modes
 - small-axis sweep over `N = 2, 4, 8, 16`
 - different `B` scales: small, medium, large
-- floating-point corner cases: `NaN`, `+0`, `-0`, `inf`, `-inf`
+- integer signed/unsigned coverage in Phase 1
+- floating-point corner cases: `NaN`, `+0`, `-0`, `inf`, `-inf` after floating-point support is reintroduced
 - all supported dtypes after Phase 2
 
 ## Main Risks
@@ -1286,7 +1305,7 @@ Validation should include:
 The first milestone should be intentionally small:
 
 - small-axis path enabled only for `N <= 16`
-- `fp32`
+- signed and unsigned integer types
 - `int32` output index
 - one stable ascending radix pipeline with descending handled by key transform
 - no inter-core synchronization

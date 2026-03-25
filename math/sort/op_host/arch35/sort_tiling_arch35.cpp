@@ -331,15 +331,42 @@ uint32_t AlignUpSmallAxis(uint32_t value, uint32_t align)
 
 bool IsSmallAxisDataTypeSupported(const SortTileInfo &sortTileInfo)
 {
-    return sortTileInfo.dataType == ge::DT_FLOAT && sortTileInfo.y2DtypeSize == sizeof(int32_t);
+    if (sortTileInfo.y2DtypeSize != sizeof(int32_t)) {
+        return false;
+    }
+    switch (sortTileInfo.dataType) {
+        case ge::DT_INT8:
+        case ge::DT_UINT8:
+        case ge::DT_INT16:
+        case ge::DT_UINT16:
+        case ge::DT_INT32:
+        case ge::DT_UINT32:
+        case ge::DT_INT64:
+        case ge::DT_UINT64:
+            return true;
+        default:
+            return false;
+    }
 }
 
 uint32_t GetSmallAxisKeyBytes(ge::DataType dataType)
 {
-    if (dataType == ge::DT_FLOAT) {
-        return sizeof(uint32_t);
+    switch (dataType) {
+        case ge::DT_INT8:
+        case ge::DT_UINT8:
+            return sizeof(uint8_t);
+        case ge::DT_INT16:
+        case ge::DT_UINT16:
+            return sizeof(uint16_t);
+        case ge::DT_INT32:
+        case ge::DT_UINT32:
+            return sizeof(uint32_t);
+        case ge::DT_INT64:
+        case ge::DT_UINT64:
+            return sizeof(uint64_t);
+        default:
+            return 0;
     }
-    return 0;
 }
 
 uint32_t GetSmallAxisPassCount(uint32_t keyBytes, uint32_t radixBits)
@@ -371,14 +398,16 @@ uint32_t ComputeSmallAxisBytesPerSeg(const SortTileInfo &sortTileInfo, uint32_t 
     uint32_t valueRowBytes = ComputeSmallAxisRowBytes(segmentLen, sortTileInfo.dtypeSize, BLOCK_UB);
     uint32_t keyRowBytes = ComputeSmallAxisRowBytes(segmentLen, keyBytes, BLOCK_UB);
     uint32_t idxRowBytes = ComputeSmallAxisRowBytes(segmentLen, SMALL_AXIS_LOCAL_INDEX_BYTES, BLOCK_UB);
+    uint32_t idxOutRowBytes = ComputeSmallAxisRowBytes(segmentLen, sortTileInfo.y2DtypeSize, BLOCK_UB);
     uint32_t bucketRowBytes = ComputeSmallAxisRowBytes(bucketNum, SMALL_AXIS_BUCKET_COUNTER_BYTES, BLOCK_UB);
-    if (valueRowBytes == 0 || keyRowBytes == 0 || idxRowBytes == 0 || bucketRowBytes == 0) {
+    if (valueRowBytes == 0 || keyRowBytes == 0 || idxRowBytes == 0 || idxOutRowBytes == 0 || bucketRowBytes == 0) {
         return 0;
     }
 
     uint64_t bytesPerSeg = static_cast<uint64_t>(CONST_2) *
                            (static_cast<uint64_t>(valueRowBytes) + static_cast<uint64_t>(keyRowBytes) +
                                static_cast<uint64_t>(idxRowBytes)) +
+                           static_cast<uint64_t>(idxOutRowBytes) +
                            static_cast<uint64_t>(bucketRowBytes);
     if (bytesPerSeg > static_cast<uint64_t>(std::numeric_limits<uint32_t>::max())) {
         return 0;

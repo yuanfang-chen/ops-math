@@ -58,6 +58,7 @@ private:
     TBuf<TPosition::VECCALC> keyPongBuf_;
     TBuf<TPosition::VECCALC> idxPingBuf_;
     TBuf<TPosition::VECCALC> idxPongBuf_;
+    TBuf<TPosition::VECCALC> idxOutBuf_;
     TBuf<TPosition::VECCALC> bucketBuf_;
 
     LocalTensor<T> valuePing_;
@@ -66,6 +67,7 @@ private:
     LocalTensor<KT> keyPong_;
     LocalTensor<uint16_t> idxPing_;
     LocalTensor<uint16_t> idxPong_;
+    LocalTensor<OUT_IDX_T> idxOut_;
     LocalTensor<uint16_t> bucketState_;
 
     uint32_t blockIdx_ = 0;
@@ -81,6 +83,7 @@ private:
     uint32_t valueRowElems_ = 0;
     uint32_t keyRowElems_ = 0;
     uint32_t idxRowElems_ = 0;
+    uint32_t idxOutRowElems_ = 0;
     uint32_t bucketRowElems_ = 0;
 };
 
@@ -124,6 +127,7 @@ __aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::I
     valueRowElems_ = GetRowElems(segmentLen_, sizeof(T));
     keyRowElems_ = GetRowElems(segmentLen_, sizeof(KT));
     idxRowElems_ = GetRowElems(segmentLen_, sizeof(uint16_t));
+    idxOutRowElems_ = GetRowElems(segmentLen_, sizeof(OUT_IDX_T));
     bucketRowElems_ = GetRowElems(bucketNum_, sizeof(uint16_t));
 
     inputXGm_.SetGlobalBuffer((__gm__ T *)x);
@@ -140,6 +144,7 @@ __aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::I
     pipe_->InitBuffer(keyPongBuf_, segmentsPerBatch_ * keyRowElems_ * sizeof(KT));
     pipe_->InitBuffer(idxPingBuf_, segmentsPerBatch_ * idxRowElems_ * sizeof(uint16_t));
     pipe_->InitBuffer(idxPongBuf_, segmentsPerBatch_ * idxRowElems_ * sizeof(uint16_t));
+    pipe_->InitBuffer(idxOutBuf_, segmentsPerBatch_ * idxOutRowElems_ * sizeof(OUT_IDX_T));
     pipe_->InitBuffer(bucketBuf_, segmentsPerBatch_ * bucketRowElems_ * sizeof(uint16_t));
 
     valuePing_ = valuePingBuf_.Get<T>();
@@ -148,6 +153,7 @@ __aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::I
     keyPong_ = keyPongBuf_.Get<KT>();
     idxPing_ = idxPingBuf_.Get<uint16_t>();
     idxPong_ = idxPongBuf_.Get<uint16_t>();
+    idxOut_ = idxOutBuf_.Get<OUT_IDX_T>();
     bucketState_ = bucketBuf_.Get<uint16_t>();
 }
 
@@ -204,25 +210,12 @@ __aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::T
     for (uint32_t seg = 0; seg < validSegs; ++seg) {
         uint32_t valueBase = seg * valueRowElems_;
         uint32_t keyBase = seg * keyRowElems_;
-        if constexpr (IsSameType<T, float>::value && IsSameType<KT, uint32_t>::value) {
-            __ubuf__ uint32_t *valueBitsPtr = (__ubuf__ uint32_t *)(valuePingPtr + valueBase);
-            for (uint32_t j = 0; j < segmentLen_; ++j) {
-                uint32_t inputBits = valueBitsPtr[j];
-                uint32_t andValue = inputBits & XOR_OP_VALUE;
-                uint32_t finalMask = (andValue != ZERO_VALUE_FLAG_B32) ? LOWEST_KEY_VALUE_B32 : XOR_OP_VALUE;
-                uint32_t result = inputBits ^ finalMask;
-                if (result == TWIDDLED_MINUS_ZERO_BITS_FP32) {
-                    result = TWIDDLED_ZERO_BITS_FP32;
-                }
-                if constexpr (IsDescend) {
-                    result = ~result;
-                }
-                keyPingPtr[keyBase + j] = static_cast<KT>(result);
-            }
-            continue;
-        }
         for (uint32_t j = 0; j < segmentLen_; ++j) {
             KT key = static_cast<KT>(valuePingPtr[valueBase + j]);
+            if constexpr (IsSameType<T, int8_t>::value || IsSameType<T, int16_t>::value ||
+                IsSameType<T, int32_t>::value || IsSameType<T, int64_t>::value) {
+                key ^= static_cast<KT>(static_cast<KT>(1) << (sizeof(KT) * 8 - 1));
+            }
             if constexpr (IsDescend) {
                 key = ~key;
             }
@@ -332,26 +325,23 @@ __aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::S
     if (validSegs == 0) {
         return;
     }
-    // Reuse valuePong_ as scratch for output index conversion.
-    // After sorting completes, valuePong_ is idle. Since sizeof(T) == sizeof(OUT_IDX_T)
-    // for the currently supported fp32+int32 path, the buffer size and row stride match.
-    LocalTensor<OUT_IDX_T> idxOutScratch = valuePong_.template ReinterpretCast<OUT_IDX_T>();
     DataCopyExtParams valueCopyParam{1, static_cast<uint32_t>(segmentLen_ * sizeof(T)), 0, 0, 0};
     DataCopyExtParams idxCopyParam{1, static_cast<uint32_t>(segmentLen_ * sizeof(OUT_IDX_T)), 0, 0, 0};
     __ubuf__ uint16_t *idxPingPtr = (__ubuf__ uint16_t *)idxPing_.GetPhyAddr();
-    __ubuf__ OUT_IDX_T *idxOutPtr = (__ubuf__ OUT_IDX_T *)idxOutScratch.GetPhyAddr();
+    __ubuf__ OUT_IDX_T *idxOutPtr = (__ubuf__ OUT_IDX_T *)idxOut_.GetPhyAddr();
     for (uint32_t seg = 0; seg < validSegs; ++seg) {
         int64_t gmOffset = (segStart + static_cast<int64_t>(seg)) * static_cast<int64_t>(segmentLen_);
         uint32_t valueBase = seg * valueRowElems_;
         uint32_t idxBase = seg * idxRowElems_;
+        uint32_t idxOutBase = seg * idxOutRowElems_;
         DataCopyPad(outValueGm_[gmOffset], valuePing_[valueBase], valueCopyParam);
         for (uint32_t j = 0; j < segmentLen_; ++j) {
-            idxOutPtr[valueBase + j] = static_cast<OUT_IDX_T>(idxPingPtr[idxBase + j]);
+            idxOutPtr[idxOutBase + j] = static_cast<OUT_IDX_T>(idxPingPtr[idxBase + j]);
         }
         event_t eventId = static_cast<event_t>(pipe_->FetchEventID(HardEvent::S_MTE3));
         SetFlag<HardEvent::S_MTE3>(eventId);
         WaitFlag<HardEvent::S_MTE3>(eventId);
-        DataCopyPad(outIdxGm_[gmOffset], idxOutScratch[valueBase], idxCopyParam);
+        DataCopyPad(outIdxGm_[gmOffset], idxOut_[idxOutBase], idxCopyParam);
     }
     event_t eventId = static_cast<event_t>(pipe_->FetchEventID(HardEvent::MTE3_S));
     SetFlag<HardEvent::MTE3_S>(eventId);
