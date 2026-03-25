@@ -152,12 +152,23 @@ const aclTensor* PostProcess(const aclTensor* tensor, const aclTensor* out, aclO
     return reFormatTensor;
 }
 
+static aclnnStatus ProcessOneTensor(const aclTensorList* tensors, int64_t dim, int64_t numchunks,
+                                    aclTensor* out, aclOpExecutor* executor)
+{
+    auto concatTensor = l0op::ChunkCat(tensors, dim, numchunks, out->GetDataType(), executor);
+    CHECK_RET(concatTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    CHECK_RET(CheckShapeAndScalarSame(concatTensor, out), ACLNN_ERR_PARAM_INVALID);
+    auto outTensor = PostProcess(concatTensor, out, executor);
+    auto viewCopyResult = l0op::ViewCopy(outTensor, out, executor);
+    CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    return ACLNN_SUCCESS;
+}
+
 static aclnnStatus SplitToChunkCat(const aclTensorList* tensors, int64_t dim, int64_t numchunks,
                                  aclTensor* out, aclOpExecutor* executor)
 {
     op::FVector<const aclTensor*> tensorListA;
     auto outType = out ->GetDataType();
-
     for (uint64_t i = 0; i < tensors->Size(); i++) {
         if (!(*tensors)[i]->IsEmpty()) {
             auto contiguous = l0op::Contiguous((*tensors)[i], executor);
@@ -168,12 +179,7 @@ static aclnnStatus SplitToChunkCat(const aclTensorList* tensors, int64_t dim, in
     }
     if (tensorListA.size() == 1) {
         auto tensorList = executor->AllocTensorList(tensorListA.data(), tensorListA.size());
-        auto concatTensor = l0op::ChunkCat(tensorList, dim, numchunks, outType, executor);
-        CHECK_RET(concatTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
-        CHECK_RET(CheckShapeAndScalarSame(concatTensor, out), ACLNN_ERR_PARAM_INVALID);
-        auto viewCopyResult = l0op::ViewCopy(concatTensor, out, executor);
-        CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
-        return ACLNN_SUCCESS;
+        return ProcessOneTensor(tensorList, dim, numchunks, out, executor);
     }
     while (tensorListA.size() > 1) {
         op::FVector<const aclTensor*> tensorListOnce;
@@ -202,10 +208,8 @@ static aclnnStatus SplitToChunkCat(const aclTensorList* tensors, int64_t dim, in
     }
     CHECK_RET(CheckShapeAndScalarSame(tensorListA.front(), out), ACLNN_ERR_PARAM_INVALID);
     auto outTensor = PostProcess(tensorListA.front(), out, executor);
-    
     auto viewCopyResult = l0op::ViewCopy(outTensor, out, executor);
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
     return ACLNN_SUCCESS;
 }
 
