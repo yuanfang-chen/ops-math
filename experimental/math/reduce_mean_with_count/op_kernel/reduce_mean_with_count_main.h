@@ -180,8 +180,6 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessB()
 
         method1Block.A = A + current_sn_a_small * AscendC::GetBlockIdx() + AscendC::Std::min(static_cast<uint64_t>(AscendC::GetBlockIdx()), current_big_cores);
         method1Block.snA = current_sn_a_small + (AscendC::GetBlockIdx() < current_big_cores ? 1 : 0);
-
-        PRINTF("snA == %ld\n", method1Block.snA);
         
         if(method1Block.snA > 0) {
             ClearAccumulatedSum(method1Block);
