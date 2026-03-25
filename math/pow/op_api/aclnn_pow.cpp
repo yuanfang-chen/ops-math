@@ -128,6 +128,22 @@ static inline bool CheckSocVersionIsSupportBf16(void) {
          GetCurrentPlatformInfo().GetSocVersion() <= SocVersion::ASCEND910E;
 }
 
+// 判断910B芯片上，pow是否走AICPU路径
+static inline bool IsPowAiCpuOn910B910E(const op::DataType dtype) {
+  auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
+  if (socVersion < SocVersion::ASCEND910B || socVersion > SocVersion::ASCEND910E) {
+    return false;
+  }
+  if (IsRegBase()) {
+    return false;
+  }
+  // 910B AICORE支持的dtype
+  static const std::initializer_list<op::DataType> AICORE_DTYPE_LIST = {
+    op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_INT32,
+    op::DataType::DT_INT8, op::DataType::DT_UINT8, op::DataType::DT_BF16};
+  return !CheckType(dtype, AICORE_DTYPE_LIST);
+}
+
 static bool CheckDtypeValid(const op::DataType selfDtype, const op::DataType expDtype, const op::DataType outDtype) {
   if (!CheckSocVersionIsSupportBf16() &&
      (selfDtype == op::DataType::DT_BF16 || expDtype == op::DataType::DT_BF16)) {
@@ -523,14 +539,24 @@ aclnnStatus aclnnPowScalarTensorGetWorkspaceSize(const aclScalar *self,
   auto expContiguous = l0op::Contiguous(exponent, uniqueExecutor.get());
   CHECK_RET(expContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-  auto expCast = l0op::Cast(expContiguous, promoteType, uniqueExecutor.get());
-  CHECK_RET(expCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
+  // 910B且走AICPU时，exponent不cast到promoteType，Pow用out的dtype输出
+  bool skipCastForAicpu = IsPowAiCpuOn910B910E(promoteType);
+  const aclTensor* powExp = expContiguous;
+  if (!skipCastForAicpu) {
+    powExp = l0op::Cast(expContiguous, promoteType, uniqueExecutor.get());
+    CHECK_RET(powExp != nullptr, ACLNN_ERR_INNER_NULLPTR);
+  }
 
   auto selfTensor = uniqueExecutor.get()->ConvertToTensor(self, promoteType);
   CHECK_RET(selfTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-  // 调用pow进行计算
-  auto powOut = l0op::Pow(selfTensor, expCast, uniqueExecutor.get());
+  // 调用pow进行计算，AICPU时用out的dtype作为输出类型
+  const aclTensor* powOut = nullptr;
+  if (skipCastForAicpu) {
+    powOut = l0op::Pow(selfTensor, powExp, uniqueExecutor.get(), out->GetDataType());
+  } else {
+    powOut = l0op::Pow(selfTensor, powExp, uniqueExecutor.get());
+  }
   CHECK_RET(powOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
   // 固定写法，将计算结果转换成输出out的数据类型
