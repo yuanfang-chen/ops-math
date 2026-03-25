@@ -23,7 +23,7 @@ namespace NsReduceMeanWithCount {
 // 搬入数据按 R 为行 A 为列进行存储，便于单个核心Add
 // 每行 s_nA 个大块，每个块对齐至 sF_AlignedToVectorW
 template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInA(const Method1Block &block)
+__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyIn(const Method1Block &block)
 {
     AscendC::LocalTensor<T> xLocal = inputQueueX_.AllocTensor<T>();
     AscendC::LocalTensor<T> countLocal = inputQueueCount_.AllocTensor<T>();
@@ -88,8 +88,6 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInSmallBlock(
         AscendC::Duplicate<T>(count_sum[begin], 1, len2);
     }
 
-    PRINTF("x[local_offset=%lu]\n", local_offset);
-    DumpTensor(x[local_offset], __LINE__+20000, local_len);
 }
 
 template <typename T, typename DTYPE>
@@ -98,9 +96,6 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOut(const Method1Block
     // 转换
 
     LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
-
-    PRINTF("accumulatedResult A=%lu, R=%lu\n", block.A, block.R);
-    DumpTensor(accumulatedResult, __LINE__+20000, block.snA * tilingData->sfa_AlignedToVectorW);
 
     AscendC::LocalTensor<T> outputLocal = outputQueueY_.AllocTensor<T>();
     if constexpr(std::is_same<T,DTYPE>::value) {

@@ -10,7 +10,7 @@
 
 /*!
  * \file reduce_mean_with_count.cpp
- * \brief
+ * \brief 定义算子信息
  */
 #include "register/op_def_registry.h"
 

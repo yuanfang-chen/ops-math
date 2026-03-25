@@ -10,7 +10,7 @@
 
 /*!
  * \file reduce_mean_with_count_infer.cpp
- * \brief
+ * \brief 图模式适配
  */
 #include "register/op_impl_registry.h"
 #include "op_host/infershape_reduce_util.h"
