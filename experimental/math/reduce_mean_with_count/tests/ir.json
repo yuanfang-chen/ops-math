@@ -61,7 +61,7 @@
                 ]
             }
         ],
-        "attr_desc": [
+        "attr": [
             {
                 "name": "axes",
                 "param_type": "required",
