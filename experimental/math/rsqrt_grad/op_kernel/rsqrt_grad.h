@@ -18,8 +18,11 @@
  using namespace AscendC;
  
  namespace MyRsqrtGrad { 
- 
-     constexpr int32_t BUFFER_NUM = 2;
+    
+    //队列采用双缓冲、缓冲区根据情况分配
+     constexpr int32_t SINGLE_BUFFER = 1;
+     constexpr int32_t DOUBLE_BUFFER = 2;
+
      
      template <typename TYPE_Y, typename TYPE_GRAD_Y,typename TYPE_GRAD_X>
      class KernelRsqrtGrad {
@@ -36,9 +39,9 @@
      
      private:
          AscendC::TPipe pipe;
-         AscendC::TQue<AscendC::QuePosition::VECIN, BUFFER_NUM> inQueueY;
-         AscendC::TQue<AscendC::QuePosition::VECIN, BUFFER_NUM> inQueueGradY;
-         AscendC::TQue<AscendC::QuePosition::VECOUT, BUFFER_NUM> outQueueGradX;
+         AscendC::TQue<AscendC::QuePosition::VECIN, DOUBLE_BUFFER> inQueueY;
+         AscendC::TQue<AscendC::QuePosition::VECIN, DOUBLE_BUFFER> inQueueGradY;
+         AscendC::TQue<AscendC::QuePosition::VECOUT, DOUBLE_BUFFER> outQueueGradX;
          
          AscendC::TBuf<AscendC::QuePosition::VECCALC> calcBuf1, calcBuf2, calcBuf3; 
          AscendC::TBuf<AscendC::QuePosition::VECCALC> calcBufInt32,calcBufhalf;
@@ -52,6 +55,8 @@
          uint32_t tileDataNum;
          uint32_t tailDataNum;
          uint32_t processDataNum; // 对应之前的 CurrentDataNum
+
+
      };
      
      template <typename TYPE_Y, typename TYPE_GRAD_Y,typename TYPE_GRAD_X>
@@ -59,8 +64,9 @@
          ASSERT(GetBlockNum() != 0 && "block dim cant be zero");
          uint32_t CoreId = GetBlockIdx();
          this->tileDataNum = tilingData.tileDataNum; 
+         uint64_t BUFFER_NUM;//解决50735
          
-         if(CoreId < tilingData.tailBlockNum) {
+         if (CoreId < tilingData.tailBlockNum) {
              this->coreDataNum = tilingData.bigCoreDataNum;
              this->tileNum = tilingData.finalbigTileNum;
              this->tailDataNum = tilingData.bigTailDataNum;
@@ -73,6 +79,16 @@
              this->globalBufferIndex = CoreId * tilingData.bigCoreDataNum - 
                  (tilingData.bigCoreDataNum - tilingData.smallCoreDataNum) * (CoreId - tilingData.tailBlockNum);
          }
+
+         if (tilingData.buffersign == 1)
+         {
+            BUFFER_NUM=DOUBLE_BUFFER;
+         }
+         else
+         {
+            BUFFER_NUM=SINGLE_BUFFER;
+         }
+
      
          yGm.SetGlobalBuffer((__gm__ TYPE_Y*)y + this->globalBufferIndex, this->coreDataNum);
          gradyGm.SetGlobalBuffer((__gm__ TYPE_GRAD_Y*)grad_y + this->globalBufferIndex, this->coreDataNum);

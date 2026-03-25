@@ -14,6 +14,7 @@
 
 struct RsqrtGradTilingData {
 
+    uint64_t buffersign;
     uint64_t smallCoreDataNum;
     uint64_t smallTailDataNum;
     uint64_t bigCoreDataNum;
@@ -22,5 +23,6 @@ struct RsqrtGradTilingData {
     uint64_t tileDataNum;
     uint64_t finalbigTileNum;
     uint64_t finalsmallTileNum;
+    
 };
 #endif
