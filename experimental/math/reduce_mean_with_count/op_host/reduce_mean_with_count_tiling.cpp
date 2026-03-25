@@ -102,7 +102,6 @@ static ge::graphStatus GetShapeInfo(
     
     auto outY = context->GetOutputShape(OUTPUT_INDEX_Y);
     OP_CHECK_NULL_WITH_CONTEXT(context, outY);
-    // auto outShapeY = Ops::Math::OpTiling::EnsureNotScalar(outY->GetStorageShape());
 
     // shape校验
     OP_CHECK_IF(
@@ -288,7 +287,6 @@ struct SmallBlockInfo {
  * @param elementSize 元素大小
  * @return 向量得分
  */
-template <bool isTune = false>
 static double CalcVectorScore(int64_t s, int64_t F, int64_t e, size_t elementSize)
 {
     // vector_score = (e * F) / ( ceil(s * F / W) * ceil(e / s) * W )
@@ -300,14 +298,6 @@ static double CalcVectorScore(int64_t s, int64_t F, int64_t e, size_t elementSiz
         e_s
     );
 
-    if constexpr (isTune) {
-        printf(
-            "ReduceMeanWithCount",
-            "vectorScore = %f",
-            vectorScore
-        );
-    }
-
     return vectorScore * e*F;
 }
 
@@ -318,20 +308,11 @@ static double CalcVectorScore(int64_t s, int64_t F, int64_t e, size_t elementSiz
  * @param elementSize 元素大小
  * @return 缓存得分
  */
-template <bool isTune = false>
 static double CalcCacheScore(int64_t F, int64_t e, size_t elementSize)
 {
     double cacheScore = 1.0 / static_cast<double>(
         Ops::Base::CeilAlign<int64_t>(e*F, CACHE_LINE_SIZE/elementSize)
     );
-
-    if constexpr (isTune) {
-        printf(
-            "ReduceMeanWithCount",
-            "cacheScore = %f",
-            cacheScore
-        );
-    }
 
     return cacheScore * e*F;
 }
@@ -417,13 +398,10 @@ static SmallBlockInfo SearchSmallBlockInfo(
 
     if(static_cast<uint64_t>(out.dim_e) < dimInfo.dimSize) {
         // 存在大块坐标
-
         if(dimInfo.isR[out.dim_e]) {
             N_r *= Ops::Base::CeilDiv<int64_t>(dimInfo.dim[out.dim_e], out.s);
         } else {
-            printf("N_r = %ld, N_a = %ld, s = %ld\n", N_r, N_a, out.s);
             N_a *= Ops::Base::CeilDiv<int64_t>(dimInfo.dim[out.dim_e], out.s);
-            printf("N_r = %ld, N_a = %ld, s = %ld\n", N_r, N_a, out.s);
         }
 
         // 其他维
@@ -438,7 +416,6 @@ static SmallBlockInfo SearchSmallBlockInfo(
     out.N_r = N_r;
     out.N_a = N_a;
 
-    printf("N_r = %ld, N_a = %ld, s = %ld, smallblockInfo.sfa=%ld\n", N_r, N_a, out.s, out.sfa);
     return out;
 }
 
@@ -459,13 +436,13 @@ struct BigBlockInfo {
  * @param n_r 每轮R数量
  * @return 损失值
  */
-// static double LossA(uint64_t K, uint64_t N_r, uint64_t N_a, uint64_t C, uint64_t n_r) {
-//     uint64_t n_a = Ops::Base::FloorDiv(C, n_r);
-//     return (Ops::Base::CeilDiv(n_r, K) + log2(K)) *
-//         Ops::Base::CeilDiv(N_r, n_r) *
-//         Ops::Base::CeilDiv(N_a, n_a) *
-//         n_a;
-// }
+static double LossA(uint64_t K, uint64_t N_r, uint64_t N_a, uint64_t C, uint64_t n_r) {
+    uint64_t n_a = Ops::Base::FloorDiv(C, n_r);
+    return (Ops::Base::CeilDiv(n_r, K) + log2(K)) *
+        Ops::Base::CeilDiv(N_r, n_r) *
+        Ops::Base::CeilDiv(N_a, n_a) *
+        n_a;
+}
 
 /**
  * @brief 计算方法B的损失（顺序算R）
@@ -523,7 +500,7 @@ static BigBlockInfo SearchBigBlockInfo(
     int64_t n_r = 1, best_n_r=1;
     int64_t N_r=smallBlockInfo.N_r, N_a=smallBlockInfo.N_a, sfa=smallBlockInfo.sfa;
     uint32_t currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_1;
-    double lossB, minLoss = std::numeric_limits<double>::max();
+    double lossA, lossB, minLoss = std::numeric_limits<double>::max();
 
     int64_t C = std::min(CalcC(ubSize, elementSize1, elementSize2, smallBlockInfo.s*smallBlockInfo.f, sfa), N_r*N_a);
 
@@ -531,23 +508,23 @@ static BigBlockInfo SearchBigBlockInfo(
     std::cout << "### C=" << C << std::endl;
 
     while(n_r<=C && n_r<=N_r) {
-        // lossA = LossA(coreNum, N_r, N_a, C, n_r);
+        lossA = LossA(coreNum, N_r, N_a, C, n_r);
         lossB = LossB(coreNum, N_r, N_a, C, n_r);
 
-        // if(lossA < lossB) {
-            // if(lossA < minLoss) {
-            //     minLoss = lossA;
-            //     currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_0;
-            //     best_n_r = n_r;
-            // }
-        // } else {
-        //     // 相同情况用B，因为归约核心利用率低
+        if(lossA < lossB) {
+            if(lossA < minLoss) {
+                minLoss = lossA;
+                currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_0;
+                best_n_r = n_r;
+            }
+        } else {
+            // 相同情况用B，因为归约核心利用率低
             if(lossB < minLoss) {
                 minLoss = lossB;
                 currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_1;
                 best_n_r = n_r;
             }
-        // }
+        }
 
         int64_t next_n_r = n_r + 1;
         if(n_r < N_r) {
