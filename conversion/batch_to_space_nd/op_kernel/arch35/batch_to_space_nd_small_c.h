@@ -217,42 +217,42 @@ public:
                     copyInParams.dstStride = (i == 0) ? 0 : (ubInStride_[i - 1] - tempFactor) / BLK_ELEMS;
                     copyInParams.srcStride = (i == 0) ? 0 : (srcStride_[i - 1] - tempFactor) * sizeof(T);
                 } else if (tempIndex == LOOP1PARAM_IDX){
-                    if (tiledInShape_[i] > 1 || i == 0){
+                    if (tiledInShape_[i] > 1 || i == 0 || tempFactor > 1){
                         copyInParams.blockCount = tempFactor;
                         loopParams.loop1SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                         loopParams.loop1DstStride = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
-                    } else if (tempFactor == 1) {
+                    } else {
                         copyInParams.srcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T) - copyInParams.blockLen;
                     }
                       
                 } else if (tempIndex == LOOP2PARAM_IDX){
-                    if (tiledInShape_[i] > 1 || i == 0){
+                    if (tiledInShape_[i] > 1 || i == 0 || tempFactor > 1){
                         loopParams.loop1Size = tempFactor;
                         loopParams.loop2SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                         loopParams.loop2DstStride = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
-                    } else if (tempFactor == 1) {
+                    } else {
                         loopParams.loop1SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                     } 
                 } else if (tempIndex == OUTLOOP1_IDX){
-                    if (tiledInShape_[i] > 1 || i == 0){
+                    if (tiledInShape_[i] > 1 || i == 0 || tempFactor > 1){
                         loopParams.loop2Size = tempFactor;
                         outSrcStride1 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                         outDstStride1 = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
-                    } else if (tempFactor == 1) {
+                    } else {
                         loopParams.loop2SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                     }
                 } else if (tempIndex == OUTLOOP2_IDX){
-                    if (tiledInShape_[i] > 1 || i == 0){
+                    if (tiledInShape_[i] > 1 || i == 0 || tempFactor > 1){
                         outerLoop1 = tempFactor;
                         outSrcStride2 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                         outDstStride2 = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
-                    } else if (tempFactor == 1) {
+                    } else {
                         outSrcStride1 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                     }  
                 } else {
                     outerLoop2 = tempFactor;
                 }
-                if (tiledInShape_[i] > 1 || tempIndex == COPYPARAM_IDX) {
+                if (tiledInShape_[i] > 1 || tempIndex == COPYPARAM_IDX || tempFactor > 1) {
                     tempIndex = tempIndex + 1;
                     tempFactor = 1;}
             }
@@ -399,6 +399,7 @@ public:
             MicroAPI::RegTensor<T> dstRegT;
             MicroAPI::UnalignReg uReg;
             MicroAPI::MaskReg mask;
+            MicroAPI::MaskReg vmask;
             MicroAPI::MaskReg offsetMask;
             MicroAPI::Duplicate(outStride0Reg, outStride0);
             MicroAPI::Duplicate(outStride1Reg, outStride1);
@@ -605,6 +606,10 @@ public:
         int8_t tempAxis = FindOuterIndex(axis2, axis1);
         if (indexMap_[axis1] >= BLOCK_DIM_NUM) {
             copyOutParams.blockLen = tiledInShape_[indexMap_[axis1]] * ubOutStride_[axis1] * sizeof(T);
+            if (axis1 > 1) {
+                copyOutParams.blockLen = copyOutParams.blockLen - (cropOffset_[indexMap_[axis1 + 1]][0] +
+                 cropOffset_[indexMap_[axis1 + 1]][1]) * ubOutStride_[axis1 + 1] * sizeof(T);
+            }
             copyOutParams.srcStride = axis1 == 0 ? 0 : (ubOutStride_[axis1 - 1] - copyOutParams.blockLen / sizeof(T)) / BLK_ELEMS;
             copyOutParams.dstStride = axis1 == 0 ? 0 : (outStride_[axis1 - 1] - copyOutParams.blockLen / sizeof(T)) * sizeof(T);
             if (tempAxis > 0) {
@@ -692,7 +697,7 @@ public:
             hasLast = (hasLast > 0 && copyOutParamsL.blockLen > 0) ? 1 : 0;
             uint64_t inOffset = hasFirst ? ubOutStride_[axis1 - 1]: 0;
             uint64_t outOffset = hasFirst ? (td_->croppedInShape[indexMap_[axis1]] - cropOffset_[indexMap_[axis1]][0]) * outStride_[axis1] : 0;
-            uint64_t inOffsetL = ubOutStride_[axis1 - 2] - ubOutStride_[axis1 - 1];
+            uint64_t inOffsetL = inOffset + copyOutParams.blockCount * ubOutStride_[axis1 - 1];
             uint64_t outOffsetL = outOffset + copyOutParams.blockCount * outStride_[axis1 - 1];
             if (axis2 == 0){
                 uint64_t tempFactor = ubOutStride_[0] * tiledInShape_[indexMap_[0]] / ubOutStride_[axis1 - 2];
