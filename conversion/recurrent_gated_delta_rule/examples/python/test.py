@@ -14,11 +14,12 @@ def _find_lib(name, paths):
             return full
     return name  # fallback to LD_LIBRARY_PATH
 
-_CANN = "/usr/local/Ascend/ascend-toolkit/latest"
+import os
+_CANN = os.environ.get("ASCEND_HOME_PATH", "/usr/local/Ascend/ascend-toolkit/latest")
 _CUST = f"{_CANN}/opp/vendors/custom_math/op_api/lib"
 _LIB_PATHS = [_CUST, f"{_CANN}/lib64", f"{_CANN}/aarch64-linux/lib64"]
 
-_acl = ctypes.CDLL(_find_lib("libascendcl.so", _LIB_PATHS))
+_acl = ctypes.CDLL(_find_lib("libnnopbase.so", _LIB_PATHS))
 _opapi = ctypes.CDLL(_find_lib("libcust_opapi.so", _LIB_PATHS))
 
 _TORCH_TO_ACL_DTYPE = {

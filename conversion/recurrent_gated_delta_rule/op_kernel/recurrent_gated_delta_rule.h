@@ -32,6 +32,122 @@ constexpr uint32_t REPEAT_LENTH = 64; // 256Byte for float
 constexpr uint32_t MAX_REPEAT_TIME = 255;
 constexpr uint32_t ADD_FOLD_REDUCE_MIN_K = 128;
 
+constexpr int64_t BLOCK_BYTES = 32;
+constexpr int64_t REPEAT_BYTES = 256;
+constexpr int64_t REPEAT_BLOCKS = 8;
+
+template <HardEvent event>
+__aicore__ inline void SetWaitFlag(HardEvent evt)
+{
+    event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(evt));
+    SetFlag<event>(eventId);
+    WaitFlag<event>(eventId);
+}
+
+template <typename T>
+__aicore__ inline void DataCopyPadCustom(LocalTensor<T> inLocal, GlobalTensor<T> srcGm,
+                                          DataCopyExtParams tokenCopyParams, DataCopyPadExtParams<T> padParams)
+{
+    int64_t elem = tokenCopyParams.blockLen / sizeof(T);
+    int64_t numPerBlock = BLOCK_BYTES / sizeof(T);
+    int64_t alignElem = AlignUp(elem, numPerBlock);
+    int64_t srcStrideElem = tokenCopyParams.srcStride / sizeof(T);
+    int64_t gmStepPerRow = elem + srcStrideElem;
+
+    if (likely(alignElem == elem && srcStrideElem == 0)) {
+        DataCopyParams copyParams = {tokenCopyParams.blockCount,
+                                     static_cast<uint16_t>(alignElem / numPerBlock), 0, 0};
+        DataCopy(inLocal, srcGm, copyParams);
+    } else {
+        DataCopyParams copyParams = {1, static_cast<uint16_t>(alignElem / numPerBlock), 0, 0};
+        for (uint32_t i = 0; i < tokenCopyParams.blockCount; i++) {
+            DataCopy(inLocal[i * alignElem], srcGm[i * gmStepPerRow], copyParams);
+        }
+    }
+}
+
+// DataCopyCustom: converts DataCopyParams (blockLen in bytes) to block units for DataCopy on 310P
+template <typename DST, typename SRC>
+__aicore__ inline void DataCopyCustom(DST dst, SRC src, DataCopyParams copyParams)
+{
+    int64_t alignBytes = AlignUp(static_cast<int64_t>(copyParams.blockLen), BLOCK_BYTES);
+    int64_t blocks = alignBytes
+     / BLOCK_BYTES;
+    DataCopyParams aligned = {copyParams.blockCount, static_cast<uint16_t>(blocks), 0, 0};
+    DataCopy(dst, src, aligned);
+}
+
+template <typename T, bool needBack = false, bool isAtomic = false>
+__aicore__ inline void DataCopyCustom(GlobalTensor<T> dstGm, LocalTensor<T> inLocal,
+                                       DataCopyExtParams copyParamsIn)
+{
+    int64_t elem = copyParamsIn.blockLen / sizeof(T);
+    int64_t numPerBlock = sizeof(T) == 0 ? 1 : BLOCK_BYTES / sizeof(T);
+    int64_t alignElem = AlignUp(elem, numPerBlock);
+
+    if (likely(alignElem == elem)) {
+        DataCopyParams copyParams = {static_cast<uint16_t>(copyParamsIn.blockCount),
+                                     static_cast<uint16_t>(alignElem / numPerBlock), 0, 0};
+        DataCopy(dstGm, inLocal, copyParams);
+    } else {
+        if (copyParamsIn.blockCount == 1) {
+            if constexpr (needBack) {
+                int64_t elemAlignDown = numPerBlock == 0 ? 0 : elem / numPerBlock * numPerBlock;
+                if (elemAlignDown != 0) {
+                    DataCopyParams copyParams = {static_cast<uint16_t>(copyParamsIn.blockCount),
+                                                 static_cast<uint16_t>(elemAlignDown / numPerBlock), 0, 0};
+                    DataCopy(dstGm, inLocal, copyParams);
+                    SetWaitFlag<HardEvent::MTE2_S>(HardEvent::MTE2_S);
+                    SetWaitFlag<HardEvent::V_S>(HardEvent::V_S);
+                    for (uint32_t i = 0; i < numPerBlock; i++) {
+                        inLocal.SetValue(alignElem - 1 - i, inLocal.GetValue(elem - 1 - i));
+                    }
+                    SetWaitFlag<HardEvent::S_MTE3>(HardEvent::S_MTE3);
+                    DataCopyParams copyParamslast = {1, 1, 0, 0};
+                    DataCopy(dstGm[elem - numPerBlock], inLocal[elemAlignDown], copyParamslast);
+                } else {
+                    T tmp[BLOCK_BYTES];
+                    SetWaitFlag<HardEvent::MTE2_S>(HardEvent::MTE2_S);
+                    SetWaitFlag<HardEvent::V_S>(HardEvent::V_S);
+                    for (uint32_t i = 0; i < elem; i++) {
+                        tmp[i] = inLocal.GetValue(elem - 1 - i);
+                    }
+                    DataCopyParams copyParamslast = {1, 1, 0, 0};
+                    SetWaitFlag<HardEvent::MTE3_MTE2>(HardEvent::S_MTE2);
+                    SetWaitFlag<HardEvent::MTE3_MTE2>(HardEvent::MTE3_MTE2);
+                    DataCopy(inLocal, dstGm[elem - numPerBlock], copyParamslast);
+                    SetWaitFlag<HardEvent::MTE2_S>(HardEvent::MTE2_S);
+                    for (uint32_t i = 0; i < elem; i++) {
+                        inLocal.SetValue(numPerBlock - 1 - i, tmp[i]);
+                    }
+                    SetWaitFlag<HardEvent::S_MTE3>(HardEvent::S_MTE3);
+                    DataCopy(dstGm[elem - numPerBlock], inLocal, copyParamslast);
+                }
+            } else if constexpr (isAtomic) {
+                SetWaitFlag<HardEvent::MTE2_S>(HardEvent::MTE2_S);
+                SetWaitFlag<HardEvent::V_S>(HardEvent::V_S);
+                for (uint32_t i = 0; i < alignElem - elem; i++) {
+                    inLocal.SetValue(alignElem - 1 - i, T(0));
+                }
+                SetWaitFlag<HardEvent::S_MTE3>(HardEvent::S_MTE3);
+                DataCopyParams copyParams = {static_cast<uint16_t>(copyParamsIn.blockCount),
+                                             static_cast<uint16_t>(alignElem / numPerBlock), 0, 0};
+                DataCopy(dstGm, inLocal, copyParams);
+            } else {
+                DataCopyParams copyParams = {static_cast<uint16_t>(copyParamsIn.blockCount),
+                                             static_cast<uint16_t>(alignElem / numPerBlock), 0, 0};
+                DataCopy(dstGm, inLocal, copyParams);
+            }
+        } else {
+            DataCopyParams copyParams = {1, static_cast<uint16_t>(alignElem / numPerBlock), 0, 0};
+            for (uint32_t i = 0; i < copyParamsIn.blockCount; i++) {
+                DataCopy(dstGm[i * elem], inLocal[i * alignElem], copyParams);
+                PipeBarrier<PIPE_MTE3>();
+            }
+        }
+    }
+}
+
 #ifndef RGDR_ENABLE_ADD_FOLD_REDUCE
 #define RGDR_ENABLE_ADD_FOLD_REDUCE  1
 #endif
@@ -220,15 +336,25 @@ private:
             TEventID evevtIdVtoMte2 = GetTPipePtr()->FetchEventID(HardEvent::V_MTE2);
             SetFlag<HardEvent::V_MTE2>(evevtIdVtoMte2);
             WaitFlag<HardEvent::V_MTE2>(evevtIdVtoMte2);
+#if defined(__CCE_AICORE__) && __CCE_AICORE__ == 200
+            DataCopyPadCustom(gamaKLocal, gamaKGm_[vOffset / realV_ * realK_], gkInParams, gkPadParams);
+#else
             DataCopyPad(gamaKLocal, gamaKGm_[vOffset / realV_ * realK_], gkInParams, gkPadParams);
+#endif
             gamaKInQueue_.EnQue<float>(gamaKLocal);
             gamaKInUb = gamaKInQueue_.DeQue<float>();
             Exp(gamaKInUb, gamaKInUb, alignK_ * seqLen);
             AscendC::PipeBarrier<PIPE_V>();
         }
+#if defined(__CCE_AICORE__) && __CCE_AICORE__ == 200
+        DataCopyPadCustom(qLocal, queryGm_[qkOffset], qkInParams, qkPadParams);
+        DataCopyPadCustom(kLocal, keyGm_[qkOffset], qkInParams, qkPadParams);
+        DataCopyPadCustom(vLocal, valueGm_[vOffset], vInParams, vPadParams);
+#else
         DataCopyPad(qLocal, queryGm_[qkOffset], qkInParams, qkPadParams);
         DataCopyPad(kLocal, keyGm_[qkOffset], qkInParams, qkPadParams);
         DataCopyPad(vLocal, valueGm_[vOffset], vInParams, vPadParams);
+#endif
         qInQueue_.EnQue<inType>(qLocal);
         kInQueue_.EnQue<inType>(kLocal);
         vInQueue_.EnQue<inType>(vLocal);
@@ -251,7 +377,11 @@ private:
         DataCopyExtParams stateInParams{static_cast<uint16_t>(curSingleV),
                                         static_cast<uint16_t>(realK_ * sizeof(inType)), 0, 0, 0};
         DataCopyPadExtParams<inType> padParams{true, 0, static_cast<uint8_t>(alignK_ - realK_), 0};
+#if defined(__CCE_AICORE__) && __CCE_AICORE__ == 200
+        DataCopyPadCustom(stateLocal, initStateGm_[stateOffest], stateInParams, padParams);
+#else
         DataCopyPad(stateLocal, initStateGm_[stateOffest], stateInParams, padParams);
+#endif
         stateInQueue_.EnQue<inType>(stateLocal);
     }
 
@@ -362,17 +492,31 @@ private:
         ReduceSumDispatch(attnInUb, broadTmpInUb, curSingleV);
         LocalTensor<outType> stateOutLocal = stateOutQueue_.AllocTensor<outType>();
         LocalTensor<outType> attnOutLocal = attnOutQueue_.AllocTensor<outType>();
+#if defined(__CCE_AICORE__) && __CCE_AICORE__ == 200
+        Cast(stateOutLocal, stateInUb, AscendC::RoundMode::CAST_NONE, alignK_ * curSingleV);
+        AscendC::PipeBarrier<PIPE_V>();
+        stateOutQueue_.EnQue<outType>(stateOutLocal);
+        Cast(attnOutLocal, attnInUb, AscendC::RoundMode::CAST_NONE, curSingleV);
+        AscendC::PipeBarrier<PIPE_V>();
+        attnOutQueue_.EnQue<outType>(attnOutLocal);
+#else
         Cast(stateOutLocal, stateInUb, AscendC::RoundMode::CAST_RINT, alignK_ * curSingleV);
         stateOutQueue_.EnQue<outType>(stateOutLocal);
+        AscendC::PipeBarrier<PIPE_V>();
         Cast(attnOutLocal, attnInUb, AscendC::RoundMode::CAST_RINT, curSingleV);
         attnOutQueue_.EnQue<outType>(attnOutLocal);
+#endif
     }
 
     __aicore__ inline void CopyOutAttn(uint64_t attnOffset, uint32_t curSingleV)
     {
         LocalTensor<outType> attnLocal = attnOutQueue_.DeQue<outType>();
         DataCopyParams attnOutParams{1, static_cast<uint16_t>(curSingleV * sizeof(outType)), 0, 0};
+#if defined(__CCE_AICORE__) && __CCE_AICORE__ == 200
+        DataCopyCustom(attnOutGm_[attnOffset], attnLocal, attnOutParams);
+#else
         DataCopyPad(attnOutGm_[attnOffset], attnLocal, attnOutParams);
+#endif
         attnOutQueue_.FreeTensor(attnLocal);
     }
 
@@ -381,7 +525,11 @@ private:
         LocalTensor<outType> stateOutLocal = stateOutQueue_.DeQue<outType>();
         DataCopyParams stateOutParams{static_cast<uint16_t>(curSingleV),
                                       static_cast<uint16_t>(realK_ * sizeof(outType)), 0, 0};
+#if defined(__CCE_AICORE__) && __CCE_AICORE__ == 200
+        DataCopyCustom(finalStateGm_[stateOffset], stateOutLocal, stateOutParams);
+#else
         DataCopyPad(finalStateGm_[stateOffset], stateOutLocal, stateOutParams);
+#endif
         stateOutQueue_.FreeTensor(stateOutLocal);
     }
 
@@ -391,8 +539,12 @@ private:
         uint64_t bBatchSize = Ceil(seqLen * NV_, BF16_NUM_PER_BLOCK) * BF16_NUM_PER_BLOCK;
         LocalTensor<inType> betaLocal = betaInQueue_.AllocTensor<inType>();
         DataCopyParams betaInParams{1, static_cast<uint16_t>(seqLen * NV_ * sizeof(inType)), 0, 0};
+#if defined(__CCE_AICORE__) && __CCE_AICORE__ == 200
+        DataCopyCustom(betaLocal, betaGm_[seq0 * NV_], betaInParams);
+#else
         DataCopyPadParams padParams;
         DataCopyPad(betaLocal, betaGm_[seq0 * NV_], betaInParams, padParams);
+#endif
         betaInQueue_.EnQue<inType>(betaLocal);
         betaLocal = betaInQueue_.DeQue<inType>();
         Cast(betaInUb, betaLocal, AscendC::RoundMode::CAST_NONE, bBatchSize);
@@ -400,7 +552,11 @@ private:
         if (hasGama_) {
             LocalTensor<float> gamaLocal = gamaInQueue_.AllocTensor<float>();
             DataCopyParams gamaInParams{1, static_cast<uint16_t>(seqLen * NV_ * sizeof(float)), 0, 0};
+#if defined(__CCE_AICORE__) && __CCE_AICORE__ == 200
+            DataCopyCustom(gamaLocal, gamaGm_[seq0 * NV_], gamaInParams);
+#else
             DataCopyPad(gamaLocal, gamaGm_[seq0 * NV_], gamaInParams, padParams);
+#endif
             gamaInQueue_.EnQue<float>(gamaLocal);
             gamaInUb = gamaInQueue_.DeQue<float>();
             Exp(gamaInUb, gamaInUb, seqLen * NV_);
