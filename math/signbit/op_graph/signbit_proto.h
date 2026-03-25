@@ -21,25 +21,20 @@
 namespace ge {
 
 /**
-*@brief Returns the truth value of (x1 < x2) element-wise. Support broadcasting operations. \n
-*When input is int32 and (x2 - x1) > 2^31 or < -2^31,
+*@brief computes the sign bit of each input element. return true if x<0 or x=-0.0\n
 *aicore accuracy is not guaranteed.
 
 *@par Inputs:
 *Two inputs, including:
-* @li x1: A ND Tensor with TensorType::RealNumberType().
-* @li x2: A ND Tensor to be compared to "x1", and the data type is the same as "x1".
+* @li x: A ND Tensor with TensorType::RealNumberType().
 
 *@par Outputs:
-*y: A ND tensor. Has the bool dtype. True means x1 < x2, false means x1 >= x2.
+*y: A ND tensor. Has the bool dtype. True means x<0 or x=-0.0.
 
 *@par Third-party framework compatibility:
 * Compatible with the TensorFlow operator Signbit.
 */
-REG_OP(Signbit)
-    .INPUT(x1, TensorType::RealNumberType())
-    .OUTPUT(y, TensorType({DT_BOOL}))
-    .OP_END_FACTORY_REG(Signbit)
+REG_OP(Signbit).INPUT(x, TensorType::RealNumberType()).OUTPUT(y, TensorType({DT_BOOL})).OP_END_FACTORY_REG(Signbit)
 
 } // namespace ge
 
