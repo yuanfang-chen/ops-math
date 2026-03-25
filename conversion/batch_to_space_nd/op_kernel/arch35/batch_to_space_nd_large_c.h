@@ -53,22 +53,22 @@ private:
     uint32_t headTilesDim_{0};
     uint32_t tailTilesDim_{0};
 
-   uint32_t alignedCLength_{0};
+    uint32_t alignedCLength_{0};
 
-   uint32_t totalCount{0};
-   uint32_t perCoreCount{0};
+    uint32_t totalCount{0};
+    uint32_t perCoreCount{0};
 
-   constexpr static uint32_t BUFFER_NUM = 2;
-   constexpr static uint32_t UB_BLOCK = Ops::Base::GetUbBlockSize();
-   constexpr static uint32_t BLK_ELEMS = UB_BLOCK / sizeof(T);
-   uint32_t axisPreProduct{1};
+    constexpr static uint32_t BUFFER_NUM = 2;
+    constexpr static uint32_t UB_BLOCK = Ops::Base::GetUbBlockSize();
+    constexpr static uint32_t BLK_ELEMS = UB_BLOCK / sizeof(T);
+    uint32_t axisPreProduct{1};
 
-   uint64_t inStride_[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
-   uint64_t outStride_[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
-   uint64_t instrideBS[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
-   uint32_t cropHtop = 0;
-   uint32_t cropHbottom = 0;
-   uint32_t BSH = 0;
+    uint64_t inStride_[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+    uint64_t outStride_[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+    uint64_t instrideBS[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+    uint32_t cropHtop = 0;
+    uint32_t cropHbottom = 0;
+    uint32_t BSH = 0;
 
 public:
     __aicore__ inline BatchToSpaceLargeC(TPipe* pipe)
@@ -236,68 +236,14 @@ private:
             SetEvent<HardEvent::V_MTE2>(HardEvent::V_MTE2);
         }
 
-        // 计算从最后一维开始的偏移量
-        // 偏移量0表示最后一维，偏移量1表示倒数第二维，依此类推
-        int offsetFromEnd = rank_ - 1 - ubAxis_;
-
-        // 根据rank和偏移量确定当前轴的语义
-        if (rank_ == 5) {
-            // NDHWC: [N, D, H, W, C]
-            // 偏移量: 0->C, 1->W, 2->H, 3->D, 4->N
-            switch (offsetFromEnd) {
-                case 0:
-                    DoCopyInAxisC(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                case 1:
-                    DoCopyInAxisW(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                case 2:
-                    DoCopyInAxisH(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                case 3:
-                    DoCopyInAxisD(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                case 4:
-                    DoCopyInAxisN(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                default:
-                    break;
-            }
-        } else if (rank_ == 4) {
-            // NHWC: [N, H, W, C]
-            // 偏移量: 0->C, 1->W, 2->H, 3->N
-            switch (offsetFromEnd) {
-                case 0:
-                    DoCopyInAxisC(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                case 1:
-                    DoCopyInAxisW(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                case 2:
-                    DoCopyInAxisH(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                case 3:
-//                    DoCopyInAxisN4(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                default:
-                    break;
-            }
-        } else if (rank_ == 3) {
-            // 假设为[N, W, C]格式
-            // 偏移量: 0->C, 1->W, 2->N
-            switch (offsetFromEnd) {
-                case 0:
-                    DoCopyInAxisC(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                case 1:
-                    DoCopyInAxisW(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                case 2:
-                    DoCopyInAxisN3(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                default:
-                    break;
-            }
+        if (ubAxis_ == rank_ - 1) {
+            DoCopyInAxisC(src, outIndex, inIndex, ubAxisInCopyNum, idx);
+        } else if (ubAxis_ == rank_ - 2) {
+            DoCopyInAxisW(src, outIndex, inIndex, ubAxisInCopyNum, idx);
+        } else if (ubAxis_ == rank_ - 3 && rank_ == 3) {
+            DoCopyInAxisN3(src, outIndex, inIndex, ubAxisInCopyNum, idx);
+        } else if (ubAxis_ == rank_ - 3 && rank_ >= 4) { // H轴
+            DoCopyInAxisH(src, outIndex, inIndex, ubAxisInCopyNum, idx);
         }
     }
 
@@ -315,7 +261,7 @@ private:
         for (uint8_t i = 0; i < rank_; i++) {
             inAddr += inIndex[i] * inStride_[i];
         }
-        uint32_t copyInNum = ubAxisInCopyNum * inStride_[ubAxis_]; // 为1
+        uint32_t copyInNum = ubAxisInCopyNum * inStride_[ubAxis_]; // 此时stride为1
         DataCopyExtParams copyInParams;
         copyInParams.blockCount = 1;
         copyInParams.blockLen = copyInNum * sizeof(T);
@@ -363,6 +309,14 @@ private:
         uint8_t ubAxis, uint32_t ubFactor, uint32_t& headLoop, uint32_t& headMode, uint32_t& centerLoop,
         uint32_t& centerMode, uint32_t& centerBSLoop, uint32_t& tailLoop, uint32_t& tailMode, uint32_t& totalLoop)
     {
+        if (tdPtr_->input.outShape[ubAxis] <= tdPtr_->input.blockShape[ubAxis - 1]) {
+            uint32_t centerCountAxis = tdPtr_->input.outShape[ubAxis];
+            centerLoop = Ops::Base::CeilDiv(centerCountAxis, ubFactor);
+            centerMode = centerCountAxis % ubFactor;
+            totalLoop = centerLoop;
+            return;
+        }
+
         uint32_t tmp = tdPtr_->input.crops[ubAxis - 1][0] % tdPtr_->input.blockShape[ubAxis - 1];
         uint32_t headCountAxis = tmp == 0 ? 0 : tdPtr_->input.blockShape[ubAxis - 1] - tmp;
         tmp = tdPtr_->input.crops[ubAxis - 1][1] % tdPtr_->input.blockShape[ubAxis - 1];
@@ -374,7 +328,7 @@ private:
         centerLoop = Ops::Base::CeilDiv(centerCountAxis, ubFactor);
         centerMode = centerCountAxis % ubFactor;
         if (tdPtr_->input.blockShape[ubAxis - 1] > ubFactor) {
-            centerBSLoop = centerCountAxis / tdPtr_->input.blockShape[ubAxis - 1]; // 这个必然是整除的
+            centerBSLoop = centerCountAxis / tdPtr_->input.blockShape[ubAxis - 1];
             centerLoop = centerBSLoop *
                          Ops::Base::CeilDiv(static_cast<uint32_t>(tdPtr_->input.blockShape[ubAxis - 1]), ubFactor);
             centerMode = tdPtr_->input.blockShape[ubAxis - 1] % ubFactor;
@@ -388,7 +342,7 @@ private:
     {
         uint32_t wSize = tdPtr_->input.outShape[ubAxis_];
         uint32_t wFactor = ubFactor_;
-        uint32_t headLoop{0}, headMode{0}, centerLoop{0}, centerMode{0}, centerBSLoop{0}, tailLoop{0}, tailMode{0},
+        uint32_t headLoop{0}, headMode{0}, centerLoop{0}, centerMode{0}, centerBSLoop{1}, tailLoop{0}, tailMode{0},
             wLoop{0};
         GetAxisLoop(
             ubAxis_, wFactor, headLoop, headMode, centerLoop, centerMode, centerBSLoop, tailLoop, tailMode, wLoop);
@@ -422,7 +376,7 @@ private:
         ubAxisInCopyNum = (idx == tdPtr_->totalCount - 1) ? ubTailFactor : ubFactor_;
 
         // 换算成切W的逻辑，将loop2用起来作为N上的循环
-        uint32_t headLoop{0}, headMode{0}, centerLoop{0}, centerMode{0}, centerBSLoop{0}, tailLoop{0}, tailMode{0},
+        uint32_t headLoop{0}, headMode{0}, centerLoop{0}, centerMode{0}, centerBSLoop{1}, tailLoop{0}, tailMode{0},
             wLoop{0};
         uint32_t wSize = tdPtr_->input.outShape[ubAxis_ + 1];
         GetAxisLoop(
@@ -486,7 +440,7 @@ private:
         } else if (wIndex >= headLoop && wIndex < headLoop + centerLoop) {
             wIndex -= headLoop;
             if (centerMode != 0) {
-                if (centerBSLoop > 0) {
+                if (centerBSLoop > 1) {
                     if ((wIndex + 1) % centerBSLoop == 0) {
                         ubAxisInCopyNum = centerMode;
                         return;
@@ -579,26 +533,14 @@ private:
         updateOutIndexByCarry(outIndex, curUbFactor, rank_ - 3);
     }
 
-    __aicore__ inline void DoCopyInAxisD(
-        const LocalTensor<T>& src, uint64_t* outIndex, uint64_t* inIndex, uint32_t& ubAxisInCopyNum, uint32_t idx)
-    {
-        // TODO: Implement D axis copy logic
-        // This is a placeholder for the D dimension in NDHWC format
-    }
-
-    __aicore__ inline void DoCopyInAxisN(
-        const LocalTensor<T>& src, uint64_t* outIndex, uint64_t* inIndex, uint32_t& ubAxisInCopyNum, uint32_t idx)
-    {
-        // TODO: Implement N axis copy logic
-        // This is a placeholder for the N dimension
-    }
-
     __aicore__ inline uint64_t getTileNumPrefixSum(uint32_t m)
     {
-        if (m == 0) return 0;
+        if (m == 0)
+            return 0;
 
         const uint32_t P = tileQueryNumsDim_;
-        if (P == 0) return 0;
+        if (P == 0)
+            return 0;
 
         // 统一 head/tail 计算（与主逻辑一致）
         uint32_t headLen = (cropHtop == 0) ? 0 : remainToBoundary(cropHtop, BSH);
@@ -608,15 +550,15 @@ private:
         uint32_t ubRealFactorTotal = 0;
 
         if (ubFactor_ < BSH) {
-            innerTileNumsDim   = Ops::Base::CeilDiv(BSH, ubFactor_);
-            ubRealFactorTotal  = BSH;
+            innerTileNumsDim = Ops::Base::CeilDiv(BSH, ubFactor_);
+            ubRealFactorTotal = BSH;
         } else {
             // 与外部一致：innerTileNumsDim = P - headTilesDim_ - tailTilesDim_
             uint32_t ht = headTilesDim_;
             uint32_t tt = tailTilesDim_;
             innerTileNumsDim = (P >= ht + tt) ? (P - ht - tt) : 0;
             uint32_t validLen = tdPtr_->input.outShape[rank_ - 3];
-            uint32_t cropSum  = headLen%ubFactor_ + tailLen%ubFactor_;
+            uint32_t cropSum = headLen % ubFactor_ + tailLen % ubFactor_;
 
             uint32_t innerValidLen = (validLen >= cropSum) ? (validLen - cropSum) : 0;
 
@@ -749,14 +691,15 @@ private:
             outIndex[i] = 0;
         }
 
-        uint32_t axis = rank_ - 3;  // 例如 rank=4 -> axis=1
+        uint32_t axis = rank_ - 3; // 例如 rank=4 -> axis=1
 
         outIndex[axis] = sum;
 
         // 3) 从 axis 往前连续进位到 0 轴
         for (int32_t d = (int32_t)axis; d > 0; --d) {
             uint64_t dim = tdPtr_->input.outShape[d];
-            if (dim == 0) return false; // 防御
+            if (dim == 0)
+                return false; // 防御
 
             uint64_t carry = outIndex[d] / dim;
             outIndex[d] = outIndex[d] % dim;
@@ -861,9 +804,9 @@ private:
             copyOutParams.blockLen = originC_ * sizeof(T);                                     // C
             copyOutParams.srcStride = 0;
             copyOutParams.dstStride = 0;
-        } else if (ubAxis_ == rank_ - 3 && rank_ >=4 ) {  //H轴
-            copyOutParams.blockCount = ubAxisOutCopyNum* tdPtr_->input.outShape[rank_ - 2];
-            copyOutParams.blockLen = tdPtr_->input.outShape[rank_ - 1]* sizeof(T);
+        } else if (ubAxis_ == rank_ - 3 && rank_ >= 4) { // H轴
+            copyOutParams.blockCount = ubAxisOutCopyNum * tdPtr_->input.outShape[rank_ - 2];
+            copyOutParams.blockLen = tdPtr_->input.outShape[rank_ - 1] * sizeof(T);
             copyOutParams.srcStride = 0;
             copyOutParams.dstStride = 0;
         }
