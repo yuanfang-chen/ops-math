@@ -186,6 +186,9 @@ public:
                 }
             }
             CalUbStride();
+            if (ubOutStride_[0] == 0) {
+                continue;
+            }
             CopyIn(gmStart, idx);
             Compute(idx);
             CopyOut(idx);
@@ -217,42 +220,42 @@ public:
                     copyInParams.dstStride = (i == 0) ? 0 : (ubInStride_[i - 1] - tempFactor) / BLK_ELEMS;
                     copyInParams.srcStride = (i == 0) ? 0 : (srcStride_[i - 1] - tempFactor) * sizeof(T);
                 } else if (tempIndex == LOOP1PARAM_IDX){
-                    if (tiledInShape_[i] > 1 || i == 0){
+                    if (tiledInShape_[i] > 1 || i == 0 || tempFactor > 1){
                         copyInParams.blockCount = tempFactor;
                         loopParams.loop1SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                         loopParams.loop1DstStride = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
-                    } else if (tempFactor == 1) {
+                    } else {
                         copyInParams.srcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T) - copyInParams.blockLen;
                     }
                       
                 } else if (tempIndex == LOOP2PARAM_IDX){
-                    if (tiledInShape_[i] > 1 || i == 0){
+                    if (tiledInShape_[i] > 1 || i == 0 || tempFactor > 1){
                         loopParams.loop1Size = tempFactor;
                         loopParams.loop2SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                         loopParams.loop2DstStride = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
-                    } else if (tempFactor == 1) {
+                    } else {
                         loopParams.loop1SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                     } 
                 } else if (tempIndex == OUTLOOP1_IDX){
-                    if (tiledInShape_[i] > 1 || i == 0){
+                    if (tiledInShape_[i] > 1 || i == 0 || tempFactor > 1){
                         loopParams.loop2Size = tempFactor;
-                        outSrcStride1 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
-                        outDstStride1 = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
-                    } else if (tempFactor == 1) {
+                        outSrcStride1 = (i == 0) ? 0 : srcStride_[i - 1];
+                        outDstStride1 = (i == 0) ? 0 : ubInStride_[i - 1];
+                    } else {
                         loopParams.loop2SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                     }
                 } else if (tempIndex == OUTLOOP2_IDX){
-                    if (tiledInShape_[i] > 1 || i == 0){
+                    if (tiledInShape_[i] > 1 || i == 0 || tempFactor > 1){
                         outerLoop1 = tempFactor;
-                        outSrcStride2 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
-                        outDstStride2 = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
-                    } else if (tempFactor == 1) {
-                        outSrcStride1 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
+                        outSrcStride2 = (i == 0) ? 0 : srcStride_[i - 1];
+                        outDstStride2 = (i == 0) ? 0 : ubInStride_[i - 1];
+                    } else {
+                        outSrcStride1 = (i == 0) ? 0 : srcStride_[i - 1];
                     }  
-                } else {
+                } else if (tempIndex == OUTLOOP2_IDX + 1){
                     outerLoop2 = tempFactor;
                 }
-                if (tiledInShape_[i] > 1 || tempIndex == COPYPARAM_IDX) {
+                if (tiledInShape_[i] > 1 || tempIndex == COPYPARAM_IDX || tempFactor > 1) {
                     tempIndex = tempIndex + 1;
                     tempFactor = 1;}
             }
@@ -332,14 +335,11 @@ public:
         }
         if constexpr (BLOCK_DIM_NUM >= 2) {
             offset1 = cropOffset_[1][0];
-            printf("offset0 = %d, offset1 = %d", offset0, offset1);
             outStride4 = ubOutStride_[4];
             outStride5 = ubOutStride_[5];
-            printf("so.N = %d, so.H = %d, so.BS0 = %d, so.W = %d, so.BS1 = %d", outStride0, outStride1, outStride2, outStride3, outStride4, outStride5);
             bs1Axis = 0;
             noBs1Axis = 0;
             shape4 = tiledOutShape[4];
-            printf("shape2 = %d, shape4 = %d", shape2, shape4);
             tiledInStride4 = ubInStride_[indexMap_[4]];
             tiledInStride5 = ubInStride_[indexMap_[5]];
 
@@ -350,8 +350,6 @@ public:
                 bs1Axis = 0;
                 noBs1Axis = 1;
             }
-
-            printf("bs0Axis = %d, noBs0Axis = %d, bs1Axis = %d, noBs1Axis = %d", bs0Axis, noBs0Axis, bs1Axis, noBs1Axis);
         }
         if constexpr (BLOCK_DIM_NUM == 3) {
             offset2 = cropOffset_[2][0] % tiledOutShape[6];
@@ -399,6 +397,7 @@ public:
             MicroAPI::RegTensor<T> dstRegT;
             MicroAPI::UnalignReg uReg;
             MicroAPI::MaskReg mask;
+            MicroAPI::MaskReg vmask;
             MicroAPI::MaskReg offsetMask;
             MicroAPI::Duplicate(outStride0Reg, outStride0);
             MicroAPI::Duplicate(outStride1Reg, outStride1);
@@ -605,6 +604,10 @@ public:
         int8_t tempAxis = FindOuterIndex(axis2, axis1);
         if (indexMap_[axis1] >= BLOCK_DIM_NUM) {
             copyOutParams.blockLen = tiledInShape_[indexMap_[axis1]] * ubOutStride_[axis1] * sizeof(T);
+            if (axis1 > 0) {
+                copyOutParams.blockLen = copyOutParams.blockLen - (cropOffset_[indexMap_[axis1 + 1]][0] +
+                 cropOffset_[indexMap_[axis1 + 1]][1]) * ubOutStride_[axis1 + 1] * sizeof(T);
+            }
             copyOutParams.srcStride = axis1 == 0 ? 0 : (ubOutStride_[axis1 - 1] - copyOutParams.blockLen / sizeof(T)) / BLK_ELEMS;
             copyOutParams.dstStride = axis1 == 0 ? 0 : (outStride_[axis1 - 1] - copyOutParams.blockLen / sizeof(T)) * sizeof(T);
             if (tempAxis > 0) {
@@ -613,18 +616,6 @@ public:
             if (axis2 == 0) {
                 copyOutParams.blockCount = axis1 == 0 ? 1 : ubOutStride_[0] * tiledInShape_[indexMap_[0]] / ubOutStride_[axis1 - 1];
                 DataCopyPad(outputGM_[outAddr], dst, copyOutParams);
-            } else if (indexMap_[axis2] >= BLOCK_DIM_NUM){
-                copyOutParams.blockCount = ubOutStride_[axis2 - 1] / ubOutStride_[axis1 - 1];
-                loopParams.loop1SrcStride = ubOutStride_[axis2 - 1] * sizeof(T);
-                loopParams.loop1DstStride = outStride_[axis2 - 1] * sizeof(T);
-                loopParams.loop1Size = ubOutStride_[0] * tiledInShape_[indexMap_[0]] / ubOutStride_[axis2 - 1];
-                tempAxis = FindOuterIndex(0, axis2);
-                if (tempAxis > 0) {
-                    loopParams.loop1DstStride = outStride_[tempAxis - 1] * sizeof(T);
-                }
-                SetLoopModePara(loopParams, DataCopyMVType::UB_TO_OUT);
-                DataCopyPad(outputGM_[outAddr], dst, copyOutParams);
-                ResetLoopModePara(DataCopyMVType::UB_TO_OUT);
             } else {
                 tempAxis = FindOuterIndex(0, axis2 - 1);
                 int8_t hasFirst = (cropOffset_[indexMap_[axis2]][0] > 0 &&
@@ -692,9 +683,36 @@ public:
             hasLast = (hasLast > 0 && copyOutParamsL.blockLen > 0) ? 1 : 0;
             uint64_t inOffset = hasFirst ? ubOutStride_[axis1 - 1]: 0;
             uint64_t outOffset = hasFirst ? (td_->croppedInShape[indexMap_[axis1]] - cropOffset_[indexMap_[axis1]][0]) * outStride_[axis1] : 0;
-            uint64_t inOffsetL = ubOutStride_[axis1 - 2] - ubOutStride_[axis1 - 1];
+            uint64_t inOffsetL = inOffset + copyOutParams.blockCount * ubOutStride_[axis1 - 1];
             uint64_t outOffsetL = outOffset + copyOutParams.blockCount * outStride_[axis1 - 1];
-            if (axis2 == 0){
+            const int8_t b0Index = 2;
+            if (axis1 - axis2 > OUTLOOP2_IDX && tempAxis > b0Index) {
+                uint64_t tempFactor = ubOutStride_[b0Index] / ubOutStride_[b0Index + 1]; 
+                loopParams.loop1SrcStride = ubOutStride_[b0Index - 1] * sizeof(T);
+                loopParams.loop1DstStride = outStride_[b0Index - 1] * sizeof(T);
+                loopParams.loop1Size = ubOutStride_[0] * tiledInShape_[indexMap_[0]] / ubOutStride_[b0Index - 1];
+                if (hasFirst) {
+                    copyOutParamsF.blockCount = copyOutParamsF.blockCount * tempFactor;
+                    SetLoopModePara(loopParams, DataCopyMVType::UB_TO_OUT);
+                    DataCopyPad(outputGM_[outAddr], dst, copyOutParamsF);
+                    ResetLoopModePara(DataCopyMVType::UB_TO_OUT);
+                }
+                if (hasLast) {
+                    SetLoopModePara(loopParams, DataCopyMVType::UB_TO_OUT);
+                    copyOutParamsL.blockCount = copyOutParamsL.blockCount * tempFactor;
+                    DataCopyPad(outputGM_[outAddr + outOffsetL], dst[inOffsetL], copyOutParamsL);
+                    ResetLoopModePara(DataCopyMVType::UB_TO_OUT);
+                }
+                loopParams.loop2Size = loopParams.loop1Size;
+                loopParams.loop2SrcStride = loopParams.loop1SrcStride;
+                loopParams.loop2DstStride = loopParams.loop1DstStride;
+                loopParams.loop1Size = tempFactor;
+                loopParams.loop1SrcStride = ubOutStride_[axis1 - 2] * sizeof(T);
+                loopParams.loop1DstStride = tempAxis > 0 ? outStride_[tempAxis - 1] * sizeof(T) : outStride_[axis1 - 2] * sizeof(T);
+                SetLoopModePara(loopParams, DataCopyMVType::UB_TO_OUT);
+                DataCopyPad(outputGM_[outAddr + outOffset], dst[inOffset], copyOutParams);
+                ResetLoopModePara(DataCopyMVType::UB_TO_OUT);
+            } else if (axis2 == 0) {
                 uint64_t tempFactor = ubOutStride_[0] * tiledInShape_[indexMap_[0]] / ubOutStride_[axis1 - 2];
                 if (hasFirst) {
                     copyOutParamsF.blockCount = copyOutParamsF.blockCount * tempFactor;
@@ -710,7 +728,7 @@ public:
                     copyOutParamsL.blockCount = copyOutParamsL.blockCount * tempFactor;
                     DataCopyPad(outputGM_[outAddr + outOffsetL], dst[inOffsetL], copyOutParamsL);
                 }
-            } else if (indexMap_[axis2] >= BLOCK_DIM_NUM){
+            } else {
                 int8_t tempAxis2 = FindOuterIndex(0, axis2);
                 uint64_t tempFactor = ubOutStride_[axis2 - 1] / ubOutStride_[axis1 - 2];    
                 loopParams.loop1SrcStride = ubOutStride_[axis2 - 1] * sizeof(T);
@@ -735,95 +753,6 @@ public:
                 SetLoopModePara(loopParams, DataCopyMVType::UB_TO_OUT);
                 DataCopyPad(outputGM_[outAddr + outOffset], dst[inOffset], copyOutParams);
                 ResetLoopModePara(DataCopyMVType::UB_TO_OUT);
-            } else {
-                int8_t hasFirst2 = (cropOffset_[indexMap_[axis2]][0] > 0 &&
-                 tiledInShape_[indexMap_[axis2]] > cropOffset_[indexMap_[axis2]][0]) ? 1 : 0;
-                int8_t hasLast2 = (cropOffset_[indexMap_[axis2]][1] > 0 &&
-                 tiledInShape_[indexMap_[axis2]] > cropOffset_[indexMap_[axis2]][1]) ? 1 : 0;
-                loopParams.loop1SrcStride = ubOutStride_[axis2 - 2] * sizeof(T);
-                loopParams.loop1DstStride = outStride_[axis2 - 2] * sizeof(T);
-                uint64_t tempFactor = ubOutStride_[axis2] / ubOutStride_[axis1 - 2];
-                uint64_t tempLoopSize = ubOutStride_[0] * tiledInShape_[indexMap_[0]] / ubOutStride_[axis2 - 2];
-                loopParams.loop1Size = tempLoopSize;
-                LoopModeParams loopParamsM;
-                loopParamsM.loop1SrcStride = ubOutStride_[axis1 - 2] * sizeof(T);
-                loopParamsM.loop1DstStride = outStride_[axis1 - 2] * sizeof(T);
-                loopParamsM.loop1Size = 1;
-                loopParamsM.loop2SrcStride = ubOutStride_[axis2 - 2] * sizeof(T);
-                loopParamsM.loop2DstStride = outStride_[axis2 - 2] * sizeof(T);
-                loopParamsM.loop2Size = tempLoopSize;
-
-                if (hasFirst2) {
-                    copyOutParamsF.blockCount = (tiledInShape_[indexMap_[axis2]] - cropOffset_[indexMap_[axis2]][0])
-                     * tempFactor;
-                    copyOutParamsL.blockCount = (tiledInShape_[indexMap_[axis2]] - cropOffset_[indexMap_[axis2]][0])
-                     * tempFactor;
-                    loopParamsM.loop1Size = (tiledInShape_[indexMap_[axis2]] - cropOffset_[indexMap_[axis2]][0]) * tempFactor;
-                    SetLoopModePara(loopParams, DataCopyMVType::UB_TO_OUT);
-                    if (hasFirst) {
-                        DataCopyPad(outputGM_[outAddr], dst, copyOutParamsF);
-                    }
-                    if (hasLast) {
-                        DataCopyPad(outputGM_[outAddr + outOffsetL], dst[inOffsetL], copyOutParamsL);
-                    }
-                    ResetLoopModePara(DataCopyMVType::UB_TO_OUT);
-                    SetLoopModePara(loopParamsM, DataCopyMVType::UB_TO_OUT);
-                    DataCopyPad(outputGM_[outAddr + outOffset], dst[inOffset], copyOutParams);
-                    ResetLoopModePara(DataCopyMVType::UB_TO_OUT);
-                }
-                uint64_t inOffset2 = hasFirst2 ? ubOutStride_[axis2 - 1]: 0;
-                uint64_t outOffset2 = hasFirst2 ? (td_->croppedInShape[indexMap_[axis2]] -
-                 cropOffset_[indexMap_[axis2]][0]) * outStride_[axis2] : 0;
-                uint64_t midNum = tiledInShape_[indexMap_[axis2 - 1]] -
-                 (cropOffset_[indexMap_[axis2]][0] > 0 ? 1 : 0) - (cropOffset_[indexMap_[axis2]][1] > 0 ? 1 : 0);
-
-                if (hasLast2) {
-                    uint64_t inOffsetL2 = ubOutStride_[axis2 - 2] - ubOutStride_[axis2 - 1];
-                    uint64_t outOffsetL2 = outOffset2 + midNum * outStride_[axis2 - 1];
-                    copyOutParamsF.blockCount = (tiledInShape_[indexMap_[axis2]] - cropOffset_[indexMap_[axis2]][1])
-                     * tempFactor;
-                    copyOutParamsL.blockCount = (tiledInShape_[indexMap_[axis2]] - cropOffset_[indexMap_[axis2]][1])
-                     * tempFactor;
-                    loopParamsM.loop1Size = (tiledInShape_[indexMap_[axis2]] - cropOffset_[indexMap_[axis2]][1]) * tempFactor;
-                    
-                    SetLoopModePara(loopParams, DataCopyMVType::UB_TO_OUT);
-                    if (hasFirst) {
-                        DataCopyPad(outputGM_[outAddr + outOffsetL2], dst[inOffsetL2], copyOutParamsF);
-                    }
-                    if (hasLast) {
-                        DataCopyPad(outputGM_[outAddr + outOffsetL + outOffsetL2], dst[inOffsetL + inOffsetL2], copyOutParamsL);
-                    }
-                    ResetLoopModePara(DataCopyMVType::UB_TO_OUT);
-                    SetLoopModePara(loopParamsM, DataCopyMVType::UB_TO_OUT);
-                    DataCopyPad(outputGM_[outAddr + outOffset + outOffsetL2], dst[inOffset + inOffsetL2], copyOutParams);
-                    ResetLoopModePara(DataCopyMVType::UB_TO_OUT);
-                }
-                copyOutParamsF.blockCount = tiledInShape_[indexMap_[axis2]] * tempFactor;
-                copyOutParamsL.blockCount = tiledInShape_[indexMap_[axis2]] * tempFactor;
-                loopParams.loop2Size = tempLoopSize;
-                loopParams.loop1Size = midNum; 
-                loopParams.loop1SrcStride = ubOutStride_[axis2 - 1] * sizeof(T);
-                loopParams.loop1DstStride = outStride_[axis2 - 1] * sizeof(T);
-                loopParams.loop2SrcStride = ubOutStride_[axis2 - 2] * sizeof(T);
-                loopParams.loop2DstStride = outStride_[axis2 - 2] * sizeof(T);
-                loopParamsM.loop1Size = tiledInShape_[indexMap_[axis2]] * tempFactor;
-                loopParamsM.loop2Size = loopParams.loop1Size;
-                loopParamsM.loop2SrcStride = ubOutStride_[axis2 - 1] * sizeof(T);
-                loopParamsM.loop2DstStride = outStride_[axis2 - 1] * sizeof(T);
-                SetLoopModePara(loopParams, DataCopyMVType::UB_TO_OUT);
-                if (hasFirst) {
-                    DataCopyPad(outputGM_[outAddr + outOffset2], dst[inOffset2], copyOutParamsF);
-                }
-                if (hasLast) {
-                    DataCopyPad(outputGM_[outAddr + outOffsetL + outOffset2], dst[inOffsetL + inOffset2], copyOutParamsL);
-                }
-                ResetLoopModePara(DataCopyMVType::UB_TO_OUT);
-                for (auto i = 0; i < tempLoopSize; i++){
-                    SetLoopModePara(loopParamsM, DataCopyMVType::UB_TO_OUT);
-                    DataCopyPad(outputGM_[outAddr + outOffset + outOffset2 + i * outStride_[axis2 - 2]],
-                     dst[inOffset + inOffset2 + i * ubOutStride_[axis2 - 2]], copyOutParams);
-                    ResetLoopModePara(DataCopyMVType::UB_TO_OUT);
-                }
             }
         }
         outQueue_.FreeTensor(dst);
@@ -877,7 +806,7 @@ public:
             }
             curOutStride = curOutStride * tiledInShape_[outI];
             //W/H/D轴需处理crop
-            if (outI > BLOCK_DIM_NUM) {
+            if (outI > BLOCK_DIM_NUM && outI < SHAPE_DIM_NUM - 1) {
                 int8_t bsI = outI - BLOCK_DIM_NUM - 1;
                 bool flag = (bsI == inUbAxis_ || bsI == outUbAxis_) && !noCut_
                  && cropOffset_[bsI][1] > 0 && cropOffset_[bsI][1] < tiledInShape_[bsI];
