@@ -88,23 +88,15 @@ static bool CheckNotNull(const aclTensorList* tensors, const aclTensor* out)
 
 static bool CheckFormat(const aclTensorList* tensors, const aclTensor* out)
 {
-    op::Format format = (*tensors)[0]->GetStorageFormat();
-    if (op::IsPrivateFormat(format)) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Format only support ND、NCHW、NHWC、HWCN、NDHWC、NCDHW.");
-        return false;
-    }
-    for (uint64_t i = 1; i < tensors->Size(); i++) {
-        if ((*tensors)[i]->GetStorageFormat() != format) {
-            OP_LOGE(
-                ACLNN_ERR_PARAM_INVALID, "Format of tensors should be equal, tensor %lu [%s], tensor 0 [%s].", i,
-                op::ToString((*tensors)[i]->GetStorageFormat()).GetString(), op::ToString(format).GetString());
+    for (uint64_t i = 0; i < tensors->Size(); i++) {
+        op::Format format = (*tensors)[i]->GetStorageFormat();
+        if (op::IsPrivateFormat(format)) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Format only support ND、NCHW、NHWC、HWCN、NDHWC、NCDHW.");
             return false;
         }
     }
-    if (out->GetStorageFormat() != format) {
-        OP_LOGE(
-            ACLNN_ERR_PARAM_INVALID, "Format of input and output should be equal, tensor 0 [%s] out [%s].",
-            op::ToString(out->GetStorageFormat()).GetString(), op::ToString(out->GetStorageFormat()).GetString());
+    if (op::IsPrivateFormat(out->GetStorageFormat())) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Format only support ND、NCHW、NHWC、HWCN、NDHWC、NCDHW.");
         return false;
     }
     return true;
@@ -150,6 +142,14 @@ const aclTensor* MergeLastDims(const aclTensor* tensor, int64_t dim, aclOpExecut
     reshapeTensor->SetOriginalShape(newShape);
     reshapeTensor->SetStorageShape(newShape);
     return reshapeTensor;
+}
+
+const aclTensor* PostProcess(const aclTensor* tensor, const aclTensor* out, aclOpExecutor* executor) {
+    auto reFormatTensor = executor->CreateView(tensor, tensor->GetViewShape(), tensor->GetViewOffset());
+    reFormatTensor->SetViewFormat(out->GetViewFormat());
+    reFormatTensor->SetOriginalFormat(out->GetOriginalFormat());
+    reFormatTensor->SetStorageFormat(out->GetStorageFormat());
+    return reFormatTensor;
 }
 
 static aclnnStatus SplitToChunkCat(const aclTensorList* tensors, int64_t dim, int64_t numchunks,
@@ -201,8 +201,9 @@ static aclnnStatus SplitToChunkCat(const aclTensorList* tensors, int64_t dim, in
         return ACLNN_SUCCESS;
     }
     CHECK_RET(CheckShapeAndScalarSame(tensorListA.front(), out), ACLNN_ERR_PARAM_INVALID);
+    auto outTensor = PostProcess(tensorListA.front(), out, executor);
     
-    auto viewCopyResult = l0op::ViewCopy(tensorListA.front(), out, executor);
+    auto viewCopyResult = l0op::ViewCopy(outTensor, out, executor);
     CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     return ACLNN_SUCCESS;
