@@ -160,43 +160,43 @@ __global__ __aicore__ void sort(
              IsSameType<int64_t, DTYPE_X>::value || IsSameType<uint64_t, DTYPE_X>::value)) {
             if constexpr (isDescend == 1) {
                 if constexpr(sizeof(DTYPE_X) == 1) {
-                    Sort::SortRadixSmallAxisBatched<DTYPE_X, uint8_t, DTYPE_Y2, true> op;
+                    Sort::SortStableSmallAxisBatched<DTYPE_X, DTYPE_Y2, true> op;
                     op.Init(x, y1, y2, usrWorkspace, &tilingData, &pipe);
                     op.Process();
                 }
                 if constexpr(sizeof(DTYPE_X) == 2) {
-                    Sort::SortRadixSmallAxisBatched<DTYPE_X, uint16_t, DTYPE_Y2, true> op;
+                    Sort::SortStableSmallAxisBatched<DTYPE_X, DTYPE_Y2, true> op;
                     op.Init(x, y1, y2, usrWorkspace, &tilingData, &pipe);
                     op.Process();
                 }
                 if constexpr(sizeof(DTYPE_X) == 4) {
-                    Sort::SortRadixSmallAxisBatched<DTYPE_X, uint32_t, DTYPE_Y2, true> op;
+                    Sort::SortStableSmallAxisBatched<DTYPE_X, DTYPE_Y2, true> op;
                     op.Init(x, y1, y2, usrWorkspace, &tilingData, &pipe);
                     op.Process();
                 }
                 if constexpr(sizeof(DTYPE_X) == 8) {
-                    Sort::SortRadixSmallAxisBatched<DTYPE_X, uint64_t, DTYPE_Y2, true> op;
+                    Sort::SortStableSmallAxisBatched<DTYPE_X, DTYPE_Y2, true> op;
                     op.Init(x, y1, y2, usrWorkspace, &tilingData, &pipe);
                     op.Process();
                 }
             } else {
                 if constexpr(sizeof(DTYPE_X) == 1) {
-                    Sort::SortRadixSmallAxisBatched<DTYPE_X, uint8_t, DTYPE_Y2, false> op;
+                    Sort::SortStableSmallAxisBatched<DTYPE_X, DTYPE_Y2, false> op;
                     op.Init(x, y1, y2, usrWorkspace, &tilingData, &pipe);
                     op.Process();
                 }
                 if constexpr(sizeof(DTYPE_X) == 2) {
-                    Sort::SortRadixSmallAxisBatched<DTYPE_X, uint16_t, DTYPE_Y2, false> op;
+                    Sort::SortStableSmallAxisBatched<DTYPE_X, DTYPE_Y2, false> op;
                     op.Init(x, y1, y2, usrWorkspace, &tilingData, &pipe);
                     op.Process();
                 }
                 if constexpr(sizeof(DTYPE_X) == 4) {
-                    Sort::SortRadixSmallAxisBatched<DTYPE_X, uint32_t, DTYPE_Y2, false> op;
+                    Sort::SortStableSmallAxisBatched<DTYPE_X, DTYPE_Y2, false> op;
                     op.Init(x, y1, y2, usrWorkspace, &tilingData, &pipe);
                     op.Process();
                 }
                 if constexpr(sizeof(DTYPE_X) == 8) {
-                    Sort::SortRadixSmallAxisBatched<DTYPE_X, uint64_t, DTYPE_Y2, false> op;
+                    Sort::SortStableSmallAxisBatched<DTYPE_X, DTYPE_Y2, false> op;
                     op.Init(x, y1, y2, usrWorkspace, &tilingData, &pipe);
                     op.Process();
                 }

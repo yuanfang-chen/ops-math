@@ -14,18 +14,15 @@
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
 #include "op_kernel/platform_util.h"
-#include "sort_radix_sort_more_core.h"
 #include "sort_tiling_data.h"
 
 namespace Sort {
 using namespace AscendC;
 
-constexpr uint32_t SMALL_AXIS_LOCAL_INDEX_BYTES = sizeof(uint16_t);
-constexpr uint32_t SMALL_AXIS_BUCKET_COUNTER_BYTES = sizeof(uint16_t);
-template <typename T, typename KT, typename OUT_IDX_T, bool IsDescend>
-class SortRadixSmallAxisBatched {
+template <typename T, typename OUT_IDX_T, bool IsDescend>
+class SortStableSmallAxisBatched {
 public:
-    __aicore__ inline SortRadixSmallAxisBatched() {}
+    __aicore__ inline SortStableSmallAxisBatched() {}
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR idx, GM_ADDR workspace,
         const SortRegBaseTilingData *tilingData, TPipe *pipe);
     __aicore__ inline void Process();
@@ -35,15 +32,10 @@ private:
     __aicore__ inline uint32_t GetRowElems(uint32_t elemCount, uint32_t elemBytes) const;
     __aicore__ inline uint32_t ComputeValidSegs(uint32_t batchId) const;
     __aicore__ inline void LoadBatch(int64_t segStart, uint32_t validSegs);
-    __aicore__ inline void InitLocalIndices(uint32_t validSegs);
-    __aicore__ inline void TransformKeys(uint32_t validSegs);
-    __aicore__ inline void ClearBucketState(uint32_t validSegs);
-    __aicore__ inline void BuildSegmentedHistogram(uint32_t passId, uint32_t validSegs);
-    __aicore__ inline void BuildSegmentedPrefix(uint32_t validSegs);
-    __aicore__ inline void StableSegmentedScatter(uint32_t passId, uint32_t validSegs);
-    __aicore__ inline void SwapPingPong();
+    __aicore__ inline void InitIndices(uint32_t validSegs);
+    __aicore__ inline bool NeedSwap(T left, T right) const;
+    __aicore__ inline void OddEvenPass(uint32_t validSegs, uint32_t startOffset);
     __aicore__ inline void StoreBatch(int64_t segStart, uint32_t validSegs);
-    __aicore__ inline uint32_t ExtractDigit(KT key, uint32_t passId) const;
 
     TPipe *pipe_ = nullptr;
     const SortRegBaseTilingData *tilingData_ = nullptr;
@@ -52,43 +44,28 @@ private:
     GlobalTensor<T> outValueGm_;
     GlobalTensor<OUT_IDX_T> outIdxGm_;
 
-    TBuf<TPosition::VECCALC> valuePingBuf_;
-    TBuf<TPosition::VECCALC> valuePongBuf_;
-    TBuf<TPosition::VECCALC> keyPingBuf_;
-    TBuf<TPosition::VECCALC> keyPongBuf_;
-    TBuf<TPosition::VECCALC> idxPingBuf_;
-    TBuf<TPosition::VECCALC> idxPongBuf_;
+    TBuf<TPosition::VECCALC> valueBuf_;
+    TBuf<TPosition::VECCALC> idxBuf_;
     TBuf<TPosition::VECCALC> idxOutBuf_;
-    TBuf<TPosition::VECCALC> bucketBuf_;
 
-    LocalTensor<T> valuePing_;
-    LocalTensor<T> valuePong_;
-    LocalTensor<KT> keyPing_;
-    LocalTensor<KT> keyPong_;
-    LocalTensor<uint16_t> idxPing_;
-    LocalTensor<uint16_t> idxPong_;
+    LocalTensor<T> values_;
+    LocalTensor<uint16_t> indices_;
     LocalTensor<OUT_IDX_T> idxOut_;
-    LocalTensor<uint16_t> bucketState_;
 
     uint32_t blockIdx_ = 0;
     uint32_t blockDim_ = 0;
     uint32_t segmentLen_ = 0;
     uint32_t segmentsPerBatch_ = 0;
     uint32_t batchNum_ = 0;
-    uint32_t bucketNum_ = 0;
-    uint32_t passCount_ = 0;
-    uint32_t radixBits_ = 0;
     uint32_t blockUbSize_ = 0;
     int64_t totalSegs_ = 0;
     uint32_t valueRowElems_ = 0;
-    uint32_t keyRowElems_ = 0;
     uint32_t idxRowElems_ = 0;
     uint32_t idxOutRowElems_ = 0;
-    uint32_t bucketRowElems_ = 0;
 };
 
-template <typename T, typename KT, typename OUT_IDX_T, bool IsDescend>
-__aicore__ inline uint32_t SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::AlignUpBytes(uint32_t bytes) const
+template <typename T, typename OUT_IDX_T, bool IsDescend>
+__aicore__ inline uint32_t SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::AlignUpBytes(uint32_t bytes) const
 {
     if (blockUbSize_ == 0) {
         return bytes;
@@ -96,16 +73,16 @@ __aicore__ inline uint32_t SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend
     return ((bytes + blockUbSize_ - 1U) / blockUbSize_) * blockUbSize_;
 }
 
-template <typename T, typename KT, typename OUT_IDX_T, bool IsDescend>
-__aicore__ inline uint32_t SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::GetRowElems(
+template <typename T, typename OUT_IDX_T, bool IsDescend>
+__aicore__ inline uint32_t SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::GetRowElems(
     uint32_t elemCount, uint32_t elemBytes) const
 {
     uint32_t rowBytes = AlignUpBytes(elemCount * elemBytes);
     return rowBytes / elemBytes;
 }
 
-template <typename T, typename KT, typename OUT_IDX_T, bool IsDescend>
-__aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR idx,
+template <typename T, typename OUT_IDX_T, bool IsDescend>
+__aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR idx,
     GM_ADDR workspace, const SortRegBaseTilingData *tilingData, TPipe *pipe)
 {
     (void)workspace;
@@ -119,46 +96,31 @@ __aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::I
     segmentLen_ = tilingData_->numTileDataSize;
     segmentsPerBatch_ = tilingData_->keyParams0;
     batchNum_ = tilingData_->keyParams1;
-    bucketNum_ = tilingData_->keyParams2;
-    passCount_ = tilingData_->keyParams3;
-    radixBits_ = tilingData_->keyParams4;
     blockUbSize_ = Ops::Base::GetUbBlockSize();
     totalSegs_ = tilingData_->unsortedDimNum;
     valueRowElems_ = GetRowElems(segmentLen_, sizeof(T));
-    keyRowElems_ = GetRowElems(segmentLen_, sizeof(KT));
     idxRowElems_ = GetRowElems(segmentLen_, sizeof(uint16_t));
     idxOutRowElems_ = GetRowElems(segmentLen_, sizeof(OUT_IDX_T));
-    bucketRowElems_ = GetRowElems(bucketNum_, sizeof(uint16_t));
 
     inputXGm_.SetGlobalBuffer((__gm__ T *)x);
     outValueGm_.SetGlobalBuffer((__gm__ T *)y);
     outIdxGm_.SetGlobalBuffer((__gm__ OUT_IDX_T *)idx);
 
-    if (segmentLen_ == 0 || segmentsPerBatch_ == 0 || bucketNum_ == 0 || passCount_ == 0) {
+    if (segmentLen_ == 0 || segmentsPerBatch_ == 0) {
         return;
     }
 
-    pipe_->InitBuffer(valuePingBuf_, segmentsPerBatch_ * valueRowElems_ * sizeof(T));
-    pipe_->InitBuffer(valuePongBuf_, segmentsPerBatch_ * valueRowElems_ * sizeof(T));
-    pipe_->InitBuffer(keyPingBuf_, segmentsPerBatch_ * keyRowElems_ * sizeof(KT));
-    pipe_->InitBuffer(keyPongBuf_, segmentsPerBatch_ * keyRowElems_ * sizeof(KT));
-    pipe_->InitBuffer(idxPingBuf_, segmentsPerBatch_ * idxRowElems_ * sizeof(uint16_t));
-    pipe_->InitBuffer(idxPongBuf_, segmentsPerBatch_ * idxRowElems_ * sizeof(uint16_t));
+    pipe_->InitBuffer(valueBuf_, segmentsPerBatch_ * valueRowElems_ * sizeof(T));
+    pipe_->InitBuffer(idxBuf_, segmentsPerBatch_ * idxRowElems_ * sizeof(uint16_t));
     pipe_->InitBuffer(idxOutBuf_, segmentsPerBatch_ * idxOutRowElems_ * sizeof(OUT_IDX_T));
-    pipe_->InitBuffer(bucketBuf_, segmentsPerBatch_ * bucketRowElems_ * sizeof(uint16_t));
 
-    valuePing_ = valuePingBuf_.Get<T>();
-    valuePong_ = valuePongBuf_.Get<T>();
-    keyPing_ = keyPingBuf_.Get<KT>();
-    keyPong_ = keyPongBuf_.Get<KT>();
-    idxPing_ = idxPingBuf_.Get<uint16_t>();
-    idxPong_ = idxPongBuf_.Get<uint16_t>();
+    values_ = valueBuf_.Get<T>();
+    indices_ = idxBuf_.Get<uint16_t>();
     idxOut_ = idxOutBuf_.Get<OUT_IDX_T>();
-    bucketState_ = bucketBuf_.Get<uint16_t>();
 }
 
-template <typename T, typename KT, typename OUT_IDX_T, bool IsDescend>
-__aicore__ inline uint32_t SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::ComputeValidSegs(uint32_t batchId) const
+template <typename T, typename OUT_IDX_T, bool IsDescend>
+__aicore__ inline uint32_t SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::ComputeValidSegs(uint32_t batchId) const
 {
     int64_t segStart = static_cast<int64_t>(batchId) * static_cast<int64_t>(segmentsPerBatch_);
     int64_t segRemain = totalSegs_ - segStart;
@@ -171,155 +133,71 @@ __aicore__ inline uint32_t SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend
     return static_cast<uint32_t>(segRemain);
 }
 
-template <typename T, typename KT, typename OUT_IDX_T, bool IsDescend>
-__aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::LoadBatch(int64_t segStart,
+template <typename T, typename OUT_IDX_T, bool IsDescend>
+__aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::LoadBatch(int64_t segStart,
     uint32_t validSegs)
 {
-    uint32_t elemCount = validSegs * segmentLen_;
-    if (elemCount == 0 || validSegs == 0) {
+    if (validSegs == 0) {
         return;
     }
     DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
     DataCopyExtParams copyParam{1, static_cast<uint32_t>(segmentLen_ * sizeof(T)), 0, 0, 0};
     for (uint32_t seg = 0; seg < validSegs; ++seg) {
         int64_t gmOffset = (segStart + static_cast<int64_t>(seg)) * static_cast<int64_t>(segmentLen_);
-        DataCopyPad(valuePing_[seg * valueRowElems_], inputXGm_[gmOffset], copyParam, padParams);
+        DataCopyPad(values_[seg * valueRowElems_], inputXGm_[gmOffset], copyParam, padParams);
     }
     event_t eventId = static_cast<event_t>(pipe_->FetchEventID(HardEvent::MTE2_S));
     SetFlag<HardEvent::MTE2_S>(eventId);
     WaitFlag<HardEvent::MTE2_S>(eventId);
 }
 
-template <typename T, typename KT, typename OUT_IDX_T, bool IsDescend>
-__aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::InitLocalIndices(uint32_t validSegs)
+template <typename T, typename OUT_IDX_T, bool IsDescend>
+__aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::InitIndices(uint32_t validSegs)
 {
-    __ubuf__ uint16_t *idxPingPtr = (__ubuf__ uint16_t *)idxPing_.GetPhyAddr();
+    __ubuf__ uint16_t *idxPtr = (__ubuf__ uint16_t *)indices_.GetPhyAddr();
     for (uint32_t seg = 0; seg < validSegs; ++seg) {
-        uint32_t base = seg * idxRowElems_;
-        for (uint32_t j = 0; j < segmentLen_; ++j) {
-            idxPingPtr[base + j] = static_cast<uint16_t>(j);
-        }
-    }
-}
-
-template <typename T, typename KT, typename OUT_IDX_T, bool IsDescend>
-__aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::TransformKeys(uint32_t validSegs)
-{
-    __ubuf__ T *valuePingPtr = (__ubuf__ T *)valuePing_.GetPhyAddr();
-    __ubuf__ KT *keyPingPtr = (__ubuf__ KT *)keyPing_.GetPhyAddr();
-    for (uint32_t seg = 0; seg < validSegs; ++seg) {
-        uint32_t valueBase = seg * valueRowElems_;
-        uint32_t keyBase = seg * keyRowElems_;
-        for (uint32_t j = 0; j < segmentLen_; ++j) {
-            KT key = static_cast<KT>(valuePingPtr[valueBase + j]);
-            if constexpr (IsSameType<T, int8_t>::value || IsSameType<T, int16_t>::value ||
-                IsSameType<T, int32_t>::value || IsSameType<T, int64_t>::value) {
-                key ^= static_cast<KT>(static_cast<KT>(1) << (sizeof(KT) * 8 - 1));
-            }
-            if constexpr (IsDescend) {
-                key = ~key;
-            }
-            keyPingPtr[keyBase + j] = key;
-        }
-    }
-}
-
-template <typename T, typename KT, typename OUT_IDX_T, bool IsDescend>
-__aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::ClearBucketState(uint32_t validSegs)
-{
-    uint32_t bucketCount = validSegs * bucketRowElems_;
-    Duplicate(bucketState_, static_cast<uint16_t>(0), bucketCount);
-    event_t eventId = static_cast<event_t>(pipe_->FetchEventID(HardEvent::V_S));
-    SetFlag<HardEvent::V_S>(eventId);
-    WaitFlag<HardEvent::V_S>(eventId);
-}
-
-template <typename T, typename KT, typename OUT_IDX_T, bool IsDescend>
-__aicore__ inline uint32_t SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::ExtractDigit(KT key,
-    uint32_t passId) const
-{
-    uint32_t shift = passId * radixBits_;
-    return static_cast<uint32_t>((key >> shift) & static_cast<KT>(bucketNum_ - 1));
-}
-
-template <typename T, typename KT, typename OUT_IDX_T, bool IsDescend>
-__aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::BuildSegmentedHistogram(
-    uint32_t passId, uint32_t validSegs)
-{
-    __ubuf__ KT *keyPingPtr = (__ubuf__ KT *)keyPing_.GetPhyAddr();
-    __ubuf__ uint16_t *bucketPtr = (__ubuf__ uint16_t *)bucketState_.GetPhyAddr();
-    for (uint32_t seg = 0; seg < validSegs; ++seg) {
-        uint32_t keyBase = seg * keyRowElems_;
-        uint32_t bucketBase = seg * bucketRowElems_;
-        for (uint32_t j = 0; j < segmentLen_; ++j) {
-            uint32_t digit = ExtractDigit(keyPingPtr[keyBase + j], passId);
-            uint16_t count = bucketPtr[bucketBase + digit];
-            bucketPtr[bucketBase + digit] = static_cast<uint16_t>(count + 1);
-        }
-    }
-}
-
-template <typename T, typename KT, typename OUT_IDX_T, bool IsDescend>
-__aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::BuildSegmentedPrefix(uint32_t validSegs)
-{
-    __ubuf__ uint16_t *bucketPtr = (__ubuf__ uint16_t *)bucketState_.GetPhyAddr();
-    for (uint32_t seg = 0; seg < validSegs; ++seg) {
-        uint32_t bucketBase = seg * bucketRowElems_;
-        uint16_t running = 0;
-        for (uint32_t bucket = 0; bucket < bucketNum_; ++bucket) {
-            uint16_t count = bucketPtr[bucketBase + bucket];
-            bucketPtr[bucketBase + bucket] = running;
-            running = static_cast<uint16_t>(running + count);
-        }
-    }
-}
-
-template <typename T, typename KT, typename OUT_IDX_T, bool IsDescend>
-__aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::StableSegmentedScatter(
-    uint32_t passId, uint32_t validSegs)
-{
-    __ubuf__ T *valuePingPtr = (__ubuf__ T *)valuePing_.GetPhyAddr();
-    __ubuf__ T *valuePongPtr = (__ubuf__ T *)valuePong_.GetPhyAddr();
-    __ubuf__ KT *keyPingPtr = (__ubuf__ KT *)keyPing_.GetPhyAddr();
-    __ubuf__ KT *keyPongPtr = (__ubuf__ KT *)keyPong_.GetPhyAddr();
-    __ubuf__ uint16_t *idxPingPtr = (__ubuf__ uint16_t *)idxPing_.GetPhyAddr();
-    __ubuf__ uint16_t *idxPongPtr = (__ubuf__ uint16_t *)idxPong_.GetPhyAddr();
-    __ubuf__ uint16_t *bucketPtr = (__ubuf__ uint16_t *)bucketState_.GetPhyAddr();
-    for (uint32_t seg = 0; seg < validSegs; ++seg) {
-        uint32_t valueBase = seg * valueRowElems_;
-        uint32_t keyBase = seg * keyRowElems_;
         uint32_t idxBase = seg * idxRowElems_;
-        uint32_t bucketBase = seg * bucketRowElems_;
         for (uint32_t j = 0; j < segmentLen_; ++j) {
-            KT key = keyPingPtr[keyBase + j];
-            uint32_t digit = ExtractDigit(key, passId);
-            uint16_t pos = bucketPtr[bucketBase + digit];
-            bucketPtr[bucketBase + digit] = static_cast<uint16_t>(pos + 1);
-            valuePongPtr[valueBase + pos] = valuePingPtr[valueBase + j];
-            keyPongPtr[keyBase + pos] = key;
-            idxPongPtr[idxBase + pos] = idxPingPtr[idxBase + j];
+            idxPtr[idxBase + j] = static_cast<uint16_t>(j);
         }
     }
 }
 
-template <typename T, typename KT, typename OUT_IDX_T, bool IsDescend>
-__aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::SwapPingPong()
+template <typename T, typename OUT_IDX_T, bool IsDescend>
+__aicore__ inline bool SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::NeedSwap(T left, T right) const
 {
-    LocalTensor<T> valueTmp = valuePing_;
-    valuePing_ = valuePong_;
-    valuePong_ = valueTmp;
-
-    LocalTensor<KT> keyTmp = keyPing_;
-    keyPing_ = keyPong_;
-    keyPong_ = keyTmp;
-
-    LocalTensor<uint16_t> idxTmp = idxPing_;
-    idxPing_ = idxPong_;
-    idxPong_ = idxTmp;
+    if constexpr (IsDescend) {
+        return left < right;
+    }
+    return left > right;
 }
 
-template <typename T, typename KT, typename OUT_IDX_T, bool IsDescend>
-__aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::StoreBatch(int64_t segStart,
+template <typename T, typename OUT_IDX_T, bool IsDescend>
+__aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::OddEvenPass(
+    uint32_t validSegs, uint32_t startOffset)
+{
+    __ubuf__ T *valuePtr = (__ubuf__ T *)values_.GetPhyAddr();
+    __ubuf__ uint16_t *idxPtr = (__ubuf__ uint16_t *)indices_.GetPhyAddr();
+    for (uint32_t seg = 0; seg < validSegs; ++seg) {
+        uint32_t valueBase = seg * valueRowElems_;
+        uint32_t idxBase = seg * idxRowElems_;
+        for (uint32_t j = startOffset; j + 1 < segmentLen_; j += 2) {
+            T leftValue = valuePtr[valueBase + j];
+            T rightValue = valuePtr[valueBase + j + 1];
+            if (NeedSwap(leftValue, rightValue)) {
+                valuePtr[valueBase + j] = rightValue;
+                valuePtr[valueBase + j + 1] = leftValue;
+
+                uint16_t tmpIdx = idxPtr[idxBase + j];
+                idxPtr[idxBase + j] = idxPtr[idxBase + j + 1];
+                idxPtr[idxBase + j + 1] = tmpIdx;
+            }
+        }
+    }
+}
+
+template <typename T, typename OUT_IDX_T, bool IsDescend>
+__aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::StoreBatch(int64_t segStart,
     uint32_t validSegs)
 {
     if (validSegs == 0) {
@@ -327,16 +205,16 @@ __aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::S
     }
     DataCopyExtParams valueCopyParam{1, static_cast<uint32_t>(segmentLen_ * sizeof(T)), 0, 0, 0};
     DataCopyExtParams idxCopyParam{1, static_cast<uint32_t>(segmentLen_ * sizeof(OUT_IDX_T)), 0, 0, 0};
-    __ubuf__ uint16_t *idxPingPtr = (__ubuf__ uint16_t *)idxPing_.GetPhyAddr();
+    __ubuf__ uint16_t *idxPtr = (__ubuf__ uint16_t *)indices_.GetPhyAddr();
     __ubuf__ OUT_IDX_T *idxOutPtr = (__ubuf__ OUT_IDX_T *)idxOut_.GetPhyAddr();
     for (uint32_t seg = 0; seg < validSegs; ++seg) {
         int64_t gmOffset = (segStart + static_cast<int64_t>(seg)) * static_cast<int64_t>(segmentLen_);
         uint32_t valueBase = seg * valueRowElems_;
         uint32_t idxBase = seg * idxRowElems_;
         uint32_t idxOutBase = seg * idxOutRowElems_;
-        DataCopyPad(outValueGm_[gmOffset], valuePing_[valueBase], valueCopyParam);
+        DataCopyPad(outValueGm_[gmOffset], values_[valueBase], valueCopyParam);
         for (uint32_t j = 0; j < segmentLen_; ++j) {
-            idxOutPtr[idxOutBase + j] = static_cast<OUT_IDX_T>(idxPingPtr[idxBase + j]);
+            idxOutPtr[idxOutBase + j] = static_cast<OUT_IDX_T>(idxPtr[idxBase + j]);
         }
         event_t eventId = static_cast<event_t>(pipe_->FetchEventID(HardEvent::S_MTE3));
         SetFlag<HardEvent::S_MTE3>(eventId);
@@ -348,8 +226,8 @@ __aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::S
     WaitFlag<HardEvent::MTE3_S>(eventId);
 }
 
-template <typename T, typename KT, typename OUT_IDX_T, bool IsDescend>
-__aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::Process()
+template <typename T, typename OUT_IDX_T, bool IsDescend>
+__aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::Process()
 {
     if (blockIdx_ >= blockDim_ || segmentLen_ == 0 || segmentsPerBatch_ == 0) {
         return;
@@ -361,14 +239,10 @@ __aicore__ inline void SortRadixSmallAxisBatched<T, KT, OUT_IDX_T, IsDescend>::P
         }
         int64_t segStart = static_cast<int64_t>(batchId) * static_cast<int64_t>(segmentsPerBatch_);
         LoadBatch(segStart, validSegs);
-        InitLocalIndices(validSegs);
-        TransformKeys(validSegs);
-        for (uint32_t passId = 0; passId < passCount_; ++passId) {
-            ClearBucketState(validSegs);
-            BuildSegmentedHistogram(passId, validSegs);
-            BuildSegmentedPrefix(validSegs);
-            StableSegmentedScatter(passId, validSegs);
-            SwapPingPong();
+        InitIndices(validSegs);
+        for (uint32_t round = 0; round < segmentLen_; ++round) {
+            OddEvenPass(validSegs, 1);
+            OddEvenPass(validSegs, 0);
         }
         StoreBatch(segStart, validSegs);
     }

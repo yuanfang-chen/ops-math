@@ -388,27 +388,24 @@ uint32_t ComputeSmallAxisRowBytes(uint32_t elemCount, uint32_t elemBytes, uint32
 
 uint32_t ComputeSmallAxisBytesPerSeg(const SortTileInfo &sortTileInfo, uint32_t keyBytes, uint32_t bucketNum)
 {
+    (void)keyBytes;
+    (void)bucketNum;
     if (sortTileInfo.blockUbSize == 0) {
         return 0;
     }
     const uint32_t BLOCK_UB = sortTileInfo.blockUbSize;
-    // Small-axis path UB budget uses BLOCK_UB = Ops::Base::GetUbBlockSize() as the
-    // unified alignment granularity for every row stride and per-segment buffer size.
+    // Stable small-axis path uses a compact UB layout:
+    // values[seg][elem] + local indices[seg][elem] + output-index scratch[seg][elem].
     uint32_t segmentLen = static_cast<uint32_t>(sortTileInfo.sortAxisNum);
     uint32_t valueRowBytes = ComputeSmallAxisRowBytes(segmentLen, sortTileInfo.dtypeSize, BLOCK_UB);
-    uint32_t keyRowBytes = ComputeSmallAxisRowBytes(segmentLen, keyBytes, BLOCK_UB);
     uint32_t idxRowBytes = ComputeSmallAxisRowBytes(segmentLen, SMALL_AXIS_LOCAL_INDEX_BYTES, BLOCK_UB);
     uint32_t idxOutRowBytes = ComputeSmallAxisRowBytes(segmentLen, sortTileInfo.y2DtypeSize, BLOCK_UB);
-    uint32_t bucketRowBytes = ComputeSmallAxisRowBytes(bucketNum, SMALL_AXIS_BUCKET_COUNTER_BYTES, BLOCK_UB);
-    if (valueRowBytes == 0 || keyRowBytes == 0 || idxRowBytes == 0 || idxOutRowBytes == 0 || bucketRowBytes == 0) {
+    if (valueRowBytes == 0 || idxRowBytes == 0 || idxOutRowBytes == 0) {
         return 0;
     }
 
-    uint64_t bytesPerSeg = static_cast<uint64_t>(CONST_2) *
-                           (static_cast<uint64_t>(valueRowBytes) + static_cast<uint64_t>(keyRowBytes) +
-                               static_cast<uint64_t>(idxRowBytes)) +
-                           static_cast<uint64_t>(idxOutRowBytes) +
-                           static_cast<uint64_t>(bucketRowBytes);
+    uint64_t bytesPerSeg = static_cast<uint64_t>(valueRowBytes) + static_cast<uint64_t>(idxRowBytes) +
+                           static_cast<uint64_t>(idxOutRowBytes);
     if (bytesPerSeg > static_cast<uint64_t>(std::numeric_limits<uint32_t>::max())) {
         return 0;
     }
