@@ -73,9 +73,8 @@ elif [ "$1" = "build" ]; then
         /mnt/workspace/gitCode/l_soda/ops-math/build_out/cann-ops-math-custom_linux-aarch64.run
     fi
     exit
-elif [ $# -lt 2]; then
+elif [ $# -lt 2 ]; then
     # 执行 p2 -n 测试点编号
-    p2 -n "$1"
     TESTCASE=$((10#$1))
     NEWTEST="n"
 fi
