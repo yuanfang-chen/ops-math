@@ -605,6 +605,10 @@ public:
         int8_t tempAxis = FindOuterIndex(axis2, axis1);
         if (indexMap_[axis1] >= BLOCK_DIM_NUM) {
             copyOutParams.blockLen = tiledInShape_[indexMap_[axis1]] * ubOutStride_[axis1] * sizeof(T);
+            if (axis1 > 1) {
+                copyOutParams.blockLen = copyOutParams.blockLen - (cropOffset_[indexMap_[axis1 + 1]][0] +
+                 cropOffset_[indexMap_[axis1 + 1]][1]) * ubOutStride_[axis1 + 1] * sizeof(T);
+            }
             copyOutParams.srcStride = axis1 == 0 ? 0 : (ubOutStride_[axis1 - 1] - copyOutParams.blockLen / sizeof(T)) / BLK_ELEMS;
             copyOutParams.dstStride = axis1 == 0 ? 0 : (outStride_[axis1 - 1] - copyOutParams.blockLen / sizeof(T)) * sizeof(T);
             if (tempAxis > 0) {
