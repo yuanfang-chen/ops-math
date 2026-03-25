@@ -31,6 +31,7 @@ template <REDUCE_TPL_PARAM, uint32_t TemplateNum, uint32_t GroupIdxDtype>
 __global__ __aicore__ void grouped_bias_add_grad(
     GM_ADDR grad_y, GM_ADDR group_idx, GM_ADDR grad_bias, GM_ADDR workspace, GM_ADDR tiling)
 {
+    REGISTER_NONE_TILING;
     if constexpr (TemplateNum == static_cast<uint32_t>(GroupedBiasAddGradTilingModeArch35::IS_REDUCE_T)) {
         if (g_coreType == AIC) {
             return;
@@ -43,7 +44,6 @@ __global__ __aicore__ void grouped_bias_add_grad(
         if (userWS == nullptr) {
             return;
         }
-        REGISTER_TILING_DEFAULT(GroupedBiasAddGradARATilingData);
         GET_TILING_DATA_WITH_STRUCT(GroupedBiasAddGradARATilingData, tilingData, tiling);
 
         TPipe pipe;
@@ -75,6 +75,7 @@ __global__ __aicore__ void grouped_bias_add_grad(
             op.Process();
         }
     } else if constexpr (TemplateNum == static_cast<uint32_t>(GroupedBiasAddGradTilingModeArch35::EMPTY_TENSOR)) {
+        GET_TILING_DATA_WITH_STRUCT(GroupedBiasAddGradEmptyTensorTilingData, tilingData, tiling);
         //空tensor
     }
 }
