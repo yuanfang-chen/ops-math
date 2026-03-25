@@ -36,6 +36,8 @@ static constexpr size_t CROPS_DIM_NUM_1 = 2;
 // BUFFER分割数量
 static constexpr uint32_t LARGE_C_BUFFER_NUM = 2;
 static constexpr uint32_t LARGE_C_MAX_BUFFER_SIZE = 64 * 1024U;
+// 能切分的最外层的轴，正负数均可
+static constexpr int32_t LARGE_C_OUTMOST_CUT_AXIS = -3;
 
 // 小尾轴模板 常量
 // BUFFER分割数量
@@ -110,7 +112,7 @@ private:
     // LargeC
     ge::graphStatus moveAlignTilingBlock(
         uint32_t maxUBElements, const std::vector<uint64_t>& ubFactorAlign, const std::vector<uint64_t>& leftAlign,
-        const std::vector<uint64_t>& dimValue, B2SNDLargeCTilingData* tilingData);
+        const std::vector<uint64_t>& dimValue, int32_t minCutAxis, B2SNDLargeCTilingData* tilingData);
     // SmallC
     void SmallCSetInput(B2SNDSmallCTilingData* tilingData, size_t yAxisPerm[]);
     void SmallCDoubleTiling(uint32_t inputElements, size_t yAxisPerm[], B2SNDSmallCTilingData* tilingData);
@@ -464,20 +466,22 @@ ge::graphStatus BatchToSpaceNDTiling::ParamCheck()
 
 ge::graphStatus BatchToSpaceNDTiling::moveAlignTilingBlock(
     uint32_t maxUBElements, const std::vector<uint64_t>& ubFactorAlign, const std::vector<uint64_t>& leftAlign,
-    const std::vector<uint64_t>& dimValue, B2SNDLargeCTilingData* tilingData)
+    const std::vector<uint64_t>& dimValue, int32_t minCutAxis, B2SNDLargeCTilingData* tilingData)
 {
     uint64_t totalCount = 1;
     uint32_t restFactor = maxUBElements;
     uint32_t ubFactor = 0;
     uint32_t ubAxis = 0;
 
-    int32_t tailIdx = static_cast<int32_t>(dimValue.size()) - 1;
-    for (int32_t i = tailIdx; i >= 0; --i) {
+    int32_t rank = static_cast<int32_t>(dimValue.size());
+    int32_t tailIdx = rank - 1;
+    int32_t minIdx = std::max(0, (rank + minCutAxis) % rank);
+    for (int32_t i = tailIdx; i >= minIdx; --i) {
         ubAxis = i;
         // 尾轴要ub block对齐
         uint64_t dimVal = (i == tailIdx) ? AlignBlockElement(dimValue[i]) : dimValue[i];
-        // 塞得下
-        if (restFactor >= dimVal) {
+        // 塞得下就直接算，但最小维要做对齐处理
+        if (restFactor >= dimVal && i != minIdx) {
             // 剩余空间充足，按维度值对齐后赋值
             ubFactor = static_cast<uint32_t>(dimVal);
             restFactor /= ubFactor;
@@ -491,6 +495,7 @@ ge::graphStatus BatchToSpaceNDTiling::moveAlignTilingBlock(
         head = head == 0 ? 0 : ubFactorAlign[i] - head;
         uint64_t tail = (leftAlign[i] + dimVal) % ubFactorAlign[i];
         uint64_t middle = dimVal - head - tail;
+        restFactor = static_cast<uint32_t>(std::min(static_cast<uint64_t>(restFactor), dimVal));
         if (restFactor >= ubFactorAlign[i]) {
             // 超过对齐值，按对齐值倍数分组
             ubFactor = Ops::Base::FloorAlign(restFactor, static_cast<uint32_t>(ubFactorAlign[i]));
@@ -558,7 +563,8 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4LargeC()
     leftAlign[mergedInput_.rank - 1] = 0;
 
     // 分块
-    auto ret = moveAlignTilingBlock(maxUBElements, ubFactorAlign, leftAlign, dimValue, tilingData);
+    auto ret =
+        moveAlignTilingBlock(maxUBElements, ubFactorAlign, leftAlign, dimValue, LARGE_C_OUTMOST_CUT_AXIS, tilingData);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context_, "large C tiling failed"), return ret);
 
     // 分核
