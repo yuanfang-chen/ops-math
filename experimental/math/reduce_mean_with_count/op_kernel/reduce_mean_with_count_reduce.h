@@ -107,8 +107,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::SmallReduce(const Method1Bl
     PRINTF("sf_Aligned=%d, VECTOR_OP_MASK_LENGTH / sizeof(DTYPE)=%lu\n", sf_Aligned, VECTOR_OP_MASK_LENGTH / sizeof(DTYPE));
     PRINTF("x_count_sum A=%lu, R=%lu\n", block.A, block.R);
     DumpTensor(x_count_sum, __LINE__+20000, sfa_Aligned);
-    PRINTF("reducedTempTensor A=%lu, R=%lu\n", block.A, block.R);
-    DumpTensor(reducedTempTensor, __LINE__+20000, sfa_Aligned);
+    PRINTF("reducedTempTensor A=%lu, R=%lu, snr=%lu, sna=%lu\n", block.A, block.R, block.snR, block.snA);
+    DumpTensor(reducedTempTensor, __LINE__+20000, block.snR*block.snA*sfa_Aligned);
 
 }
 
@@ -222,7 +222,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
 template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduce(const Method1Block &block)
 {
-    LocalTensor<DTYPE> accumulatedResult = calcTmp6.Get<DTYPE>();
+    LocalTensor<DTYPE> reducedTempTensor = calcTmp6.Get<DTYPE>();
     LocalTensor<DTYPE> lastError = calcTmp4.Get<DTYPE>();
     LocalTensor<DTYPE> nextSum = calcTmp5.Get<DTYPE>();
     
@@ -245,22 +245,23 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduce(const Method1Bloc
     //     }
     // }
     DTYPE zero{0};
-    for(int a=1; a<block.snA; a++) {
+    for(int a=0; a<block.snA; a++) {
         AscendC::Duplicate(lastError, zero, tilingData->sfa_AlignedToVectorW);
-        for(int r=0; r<block.snR; r++) {
-            AscendC::LocalTensor<DTYPE> x = accumulatedResult[(a+r*block.snA) * tilingData->sfa_AlignedToVectorW];
+        LocalTensor<DTYPE> firstRow = reducedTempTensor[a* tilingData->sfa_AlignedToVectorW];
+        for(int r=1; r<block.snR; r++) {
+            AscendC::LocalTensor<DTYPE> x = firstRow[r*block.snA * tilingData->sfa_AlignedToVectorW];
             AscendC::Sub(x, x, lastError, length);
-            AscendC::Add(nextSum, accumulatedResult, x, length);
+            AscendC::Add(nextSum, firstRow, x, length);
 
-            AscendC::Sub(lastError, nextSum, accumulatedResult, length);
+            AscendC::Sub(lastError, nextSum, firstRow, length);
             AscendC::Sub(lastError, lastError, x, length);
 
-            AscendC::DataCopy(accumulatedResult, nextSum, length);
+            AscendC::DataCopy(firstRow, nextSum, length);
         }
     }
 
     PRINTF("bigReduce A=%lu, R=%lu\n", block.A, block.R);
-    DumpTensor(accumulatedResult, __LINE__+20000, block.snA*tilingData->sfa_AlignedToVectorW);
+    DumpTensor(reducedTempTensor, __LINE__+20000, block.snA*tilingData->sfa_AlignedToVectorW);
 }
 
 // 结果存放在reducedTempTensor中，长度为n_a * tilingData->innerACntAligned

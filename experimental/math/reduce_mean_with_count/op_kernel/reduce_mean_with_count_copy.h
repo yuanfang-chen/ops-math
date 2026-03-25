@@ -88,7 +88,8 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInSmallBlock(
         AscendC::Duplicate<T>(count_sum[begin], 1, len2);
     }
 
-    
+    PRINTF("x[local_offset=%lu]\n", local_offset);
+    DumpTensor(x[local_offset], __LINE__+20000, local_len);
 }
 
 template <typename T, typename DTYPE>

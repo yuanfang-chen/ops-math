@@ -16,13 +16,13 @@
 #include "reduce_mean_with_count.h"
 
 
-template <typename D_T_X, int METHOD>
+template <typename D_T_X>
 __global__ __aicore__ void reduce_mean_with_count(GM_ADDR x, GM_ADDR count, GM_ADDR count_sum, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     REGISTER_TILING_DEFAULT(ReduceMeanWithCountTilingData);
     GET_TILING_DATA_WITH_STRUCT(ReduceMeanWithCountTilingData, tilingData, tiling);
-
-    if constexpr (METHOD == REDUCE_MEAN_WITH_COUNT_MEHOD_A) {
+    AscendC::PRINTF("METHOD == %d", tilingData.method);
+    if (tilingData.method == REDUCE_MEAN_WITH_COUNT_MEHOD_0) {
         if constexpr(std::is_same<D_T_X, float>::value) {
             NsReduceMeanWithCount::ReduceMeanWithCount<float, float> op;
             op.InitA(x, count, count_sum, y, workspace, &tilingData);
@@ -41,7 +41,7 @@ __global__ __aicore__ void reduce_mean_with_count(GM_ADDR x, GM_ADDR count, GM_A
             op.InitA(x, count, count_sum, y, workspace, &tilingData);
             op.ProcessA();
         }
-    } else if constexpr (METHOD == REDUCE_MEAN_WITH_COUNT_MEHOD_B) {
+    } else if (tilingData.method == REDUCE_MEAN_WITH_COUNT_MEHOD_1) {
         if constexpr(std::is_same<D_T_X, float>::value) {
             NsReduceMeanWithCount::ReduceMeanWithCount<float, float> op;
             op.InitB(x, count, count_sum, y, workspace, &tilingData);

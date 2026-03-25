@@ -25,8 +25,9 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
     GM_ADDR x, GM_ADDR count, GM_ADDR count_sum, GM_ADDR y, GM_ADDR workspace,
     const ReduceMeanWithCountTilingData* tilingData)
 {
+    const auto blockNum = AscendC::GetBlockNum();
     const auto n_A = tilingData->n_a;
-    const auto sn_R = tilingData->n_r / AscendC::GetBlockNum();
+    const auto sn_R = (tilingData->n_r + blockNum-1) / blockNum;
 
     const int64_t fullInputBlockLen = n_A * sn_R * tilingData->sf_AlignedToVectorW;
     const int64_t reduce1BlockLen = n_A * sn_R * tilingData->sfa_AlignedToVectorW;
@@ -121,19 +122,28 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitB(
     GM_ADDR x, GM_ADDR count, GM_ADDR count_sum, GM_ADDR y, GM_ADDR workspace,
     const ReduceMeanWithCountTilingData* tilingData)
 {
-    const auto n_A = tilingData->n_a;
-    const auto sn_R = tilingData->n_r / AscendC::GetBlockNum();
+    const auto blockNum = AscendC::GetBlockNum();
+    const auto sn_A = (tilingData->n_a + blockNum - 1) / blockNum;
+    const auto sn_R = tilingData->n_r;
 
-    const int64_t fullInputBlockLen = n_A * sn_R * tilingData->sf_AlignedToVectorW;
-    const int64_t reduce1BlockLen = n_A * sn_R * tilingData->sfa_AlignedToVectorW;
+    const int64_t fullInputBlockLen = sn_A * sn_R * tilingData->sf_AlignedToVectorW;
+    const int64_t reduce1BlockLen = sn_A * sn_R * tilingData->sfa_AlignedToVectorW;
     const int64_t reduce2BlockLen = 2 * tilingData->sfa_AlignedToVectorW;
-    const int64_t outBlockLen = n_A * tilingData->sfa_AlignedToVectorW;
+    const int64_t outBlockLen = sn_A * tilingData->sfa_AlignedToVectorW;
 
     const int64_t blockIdx = AscendC::GetBlockIdx();
 
     xGm.SetGlobalBuffer((__gm__ T*)x);
     countGm.SetGlobalBuffer((__gm__ T*)count);
     countSumGm.SetGlobalBuffer((__gm__ T*)count_sum);
+    yGM.SetGlobalBuffer((__gm__ T*)y);
+    if(blockIdx==0) {
+        AscendC::Fill<T>(yGM, tilingData->ylen, 0);
+        AscendC::TEventID eventIdMTE3ToMTE2 = GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE3_MTE2);
+        AscendC::SetFlag<AscendC::HardEvent::MTE3_MTE2>(eventIdMTE3ToMTE2);
+        AscendC::WaitFlag<AscendC::HardEvent::MTE3_MTE2>(eventIdMTE3ToMTE2);
+    }
+    
     pipe_.InitBuffer(inputQueueX_, DOUBLE_BUFFER_NUM, fullInputBlockLen * sizeof(T));
     pipe_.InitBuffer(inputQueueCount_, DOUBLE_BUFFER_NUM, fullInputBlockLen * sizeof(T));
     pipe_.InitBuffer(inputQueueCountSum_, DOUBLE_BUFFER_NUM, fullInputBlockLen * sizeof(T));
@@ -147,7 +157,8 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitB(
 
     pipe_.InitBuffer(calcTmp4, fullInputBlockLen * sizeof(DTYPE));
     pipe_.InitBuffer(calcTmp5, fullInputBlockLen * sizeof(DTYPE));
-    
+    pipe_.InitBuffer(calcTmp6, reduce1BlockLen * sizeof(DTYPE));
+    pipe_.InitBuffer(calcTmp7, reduce2BlockLen * sizeof(DTYPE));
     pipe_.InitBuffer(calcTmp8, outBlockLen * sizeof(DTYPE));
     pipe_.InitBuffer(calcTmp9, outBlockLen * sizeof(DTYPE));
     pipe_.InitBuffer(calcTmp10, outBlockLen * sizeof(DTYPE));
@@ -169,6 +180,8 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessB()
 
         method1Block.A = A + current_sn_a_small * AscendC::GetBlockIdx() + AscendC::Std::min(static_cast<uint64_t>(AscendC::GetBlockIdx()), current_big_cores);
         method1Block.snA = current_sn_a_small + (AscendC::GetBlockIdx() < current_big_cores ? 1 : 0);
+
+        PRINTF("snA == %ld\n", method1Block.snA);
         
         if(method1Block.snA > 0) {
             ClearAccumulatedSum(method1Block);

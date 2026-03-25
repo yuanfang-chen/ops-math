@@ -522,7 +522,7 @@ static BigBlockInfo SearchBigBlockInfo(
 
     int64_t n_r = 1, best_n_r=1;
     int64_t N_r=smallBlockInfo.N_r, N_a=smallBlockInfo.N_a, sfa=smallBlockInfo.sfa;
-    uint32_t currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_B;
+    uint32_t currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_1;
     double lossB, minLoss = std::numeric_limits<double>::max();
 
     int64_t C = std::min(CalcC(ubSize, elementSize1, elementSize2, smallBlockInfo.s*smallBlockInfo.f, sfa), N_r*N_a);
@@ -537,14 +537,14 @@ static BigBlockInfo SearchBigBlockInfo(
         // if(lossA < lossB) {
             // if(lossA < minLoss) {
             //     minLoss = lossA;
-            //     currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_A;
+            //     currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_0;
             //     best_n_r = n_r;
             // }
         // } else {
         //     // 相同情况用B，因为归约核心利用率低
             if(lossB < minLoss) {
                 minLoss = lossB;
-                currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_B;
+                currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_1;
                 best_n_r = n_r;
             }
         // }
@@ -931,10 +931,10 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     SmallBlockInfo smallBlockInfo = SearchSmallBlockInfo(elementSizeT, elementSizeD, mergedDimInfo);
 
     // 搜索大分块
-    uint32_t optimumMethod;
+    uint32_t optimalMethod;
     // uint64_t ubSize, uint64_t elementSize1, uint64_t elementSize2, uint64_t sfa, int64_t coreNum, int64_t N_r, int64_t N_a, int &optimumMethod
     BigBlockInfo bigBlockInfo = SearchBigBlockInfo(
-        ubSize, elementSizeD, elementSizeT, coreNum, smallBlockInfo, optimumMethod
+        ubSize, elementSizeD, elementSizeT, coreNum, smallBlockInfo, optimalMethod
     );
 
     coreNum = static_cast<int32_t>(std::min(bigBlockInfo.n_r, static_cast<size_t>(coreNum)));
@@ -942,9 +942,6 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     context->SetBlockDim(coreNum);
 
     
-    // tilingKey
-    uint32_t D_T_X = static_cast<int>(dataTypeT);
-    ASCENDC_TPL_SEL_PARAM(context, D_T_X, optimumMethod);
 
     // 输出 tiling data
     ReduceMeanWithCountTilingData* tiling = context->GetTilingData<ReduceMeanWithCountTilingData>();
@@ -958,13 +955,19 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     FillTilingInfo(elementSizeT, smallBlockInfo, bigBlockInfo, mergedDimInfo, tiling);
 
     // 分配GlobalMemory
-    if(optimumMethod == REDUCE_MEAN_WITH_COUNT_MEHOD_A) {
+    if(optimalMethod == REDUCE_MEAN_WITH_COUNT_MEHOD_0) {
         OP_CHECK_IF(
             AllocateWorkSpaceForMethodA(context, coreNum, elementSizeD, smallBlockInfo, tiling) != ge::GRAPH_SUCCESS,
             OP_LOGE(context, "AllocateWorkSpace error"),
             return ge::GRAPH_FAILED
         );
     }
+
+    tiling->method = optimalMethod;
+
+    // tilingKey
+    uint32_t D_T_X = static_cast<int>(dataTypeT);
+    ASCENDC_TPL_SEL_PARAM(context, D_T_X);
 
     OP_LOGD(context, "TileFinished");
 // 输出大分块、小分块、tilingData信息用于调试
@@ -1047,6 +1050,7 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     std::cout << "  n_r: " << tiling->n_r << std::endl;
     std::cout << "  n_a: " << tiling->n_a << std::endl;
     std::cout << "  ylen: " << tiling->ylen << std::endl;
+    std::cout << "method == " << optimalMethod << std::endl;
     
     std::cout << "====================================================" << std::endl;
 

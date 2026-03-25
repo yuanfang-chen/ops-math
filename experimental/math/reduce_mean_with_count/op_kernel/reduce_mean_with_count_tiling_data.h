@@ -51,5 +51,6 @@ struct ReduceMeanWithCountTilingData {
     uint64_t N_r, N_a;
     uint64_t n_r, n_a;
     int64_t ylen;
+    int method;
 };
 #endif
