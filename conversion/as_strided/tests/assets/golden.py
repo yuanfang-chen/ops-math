@@ -38,8 +38,7 @@ dtype_width_map = {
     "bool": 1,
     "float8_e5m2": 1,
     "float8_e4m3fn": 1,
-    "hifloat8": 1,
-    None: 0
+    "hifloat8": 1
 }
 
 def as_strided_golden(x, size, stride, storage_offset=None,
@@ -53,6 +52,8 @@ def as_strided_golden(x, size, stride, storage_offset=None,
   	    input_dtypes, output_dtypes.
   	'''
     dtype_name = x.dtype.name
+    if dtype_name not in dtype_width_map:
+        raise ValueError(f"Unsupported dtype: {dtype_name}")
     storage_offset = storage_offset[0] if storage_offset else 0
     ori_dtype = kwargs.get("input_dtypes", ["float32"])[0]
     

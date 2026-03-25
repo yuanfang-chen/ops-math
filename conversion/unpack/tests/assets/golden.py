@@ -18,8 +18,8 @@ __golden__ = {
 }
   	
 def unpack_golden(x,
-                 num: int, axis: int=0,
-                 **kwargs):
+                  num: int, axis: int=0,
+                  **kwargs):
     '''
     Kernel golden for unpack.
     All the parameters follow @unpack_def.cpp without outputs.
