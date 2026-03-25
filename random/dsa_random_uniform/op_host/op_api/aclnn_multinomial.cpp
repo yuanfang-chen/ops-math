@@ -59,13 +59,13 @@ static const std::initializer_list<op::DataType> ASCEND910B_DTYPE_SUPPORT_LIST =
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_DOUBLE, op::DataType::DT_BF16};
 
 static inline bool CheckSocVersionGe910B(void) {
-    return GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND910B &&
-        GetCurrentPlatformInfo().GetSocVersion() <= SocVersion::ASCEND910E;
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    return curArch == NpuArch::DAV_2201 || IsRegBase(curArch);
 }
 
 static inline bool CheckSocVersionIsSupportDSA(void) {
-    return GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND910B &&
-           GetCurrentPlatformInfo().GetSocVersion() <= SocVersion::ASCEND910E;
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    return curArch == NpuArch::DAV_2201 || IsRegBase(curArch);
 }
 
 static bool CheckNotNull(const aclTensor *self, const aclTensor *out) {
@@ -177,7 +177,7 @@ const aclTensor *GetRandomUniformReplaceMentTensor(int64_t numsamples,
   const int64_t randAShape[] = {numsamples};
   auto randAShapeArray = executor->AllocIntArray(randAShape, 1);
   const aclTensor* randomUniform = nullptr;
-  if (GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND950) {
+  if (IsRegBase()) {
       int64_t alg = 1;
       uint64_t seedVal = 0;
       aclrtMemcpy(&seedVal, sizeof(uint64_t), seed->GetData(), sizeof(uint64_t), ACL_MEMCPY_DEVICE_TO_HOST);
@@ -285,7 +285,7 @@ const aclTensor *GetRandomUniformNoReplaceMentTensor(const aclTensor *selfContig
                                                const aclTensor *offset, aclOpExecutor *executor)
 {
   const aclTensor* randomUniform = nullptr;
-  if (GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND950) {
+  if (IsRegBase()) {
       int64_t alg = 1;
       uint64_t seedVal = 0;
       aclrtMemcpy(&seedVal, sizeof(uint64_t), seed->GetData(), sizeof(uint64_t), ACL_MEMCPY_DEVICE_TO_HOST);
@@ -466,9 +466,8 @@ aclnnStatus aclnnMultinomialTensorGetWorkspaceSize(const aclTensor *self, int64_
   auto offsetAddOut = AddOffsetTensor(offsetTensor, offset, uniqueExecutor.get());
   CHECK_RET(offsetAddOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-  bool isAscend950 = GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND950;
   const aclTensor *multinomialOut;
-  if ((!CheckSocVersionGe910B() && !isAscend950) || selfSize <= CPU_NPU_BOUNDARY) {
+  if (!CheckSocVersionGe910B() || selfSize <= CPU_NPU_BOUNDARY) {
     multinomialOut = l0op::MultinomialWithReplacementTensor(selfContiguous,
                                                       numsamples,
                                                       replacement,

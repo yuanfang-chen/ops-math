@@ -216,8 +216,7 @@ aclnnStatus CommonLogicGeneralNormal(
     FVector<int64_t, op::MAX_DIM_NUM> counter_vec = {0, offset};
     auto counterArr = (uniqueExecutor.get())->AllocIntArray(counter_vec.data(), counter_vec.size());
     const aclTensor* addOut = nullptr;
-    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
+    if (GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_2201 ||
         self->GetDataType() == DataType::DT_DOUBLE) {
         // 调用normal_算子kernel function(AI Cpu算子)
         auto stateLessOut = l0op::StatelessRandomNormalV2(self, keyArr, counterArr, algTensor, uniqueExecutor.get());
@@ -249,7 +248,7 @@ aclnnStatus CommonLogicGeneralNormal(
         CHECK_RET(meanFP32 != nullptr, ACLNN_ERR_INNER_NULLPTR);
         auto stdFP32 = l0op::Cast(std, DataType::DT_FLOAT, uniqueExecutor.get());
         CHECK_RET(stdFP32 != nullptr, ACLNN_ERR_INNER_NULLPTR);
-        addOut = l0op::StatelessRandomNormalV3(self, keyArr, counterArr, algTensor, mean, std, uniqueExecutor.get());
+        addOut = l0op::StatelessRandomNormalV3(self, keyArr, counterArr, algTensor, meanFP32, stdFP32, uniqueExecutor.get());
     }
     CHECK_RET(addOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
     // 固定写法，将计算结果转换成输出self的数据类型
