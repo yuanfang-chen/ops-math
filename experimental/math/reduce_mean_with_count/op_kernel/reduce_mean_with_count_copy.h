@@ -97,6 +97,9 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOut(const Method1Block
 
     LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
 
+    PRINTF("accumulatedResult A=%lu, R=%lu\n", block.A, block.R);
+    DumpTensor(accumulatedResult, __LINE__+20000, block.snA * tilingData->sfa_AlignedToVectorW);
+
     AscendC::LocalTensor<T> outputLocal = outputQueueY_.AllocTensor<T>();
     if constexpr(std::is_same<T,DTYPE>::value) {
         AscendC::DataCopy(outputLocal, accumulatedResult, block.snA * tilingData->sfa_AlignedToVectorW);

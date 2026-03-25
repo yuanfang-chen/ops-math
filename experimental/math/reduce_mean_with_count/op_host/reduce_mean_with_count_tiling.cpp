@@ -502,6 +502,9 @@ static BigBlockInfo SearchBigBlockInfo(
 
     int64_t C = std::min(CalcC(ubSize, elementSize1, elementSize2, smallBlockInfo.s*smallBlockInfo.f, sfa), N_r*N_a);
 
+    std::cout << "### ubSize=" << ubSize << std::endl;
+    std::cout << "### C=" << C << std::endl;
+
     while(n_r<=C && n_r<=N_r) {
         lossA = LossA(coreNum, N_r, N_a, C, n_r);
         lossB = LossB(coreNum, N_r, N_a, C, n_r);
@@ -815,6 +818,17 @@ static ge::graphStatus AllocateWorkSpaceForMethodA(
     // 设置总的workspace的数值大小，总的workspace空间由框架来申请并管理。
     currentWorkspace[0] = tmp + sysWorkspaceSize;
     
+std::cout << "Debug tmp calculation:" << std::endl;
+std::cout << "  sna = " << sna << std::endl;
+std::cout << "  snr = " << snr << std::endl;
+std::cout << "  sfa = " << smallBlockInfo.sfa << std::endl;
+std::cout << "  sfa_alignedD= " << sfa_alignedD << std::endl;
+std::cout << "  VECTOR_SIZE_W/elementSizeD = " << VECTOR_SIZE_W/elementSizeD << std::endl;
+std::cout << "  coreNum/2 = " << (coreNum/2) << std::endl;
+std::cout << "  elementSizeD = " << elementSizeD << std::endl;
+std::cout << "  tmp = " << sna << " * " << snr << " * " << sfa_alignedD << " * " << (coreNum/2) << " * " << elementSizeD << " = " << tmp << std::endl;
+std::cout << "  currentWorkspace = " << tmp + sysWorkspaceSize << std::endl;
+
     return ge::GRAPH_SUCCESS;
 }
 

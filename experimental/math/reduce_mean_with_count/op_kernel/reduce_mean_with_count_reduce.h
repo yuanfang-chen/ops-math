@@ -104,6 +104,12 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::SmallReduce(const Method1Bl
     } else {
         ProcessDoubleReduce(sfa, sfa_Aligned, sf_Aligned, block);
     }
+    PRINTF("sf_Aligned=%d, VECTOR_OP_MASK_LENGTH / sizeof(DTYPE)=%lu\n", sf_Aligned, VECTOR_OP_MASK_LENGTH / sizeof(DTYPE));
+    PRINTF("x_count_sum A=%lu, R=%lu\n", block.A, block.R);
+    DumpTensor(x_count_sum, __LINE__+20000, sfa_Aligned);
+    PRINTF("reducedTempTensor A=%lu, R=%lu\n", block.A, block.R);
+    DumpTensor(reducedTempTensor, __LINE__+20000, sfa_Aligned);
+
 }
 
 // 单次WholeReduceSum处理路径
@@ -237,6 +243,9 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduce(const Method1Bloc
             AscendC::DataCopy(firstRow, nextSum, length);
         }
     }
+
+    PRINTF("bigReduce A=%lu, R=%lu\n", block.A, block.R);
+    DumpTensor(reducedTempTensor, __LINE__+20000, block.snA*tilingData->sfa_AlignedToVectorW);
 }
 
 // 结果存放在reducedTempTensor中，长度为n_a * tilingData->innerACntAligned
