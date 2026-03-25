@@ -91,4 +91,22 @@ const aclTensor *Pow(const aclTensor *self, const aclTensor *exponent, aclOpExec
   }
 }
 
+const aclTensor *Pow(const aclTensor *self, const aclTensor *exponent, aclOpExecutor *executor,
+                     const op::DataType &outDtype) {
+  op::Shape broadcastShape;
+  if (!BroadcastInferShape(self->GetViewShape(), exponent->GetViewShape(), broadcastShape)) {
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Broadcast %s and %s failed.", op::ToString(self->GetViewShape()).GetString(),
+            op::ToString(exponent->GetViewShape()).GetString());
+    return nullptr;
+  }
+
+  auto powOut = executor->AllocTensor(broadcastShape, outDtype);
+  CHECK_RET(powOut != nullptr, nullptr);
+  if (IsAiCoreSupport(self)) {
+    return PowAiCore(self, exponent, powOut, executor);
+  } else {
+    return PowAiCpu(self, exponent, powOut, executor);
+  }
+}
+
 }
