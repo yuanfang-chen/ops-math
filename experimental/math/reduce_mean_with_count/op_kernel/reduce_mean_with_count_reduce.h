@@ -100,14 +100,14 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::SmallReduce(const Method1Bl
     const int32_t sfa_Aligned = tilingData->sfa_AlignedToVectorW;
     const int32_t sf_Aligned = tilingData->sf_AlignedToVectorW;
     
+    PRINTF("sf_Aligned=%d, kVectorOpDataBlockLen=%d, small_reduce_count=%d\n", sf_Aligned, kVectorOpDataBlockLen, kVectorOpDataBlockLen<=sf_Aligned?1:2);
+    PRINTF("x_count_sum A=%lu, R=%lu\n", block.A, block.R);
+    DumpTensor(x_count_sum, __LINE__+20000, sf_Aligned);
     if (sf_Aligned <= kVectorOpDataBlockLen) {
         ProcessSingleReduce(sfa, sfa_Aligned, sf_Aligned, block);
     } else {
         ProcessDoubleReduce(sfa, sfa_Aligned, sf_Aligned, block);
     }
-    PRINTF("sf_Aligned=%d, kVectorOpDataBlockLen=%d\n", sf_Aligned, kVectorOpDataBlockLen);
-    PRINTF("x_count_sum A=%lu, R=%lu\n", block.A, block.R);
-    DumpTensor(x_count_sum, __LINE__+20000, sf_Aligned);
     PRINTF("reducedTempTensor A=%lu, R=%lu\n", block.A, block.R);
     DumpTensor(reducedTempTensor, __LINE__+20000, sfa_Aligned);
 
@@ -179,6 +179,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
                     1,                                           // srcBlkStride
                     1                                            // srcRepStride
                 );
+    PRINTF("reducedTempTensor1 A=%lu, R=%lu\n", block.A, block.R);
+    DumpTensor(reduceTempTensor2, __LINE__+20000, sfa_Aligned);
                 if constexpr(sizeof(DTYPE)==2) {
                     // half第二次归约：处理sf_Aligned后256字节，128个元素
                     AscendC::WholeReduceSum(
@@ -202,6 +204,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
                         1                                            // srcRepStride
                     );
                 }
+    PRINTF("reducedTempTensor2 A=%lu, R=%lu\n", block.A, block.R);
+    DumpTensor(reduceTempTensor2, __LINE__+20000, sfa_Aligned);
             }
             
             // 合并两次归约的结果
