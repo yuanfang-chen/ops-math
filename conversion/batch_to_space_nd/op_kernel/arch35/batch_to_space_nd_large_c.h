@@ -236,68 +236,14 @@ private:
             SetEvent<HardEvent::V_MTE2>(HardEvent::V_MTE2);
         }
 
-        // 计算从最后一维开始的偏移量
-        // 偏移量0表示最后一维，偏移量1表示倒数第二维，依此类推
-        int offsetFromEnd = rank_ - 1 - ubAxis_;
-
-        // 根据rank和偏移量确定当前轴的语义
-        if (rank_ == 5) {
-            // NDHWC: [N, D, H, W, C]
-            // 偏移量: 0->C, 1->W, 2->H, 3->D, 4->N
-            switch (offsetFromEnd) {
-                case 0:
-                    DoCopyInAxisC(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                case 1:
-                    DoCopyInAxisW(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                case 2:
-                    DoCopyInAxisH(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                case 3:
-                    DoCopyInAxisD(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                case 4:
-                    DoCopyInAxisN(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                default:
-                    break;
-            }
-        } else if (rank_ == 4) {
-            // NHWC: [N, H, W, C]
-            // 偏移量: 0->C, 1->W, 2->H, 3->N
-            switch (offsetFromEnd) {
-                case 0:
-                    DoCopyInAxisC(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                case 1:
-                    DoCopyInAxisW(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                case 2:
-                    DoCopyInAxisH(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                case 3:
-                    //                    DoCopyInAxisN4(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                default:
-                    break;
-            }
-        } else if (rank_ == 3) {
-            // 假设为[N, W, C]格式
-            // 偏移量: 0->C, 1->W, 2->N
-            switch (offsetFromEnd) {
-                case 0:
-                    DoCopyInAxisC(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                case 1:
-                    DoCopyInAxisW(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                case 2:
-                    DoCopyInAxisN3(src, outIndex, inIndex, ubAxisInCopyNum, idx);
-                    break;
-                default:
-                    break;
-            }
+        if (ubAxis_ == rank_ - 1) {
+            DoCopyInAxisC(src, outIndex, inIndex, ubAxisInCopyNum, idx);
+        } else if (ubAxis_ == rank_ - 2) {
+            DoCopyInAxisW(src, outIndex, inIndex, ubAxisInCopyNum, idx);
+        } else if (ubAxis_ == rank_ - 3 && rank_ == 3) {
+            DoCopyInAxisN3(src, outIndex, inIndex, ubAxisInCopyNum, idx);
+        } else if (ubAxis_ == rank_ - 3 && rank_ >= 4) { // H轴
+            DoCopyInAxisH(src, outIndex, inIndex, ubAxisInCopyNum, idx);
         }
     }
 
@@ -585,20 +531,6 @@ private:
         // 更新索引
         outIndex[rank_ - 2] = 0;
         updateOutIndexByCarry(outIndex, curUbFactor, rank_ - 3);
-    }
-
-    __aicore__ inline void DoCopyInAxisD(
-        const LocalTensor<T>& src, uint64_t* outIndex, uint64_t* inIndex, uint32_t& ubAxisInCopyNum, uint32_t idx)
-    {
-        // TODO: Implement D axis copy logic
-        // This is a placeholder for the D dimension in NDHWC format
-    }
-
-    __aicore__ inline void DoCopyInAxisN(
-        const LocalTensor<T>& src, uint64_t* outIndex, uint64_t* inIndex, uint32_t& ubAxisInCopyNum, uint32_t idx)
-    {
-        // TODO: Implement N axis copy logic
-        // This is a placeholder for the N dimension
     }
 
     __aicore__ inline uint64_t getTileNumPrefixSum(uint32_t m)
