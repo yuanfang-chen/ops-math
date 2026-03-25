@@ -46,7 +46,7 @@ elif [ "$1" = "debug" ] || [ "$1" = "msdebug"  ]; then
     VARIABLE=$3
     NEWTEST="msdebug"
 elif [ "$1" = "build" ]; then
-    if [[ "$#" -lt 2  ||  1"$2" != 1"debug" ]]; then
+    if [[ "$#" -lt 2  ]]; then
         . /etc/profile \
         && \
         bash build.sh \
