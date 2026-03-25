@@ -139,7 +139,7 @@ public:
 template <typename X, typename ARGMIN>
 __aicore__ inline void Cummin<X, ARGMIN>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR argmin)
 {
-    blockId = GetBlockIdx();
+blockId = GetBlockIdx();
     blockCount = GetBlockNum();
     corenum = tiling.coreNum;
     perGroupCoreNum = tiling.perGroupCoreNum;
@@ -288,6 +288,7 @@ __aicore__ inline void Cummin<X, ARGMIN>::CopyOut(
 
     InsertSync(HardEvent::MTE3_MTE2);
     InsertSync(HardEvent::MTE3_V);
+
 }
 
 template <typename X, typename ARGMIN>
@@ -454,6 +455,55 @@ __aicore__ inline void Cummin<X, ARGMIN>::DoCompare(
                 }
                 AscendC::MicroAPI::DataCopy(selectXAddr + tmpOffset, xReg, yMaskReg);
                 AscendC::MicroAPI::DataCopy(selectargminAddr + tmpOffset, argminReg, yMaskReg);
+            } 
+        } else {
+            MicroAPI::RegTensor<X> xReg;
+            MicroAPI::RegTensor<X> yReg;
+            MicroAPI::RegTensor<int32_t> argminReg1;
+            MicroAPI::RegTensor<int32_t> argminReg2;
+            MicroAPI::RegTensor<int32_t> dupReg;
+            AscendC::MicroAPI::MaskReg yMaskReg =
+                AscendC::MicroAPI::CreateMask<X, AscendC::MicroAPI::MaskPattern::ALL>();
+
+            AscendC::MicroAPI::MaskReg argminMaskReg1;
+            AscendC::MicroAPI::MaskReg argminMaskReg2;
+            AscendC::MicroAPI::UnPack<AscendC::MicroAPI::HighLowPart::LOWEST>(argminMaskReg1, yMaskReg);
+            AscendC::MicroAPI::UnPack<AscendC::MicroAPI::HighLowPart::HIGHEST>(argminMaskReg2, yMaskReg);
+
+            AscendC::MicroAPI::MaskReg cmpReg;
+            AscendC::MicroAPI::MaskReg cmpReg1;
+            AscendC::MicroAPI::MaskReg cmpReg2;
+            for (int i = 0; i < regComputeTimes; i++) {
+                if (i == regComputeTimes - 1 && reservedRegComputeTimes != 0) {
+                    yMaskReg = MicroAPI::UpdateMask<X>(reservedRegComputeTimes);
+                    AscendC::MicroAPI::UnPack<AscendC::MicroAPI::HighLowPart::LOWEST>(argminMaskReg1, yMaskReg);
+                    AscendC::MicroAPI::UnPack<AscendC::MicroAPI::HighLowPart::HIGHEST>(argminMaskReg2, yMaskReg);
+                }
+                int64_t tmpOffset = i * VREGTENSOR_SIZE / dSize;
+                AscendC::MicroAPI::DataCopy(xReg, selectXAddr + tmpOffset);
+                AscendC::MicroAPI::DataCopy(argminReg1, selectargminAddr + tmpOffset);
+                AscendC::MicroAPI::DataCopy(argminReg2, selectargminAddr + tmpOffset + 64);
+                for (int j = 0; j < computeTimes; j++) {
+                    auto yOffset = tmpOffset + j * allocLength;
+                    AscendC::MicroAPI::DataCopy(yReg, yAddr + yOffset);
+                    AscendC::MicroAPI::Duplicate(dupReg, j + duplicate);
+                    
+                    AscendC::MicroAPI::Compare<X, CMPMODE::LT>(cmpReg, xReg, yReg, yMaskReg);
+                    AscendC::MicroAPI::UnPack<AscendC::MicroAPI::HighLowPart::LOWEST>(cmpReg1, cmpReg);
+                    AscendC::MicroAPI::UnPack<AscendC::MicroAPI::HighLowPart::HIGHEST>(cmpReg2, cmpReg);
+
+                    AscendC::MicroAPI::Select(xReg, xReg, yReg, cmpReg);
+                    AscendC::MicroAPI::Select(argminReg1, argminReg1, dupReg, cmpReg1);
+                    AscendC::MicroAPI::Select(argminReg2, argminReg2, dupReg, cmpReg2);
+                    
+                    AscendC::MicroAPI::DataCopy(yAddr + yOffset, xReg, yMaskReg);
+                    AscendC::MicroAPI::DataCopy(argminAddr + yOffset, argminReg1, argminMaskReg1);
+                    AscendC::MicroAPI::DataCopy(argminAddr + yOffset + 64, argminReg2, argminMaskReg2);
+                }
+                AscendC::MicroAPI::DataCopy(selectXAddr + tmpOffset, xReg, yMaskReg);
+                AscendC::MicroAPI::DataCopy(selectargminAddr + tmpOffset, argminReg1, argminMaskReg1);
+                AscendC::MicroAPI::DataCopy(selectargminAddr + tmpOffset + 64, argminReg2, argminMaskReg2);
+            
             }
         } else {
             MicroAPI::RegTensor<X> xReg;
