@@ -153,7 +153,11 @@ __global__ __aicore__ void sort(
         return;
     }
     if constexpr (schId == 5) {
-        if constexpr (IsSameType<int32_t, DTYPE_Y2>::value) {
+        if constexpr (IsSameType<int32_t, DTYPE_Y2>::value &&
+            (IsSameType<int8_t, DTYPE_X>::value || IsSameType<uint8_t, DTYPE_X>::value ||
+             IsSameType<int16_t, DTYPE_X>::value || IsSameType<uint16_t, DTYPE_X>::value ||
+             IsSameType<int32_t, DTYPE_X>::value || IsSameType<uint32_t, DTYPE_X>::value ||
+             IsSameType<int64_t, DTYPE_X>::value || IsSameType<uint64_t, DTYPE_X>::value)) {
             if constexpr (isDescend == 1) {
                 if constexpr(sizeof(DTYPE_X) == 1) {
                     Sort::SortRadixSmallAxisBatched<DTYPE_X, uint8_t, DTYPE_Y2, true> op;
