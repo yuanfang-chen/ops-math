@@ -349,7 +349,7 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::BinaryReduceSum(int64_t cu
     int64_t singleHAlign = utils::CeilAlign<int64_t>(singleH, BLOCK_UB_SIZE);  // 32字节对齐
     int64_t i = 0;
     int64_t copyAddr = currRowCumSum * inputCol_ + currHIdx * H_CUT_BLOCK_SIZE / sizeof(T);
-    int64_t cacheStride_ = 0;
+    int64_t cacheStride = 0;
 
     // 1.前bisectionTail_块切分的G相同
     for (; i < bisectionTail_; i++) {
@@ -372,9 +372,9 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::BinaryReduceSum(int64_t cu
         Add(computeRes_, computeRes_, tempRes_, 1 * singleH);
         tempResBuf_.FreeTensor(tempRes_);
         int64_t cacheID = utils::GetCacheID(i);
-        cacheStride_ = utils::CeilDiv<int64_t>(static_cast<int64_t>(singleH), static_cast<int64_t>(ELEMENT_ONE_REPEAT_COMPUTE)) *
+        cacheStride = utils::CeilDiv<int64_t>(static_cast<int64_t>(singleH), static_cast<int64_t>(ELEMENT_ONE_REPEAT_COMPUTE)) *
                        ELEMENT_ONE_REPEAT_COMPUTE;
-        UpdateCacheAux(cacheID, cacheStride_, singleH);
+        UpdateCacheAux(cacheID, cacheStride, singleH);
     }
 
     // 2.剩下的块
@@ -385,16 +385,16 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::BinaryReduceSum(int64_t cu
         ReduceSum<PromoteDataT, AscendC::Pattern::Reduce::RA, true>(computeRes_, xTensor_, srcShape, false);
         xQue_.FreeTensor(xTensor_);
         int64_t cacheID = utils::GetCacheID(i);
-        cacheStride_ = utils::CeilDiv<int64_t>(static_cast<int64_t>(singleH), static_cast<int64_t>(ELEMENT_ONE_REPEAT_COMPUTE)) *
+        cacheStride = utils::CeilDiv<int64_t>(static_cast<int64_t>(singleH), static_cast<int64_t>(ELEMENT_ONE_REPEAT_COMPUTE)) *
                        ELEMENT_ONE_REPEAT_COMPUTE;
-        UpdateCacheAux(cacheID, cacheStride_, singleH);
+        UpdateCacheAux(cacheID, cacheStride, singleH);
     }
 
     event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
     SetFlag<HardEvent::V_MTE3>(eventId);
     WaitFlag<HardEvent::V_MTE3>(eventId);
 
-    int64_t tmpBufOffest = (cacheCount_ - 1) * cacheStride_;
+    int64_t tmpBufOffest = (cacheCount_ - 1) * cacheStride;
     LocalTensor<PromoteDataT> ubRes = tempBuf_[tmpBufOffest];
     int64_t outputDataOffset = currRowIdx * inputCol_ + currHIdx * H_CUT_BLOCK_SIZE / sizeof(T);
     CopyDataOut(outputDataOffset, ubRes, singleH);

@@ -158,13 +158,9 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::GetShapeAttrsInfo()
 ge::graphStatus GroupedBiasAddGradTilingArch35::DetermineMode()
 {
     //空tensor场景，dimGB_或dimH_为0，无需计算
-    if (dimGB_ == 0 || dimH_ == 0) {
+    if (dimGB_ == 0 || dimH_ == 0 || dimG_ == 0) {
         tilingMode_ = GroupedBiasAddGradTilingModeArch35::EMPTY_TENSOR;
         OP_LOGD(context_, "Tiling mode: EMPTY_TENSOR (dimGB_=%ld, dimH_=%ld)", dimGB_, dimH_);
-        OP_CHECK_IF(
-            (dimG_ == 0),
-            OP_LOGE(context_->GetNodeName(), "EMPTY_TENSOR the shape size of group_idx can not be 0."),
-            return ge::GRAPH_FAILED);
         return ge::GRAPH_SUCCESS;
     }
 
@@ -347,16 +343,7 @@ ge::graphStatus GroupedBiasAddGradTilingArch35::GetWorkspaceSize()
     auto workSpaces = context_->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(context_, workSpaces);
 
-    workspaceSize_ = 0;
-
-    if (tilingMode_ == GroupedBiasAddGradTilingModeArch35::CUT_G_MODE && groupIdxType_ != 0) {
-        // 模版3需要 groupIdxSize 空间，按实际需求计算
-        int64_t groupIdxTypeSize = static_cast<int64_t>(ge::GetSizeByDataType(groupIdxDtype_));
-        workspaceSize_ = AlignUp(dimG_ * groupIdxTypeSize, ALIGN_32_BYTE);
-    } else if (tilingMode_ == GroupedBiasAddGradTilingModeArch35::EMPTY_TENSOR) {
-        workspaceSize_ = EMPTY_WORKSPACE_SIZE;
-    }
-
+    workspaceSize_ = EMPTY_WORKSPACE_SIZE;
     workSpaces[0] = workspaceSize_;
     OP_LOGD(context_, "Workspace size: %ld", workspaceSize_);
     return ge::GRAPH_SUCCESS;
