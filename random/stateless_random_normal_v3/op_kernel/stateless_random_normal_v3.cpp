@@ -26,8 +26,8 @@ extern "C" __global__ __aicore__ void stateless_random_normal_v3(
 
     AscendC::TPipe pipe;
     if (TILING_KEY_IS(STATELESSRANDOMNORMALV3_TILING_KEY)) {
-        StatelessRandomNormalV3<DTYPE_Y> op;
-        op.Init(y, mean, stdev, &tilingData, &pipe);
+        StatelessRandomNormalV3<DTYPE_Y> op(&pipe, &tilingData);
+        op.Init(y, mean, stdev);
         op.Process();
     }
 }

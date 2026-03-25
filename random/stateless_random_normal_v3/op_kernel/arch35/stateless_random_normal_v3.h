@@ -32,9 +32,9 @@ static constexpr uint16_t BLOCK_SIZE = Ops::Base::GetUbBlockSize();
 template <typename T>
 class StatelessRandomNormalV3 : public RandomKernelBaseOp {
 public:
-    __aicore__ inline StatelessRandomNormalV3() : RandomKernelBaseOp(nullptr) {};
-    __aicore__ inline void Init(GM_ADDR y, GM_ADDR mean, GM_ADDR stdev,
-                                const RandomUnifiedTilingDataStruct* __restrict tilingData, TPipe* pipe);
+    __aicore__ inline StatelessRandomNormalV3(TPipe* pipeIn, const RandomUnifiedTilingDataStruct* __restrict tilingData)
+        : RandomKernelBaseOp(tilingData), pipe_(pipeIn){};
+    __aicore__ inline void Init(GM_ADDR y, GM_ADDR mean, GM_ADDR stdev);
     __aicore__ inline void Process();
 
 private:
@@ -78,10 +78,8 @@ private:
 
 template <typename T>
 __aicore__ inline void StatelessRandomNormalV3<T>::Init(
-    GM_ADDR y, GM_ADDR mean, GM_ADDR stdev,
-    const RandomUnifiedTilingDataStruct* __restrict tilingData, TPipe* pipe)
+    GM_ADDR y, GM_ADDR mean, GM_ADDR stdev)
 {
-    tiling_ = tilingData;
     VarsInit();
 
     blockOffset_ = static_cast<int64_t>(tiling_->normalCoreProNum) * blockIdx_;
@@ -97,7 +95,6 @@ __aicore__ inline void StatelessRandomNormalV3<T>::Init(
 
     uint32_t bufSize = Ops::Base::CeilAlign(
         ubTilingSize_ * static_cast<uint32_t>(sizeof(float)), static_cast<uint32_t>(BLOCK_SIZE));
-    pipe_ = pipe;
     pipe_->InitBuffer(philoxQueBuf_, bufSize);
     pipe_->InitBuffer(philoxQueBufY_, bufSize);
     pipe_->InitBuffer(uniformResult_, bufSize);
