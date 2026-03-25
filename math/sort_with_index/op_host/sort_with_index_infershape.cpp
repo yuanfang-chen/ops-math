@@ -10,7 +10,7 @@
 
 /*!
  * \file sort_with_index_infershape.cpp
- * \brief
+ * \brief Infer shape implementation for SortWithIndex operator
  */
 
 #include "register/op_impl_registry.h"
@@ -20,12 +20,26 @@
 using namespace ge;
 namespace ops
 {
-static constexpr int INPUT_NODE_NUM = 2;
-static constexpr int OUTPUT_NODE_NUM = 2;
-static constexpr int X_IDX = 0;
-static constexpr int INDEX_IDX = 1;
-static constexpr int Y1_IDX = 0;
-static constexpr int Y2_IDX = 1;
+static constexpr uint32_t INPUT_NODE_NUM = 2;
+static constexpr uint32_t OUTPUT_NODE_NUM = 2;
+static constexpr uint32_t X_IDX = 0;
+static constexpr uint32_t INDEX_IDX = 1;
+static constexpr uint32_t Y1_IDX = 0;
+static constexpr uint32_t Y2_IDX = 1;
+
+static bool HasDynamicDim(const gert::Shape* shape)
+{
+    if (shape == nullptr) {
+        return false;
+    }
+    uint32_t dimNum = shape->GetDimNum();
+    for (uint32_t i = 0; i < dimNum; i++) {
+        if (shape->GetDim(i) < 0) {
+            return true;
+        }
+    }
+    return false;
+}
 
 ge::graphStatus InferShape4SortWithIndex(gert::InferShapeContext* context)
 {
@@ -40,16 +54,6 @@ ge::graphStatus InferShape4SortWithIndex(gert::InferShapeContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, xShape);
     const gert::Shape* indexShape = context->GetInputShape(INDEX_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context, indexShape);
-
-    auto HasDynamicDim = [](const gert::Shape* shape) -> bool {
-        uint32_t dimNum = shape->GetDimNum();
-        for (uint32_t i = 0; i < dimNum; i++) {
-            if (shape->GetDim(i) < 0) {
-                return true;
-            }
-        }
-        return false;
-    };
 
     bool isDynamicShape = HasDynamicDim(xShape) || HasDynamicDim(indexShape);
 
