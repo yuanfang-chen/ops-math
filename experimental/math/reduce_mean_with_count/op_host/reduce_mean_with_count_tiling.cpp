@@ -636,6 +636,9 @@ static void FillMask(
         }
         stride *= dimInfo.dim[i];
     }
+
+    std::cout << "r_coord = " << r_coord_bitset << std::endl;
+    std::cout << "a_coord = " << a_coord_bitset << std::endl;
     
     BitsetToMask2(r_coord_bitset, a_coord_bitset, mask, maxLen);
 
@@ -919,6 +922,99 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
             return ge::GRAPH_FAILED
         );
     }
+
+    tiling->method = optimalMethod;
+
+    // tilingKey
+    uint32_t D_T_X = static_cast<int>(dataTypeT);
+    ASCENDC_TPL_SEL_PARAM(context, D_T_X);
+
+    OP_LOGD(context, "TileFinished");
+// 输出大分块、小分块、tilingData信息用于调试
+    std::cout << "=== Tiling Debug Info ===" << std::endl;
+    std::cout << "SmallBlockInfo: s=" << smallBlockInfo.s 
+              << ", f=" << smallBlockInfo.f 
+              << ", dim_e=" << smallBlockInfo.dim_e 
+              << ", N_r=" << smallBlockInfo.N_r 
+              << ", N_a=" << smallBlockInfo.N_a << std::endl;
+    
+    std::cout << "BigBlockInfo: n_r=" << bigBlockInfo.n_r 
+              << ", n_a=" << bigBlockInfo.n_a << std::endl;
+    std::cout << "MergedDimInfo:" << std::endl;
+    std::cout << "  dimSize: " << mergedDimInfo.dimSize << std::endl;
+    std::cout << "  totalLen: " << mergedDimInfo.totalLen << std::endl;
+    std::cout << "  ylen: " << mergedDimInfo.ylen << std::endl;
+    
+    std::cout << "  dim: [";
+    for (size_t i = 0; i < mergedDimInfo.dimSize && i < MAX_DIM_SIZE_X; ++i) {
+        std::cout << mergedDimInfo.dim[i];
+        if (i < mergedDimInfo.dimSize - 1) std::cout << ", ";
+    }
+    std::cout << "]" << std::endl;
+    
+    std::cout << "  isR: [";
+    for (size_t i = 0; i < mergedDimInfo.dimSize && i < MAX_DIM_SIZE_X; ++i) {
+        std::cout << (mergedDimInfo.isR[i] ? "R" : "A");
+        if (i < mergedDimInfo.dimSize - 1) std::cout << ", ";
+    }
+    std::cout << "]" << std::endl;
+        std::cout << "========== ReduceMeanWithCountTilingData ==========" << std::endl;
+    
+    // ARsFAxis
+    std::cout << "--- ARsFAxis ---" << std::endl;
+    std::cout << "  A_QAxis.dimCount: " << (int)tiling->A_QAxis.dimCount << std::endl;
+    std::cout << "  A_QAxis.stride: ";
+    for (int i = 0; i < tiling->A_QAxis.dimCount && i < HALF_MAX_DIM_SIZE; ++i) {
+        std::cout << tiling->A_QAxis.stride[i] << " ";
+    }
+    std::cout << std::endl;
+    std::cout << "  A_QAxis.len: ";
+    for (int i = 0; i < tiling->A_QAxis.dimCount && i < HALF_MAX_DIM_SIZE; ++i) {
+        std::cout << tiling->A_QAxis.len[i] << " ";
+    }
+    std::cout << std::endl;
+    std::cout << "  A_QAxis.out_stride: ";
+    for (int i = 0; i < tiling->A_QAxis.dimCount && i < HALF_MAX_DIM_SIZE; ++i) {
+        std::cout << tiling->A_QAxis.out_stride[i] << " ";
+    }
+    std::cout << std::endl;
+    
+    std::cout << "  R_QAxis.dimCount: " << (int)tiling->R_QAxis.dimCount << std::endl;
+    std::cout << "  R_QAxis.stride: ";
+    for (int i = 0; i < tiling->R_QAxis.dimCount && i < HALF_MAX_DIM_SIZE; ++i) {
+        std::cout << tiling->R_QAxis.stride[i] << " ";
+    }
+    std::cout << std::endl;
+    std::cout << "  R_QAxis.len: ";
+    for (int i = 0; i < tiling->R_QAxis.dimCount && i < HALF_MAX_DIM_SIZE; ++i) {
+        std::cout << tiling->R_QAxis.len[i] << " ";
+    }
+    std::cout << std::endl;
+    
+    std::cout << "  sf[2]: [" << tiling->sf[0] << ", " << tiling->sf[1] << "]" << std::endl;
+    std::cout << "  sf_AlignedToVectorW: " << tiling->sf_AlignedToVectorW << std::endl;
+    std::cout << "  sfa[2]: [" << tiling->sfa[0] << ", " << tiling->sfa[1] << "]" << std::endl;
+    std::cout << "  sfa_AlignedToVectorW: " << tiling->sfa_AlignedToVectorW << std::endl;
+    std::cout << "  f: " << tiling->f << std::endl;
+    std::cout << "  e: " << tiling->e << std::endl;
+    std::cout << "  s: " << tiling->s << std::endl;
+    std::cout << "  es: " << tiling->es << std::endl;
+    // mask 跳过打印
+    std::cout << "  isAIncomplete: " << tiling->isAIncomplete << std::endl;
+    std::cout << "  isRIncomplete: " << tiling->isRIncomplete << std::endl;
+    
+    // 其他成员
+    std::cout << "--- Other members ---" << std::endl;
+    std::cout << "  N_r: " << tiling->N_r << std::endl;
+    std::cout << "  N_a: " << tiling->N_a << std::endl;
+    std::cout << "  n_r: " << tiling->n_r << std::endl;
+    std::cout << "  n_a: " << tiling->n_a << std::endl;
+    std::cout << "  ylen: " << tiling->ylen << std::endl;
+    std::cout << "method == " << optimalMethod << std::endl;
+    
+    std::cout << "====================================================" << std::endl;
+
+
 
     return ge::GRAPH_SUCCESS;
 }
