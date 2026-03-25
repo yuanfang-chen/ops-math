@@ -75,8 +75,8 @@ static inline bool CheckProbability(double prob)
 
 static inline bool CheckSocVersionIsSupportDSA(void)
 {
-    return GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND910B &&
-           GetCurrentPlatformInfo().GetSocVersion() <= SocVersion::ASCEND910E;
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    return curArch == NpuArch::DAV_2201 || IsRegBase(curArch);
 }
 
 static inline int64_t InferDSAOutShape(const aclIntArray* shape)
@@ -168,8 +168,8 @@ static aclScalar* CreateDropout(float prob, op::DataType dtype, aclOpExecutor* e
 static const aclTensor* ComputeMask(
     const aclIntArray* shape, double prob, int64_t seed, int64_t offset, aclTensor* out, aclOpExecutor* executor)
 {
-    auto socversion = GetCurrentPlatformInfo().GetSocVersion();
-    if (socversion >= SocVersion::ASCEND910B && socversion <= SocVersion::ASCEND910_93) {
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    if (curArch == NpuArch::DAV_2201) {
         op::DataType dtype = out->GetDataType();
         if (dtype == op::DataType::DT_UINT8) {
             dtype = op::DataType::DT_FLOAT;
@@ -200,8 +200,8 @@ static const aclTensor* ComputeMask(
 static const aclTensor* ComputeMaskV2(
     const aclIntArray* shape, double prob, int64_t seed, int64_t offset, op::DataType dtype, aclOpExecutor* executor)
 {
-    auto socversion = GetCurrentPlatformInfo().GetSocVersion();
-    if (socversion >= SocVersion::ASCEND910B && socversion <= SocVersion::ASCEND910_93) {
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    if (curArch == NpuArch::DAV_2201) {
         int64_t shapeSize = InferDSAOutShapeV2(shape);
         auto dropout = CreateDropout(static_cast<float>(prob), dtype, executor);
         CHECK_RET(dropout != nullptr, nullptr);
@@ -243,8 +243,8 @@ static const aclTensor* ComputeMaskV2Tensor(
     const aclIntArray* shape, double prob, const aclTensor* seedTensor, const aclTensor* offsetTensor, int64_t offset,
     op::DataType dtype, aclOpExecutor* executor)
 {
-    auto socversion = GetCurrentPlatformInfo().GetSocVersion();
-    if (socversion >= SocVersion::ASCEND910B && socversion <= SocVersion::ASCEND910_93) {
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    if (curArch == NpuArch::DAV_2201) {
         int64_t shapeSize = InferDSAOutShapeV2(shape);
         auto dropout = CreateDropout(static_cast<float>(prob), dtype, executor);
         CHECK_RET(dropout != nullptr, nullptr);
