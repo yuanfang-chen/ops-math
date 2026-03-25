@@ -392,10 +392,8 @@ public:
             MicroAPI::RegTensor<IdxType_> outStride5Reg;
             MicroAPI::RegTensor<IdxType_> outStride6Reg;
             MicroAPI::RegTensor<IdxType_> outStride7Reg;
-            MicroAPI::RegTensor<IdxType_> outAddrReg;
             MicroAPI::RegTensor<IdxType_> tmpCalReg;
             MicroAPI::RegTensor<IdxType_> tmpModReg;
-            MicroAPI::RegTensor<IdxType_> tmpSizeReg;
             MicroAPI::RegTensor<IdxType_> tmpCompareReg;
             MicroAPI::RegTensor<T> dstReg;
             MicroAPI::RegTensor<T> dstRegT;
@@ -422,8 +420,7 @@ public:
 
                 MicroAPI::Div(outIdx0Reg, idxReg, outStride0Reg, mask);
 
-                MicroAPI::Div(tmpCalReg, idxReg, outStride0Reg, mask);
-                MicroAPI::Mul(tmpCalReg, tmpCalReg, outStride0Reg, mask);
+                MicroAPI::Mul(tmpCalReg, outIdx0Reg, outStride0Reg, mask);
                 MicroAPI::Sub(tmpModReg, idxReg, tmpCalReg, mask);
                 MicroAPI::Div(outIdx1Reg, tmpModReg, outStride1Reg, mask);
 
@@ -464,22 +461,22 @@ public:
                 for (uint16_t i = 0; i < bs0Axis; ++i) {
                     MicroAPI::Compares(offsetMask, outIdx1Reg, 0, mask);
                     MicroAPI::Adds(tmpModReg, outIdx2Reg, offset0, offsetMask);
-                    MicroAPI::Duplicate(tmpSizeReg, shape2);
-                    MicroAPI::Div(tmpCalReg, tmpModReg, tmpSizeReg, offsetMask);
-                    MicroAPI::Mul(tmpCalReg, tmpSizeReg, tmpCalReg, offsetMask);
+                    MicroAPI::Duplicate(outStride7Reg, shape2, mask);
+                    MicroAPI::Div(tmpCalReg, tmpModReg, outStride7Reg, offsetMask);
+                    MicroAPI::Mul(tmpCalReg, outStride7Reg, tmpCalReg, offsetMask);
                     MicroAPI::Sub(tmpCompareReg, tmpModReg, tmpCalReg, offsetMask);
                     MicroAPI::Select(outIdx2Reg, tmpCompareReg, outIdx2Reg, offsetMask);
-                    MicroAPI::Div(tmpModReg, tmpModReg, tmpSizeReg, offsetMask);
+                    MicroAPI::Div(tmpModReg, tmpModReg, outStride7Reg, offsetMask);
                     MicroAPI::Add(tmpCompareReg, outIdx1Reg, tmpModReg, offsetMask);
                     MicroAPI::Select(outIdx1Reg, tmpCompareReg, outIdx1Reg, offsetMask);
                 }
                 for (uint16_t i = 0; i < noBs0Axis; ++i) {
                     MicroAPI::Adds(tmpModReg, outIdx2Reg, offset0, mask);
-                    MicroAPI::Duplicate(tmpSizeReg, shape2);
-                    MicroAPI::Div(tmpCalReg, tmpModReg, tmpSizeReg, mask);
-                    MicroAPI::Mul(tmpCalReg, tmpSizeReg, tmpCalReg, mask);
+                    MicroAPI::Duplicate(outStride7Reg, shape2, mask);
+                    MicroAPI::Div(tmpCalReg, tmpModReg, outStride7Reg, mask);
+                    MicroAPI::Mul(tmpCalReg, outStride7Reg, tmpCalReg, mask);
                     MicroAPI::Sub(outIdx2Reg, tmpModReg, tmpCalReg, mask);
-                    MicroAPI::Div(tmpModReg, tmpModReg, tmpSizeReg, mask);
+                    MicroAPI::Div(tmpModReg, tmpModReg, outStride7Reg, mask);
                     MicroAPI::Add(outIdx1Reg, outIdx1Reg, tmpModReg, mask);
                 }
 
@@ -487,22 +484,22 @@ public:
                     for (uint16_t i = 0; i < bs1Axis; ++i) {
                         MicroAPI::Compares(offsetMask, outIdx3Reg, 0, mask);
                         MicroAPI::Adds(tmpModReg, outIdx4Reg, offset1, offsetMask);
-                        MicroAPI::Duplicate(tmpSizeReg, shape4);
-                        MicroAPI::Div(tmpCalReg, tmpModReg, tmpSizeReg, offsetMask);
-                        MicroAPI::Mul(tmpCalReg, tmpSizeReg, tmpCalReg, offsetMask);
+                        MicroAPI::Duplicate(outStride7Reg, shape4, mask);
+                        MicroAPI::Div(tmpCalReg, tmpModReg, outStride7Reg, offsetMask);
+                        MicroAPI::Mul(tmpCalReg, outStride7Reg, tmpCalReg, offsetMask);
                         MicroAPI::Sub(tmpCompareReg, tmpModReg, tmpCalReg, offsetMask);
                         MicroAPI::Select(outIdx4Reg, tmpCompareReg, outIdx4Reg, offsetMask);
-                        MicroAPI::Div(tmpModReg, tmpModReg, tmpSizeReg, offsetMask);
+                        MicroAPI::Div(tmpModReg, tmpModReg, outStride7Reg, offsetMask);
                         MicroAPI::Add(tmpCompareReg, outIdx3Reg, tmpModReg, offsetMask);
                         MicroAPI::Select(outIdx3Reg, tmpCompareReg, outIdx3Reg, offsetMask);
                     }
                     for (uint16_t i = 0; i < noBs1Axis; ++i) {
                         MicroAPI::Adds(tmpModReg, outIdx4Reg, offset1, mask);
-                        MicroAPI::Duplicate(tmpSizeReg, shape4);
-                        MicroAPI::Div(tmpCalReg, tmpModReg, tmpSizeReg, mask);
-                        MicroAPI::Mul(tmpCalReg, tmpSizeReg, tmpCalReg, mask);
+                        MicroAPI::Duplicate(outStride7Reg, shape4, mask);
+                        MicroAPI::Div(tmpCalReg, tmpModReg, outStride7Reg, mask);
+                        MicroAPI::Mul(tmpCalReg, outStride7Reg, tmpCalReg, mask);
                         MicroAPI::Sub(outIdx4Reg, tmpModReg, tmpCalReg, mask);
-                        MicroAPI::Div(tmpModReg, tmpModReg, tmpSizeReg, mask);
+                        MicroAPI::Div(tmpModReg, tmpModReg, outStride7Reg, mask);
                         MicroAPI::Add(outIdx3Reg, outIdx3Reg, tmpModReg, mask);
                     }
                 }
@@ -511,28 +508,28 @@ public:
                     for (uint16_t i = 0; i < bs2Axis; ++i) {
                         MicroAPI::Compares(offsetMask, outIdx5Reg, 0, mask);
                         MicroAPI::Adds(tmpModReg, outIdx6Reg, offset2, offsetMask);
-                        MicroAPI::Duplicate(tmpSizeReg, shape6);
-                        MicroAPI::Div(tmpCalReg, tmpModReg, tmpSizeReg, offsetMask);
-                        MicroAPI::Mul(tmpCalReg, tmpSizeReg, tmpCalReg, offsetMask);
+                        MicroAPI::Duplicate(outStride7Reg, shape6, mask);
+                        MicroAPI::Div(tmpCalReg, tmpModReg, outStride7Reg, offsetMask);
+                        MicroAPI::Mul(tmpCalReg, outStride7Reg, tmpCalReg, offsetMask);
                         MicroAPI::Sub(tmpCompareReg, tmpModReg, tmpCalReg, offsetMask);
                         MicroAPI::Select(outIdx6Reg, tmpCompareReg, outIdx6Reg, offsetMask);
-                        MicroAPI::Div(tmpModReg, tmpModReg, tmpSizeReg, offsetMask);
+                        MicroAPI::Div(tmpModReg, tmpModReg, outStride7Reg, offsetMask);
                         MicroAPI::Add(tmpCompareReg, outIdx5Reg, tmpModReg, offsetMask);
                         MicroAPI::Select(outIdx5Reg, tmpCompareReg, outIdx5Reg, offsetMask);
                     }
                     for (uint16_t i = 0; i < noBs2Axis; ++i) {
                         MicroAPI::Adds(tmpModReg, outIdx6Reg, offset2, mask);
-                        MicroAPI::Duplicate(tmpSizeReg, shape6);
-                        MicroAPI::Div(tmpCalReg, tmpModReg, tmpSizeReg, mask);
-                        MicroAPI::Mul(tmpCalReg, tmpSizeReg, tmpCalReg, mask);
+                        MicroAPI::Duplicate(outStride7Reg, shape6, mask);
+                        MicroAPI::Div(tmpCalReg, tmpModReg, outStride7Reg, mask);
+                        MicroAPI::Mul(tmpCalReg, outStride7Reg, tmpCalReg, mask);
                         MicroAPI::Sub(outIdx6Reg, tmpModReg, tmpCalReg, mask);
-                        MicroAPI::Div(tmpModReg, tmpModReg, tmpSizeReg, mask);
+                        MicroAPI::Div(tmpModReg, tmpModReg, outStride7Reg, mask);
                         MicroAPI::Add(outIdx5Reg, outIdx5Reg, tmpModReg, mask);
                     }
                 }
 
                 // outAddr = i.N * s.N + ... + n.C
-                MicroAPI::Duplicate(idxReg, 0);
+                MicroAPI::Duplicate(idxReg, 0, mask);
                 MicroAPI::Muls(tmpCalReg, outIdx0Reg, tiledInStride0, mask);
                 MicroAPI::Add(idxReg, idxReg, tmpCalReg, mask);
                 MicroAPI::Muls(tmpCalReg, outIdx1Reg, tiledInStride1, mask);
