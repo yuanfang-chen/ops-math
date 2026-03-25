@@ -174,11 +174,8 @@ ge::graphStatus CumminTiling::DoUBSliceForR(CumminSplitInfo& info, int64_t lengt
 
 ge::graphStatus CumminTiling::DoUBSliceForN(CumminSplitInfo& info, int64_t length)
 {
-    int64_t ubSliceNum = UB_SLICE_FOUR;
-    if (dSize_ == sizeof(int32_t))
-        ubSliceNum = UB_SLICE_THREE;
     info.computeN =
-        Ops::Base::FloorAlign(compileInfo_->ubSize / ubSliceNum, static_cast<int64_t>(compileInfo_->vRegSize)) / dSize_;
+        Ops::Base::FloorAlign(ubSize_ / TWO_ROWS, static_cast<int64_t>(compileInfo_->vRegSize)) / dSize_;
     info.splitN = Ops::Base::CeilDiv(length, info.computeN);
     info.reservedN = length % info.computeN;
     info.computeLength = info.computeN;
