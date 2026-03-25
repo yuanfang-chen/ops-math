@@ -231,12 +231,14 @@ indices[seg][elem]
 
 Possible implementation choices:
 
-- in-place compare-exchange on one value buffer and one index buffer
+- in-place compare-exchange on one value buffer and one local-index buffer
+- plus a dedicated output-index scratch buffer during writeback
 - or ping-pong buffers if that reduces implementation complexity
 
 Recommended first choice:
 
-- prefer in-place compare-exchange if code stays simple and correctness remains obvious
+- prefer in-place compare-exchange for `values` and local `indices`
+- keep a dedicated `idxOut` scratch buffer for the phase-one writeback path
 
 Reasons:
 
@@ -244,6 +246,7 @@ Reasons:
 - no bucket state is needed
 - no key buffer is needed for integer compare-based ordering
 - no per-pass scatter destination management is needed
+- dedicated writeback scratch keeps the first implementation simple and avoids premature aliasing tricks
 
 Element-major relayout may help later vectorization, but it should not be part of the first implementation unless profiling shows it is necessary.
 
@@ -280,31 +283,43 @@ The key rule is:
 
 Compared with segmented radix, the UB model is much simpler.
 
-A first-order estimate per segment is:
+A first-order estimate per segment for the current phase-one implementation is:
 
 ```text
-bytesPerSeg = alignRow(N, valueBytes) + alignRow(N, indexBytes)
+bytesPerSeg = alignRow(N, valueBytes)
+            + alignRow(N, localIndexBytes)
+            + alignRow(N, outputIndexBytes)
 ```
 
-if in-place sorting is used.
+Where:
+
+- `localIndexBytes = sizeof(uint16_t)`
+- `outputIndexBytes = sizeof(int32_t)` for the current supported output type
+
+This matches the current implementation shape:
+
+- in-place compare-exchange on `values`
+- in-place compare-exchange on local `uint16` indices
+- dedicated `idxOut` scratch only for final output conversion
 
 If an implementation keeps ping-pong buffers for simplicity, then:
 
 ```text
-bytesPerSeg = 2 * alignRow(N, valueBytes) + 2 * alignRow(N, indexBytes)
+bytesPerSeg = 2 * alignRow(N, valueBytes) + 2 * alignRow(N, localIndexBytes)
 ```
 
 Where:
 
 - `valueBytes` is the input dtype width
-- `indexBytes = sizeof(int32_t)` for the current output index target
+- `localIndexBytes` is the internal index width
 
 This is significantly smaller than the current segmented radix model because it removes:
 
 - key buffers
 - bucket state
 - prefix state reuse requirements
-- `idxOut` conversion scratch tied to radix writeback
+
+It does still include a dedicated `idxOut` conversion scratch for the phase-one stable odd-even writeback path.
 
 This lower UB footprint should allow either:
 

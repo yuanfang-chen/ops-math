@@ -212,6 +212,9 @@ __aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::Stor
         uint32_t valueBase = seg * valueRowElems_;
         uint32_t idxBase = seg * idxRowElems_;
         uint32_t idxOutBase = seg * idxOutRowElems_;
+        event_t valueEventId = static_cast<event_t>(pipe_->FetchEventID(HardEvent::S_MTE3));
+        SetFlag<HardEvent::S_MTE3>(valueEventId);
+        WaitFlag<HardEvent::S_MTE3>(valueEventId);
         DataCopyPad(outValueGm_[gmOffset], values_[valueBase], valueCopyParam);
         for (uint32_t j = 0; j < segmentLen_; ++j) {
             idxOutPtr[idxOutBase + j] = static_cast<OUT_IDX_T>(idxPtr[idxBase + j]);

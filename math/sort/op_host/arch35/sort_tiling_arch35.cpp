@@ -463,7 +463,7 @@ bool EstimateSmallAxisBatching(const SortTileInfo &sortTileInfo, uint32_t &batch
     return true;
 }
 
-bool IsSmallAxisBatchedRadix(SortTileInfo &sortTileInfo)
+bool IsSmallAxisStableBatched(SortTileInfo &sortTileInfo)
 {
     uint32_t batchSize = 0;
     uint32_t batchNum = 0;
@@ -474,7 +474,7 @@ bool IsSmallAxisBatchedRadix(SortTileInfo &sortTileInfo)
     return EstimateSmallAxisBatching(sortTileInfo, batchSize, batchNum, blockDim, bucketNum, passCount, keyBytes);
 }
 
-void GetSmallAxisBatchedRadix(gert::TilingContext *context, SortTileInfo &sortTileInfo)
+void GetSmallAxisStableBatched(gert::TilingContext *context, SortTileInfo &sortTileInfo)
 {
     uint32_t batchSize = 0;
     uint32_t batchNum = 0;
@@ -943,9 +943,9 @@ ge::graphStatus RadixSortTiling(gert::TilingContext *context, int32_t maxCoreNum
     sortTileInfo.isInt32 = static_cast<uint32_t>(isInt32);
     OP_LOGI(context->GetNodeName(), "isInt32 is %lu, isDescend is %lu", isInt32, isDescend);
     uint64_t schId = static_cast<uint64_t>(0);
-    if (IsSmallAxisBatchedRadix(sortTileInfo)) {
+    if (IsSmallAxisStableBatched(sortTileInfo)) {
         schId = SCH_ID_5;
-        GetSmallAxisBatchedRadix(context, sortTileInfo);
+        GetSmallAxisStableBatched(context, sortTileInfo);
     } else if (IsMergeSort(sortTileInfo)) {
         schId = static_cast<uint64_t>(0);
         GetMergeSort(context, sortTileInfo);
