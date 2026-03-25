@@ -523,14 +523,18 @@ aclnnStatus aclnnPowScalarTensorGetWorkspaceSize(const aclScalar *self,
   auto expContiguous = l0op::Contiguous(exponent, uniqueExecutor.get());
   CHECK_RET(expContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-  auto expCast = l0op::Cast(expContiguous, promoteType, uniqueExecutor.get());
-  CHECK_RET(expCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
+  // 当promoteType为double时，exponent无需cast，直接使用连续tensor
+  const aclTensor* powExp = expContiguous;
+  if (promoteType != op::DataType::DT_DOUBLE) {
+    powExp = l0op::Cast(expContiguous, promoteType, uniqueExecutor.get());
+    CHECK_RET(powExp != nullptr, ACLNN_ERR_INNER_NULLPTR);
+  }
 
   auto selfTensor = uniqueExecutor.get()->ConvertToTensor(self, promoteType);
   CHECK_RET(selfTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
   // 调用pow进行计算
-  auto powOut = l0op::Pow(selfTensor, expCast, uniqueExecutor.get());
+  auto powOut = l0op::Pow(selfTensor, powExp, uniqueExecutor.get());
   CHECK_RET(powOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
   // 固定写法，将计算结果转换成输出out的数据类型
