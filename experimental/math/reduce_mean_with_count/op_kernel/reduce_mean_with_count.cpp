@@ -10,7 +10,7 @@
 
 /*!
  * \file reduce_mean_with_count.cpp
- * \brief
+ * \brief reduce_mean_with_count算子入口
  */
 
 #include "reduce_mean_with_count.h"
@@ -21,7 +21,6 @@ __global__ __aicore__ void reduce_mean_with_count(GM_ADDR x, GM_ADDR count, GM_A
 {
     REGISTER_TILING_DEFAULT(ReduceMeanWithCountTilingData);
     GET_TILING_DATA_WITH_STRUCT(ReduceMeanWithCountTilingData, tilingData, tiling);
-    AscendC::PRINTF("METHOD == %d", tilingData.method);
     if (tilingData.method == REDUCE_MEAN_WITH_COUNT_MEHOD_0) {
         if constexpr(std::is_same<D_T_X, float>::value) {
             NsReduceMeanWithCount::ReduceMeanWithCount<float, float> op;

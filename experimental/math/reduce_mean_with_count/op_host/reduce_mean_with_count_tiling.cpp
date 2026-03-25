@@ -44,7 +44,9 @@ static constexpr int64_t ATTR_INDEX_KEEP_DIMS = 1;
 
 static constexpr int64_t OUTPUT_INDEX_Y = 0;
 
-static constexpr size_t MAX_DIM_SIZE_X = 64;
+static constexpr size_t MAX_DIM_SIZE_X = 8;
+
+static constexpr int64_t CACHE_LINE_SIZE = 64;
 
 
 // ============================================================================
@@ -280,7 +282,7 @@ struct SmallBlockInfo {
 };
 
 /**
- * @brief 计算向量得分
+ * @brief 计算向量得分 vector_score = (e * F) / ( ceil(s * F / W) * ceil(e / s) * W )
  * @param s 小块大小
  * @param F 前面维度乘积
  * @param e 当前维度大小
@@ -289,8 +291,6 @@ struct SmallBlockInfo {
  */
 static double CalcVectorScore(int64_t s, int64_t F, int64_t e, size_t elementSize)
 {
-    // vector_score = (e * F) / ( ceil(s * F / W) * ceil(e / s) * W )
-    // cache_score = (e * F) / ( ceil(e * F / C) * C )
     int64_t e_s = Ops::Base::CeilDiv<int64_t>(e, s);
 
     double vectorScore = 1.0 / static_cast<double>(
@@ -302,9 +302,9 @@ static double CalcVectorScore(int64_t s, int64_t F, int64_t e, size_t elementSiz
 }
 
 /**
- * @brief 计算缓存得分
- * @param F 前面维度乘积
- * @param e 当前维度大小
+ * @brief 计算缓存得分 cache_score = (e * F) / ( ceil(e * F / C) * C )
+ * @param F 小块完整维度乘积
+ * @param e 切分维度大小
  * @param elementSize 元素大小
  * @return 缓存得分
  */
@@ -313,7 +313,6 @@ static double CalcCacheScore(int64_t F, int64_t e, size_t elementSize)
     double cacheScore = 1.0 / static_cast<double>(
         Ops::Base::CeilAlign<int64_t>(e*F, CACHE_LINE_SIZE/elementSize)
     );
-
     return cacheScore * e*F;
 }
 
@@ -335,7 +334,6 @@ static SmallBlockInfo SearchSmallBlockInfo(
     out.f = -1;
     out.sfa = -1;
     
-
     const int kSmallBlockLenUpper = SMALL_BLOCK_SIZE_UPPER / elementSizeD;
     const int kSmallBlockLenLower = SMALL_BLOCK_SIZE_LOWER / elementSizeD;
 
@@ -504,9 +502,6 @@ static BigBlockInfo SearchBigBlockInfo(
 
     int64_t C = std::min(CalcC(ubSize, elementSize1, elementSize2, smallBlockInfo.s*smallBlockInfo.f, sfa), N_r*N_a);
 
-    std::cout << "### ubSize=" << ubSize << std::endl;
-    std::cout << "### C=" << C << std::endl;
-
     while(n_r<=C && n_r<=N_r) {
         lossA = LossA(coreNum, N_r, N_a, C, n_r);
         lossB = LossB(coreNum, N_r, N_a, C, n_r);
@@ -642,9 +637,6 @@ static void FillMask(
         stride *= dimInfo.dim[i];
     }
 
-    std::cout << "r_coord = " << r_coord_bitset << std::endl;
-    std::cout << "a_coord = " << a_coord_bitset << std::endl;
-    
     BitsetToMask2(r_coord_bitset, a_coord_bitset, mask, maxLen);
 
 }
@@ -820,17 +812,6 @@ static ge::graphStatus AllocateWorkSpaceForMethodA(
     // 设置总的workspace的数值大小，总的workspace空间由框架来申请并管理。
     currentWorkspace[0] = tmp + sysWorkspaceSize;
     
-std::cout << "Debug tmp calculation:" << std::endl;
-std::cout << "  sna = " << sna << std::endl;
-std::cout << "  snr = " << snr << std::endl;
-std::cout << "  sfa = " << smallBlockInfo.sfa << std::endl;
-std::cout << "  sfa_alignedD= " << sfa_alignedD << std::endl;
-std::cout << "  VECTOR_SIZE_W/elementSizeD = " << VECTOR_SIZE_W/elementSizeD << std::endl;
-std::cout << "  coreNum/2 = " << (coreNum/2) << std::endl;
-std::cout << "  elementSizeD = " << elementSizeD << std::endl;
-std::cout << "  tmp = " << sna << " * " << snr << " * " << sfa_alignedD << " * " << (coreNum/2) << " * " << elementSizeD << " = " << tmp << std::endl;
-std::cout << "  currentWorkspace = " << tmp + sysWorkspaceSize << std::endl;
-
     return ge::GRAPH_SUCCESS;
 }
 
@@ -909,7 +890,6 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
 
     // 搜索大分块
     uint32_t optimalMethod;
-    // uint64_t ubSize, uint64_t elementSize1, uint64_t elementSize2, uint64_t sfa, int64_t coreNum, int64_t N_r, int64_t N_a, int &optimumMethod
     BigBlockInfo bigBlockInfo = SearchBigBlockInfo(
         ubSize, elementSizeD, elementSizeT, coreNum, smallBlockInfo, optimalMethod
     );
@@ -945,94 +925,6 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     // tilingKey
     uint32_t D_T_X = static_cast<int>(dataTypeT);
     ASCENDC_TPL_SEL_PARAM(context, D_T_X);
-
-    OP_LOGD(context, "TileFinished");
-// 输出大分块、小分块、tilingData信息用于调试
-    std::cout << "=== Tiling Debug Info ===" << std::endl;
-    std::cout << "SmallBlockInfo: s=" << smallBlockInfo.s 
-              << ", f=" << smallBlockInfo.f 
-              << ", dim_e=" << smallBlockInfo.dim_e 
-              << ", N_r=" << smallBlockInfo.N_r 
-              << ", N_a=" << smallBlockInfo.N_a << std::endl;
-    
-    std::cout << "BigBlockInfo: n_r=" << bigBlockInfo.n_r 
-              << ", n_a=" << bigBlockInfo.n_a << std::endl;
-    std::cout << "MergedDimInfo:" << std::endl;
-    std::cout << "  dimSize: " << mergedDimInfo.dimSize << std::endl;
-    std::cout << "  totalLen: " << mergedDimInfo.totalLen << std::endl;
-    std::cout << "  ylen: " << mergedDimInfo.ylen << std::endl;
-    
-    std::cout << "  dim: [";
-    for (size_t i = 0; i < mergedDimInfo.dimSize && i < MAX_DIM_SIZE_X; ++i) {
-        std::cout << mergedDimInfo.dim[i];
-        if (i < mergedDimInfo.dimSize - 1) std::cout << ", ";
-    }
-    std::cout << "]" << std::endl;
-    
-    std::cout << "  isR: [";
-    for (size_t i = 0; i < mergedDimInfo.dimSize && i < MAX_DIM_SIZE_X; ++i) {
-        std::cout << (mergedDimInfo.isR[i] ? "R" : "A");
-        if (i < mergedDimInfo.dimSize - 1) std::cout << ", ";
-    }
-    std::cout << "]" << std::endl;
-        std::cout << "========== ReduceMeanWithCountTilingData ==========" << std::endl;
-    
-    // ARsFAxis
-    std::cout << "--- ARsFAxis ---" << std::endl;
-    std::cout << "  A_QAxis.dimCount: " << (int)tiling->A_QAxis.dimCount << std::endl;
-    std::cout << "  A_QAxis.stride: ";
-    for (int i = 0; i < tiling->A_QAxis.dimCount && i < HALF_MAX_DIM_SIZE; ++i) {
-        std::cout << tiling->A_QAxis.stride[i] << " ";
-    }
-    std::cout << std::endl;
-    std::cout << "  A_QAxis.len: ";
-    for (int i = 0; i < tiling->A_QAxis.dimCount && i < HALF_MAX_DIM_SIZE; ++i) {
-        std::cout << tiling->A_QAxis.len[i] << " ";
-    }
-    std::cout << std::endl;
-    std::cout << "  A_QAxis.out_stride: ";
-    for (int i = 0; i < tiling->A_QAxis.dimCount && i < HALF_MAX_DIM_SIZE; ++i) {
-        std::cout << tiling->A_QAxis.out_stride[i] << " ";
-    }
-    std::cout << std::endl;
-    
-    std::cout << "  R_QAxis.dimCount: " << (int)tiling->R_QAxis.dimCount << std::endl;
-    std::cout << "  R_QAxis.stride: ";
-    for (int i = 0; i < tiling->R_QAxis.dimCount && i < HALF_MAX_DIM_SIZE; ++i) {
-        std::cout << tiling->R_QAxis.stride[i] << " ";
-    }
-    std::cout << std::endl;
-    std::cout << "  R_QAxis.len: ";
-    for (int i = 0; i < tiling->R_QAxis.dimCount && i < HALF_MAX_DIM_SIZE; ++i) {
-        std::cout << tiling->R_QAxis.len[i] << " ";
-    }
-    std::cout << std::endl;
-    
-    std::cout << "  sf[2]: [" << tiling->sf[0] << ", " << tiling->sf[1] << "]" << std::endl;
-    std::cout << "  sf_AlignedToVectorW: " << tiling->sf_AlignedToVectorW << std::endl;
-    std::cout << "  sfa[2]: [" << tiling->sfa[0] << ", " << tiling->sfa[1] << "]" << std::endl;
-    std::cout << "  sfa_AlignedToVectorW: " << tiling->sfa_AlignedToVectorW << std::endl;
-    std::cout << "  f: " << tiling->f << std::endl;
-    std::cout << "  e: " << tiling->e << std::endl;
-    std::cout << "  s: " << tiling->s << std::endl;
-    std::cout << "  es: " << tiling->es << std::endl;
-    // mask 跳过打印
-    std::cout << "  isAIncomplete: " << tiling->isAIncomplete << std::endl;
-    std::cout << "  isRIncomplete: " << tiling->isRIncomplete << std::endl;
-    
-    // 其他成员
-    std::cout << "--- Other members ---" << std::endl;
-    std::cout << "  N_r: " << tiling->N_r << std::endl;
-    std::cout << "  N_a: " << tiling->N_a << std::endl;
-    std::cout << "  n_r: " << tiling->n_r << std::endl;
-    std::cout << "  n_a: " << tiling->n_a << std::endl;
-    std::cout << "  ylen: " << tiling->ylen << std::endl;
-    std::cout << "method == " << optimalMethod << std::endl;
-    
-    std::cout << "====================================================" << std::endl;
-
-
-
     return ge::GRAPH_SUCCESS;
 }
 

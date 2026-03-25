@@ -46,7 +46,7 @@ public:
     __aicore__ inline void ProcessB();
 
 private:
-    __aicore__ inline void CopyInA(const Method1Block &block);
+    __aicore__ inline void CopyIn(const Method1Block &block);
     __aicore__ inline void CopyOut(const Method1Block &block);
 
     __aicore__ inline void ClearAccumulatedSum(const Method1Block &block);

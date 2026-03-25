@@ -104,12 +104,6 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::SmallReduce(const Method1Bl
     } else {
         ProcessDoubleReduce(sfa, sfa_Aligned, sf_Aligned, block);
     }
-    PRINTF("sf_Aligned=%d, VECTOR_OP_MASK_LENGTH / sizeof(DTYPE)=%lu\n", sf_Aligned, VECTOR_OP_MASK_LENGTH / sizeof(DTYPE));
-    PRINTF("x_count_sum A=%lu, R=%lu\n", block.A, block.R);
-    DumpTensor(x_count_sum, __LINE__+20000, sfa_Aligned);
-    PRINTF("reducedTempTensor A=%lu, R=%lu, snr=%lu, sna=%lu\n", block.A, block.R, block.snR, block.snA);
-    DumpTensor(reducedTempTensor, __LINE__+20000, block.snR*block.snA*sfa_Aligned);
-
 }
 
 // 单次WholeReduceSum处理路径
@@ -228,22 +222,6 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduce(const Method1Bloc
     
     const auto length = tilingData->sfa[0];
 
-    // for(int a=0; a<block.snA; a++) {
-
-    //     // 归约R轴，二叉树求和
-    //     for(int delta_r=1; delta_r<block.snR; delta_r*=2) {
-    //         for(int r=0; r<block.snR-delta_r; r+=delta_r*2) {
-    //             AscendC::LocalTensor<DTYPE> A = reducedTempTensor[
-    //                 (a+r*block.snA) * tilingData->sfa_AlignedToVectorW
-    //             ];
-    //             AscendC::LocalTensor<DTYPE> B = reducedTempTensor[
-    //                 (a+(r+delta_r)*block.snA) * tilingData->sfa_AlignedToVectorW
-    //             ];
-    //             // A+=B，小块sfa已经在输入时补0
-    //             AscendC::Add(A, A, B, tilingData->sfa[0]);
-    //         }
-    //     }
-    // }
     DTYPE zero{0};
     for(int a=0; a<block.snA; a++) {
         AscendC::Duplicate(lastError, zero, tilingData->sfa_AlignedToVectorW);
@@ -259,9 +237,6 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduce(const Method1Bloc
             AscendC::DataCopy(firstRow, nextSum, length);
         }
     }
-
-    PRINTF("bigReduce A=%lu, R=%lu\n", block.A, block.R);
-    DumpTensor(reducedTempTensor, __LINE__+20000, block.snA*tilingData->sfa_AlignedToVectorW);
 }
 
 // 结果存放在reducedTempTensor中，长度为n_a * tilingData->innerACntAligned
