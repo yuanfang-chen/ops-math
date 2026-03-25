@@ -523,22 +523,36 @@ aclnnStatus aclnnPowScalarTensorGetWorkspaceSize(const aclScalar *self,
   auto expContiguous = l0op::Contiguous(exponent, uniqueExecutor.get());
   CHECK_RET(expContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-  auto expCast = l0op::Cast(expContiguous, promoteType, uniqueExecutor.get());
-  CHECK_RET(expCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
+  // promoteType为double时，exponent不cast，Pow直接用out的dtype输出，省去前后Cast
+  bool skipCastForDouble = (promoteType == op::DataType::DT_DOUBLE);
+  const aclTensor* powExp = expContiguous;
+  if (!skipCastForDouble) {
+    powExp = l0op::Cast(expContiguous, promoteType, uniqueExecutor.get());
+    CHECK_RET(powExp != nullptr, ACLNN_ERR_INNER_NULLPTR);
+  }
 
   auto selfTensor = uniqueExecutor.get()->ConvertToTensor(self, promoteType);
   CHECK_RET(selfTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
   // 调用pow进行计算
-  auto powOut = l0op::Pow(selfTensor, expCast, uniqueExecutor.get());
+  const aclTensor* powOut = nullptr;
+  if (skipCastForDouble) {
+    powOut = l0op::Pow(selfTensor, powExp, uniqueExecutor.get(), out->GetDataType());
+  } else {
+    powOut = l0op::Pow(selfTensor, powExp, uniqueExecutor.get());
+  }
   CHECK_RET(powOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-  // 固定写法，将计算结果转换成输出out的数据类型
-  auto castOut = l0op::Cast(powOut, out->GetDataType(), uniqueExecutor.get());
-  CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+  // 固定写法，将计算结果转换成输出out的数据类型（double跳过cast时已直接输出正确类型）
+  const aclTensor* resultForCopy = powOut;
+  if (!skipCastForDouble) {
+    auto castOut = l0op::Cast(powOut, out->GetDataType(), uniqueExecutor.get());
+    CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    resultForCopy = castOut;
+  }
 
   // 固定写法，将计算结果拷贝到输出out上，out可能是非连续的tensor
-  auto viewCopyResult = l0op::ViewCopy(castOut, out, uniqueExecutor.get());
+  auto viewCopyResult = l0op::ViewCopy(resultForCopy, out, uniqueExecutor.get());
   CHECK_RET(viewCopyResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
   *workspaceSize = uniqueExecutor->GetWorkspaceSize();
