@@ -18,11 +18,11 @@ namespace StatelessRandomUniformV3Simd {
 using namespace AscendC;
 
 template <typename T>
-class StatelessRandomUniformV3 {
+class StatelessRandomUniformV3 : public RandomKernelBase::RandomKernelBaseOp {
 public:
-    __aicore__ inline StatelessRandomUniformV3(){};
-    __aicore__ inline void Init(
-        GM_ADDR y, GM_ADDR from, GM_ADDR to, const RandomUnifiedTilingDataStruct* __restrict tilingData, TPipe* pipeIn);
+    __aicore__ inline StatelessRandomUniformV3(TPipe* pipeIn, const RandomUnifiedTilingDataStruct* __restrict tilingData)
+        : RandomKernelBaseOp(tilingData), pipe_(pipeIn){};
+    __aicore__ inline void Init(GM_ADDR y, GM_ADDR from, GM_ADDR to);
     __aicore__ inline void Process();
 
 private:
@@ -31,8 +31,7 @@ private:
     __aicore__ inline void CopyOut();
 
 private:
-    TPipe* pipe;
-    const RandomUnifiedTilingDataStruct* tiling_ = nullptr;
+    TPipe* pipe_;
 
     static constexpr uint16_t BUFFER_NUM = 2;
     static constexpr uint16_t BLOCK_SIZE = Ops::Base::GetUbBlockSize();
@@ -44,13 +43,10 @@ private:
     TBuf<QuePosition::VECCALC> philoxQueBuf_;
     TQue<QuePosition::VECOUT, BUFFER_NUM> outQueY_;
 
-    int64_t currBlockTilingSize_ = 0;
     uint32_t ubTilingSize_ = 0;
     uint32_t currUbTilingSize_ = 0;
     uint64_t blockOffSet_ = 0;
     uint64_t currOffSet_ = 0;
-    uint32_t ubLoopCnt_ = 0;
-    uint32_t counter_[RandomKernelBase::ALG_COUNTER_SIZE] = {0};
     float from_{0};
     float to_{0};
 
@@ -64,23 +60,14 @@ private:
 
 template <typename T>
 __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T>::Init(
-    GM_ADDR y, GM_ADDR from, GM_ADDR to, const RandomUnifiedTilingDataStruct* __restrict tilingData, TPipe* pipeIn)
+    GM_ADDR y, GM_ADDR from, GM_ADDR to)
 {
-    tiling_ = tilingData;
-    RandomKernelBase::CopyArray<RandomKernelBase::ALG_COUNTER_SIZE>(counter_, tiling_->counter);
+    VarsInit();
 
-    auto blockIdx = GetBlockIdx();
-    blockOffSet_ = static_cast<int64_t>(tiling_->normalCoreProNum) * blockIdx;
-
-    if (blockIdx == tiling_->usedCoreNum - 1) {
-        currBlockTilingSize_ = tiling_->tailCoreProNum;
-    } else {
-        currBlockTilingSize_ = tiling_->normalCoreProNum;
-    }
-
+    blockOffSet_ = static_cast<int64_t>(tiling_->normalCoreProNum) * blockIdx_;
     ubTilingSize_ = tiling_->singleBufferSize;
-    if (currBlockTilingSize_ < ubTilingSize_) {
-        ubTilingSize_ = currBlockTilingSize_;
+    if (curCoreProNum_ < ubTilingSize_) {
+        ubTilingSize_ = curCoreProNum_;
     }
 
     outputGm_.SetGlobalBuffer((__gm__ T*)y);
@@ -89,10 +76,9 @@ __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T>
     from_ = fromGm_(0);
     to_ = toGm_(0);
 
-    pipe = pipeIn;
-    pipe->InitBuffer(outQueY_, BUFFER_NUM,
+    pipe_->InitBuffer(outQueY_, BUFFER_NUM,
         Ops::Base::CeilAlign(ubTilingSize_ * static_cast<uint32_t>(sizeof(T)), static_cast<uint32_t>(BLOCK_SIZE)));
-    pipe->InitBuffer(philoxQueBuf_,
+    pipe_->InitBuffer(philoxQueBuf_,
         Ops::Base::CeilAlign(ubTilingSize_ * static_cast<uint32_t>(sizeof(uint32_t)), static_cast<uint32_t>(BLOCK_SIZE)));
 }
 
@@ -100,19 +86,16 @@ template <typename T>
 __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T>::Process()
 {
     auto groupCnt = (blockOffSet_ + RESULT_ELEMENT_CNT - 1) / RESULT_ELEMENT_CNT;
-    RandomKernelBase::SkipLo(counter_, groupCnt);
-    ubLoopCnt_ = (currBlockTilingSize_ + ubTilingSize_ - 1) / ubTilingSize_;
-    for (auto idx = 0; idx < ubLoopCnt_; idx++) {
+    Skip(groupCnt);
+    for (auto idx = 0; idx < ubRepeatimes_; idx++) {
         currUbTilingSize_ = ubTilingSize_;
-        if ((idx == ubLoopCnt_ - 1) && (currBlockTilingSize_ % ubTilingSize_ != 0)) {
-            currUbTilingSize_ = currBlockTilingSize_ % ubTilingSize_;
+        if ((idx == ubRepeatimes_ - 1) && (curCoreProNum_ % ubTilingSize_ != 0)) {
+            currUbTilingSize_ = curCoreProNum_ % ubTilingSize_;
         }
         currOffSet_ = blockOffSet_ + idx * ubTilingSize_;
         LocalTensor<uint32_t> philoxRes = philoxQueBuf_.Get<uint32_t>();
         LocalTensor<T> yOutput = outQueY_.AllocTensor<T>();
-        PhiloxRandom<10>(
-            philoxRes, {tiling_->key[0], tiling_->key[1]},
-            {counter_[0], counter_[1], counter_[2], counter_[3]}, currUbTilingSize_);
+        GenRandomSIMD(philoxRes, currUbTilingSize_);
         RandomKernelBase::U32Conversion(yOutput, philoxRes, currUbTilingSize_);
         if (tiling_->uniformV3ScaleMode == 0) {
             ScaleRangeUniform(yOutput, currUbTilingSize_);
@@ -122,7 +105,7 @@ __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T>
         outQueY_.EnQue(yOutput);
         CopyOut();
         groupCnt = (currUbTilingSize_ + RESULT_ELEMENT_CNT - 1) / RESULT_ELEMENT_CNT;
-        RandomKernelBase::SkipLo(counter_, groupCnt);
+        Skip(groupCnt);
     }
 }
 
