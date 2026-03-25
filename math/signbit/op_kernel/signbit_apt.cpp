@@ -25,54 +25,59 @@ using namespace Ops::Base;
 using namespace AscendC;
 
 template <uint64_t schMode, uint64_t dType>
-__global__ __aicore__ void signbit(GM_ADDR x1, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
+__global__ __aicore__ void signbit(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     REGISTER_TILING_DEFAULT(SignbitTilingData);
     GET_TILING_DATA_WITH_STRUCT(SignbitTilingData, tilingData, tiling);
     TPipe pipe;
 
-    if constexpr(dType == TPL_FP16) {
+    if constexpr (dType == TPL_FP16) {
         Ops::Base::ElementwiseSch<schMode, SignbitFloatCompute<half>::OpDag> sch(&(tilingData.baseTiling), &pipe);
-        sch.Init(x1, y);
+        sch.Init(x, y);
         sch.Process();
-    } else if constexpr(dType == TPL_BF16) {
+    } else if constexpr (dType == TPL_BF16) {
         Ops::Base::ElementwiseSch<schMode, SignbitFloatCompute<bfloat16_t>::OpDag> sch(&(tilingData.baseTiling), &pipe);
-        sch.Init(x1, y);
+        sch.Init(x, y);
         sch.Process();
-    } else if constexpr(dType == TPL_FP32) {
+    } else if constexpr (dType == TPL_FP32) {
         Ops::Base::ElementwiseSch<schMode, SignbitFloatCompute<float>::OpDag> sch(&(tilingData.baseTiling), &pipe);
-        sch.Init(x1, y);
+        sch.Init(x, y);
         sch.Process();
-    } else if constexpr(dType == TPL_INT64) {
-        Ops::Base::ElementwiseSch<schMode, SignbitIntegralOp::SignbitIntegralCompute<int64_t>::OpDag> sch(&(tilingData.baseTiling), &pipe);
-        sch.Init(x1, y);
+    } else if constexpr (dType == TPL_INT64) {
+        Ops::Base::ElementwiseSch<schMode, SignbitIntegralOp::SignbitIntegralCompute<int64_t>::OpDag> sch(
+            &(tilingData.baseTiling), &pipe);
+        sch.Init(x, y);
         sch.Process();
-    } else if constexpr(dType == TPL_UINT64) {
-        Ops::Base::ElementwiseSch<schMode, SignbitIntegralOp::SignbitIntegralCompute<uint64_t>::OpDag> sch(&(tilingData.baseTiling), &pipe);
-        sch.Init(x1, y);
+    } else if constexpr (dType == TPL_UINT64) {
+        Ops::Base::ElementwiseSch<schMode, SignbitIntegralOp::SignbitIntegralCompute<uint64_t>::OpDag> sch(
+            &(tilingData.baseTiling), &pipe);
+        sch.Init(x, y);
         sch.Process();
-    } else if constexpr(dType == TPL_INT32) {
-        Ops::Base::ElementwiseSch<schMode, SignbitIntegralOp::SignbitIntegralCompute<int32_t>::OpDag> sch(&(tilingData.baseTiling), &pipe);
-        sch.Init(x1, y);
+    } else if constexpr (dType == TPL_INT32) {
+        Ops::Base::ElementwiseSch<schMode, SignbitIntegralOp::SignbitIntegralCompute<int32_t>::OpDag> sch(
+            &(tilingData.baseTiling), &pipe);
+        sch.Init(x, y);
         sch.Process();
-    } else if constexpr(dType == TPL_INT8) {
-        Ops::Base::ElementwiseSch<schMode, SignbitIntegralOp::SignbitIntegralCompute<int8_t>::OpDag> sch(&(tilingData.baseTiling), &pipe);
-        sch.Init(x1, y);
+    } else if constexpr (dType == TPL_INT8) {
+        Ops::Base::ElementwiseSch<schMode, SignbitIntegralOp::SignbitIntegralCompute<int8_t>::OpDag> sch(
+            &(tilingData.baseTiling), &pipe);
+        sch.Init(x, y);
         sch.Process();
-    } else if constexpr(dType == TPL_UINT8) {
-        Ops::Base::ElementwiseSch<schMode, SignbitIntegralOp::SignbitIntegralCompute<uint8_t>::OpDag> sch(&(tilingData.baseTiling), &pipe);
-        sch.Init(x1, y);
+    } else if constexpr (dType == TPL_UINT8) {
+        Ops::Base::ElementwiseSch<schMode, SignbitIntegralOp::SignbitIntegralCompute<uint8_t>::OpDag> sch(
+            &(tilingData.baseTiling), &pipe);
+        sch.Init(x, y);
         sch.Process();
-    } else if constexpr(dType == TPL_BOOL) {
-        Ops::Base::ElementwiseSch<schMode, SignbitIntegralOp::SignbitIntegralCompute<int8_t>::OpDag> sch(&(tilingData.baseTiling), &pipe);
-        sch.Init(x1, y);
+    } else if constexpr (dType == TPL_BOOL) {
+        Ops::Base::ElementwiseSch<schMode, SignbitIntegralOp::SignbitIntegralCompute<int8_t>::OpDag> sch(
+            &(tilingData.baseTiling), &pipe);
+        sch.Init(x, y);
         sch.Process();
-    } else if constexpr(dType == TPL_DOUBLE) {
+    } else if constexpr (dType == TPL_DOUBLE) {
         Ops::Base::ElementwiseSch<schMode, SignbitDoubleCompute<double>::OpDag> sch(&(tilingData.baseTiling), &pipe);
-        sch.Init(x1, y);
+        sch.Init(x, y);
         sch.Process();
     }
     return;
-
 }

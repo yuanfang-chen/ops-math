@@ -16,13 +16,11 @@
 #ifndef SIGNBIT_FLOAT_DAG_H
 #define SIGNBIT_FLOAT_DAG_H
 
-
 #include "atvoss/util/dag.h"
 #include "atvoss/util/vec.h"
 #include "atvoss/util/placeholder.h"
 
 using namespace Ops::Base;
-
 
 namespace SignbitFloatOp {
 constexpr int CAST_NONE_MODE = 0;
@@ -33,7 +31,7 @@ struct FloatComputeCustom : public Vec::ElemwiseUnaryOP<uint8_t, T> {
     __aicore__ inline FloatComputeCustom(LocalTensor<uint8_t>& dst, LocalTensor<T>& src1, uint32_t count)
     {
 #ifdef __CCE_AICORE__
-        constexpr uint32_t VECTOR_LENGTH = 256U;
+        constexpr uint32_t VECTOR_LENGTH = GetVRegSize();
         uint32_t dtypeSize = sizeof(T);
         uint32_t vl = VECTOR_LENGTH / dtypeSize;
         uint16_t loopNum = CeilDivision(count, vl);
@@ -51,9 +49,11 @@ struct FloatComputeCustom : public Vec::ElemwiseUnaryOP<uint8_t, T> {
                 // OpCopyIn
                 AscendC::MicroAPI::DataCopy(vregInput1, (__ubuf__ T*)(src1Addr + loopIdx * vlSize));
 
-                AscendC::MicroAPI::ShiftRights<uint32_t,int16_t>(vregOutput, (MicroAPI::RegTensor<uint32_t> &)vregInput1, STATE_BIT_SHF_VALUE, mask);
+                AscendC::MicroAPI::ShiftRights<uint32_t, int16_t>(
+                    vregOutput, (MicroAPI::RegTensor<uint32_t>&)vregInput1, STATE_BIT_SHF_VALUE, mask);
                 // OpCopyOut
-                AscendC::MicroAPI::DataCopy<uint8_t,MicroAPI::StoreDist::DIST_PACK4_B32>(dstAddr + loopIdx * vlSize, (MicroAPI::RegTensor<uint8_t> &)vregOutput, mask);
+                AscendC::MicroAPI::DataCopy<uint8_t, MicroAPI::StoreDist::DIST_PACK4_B32>(
+                    dstAddr + loopIdx * vlSize, (MicroAPI::RegTensor<uint8_t>&)vregOutput, mask);
             }
         }
 #endif
@@ -65,7 +65,7 @@ struct DoubleComputeCustom : public Vec::ElemwiseUnaryOP<uint8_t, T> {
     __aicore__ inline DoubleComputeCustom(LocalTensor<uint8_t>& dst, LocalTensor<T>& src1, uint32_t count)
     {
 #ifdef __CCE_AICORE__
-        constexpr uint32_t VECTOR_LENGTH = 256U;
+        constexpr uint32_t VECTOR_LENGTH = GetVRegSize();
         uint32_t dtypeSize = sizeof(T);
         uint32_t vl = VECTOR_LENGTH / dtypeSize;
         uint16_t loopNum = CeilDivision(count, vl);
@@ -81,19 +81,19 @@ struct DoubleComputeCustom : public Vec::ElemwiseUnaryOP<uint8_t, T> {
         MicroAPI::RegTensor<uint32_t, MicroAPI::RegTraitNumOne> tmpReg;
         __VEC_SCOPE__
         {
-
             for (uint16_t loopIdx = 0; loopIdx < loopNum; loopIdx++) {
-                
                 mask = AscendC::MicroAPI::UpdateMask<T, MicroAPI::RegTraitNumOne>(count);
                 // OpCopyIn
                 AscendC::MicroAPI::DataCopy(vregInput1, (__ubuf__ T*)(src1Addr + loopIdx * vlSize));
 
-                AscendC::MicroAPI::ShiftRights<uint64_t,int16_t>(vregOutput, (MicroAPI::RegTensor<uint64_t> &)vregInput1, DOUBLE_STATE_BIT_SHF_VALUE, mask);
+                AscendC::MicroAPI::ShiftRights<uint64_t, int16_t>(
+                    vregOutput, (MicroAPI::RegTensor<uint64_t>&)vregInput1, DOUBLE_STATE_BIT_SHF_VALUE, mask);
                 MicroAPI::Pack<uint32_t, uint64_t, MicroAPI::HighLowPart::LOWEST>(tmpReg, vregOutput);
                 MicroAPI::Pack<MicroAPI::HighLowPart::LOWEST>(tmpMask, mask);
 
                 // OpCopyOut
-                AscendC::MicroAPI::DataCopy<uint8_t,MicroAPI::StoreDist::DIST_PACK4_B32>(dstAddr + loopIdx * vlSize, (MicroAPI::RegTensor<uint8_t> &)tmpReg, tmpMask);
+                AscendC::MicroAPI::DataCopy<uint8_t, MicroAPI::StoreDist::DIST_PACK4_B32>(
+                    dstAddr + loopIdx * vlSize, (MicroAPI::RegTensor<uint8_t>&)tmpReg, tmpMask);
             }
         }
 #endif
@@ -132,7 +132,5 @@ struct SignbitDoubleCompute {
     using MemCfg = MemOptCfg<MemLevel::LEVEL_2>;
     using OpDag = DAGSch<Outputs, void, MemCfg>;
 };
-
-
 
 #endif // SIGNBIT_FLOAT_DAG_H
