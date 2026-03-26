@@ -478,10 +478,10 @@ static inline int64_t GoNext(int64_t k, int64_t x) {
  * 搜索最优n_r和计算方法
  */
 static BigBlockInfo SearchBigBlockInfo(
-    uint64_t ubSize, uint64_t elementSizeT, uint64_t elementSizeD,
+    size_t C, uint64_t elementSizeT, uint64_t elementSizeD,
     int64_t coreNum,
     const SmallBlockInfo &smallBlockInfo,
-    uint32_t &optimumMethod
+    uint32_t &optimalMethod
 )
 {
     BigBlockInfo res;
@@ -491,7 +491,7 @@ static BigBlockInfo SearchBigBlockInfo(
     uint32_t currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_1;
     double lossA, lossB, minLoss = std::numeric_limits<double>::max();
 
-    int64_t C = std::min(CalcC(ubSize, elementSizeT, elementSizeD, smallBlockInfo.s*smallBlockInfo.f, sfa, sfr), N_r*N_a);
+    C = std::min(C, N_r*N_a);
 
     std::cout << "### ubSize=" << ubSize << std::endl;
     std::cout << "### C=" << C << std::endl;
@@ -525,7 +525,7 @@ static BigBlockInfo SearchBigBlockInfo(
         n_r = next_n_r;
     }
     
-    optimumMethod = currentMethod;
+    optimalMethod = currentMethod;
 
     res.n_r = best_n_r;
     res.n_a = Ops::Base::FloorDiv(C, best_n_r);
@@ -788,7 +788,10 @@ static void FillTilingInfo(
  * @param sfa sfa值
  * @return 容量
  */
-static inline int64_t CalcC(uint64_t ubSize, uint64_t elementSizeT, bool isBfloat16, uint64_t elementSizeD, uint64_t sf, uint64_t sfa, uint64_t sfr)
+static inline int64_t CalcC(
+    uint64_t ubSize, uint64_t elementSizeT, bool isBfloat16, 
+    uint64_t elementSizeD, uint64_t sf, uint64_t sfa, uint64_t sfr
+)
 {
     const auto sf_aligned = Ops::Base::CeilAlign(sf, VECTOR_SIZE_W / elementSizeT);
     const auto sfa_aligned = Ops::Base::CeilAlign(sfa, VECTOR_SIZE_W / elementSizeT);
@@ -951,10 +954,17 @@ std::cout << "TilingFuncBegin:" << __LINE__ << std::endl;
     SmallBlockInfo smallBlockInfo = SearchSmallBlockInfo(elementSizeT, elementSizeD, mergedDimInfo);
 
     std::cout << "TilingFuncBegin:" << __LINE__ << std::endl;
+
+
+    const size_t C = CalcC(
+        ubSize, elementSizeT, dataTypeT==ge::DataType::DT_BF16, elementSizeD,
+        smallBlockInfo.s*smallBlockInfo.f, smallBlockInfo.sfa, smallBlockInfo.sfr
+    );
+
     // 搜索大分块
     uint32_t optimalMethod;
     BigBlockInfo bigBlockInfo = SearchBigBlockInfo(
-        ubSize, elementSizeD, elementSizeT, coreNum, smallBlockInfo, optimalMethod
+        C, elementSizeT, elementSizeD, coreNum, smallBlockInfo, optimalMethod
     );
 
     coreNum = static_cast<int32_t>(std::min(bigBlockInfo.n_r, static_cast<size_t>(coreNum)));
