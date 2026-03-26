@@ -217,42 +217,42 @@ public:
                     copyInParams.dstStride = (i == 0) ? 0 : (ubInStride_[i - 1] - tempFactor) / BLK_ELEMS;
                     copyInParams.srcStride = (i == 0) ? 0 : (srcStride_[i - 1] - tempFactor) * sizeof(T);
                 } else if (tempIndex == LOOP1PARAM_IDX){
-                    if (tiledInShape_[i] > 1 || i == 0){
+                    if (tiledInShape_[i] > 1 || i == 0 || tempFactor > 1){
                         copyInParams.blockCount = tempFactor;
                         loopParams.loop1SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                         loopParams.loop1DstStride = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
-                    } else if (tempFactor == 1) {
+                    } else {
                         copyInParams.srcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T) - copyInParams.blockLen;
                     }
                       
                 } else if (tempIndex == LOOP2PARAM_IDX){
-                    if (tiledInShape_[i] > 1 || i == 0){
+                    if (tiledInShape_[i] > 1 || i == 0 || tempFactor > 1){
                         loopParams.loop1Size = tempFactor;
                         loopParams.loop2SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                         loopParams.loop2DstStride = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
-                    } else if (tempFactor == 1) {
+                    } else {
                         loopParams.loop1SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                     } 
                 } else if (tempIndex == OUTLOOP1_IDX){
-                    if (tiledInShape_[i] > 1 || i == 0){
+                    if (tiledInShape_[i] > 1 || i == 0 || tempFactor > 1){
                         loopParams.loop2Size = tempFactor;
                         outSrcStride1 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                         outDstStride1 = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
-                    } else if (tempFactor == 1) {
+                    } else {
                         loopParams.loop2SrcStride = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                     }
                 } else if (tempIndex == OUTLOOP2_IDX){
-                    if (tiledInShape_[i] > 1 || i == 0){
+                    if (tiledInShape_[i] > 1 || i == 0 || tempFactor > 1){
                         outerLoop1 = tempFactor;
                         outSrcStride2 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                         outDstStride2 = (i == 0) ? 0 : ubInStride_[i - 1] * sizeof(T);
-                    } else if (tempFactor == 1) {
+                    } else {
                         outSrcStride1 = (i == 0) ? 0 : srcStride_[i - 1] * sizeof(T);
                     }  
                 } else {
                     outerLoop2 = tempFactor;
                 }
-                if (tiledInShape_[i] > 1 || tempIndex == COPYPARAM_IDX) {
+                if (tiledInShape_[i] > 1 || tempIndex == COPYPARAM_IDX || tempFactor > 1) {
                     tempIndex = tempIndex + 1;
                     tempFactor = 1;}
             }
