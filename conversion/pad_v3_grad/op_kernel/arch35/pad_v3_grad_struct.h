@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -10,12 +10,21 @@
 
 /*!
  * \file pad_v3_grad_struct.h
- * \brief pad v3 grad struct
+ * \brief PadV3Grad tiling data struct
  */
-#ifndef PAD_V3_GRAD_STRUCT_H_
-#define PAD_V3_GRAD_STRUCT_H_
 
-constexpr uint64_t PAD_MAX_DIMS_NUM = 8;
+#ifndef __PAD_V3_GRAD_STRUCT_H__
+#define __PAD_V3_GRAD_STRUCT_H__
+
+#include "ascendc/host_api/tiling/template_argument.h"
+
+constexpr uint32_t PAD_MAX_DIMS_NUM = 8;
+
+constexpr uint8_t TPL_MODE_CONSTANT = 0;
+constexpr uint8_t TPL_MODE_EDGE = 1;
+constexpr uint8_t TPL_MODE_REFLECT = 2;
+constexpr uint8_t TPL_MODE_SYMMETRIC = 3;
+constexpr uint8_t TPL_MODE_CIRCULAR = 4;
 
 struct PadV3GradACTilingData {
     uint8_t dimNum;
@@ -27,4 +36,9 @@ struct PadV3GradACTilingData {
     int64_t rightPad[PAD_MAX_DIMS_NUM];
 };
 
-#endif // PAD_V3_GRAD_STRUCT_H_
+struct padV3GradPaddingInfo {
+    int64_t padFront[PAD_MAX_DIMS_NUM] = {0};
+    int64_t padBack[PAD_MAX_DIMS_NUM] = {0};
+};
+
+#endif

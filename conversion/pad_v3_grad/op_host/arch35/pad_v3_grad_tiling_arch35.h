@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -10,103 +10,104 @@
 
 /*!
  * \file pad_v3_grad_tiling_arch35.h
- * \brief ac pad v3 grad tiling h
+ * \brief PadV3Grad tiling class definition for arch35
  */
 
-#ifndef OPS_BUILT_IN_OP_TILING_RUNTIME_PAD_V3_GRAD_TILING_H_
-#define OPS_BUILT_IN_OP_TILING_RUNTIME_PAD_V3_GRAD_TILING_H_
+#ifndef __PAD_V3_GRAD_TILING_ARCH35_H__
+#define __PAD_V3_GRAD_TILING_ARCH35_H__
 
-#include "register/op_impl_registry.h"
-#include "register/tilingdata_base.h"
+#include "op_host/tiling_base.h"
 #include "conversion/pad_v3_grad/op_kernel/arch35/pad_v3_grad_struct.h"
-#include "conversion/pad_v3_grad/op_kernel/arch35/pad_v3_grad_tilingkey.h"
-#include <string>
+#include "platform/platform_ascendc.h"
 
 namespace optiling {
+using namespace Ops::Math::OpTiling;
 
-struct padV3GradPaddingInfo {
-    gert::Shape padFront;
-    gert::Shape padBack;
+struct PadV3GradCompileInfoArch35 {
+    int32_t coreNum;
+    int64_t ubSize;
+    bool isAscendc{false};
+    platform_ascendc::SocVersion socVersion;
 };
 
-struct PadV3GradCompileInfo {
-    int64_t max_output_size;
-    int64_t core_num;
-    // how much input data can the UB store, instead of UB's size in Bytes
-    int64_t ub_size;
-    // how much input data can 4Bytes store in 5HD format, instead of dtype's size.
-    // float16: 2; float32/int32: 1.tring
-    int64_t size;
-    int64_t dtype_rate;
-    bool paddings_contiguous;
-    std::string mode;
-    // chip's UB size in Bytes
-    int64_t total_ub_size;
-    int64_t output_dim4_max_cnt;
-    // x data_size in Bytes
-    int64_t x_bytes_size;
-    // is support data_move_pad
-    bool is_support_data_move_pad;
-    std::string soc_version;
-};
-
-class PadV3GradACTiling {
+class PadV3GradACTiling : public TilingBaseClass {
 public:
-    explicit PadV3GradACTiling(gert::TilingContext* context) : context_(context)
+    explicit PadV3GradACTiling(gert::TilingContext* context) : TilingBaseClass(context)
     {}
-    ge::graphStatus DoTiling();
+
+    void Reset(gert::TilingContext* context) override
+    {
+        TilingBaseClass::Reset(context);
+    }
+
+protected:
+    ge::graphStatus GetShapeAttrsInfo() override;
+    ge::graphStatus GetPlatformInfo() override;
+    bool IsCapable() override
+    {
+        return true;
+    }
+    ge::graphStatus DoOpTiling() override;
+    ge::graphStatus DoLibApiTiling() override
+    {
+        return ge::GRAPH_SUCCESS;
+    }
+    ge::graphStatus GetWorkspaceSize() override;
+    ge::graphStatus PostTiling() override;
+    uint64_t GetTilingKey() const override;
 
 private:
-    template <typename T>
-    std::string ToString(const T* value, size_t size);
-    ge::graphStatus Init();              // 获取coreNum,ubSize,vecSize,cacheLineSize,blockSize
-    ge::graphStatus GetShapeAttrsInfo(); // 获取校验入参和shape信息
-
-    ge::graphStatus CheckModeInputParam(int64_t inShapeV, int64_t padFront, int64_t padBack);
-    ge::graphStatus DimensionCollapse();              // constant合轴
-    ge::graphStatus DimensionCollapseMode();          // 其他模式合轴
-    void EmptyTensorCollapse();                       // 空tensor时合为一根轴
-    void EmptyTensorCollapseMode();                   // 其他模式空tensor时操作
-    ge::graphStatus ComputeAfterPaddingsAndStrides(); // 计算合轴后的paddings和strides
-
-    ge::graphStatus DoTilingModeEdge();
-    ge::graphStatus DoTilingModeMirror();
-    ge::graphStatus DoTilingModeCircular();
-    ge::graphStatus DoTilingModeConstant();
-
-    void DoTilingWithSIMTEdge();   // edge模板DoTilingWithSIMT
-    void DoTilingWithSIMTMirror(); // reflect模板DoTilingWithSIMT
-    void DoTilingWithSIMTCircular();
-    void DoTilingWithSIMTConstant();
-    void FillsAndPrintTilingData();
-
+    ge::graphStatus Init();
     ge::graphStatus GetShapesAndDtypes();
     ge::graphStatus GetPaddings();
+    ge::graphStatus CheckModeInputParam();
+    void DimensionCollapse();
+    void DimensionCollapseMode();
+    void ComputeAfterPaddingsAndStrides();
+    void EmptyTensorCollapse();
+    void DoTilingWithSIMTEdgeCircularConstant();
+    void DoTilingWithSIMTMirror();
+    void FillsAndPrintTilingData();
+
     template <typename T>
-    void GetPaddingsToShape(const gert::Tensor* paddingsTensor);
+    std::string ToString(const T* value, size_t size) const
+    {
+        std::string r = "[";
+        for (size_t i = 0; i < size; i++) {
+            r = r + std::to_string(value[i]) + ",";
+        }
+        return r + "]";
+    }
 
 private:
-    gert::TilingContext* context_ = nullptr;
     uint32_t coreNum_{0};
     uint64_t ubSize_{0};
-    uint64_t blockSize_{32};
-    uint64_t vectorSize_{256};
-    uint32_t cacheLineSize_{256};
-    PadV3GradACTilingData* tilingData_;
-    uint64_t tilingKey_;
+
+    PadV3GradACTilingData* tilingData_{nullptr};
+    uint64_t tilingKey_{0};
     uint8_t padMode_{TPL_MODE_REFLECT};
     bool isBigShape_{false};
 
     uint8_t dimNum_{1};
-
     bool paddingContiguous_{true};
     bool isEmptyTensor_{false};
-    uint16_t inputRank_{0};
     padV3GradPaddingInfo paddings_;
-    ge::DataType paramsDtype_;
-    uint32_t dtypeBytes_{0};
-    uint64_t inShapeSize_{1};
-    uint64_t outShapeSize_{1};
+
+    const gert::StorageShape* inputShapePtr_{nullptr};
+    const gert::StorageShape* outputShapePtr_{nullptr};
+
+    int64_t inShape_[PAD_MAX_DIMS_NUM] = {0};
+    int64_t outShape_[PAD_MAX_DIMS_NUM] = {0};
+    int64_t inStride_[PAD_MAX_DIMS_NUM] = {0};
+    int64_t outStride_[PAD_MAX_DIMS_NUM] = {0};
+    int64_t leftPad_[PAD_MAX_DIMS_NUM] = {0};
+    int64_t rightPad_[PAD_MAX_DIMS_NUM] = {0};
+
+    uint64_t inShapeSize_{0};
+    uint64_t outShapeSize_{0};
+    uint8_t inputDimNum_{0};
 };
+
 } // namespace optiling
-#endif // OPS_BUILT_IN_OP_TILING_RUNTIME_PAD_TILING_H_
+
+#endif // __PAD_V3_GRAD_TILING_ARCH35_H__
