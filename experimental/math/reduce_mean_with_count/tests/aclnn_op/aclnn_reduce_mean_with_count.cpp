@@ -483,7 +483,7 @@ int run_case_Test_002(const std::string& timestamp, const std::map<std::string, 
     return SUCCESS;
 }
 
-int run_case_Test_005(const std::string& timestamp, const std::map<std::string, std::vector<int64_t>>& outputShapes)
+int run_case_Test_003(const std::string& timestamp, const std::map<std::string, std::vector<int64_t>>& outputShapes)
 {
     auto ret = 0;
 
@@ -495,7 +495,7 @@ int run_case_Test_005(const std::string& timestamp, const std::map<std::string, 
 
     // 1. DECLARATIONS
     // Attributes
-    std::vector<int64_t> axes = {0, 1, -1};
+    std::vector<int64_t> axes = {0, 3, 6, 4};
     aclIntArray* axesAcl = nullptr;
     bool keep_dims = false;
 
@@ -515,8 +515,8 @@ int run_case_Test_005(const std::string& timestamp, const std::map<std::string, 
 
     // 2. PREPARATION & EXECUTION
     // Construct the default data path for this run using the timestamp
-    std::string casePath = "/opt/atomgit/ops-math/experimental/math/reduce_mean_with_count/tests";
-    std::string defaultDataDir = casePath + "/op_test/reducemeanwithcount_test_005_" + timestamp;
+    std::string casePath = "/mnt/workspace/gitCode/l_soda/ops-math/experimental/math/reduce_mean_with_count/tests";
+    std::string defaultDataDir = casePath + "/op_test/reducemeanwithcount_test_003_" + timestamp;
 
     // Prepare ACL Objects from Attributes
     axesAcl = aclCreateIntArray(axes.data(), axes.size());
@@ -527,7 +527,7 @@ int run_case_Test_005(const std::string& timestamp, const std::map<std::string, 
     { // Scope for input 'x'
         std::string finalDataPath;
         finalDataPath = defaultDataDir + "/input/x.bin";
-        std::vector<int64_t> xShape = {27, 64, 7, 65};
+        std::vector<int64_t> xShape = {2, 13, 17, 19, 5, 3, 7, 11};
         if (outputShapes.count("x") > 0) {
             xShape = outputShapes.at("x");
             INFO_LOG("Output Shape Override applied for input x");
@@ -542,7 +542,7 @@ int run_case_Test_005(const std::string& timestamp, const std::map<std::string, 
     { // Scope for input 'count'
         std::string finalDataPath;
         finalDataPath = defaultDataDir + "/input/count.bin";
-        std::vector<int64_t> countShape = {27, 64, 7, 65};
+        std::vector<int64_t> countShape = {2, 13, 17, 19, 5, 3, 7, 11};
         if (outputShapes.count("count") > 0) {
             countShape = outputShapes.at("count");
             INFO_LOG("Output Shape Override applied for input count");
@@ -557,7 +557,7 @@ int run_case_Test_005(const std::string& timestamp, const std::map<std::string, 
     { // Scope for input 'count_sum'
         std::string finalDataPath;
         finalDataPath = defaultDataDir + "/input/count_sum.bin";
-        std::vector<int64_t> count_sumShape = {27, 64, 7, 65};
+        std::vector<int64_t> count_sumShape = {2, 13, 17, 19, 5, 3, 7, 11};
         if (outputShapes.count("count_sum") > 0) {
             count_sumShape = outputShapes.at("count_sum");
             INFO_LOG("Output Shape Override applied for input count_sum");
@@ -573,7 +573,7 @@ int run_case_Test_005(const std::string& timestamp, const std::map<std::string, 
 
     // Prepare Outputs
     { // Scope for output 'y'
-        std::vector<int64_t> yShape = {7};
+        std::vector<int64_t> yShape = {13, 17, 3, 11};
         if (outputShapes.count("y") > 0) {
             yShape = outputShapes.at("y");
             INFO_LOG("Output Shape Override applied for output y");
@@ -597,7 +597,148 @@ int run_case_Test_005(const std::string& timestamp, const std::map<std::string, 
     { // Scope for retrieving output 'y'
         std::string finalOutputPath;
         finalOutputPath = defaultDataDir + "/output/y.bin";
-        std::vector<int64_t> yShape = {7};
+        std::vector<int64_t> yShape = {13, 17, 3, 11};
+        if (outputShapes.count("y") > 0) { yShape = outputShapes.at("y"); }
+        size_t ySize = GetShapeSize(yShape);
+        std::vector<float> yResultData(ySize);
+        ret = aclrtMemcpy(yResultData.data(), ySize * sizeof(float), yDeviceAddr, ySize * sizeof(float), ACL_MEMCPY_DEVICE_TO_HOST);
+        CHECK_RET(ret == SUCCESS, LOG_PRINT("Copy result failed.\n"); return FAILED);
+        WriteFile(finalOutputPath, yResultData.data(), ySize * sizeof(float));
+    }
+    INFO_LOG("Write output success.");
+
+    // 3. CLEANUP
+    if (countTensor) aclDestroyTensor(countTensor);
+    if (countDeviceAddr) aclrtFree(countDeviceAddr);
+    if (count_sumTensor) aclDestroyTensor(count_sumTensor);
+    if (count_sumDeviceAddr) aclrtFree(count_sumDeviceAddr);
+    if (xTensor) aclDestroyTensor(xTensor);
+    if (xDeviceAddr) aclrtFree(xDeviceAddr);
+    if (yTensor) aclDestroyTensor(yTensor);
+    if (yDeviceAddr) aclrtFree(yDeviceAddr);
+    if (workspaceAddr) aclrtFree(workspaceAddr);
+    if (axesAcl) aclDestroyIntArray(axesAcl);
+    aclrtDestroyStream(stream);
+    aclrtResetDevice(deviceId);
+    aclFinalize();
+    return SUCCESS;
+}
+
+int run_case_Test_004(const std::string& timestamp, const std::map<std::string, std::vector<int64_t>>& outputShapes)
+{
+    auto ret = 0;
+
+    // 0. INITIALIZATION
+    int32_t deviceId = 0;
+    aclrtStream stream;
+    ret = Init(deviceId, &stream);
+    CHECK_RET(ret == SUCCESS, return FAILED);
+
+    // 1. DECLARATIONS
+    // Attributes
+    std::vector<int64_t> axes = {0, 2, 4, -1};
+    aclIntArray* axesAcl = nullptr;
+    bool keep_dims = false;
+
+    // Scalar Inputs
+
+    // Tensor Pointers
+    void* countDeviceAddr = nullptr;
+    aclTensor* countTensor = nullptr;
+    void* count_sumDeviceAddr = nullptr;
+    aclTensor* count_sumTensor = nullptr;
+    void* xDeviceAddr = nullptr;
+    aclTensor* xTensor = nullptr;
+    void* yDeviceAddr = nullptr;
+    aclTensor* yTensor = nullptr;
+    void* workspaceAddr = nullptr;
+    uint64_t workspaceSize = 0;
+
+    // 2. PREPARATION & EXECUTION
+    // Construct the default data path for this run using the timestamp
+    std::string casePath = "/mnt/workspace/gitCode/l_soda/ops-math/experimental/math/reduce_mean_with_count/tests";
+    std::string defaultDataDir = casePath + "/op_test/reducemeanwithcount_test_004_" + timestamp;
+
+    // Prepare ACL Objects from Attributes
+    axesAcl = aclCreateIntArray(axes.data(), axes.size());
+
+    // Prepare Scalar Inputs
+
+    // Prepare Tensor Inputs
+    { // Scope for input 'x'
+        std::string finalDataPath;
+        finalDataPath = defaultDataDir + "/input/x.bin";
+        std::vector<int64_t> xShape = {13, 5, 31, 11, 7, 19, 23};
+        if (outputShapes.count("x") > 0) {
+            xShape = outputShapes.at("x");
+            INFO_LOG("Output Shape Override applied for input x");
+        }
+        size_t xSize = GetShapeSize(xShape);
+        std::vector<float> xHostData(xSize);
+        size_t xFileSize = 0;
+        ReadFile(finalDataPath, xFileSize, xHostData.data(), xSize * sizeof(float));
+        ret = CreateInputTensor(xHostData, xShape, &xDeviceAddr, aclDataType::ACL_FLOAT, &xTensor);
+        CHECK_RET(ret == SUCCESS, return FAILED);
+    }
+    { // Scope for input 'count'
+        std::string finalDataPath;
+        finalDataPath = defaultDataDir + "/input/count.bin";
+        std::vector<int64_t> countShape = {13, 5, 31, 11, 7, 19, 23};
+        if (outputShapes.count("count") > 0) {
+            countShape = outputShapes.at("count");
+            INFO_LOG("Output Shape Override applied for input count");
+        }
+        size_t countSize = GetShapeSize(countShape);
+        std::vector<float> countHostData(countSize);
+        size_t countFileSize = 0;
+        ReadFile(finalDataPath, countFileSize, countHostData.data(), countSize * sizeof(float));
+        ret = CreateInputTensor(countHostData, countShape, &countDeviceAddr, aclDataType::ACL_FLOAT, &countTensor);
+        CHECK_RET(ret == SUCCESS, return FAILED);
+    }
+    { // Scope for input 'count_sum'
+        std::string finalDataPath;
+        finalDataPath = defaultDataDir + "/input/count_sum.bin";
+        std::vector<int64_t> count_sumShape = {13, 5, 31, 11, 7, 19, 23};
+        if (outputShapes.count("count_sum") > 0) {
+            count_sumShape = outputShapes.at("count_sum");
+            INFO_LOG("Output Shape Override applied for input count_sum");
+        }
+        size_t count_sumSize = GetShapeSize(count_sumShape);
+        std::vector<float> count_sumHostData(count_sumSize);
+        size_t count_sumFileSize = 0;
+        ReadFile(finalDataPath, count_sumFileSize, count_sumHostData.data(), count_sumSize * sizeof(float));
+        ret = CreateInputTensor(count_sumHostData, count_sumShape, &count_sumDeviceAddr, aclDataType::ACL_FLOAT, &count_sumTensor);
+        CHECK_RET(ret == SUCCESS, return FAILED);
+    }
+    INFO_LOG("Input preparation success.");
+
+    // Prepare Outputs
+    { // Scope for output 'y'
+        std::vector<int64_t> yShape = {5, 11, 19};
+        if (outputShapes.count("y") > 0) {
+            yShape = outputShapes.at("y");
+            INFO_LOG("Output Shape Override applied for output y");
+        }
+        ret = CreateOutputTensor(yShape, sizeof(float), &yDeviceAddr, aclDataType::ACL_FLOAT, &yTensor);
+        CHECK_RET(ret == SUCCESS, return FAILED);
+    }
+    INFO_LOG("Output preparation success.");
+
+    // Execute Operator
+    aclOpExecutor* executor;
+    ret = aclnnReduceMeanWithCountGetWorkspaceSize(xTensor, countTensor, count_sumTensor, axesAcl, keep_dims, yTensor, &workspaceSize, &executor);
+    CHECK_RET(ret == SUCCESS, LOG_PRINT("GetWorkspaceSize failed.\n"); return FAILED);
+    if (workspaceSize > 0) {{ ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST); CHECK_RET(ret == SUCCESS, LOG_PRINT("Malloc workspace failed.\n"); return FAILED); }}
+    ret = aclnnReduceMeanWithCount(workspaceAddr, workspaceSize, executor, stream);
+    CHECK_RET(ret == SUCCESS, LOG_PRINT("Execution failed.\n"); return FAILED);
+    ret = aclrtSynchronizeStream(stream);
+    CHECK_RET(ret == SUCCESS, LOG_PRINT("Synchronize stream failed.\n"); return FAILED);
+
+    // Get and Write Outputs
+    { // Scope for retrieving output 'y'
+        std::string finalOutputPath;
+        finalOutputPath = defaultDataDir + "/output/y.bin";
+        std::vector<int64_t> yShape = {5, 11, 19};
         if (outputShapes.count("y") > 0) { yShape = outputShapes.at("y"); }
         size_t ySize = GetShapeSize(yShape);
         std::vector<float> yResultData(ySize);
@@ -658,9 +799,13 @@ int main(int argc, char* argv[])
         INFO_LOG("Running case: Test_002");
         ret = run_case_Test_002(timestamp, outputShapes);
     }
-    else if (case_name == "Test_005") {
-        INFO_LOG("Running case: Test_005");
-        ret = run_case_Test_005(timestamp, outputShapes);
+    else if (case_name == "Test_003") {
+        INFO_LOG("Running case: Test_003");
+        ret = run_case_Test_003(timestamp, outputShapes);
+    }
+    else if (case_name == "Test_004") {
+        INFO_LOG("Running case: Test_004");
+        ret = run_case_Test_004(timestamp, outputShapes);
     }
     else {
         ERROR_LOG("Unknown case name: %s", case_name.c_str());
