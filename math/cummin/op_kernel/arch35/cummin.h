@@ -39,29 +39,26 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) void SimtCompute(
     const int64_t threadNum = Simt::GetThreadNum();
 
     const int64_t rowStride = R * N;
-    int64_t blockId = threadIdx;
-    int64_t idx = (blockId / N) * RN + (blockId % N); // 起始索引
+    int64_t blockId = RN;
+    int64_t idx = (blockId / N) * RN + (blockId % N); 
 
     while (idx < count) { 
-        X minVal = xGm[baseIdx];         // 初始化最小值
+        X minVal = xGm[idx];         
         ARGMIN minIdx = static_cast<ARGMIN>(0);
 
-        // 首次赋值：无冗余
-        yGm[baseIdx] = minVal;
-        argminGm[baseIdx] = minIdx;
+        yGm[idx] = minVal;
+        argminGm[idx] = minIdx;
 
-        // 4. 循环内消除冗余变量、冗余赋值
         for (int64_t j = 1; j < R; ++j) {
-            const int64_t curr_idx = idx + j * N_val;
+            const int64_t curr_idx = idx + j * N;
             const X curr_val = xGm[curr_idx];
 
-            // 无分支选择：比 if 快 30%+
-            const bool is_smaller = (curr_val < min_val);
-            min_val = is_smaller ? curr_val : min_val;
-            min_idx = is_smaller ? static_cast<ARGMIN>(j) : min_idx;
+            const bool is_smaller = (curr_val < minVal);
+            minVal = is_smaller ? curr_val : minVal;
+            minIdx = is_smaller ? static_cast<ARGMIN>(j) : minIdx;
 
-            yGm[curr_idx] = min_val;
-            argminGm[curr_idx] = min_idx;
+            yGm[curr_idx] = minVal;
+            argminGm[curr_idx] = minIdx;
         }
         blockId += threadNum;
         idx = (blockId / N) * RN + (blockId % N);
@@ -119,6 +116,7 @@ public:
     int64_t stride = 0;
     int64_t blockId = 0;
     int64_t blockCount = 0;
+    int64_t computeCountForSimt = 0;
     uint32_t dSize = sizeof(X);
     uint32_t regTensorPerComputeLength = VREGTENSOR_SIZE / sizeof(X);
     CumminSplitInfo generalProcessInfo;
