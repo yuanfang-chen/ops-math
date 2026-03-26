@@ -261,7 +261,7 @@ private:
         for (uint8_t i = 0; i < rank_; i++) {
             inAddr += inIndex[i] * inStride_[i];
         }
-        uint32_t copyInNum = ubAxisInCopyNum * inStride_[ubAxis_]; // 为1
+        uint32_t copyInNum = ubAxisInCopyNum * inStride_[ubAxis_]; // 此时stride为1
         DataCopyExtParams copyInParams;
         copyInParams.blockCount = 1;
         copyInParams.blockLen = copyInNum * sizeof(T);
@@ -328,7 +328,7 @@ private:
         centerLoop = Ops::Base::CeilDiv(centerCountAxis, ubFactor);
         centerMode = centerCountAxis % ubFactor;
         if (tdPtr_->input.blockShape[ubAxis - 1] > ubFactor) {
-            centerBSLoop = centerCountAxis / tdPtr_->input.blockShape[ubAxis - 1]; // 这个必然是整除的
+            centerBSLoop = centerCountAxis / tdPtr_->input.blockShape[ubAxis - 1];
             centerLoop = centerBSLoop *
                          Ops::Base::CeilDiv(static_cast<uint32_t>(tdPtr_->input.blockShape[ubAxis - 1]), ubFactor);
             centerMode = tdPtr_->input.blockShape[ubAxis - 1] % ubFactor;
