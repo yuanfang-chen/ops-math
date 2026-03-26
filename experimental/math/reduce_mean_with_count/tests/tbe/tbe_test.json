@@ -1,36 +1,470 @@
 [
     {
-        "case_name":"Test_001",
+        "case_name": "Test_001",
         "op": "ReduceMeanWithCount",
+        "calc_expect_func_file": "gold.py:reduce_mean_with_count",
         "input_desc": [
             {
+                "name": "x",
                 "format": ["ND"],
-                "type": ["float","float16","bfloat16"],
-                "shape": [64,64],
+                "type": ["float16"],
+                "shape": [64, 64],
                 "data_distribute": ["uniform"],
-                "value_range": [[-1,1]]
+                "value_range": [[-1, 1]]
             },
             {
+                "name": "count",
                 "format": ["ND"],
-                "type": ["float","float16","bfloat16"],
-                "shape": [64,64],
+                "type": ["float16"],
+                "shape": [64, 64],
                 "data_distribute": ["uniform"],
-                "value_range": [[1,1]]
+                "value_range": [[1, 1]]
             },
             {
+                "name": "count_sum",
                 "format": ["ND"],
-                "type": ["float","float16","bfloat16"],
-                "shape": [64,64],
+                "type": ["float16"],
+                "shape": [64, 64],
                 "data_distribute": ["uniform"],
-                "value_range": [[1,1]]
+                "value_range": [[1, 1]]
             }
-        ],  
-        "output_desc": [
-            {"format": ["ND"], "type": ["float","float16","bfloat16"], "shape": [1]}
         ],
-        "attr": [        
-            {"name": "axes", "type": "list_int", "value": [0, -1]},
-            {"name": "keep_dims", "param_type": "optional", "type": "bool", "value": false}
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float16"],
+                "shape": [1]
+            }
+        ],
+        "attr": [
+            {
+                "name": "axes",
+                "param_type": "required",
+                "type": "list_int",
+                "value": [0, -1]
+            },
+            {
+                "name": "keep_dims",
+                "param_type": "optional",
+                "type": "bool",
+                "value": false
+            }
+        ]
+    },
+    {
+        "case_name": "Test_002",
+        "op": "ReduceMeanWithCount",
+        "calc_expect_func_file": "gold.py:reduce_mean_with_count",
+        "input_desc": [
+            {
+                "name": "x",
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [64, 64],
+                "data_distribute": ["uniform"],
+                "value_range": [[-6, 6]]
+            },
+            {
+                "name": "count",
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [64, 64],
+                "data_distribute": ["uniform"],
+                "value_range": [[1, 1]]
+            },
+            {
+                "name": "count_sum",
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [64, 64],
+                "data_distribute": ["uniform"],
+                "value_range": [[1, 1]]
+            }
+        ],
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [1]
+            }
+        ],
+        "attr": [
+            {
+                "name": "axes",
+                "param_type": "required",
+                "type": "list_int",
+                "value": [0, 1]
+            },
+            {
+                "name": "keep_dims",
+                "param_type": "optional",
+                "type": "bool",
+                "value": false
+            }
+        ]
+    },
+    {
+        "case_name": "Test_003",
+        "op": "ReduceMeanWithCount",
+        "calc_expect_func_file": "gold.py:reduce_mean_with_count",
+        "input_desc": [
+            {
+                "name": "x",
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [2, 13, 17, 19, 5, 3, 7, 11],
+                "data_distribute": ["uniform"],
+                "value_range": [[-1, 1]]
+            },
+            {
+                "name": "count",
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [2, 13, 17, 19, 5, 3, 7, 11],
+                "data_distribute": ["uniform"],
+                "value_range": [[1, 1]]
+            },
+            {
+                "name": "count_sum",
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [2, 13, 17, 19, 5, 3, 7, 11],
+                "data_distribute": ["uniform"],
+                "value_range": [[1, 1]]
+            }
+        ],
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [13, 17, 3, 11]
+            }
+        ],
+        "attr": [
+            {
+                "name": "axes",
+                "param_type": "required",
+                "type": "list_int",
+                "value": [0, 3, 6, 4]
+            },
+            {
+                "name": "keep_dims",
+                "param_type": "optional",
+                "type": "bool",
+                "value": false
+            }
+        ]
+    },
+    {
+        "case_name": "Test_004",
+        "op": "ReduceMeanWithCount",
+        "calc_expect_func_file": "gold.py:reduce_mean_with_count",
+        "input_desc": [
+            {
+                "name": "x",
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [13, 5, 31, 11, 7, 19, 23],
+                "data_distribute": ["uniform"],
+                "value_range": [[-1, 1]]
+            },
+            {
+                "name": "count",
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [13, 5, 31, 11, 7, 19, 23],
+                "data_distribute": ["uniform"],
+                "value_range": [[1, 1]]
+            },
+            {
+                "name": "count_sum",
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [13, 5, 31, 11, 7, 19, 23],
+                "data_distribute": ["uniform"],
+                "value_range": [[1, 1]]
+            }
+        ],
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [5, 11, 19]
+            }
+        ],
+        "attr": [
+            {
+                "name": "axes",
+                "param_type": "required",
+                "type": "list_int",
+                "value": [0, 2, 4, -1]
+            },
+            {
+                "name": "keep_dims",
+                "param_type": "optional",
+                "type": "bool",
+                "value": false
+            }
+        ]
+    },
+    {
+        "case_name": "Test_005",
+        "op": "ReduceMeanWithCount",
+        "calc_expect_func_file": "gold.py:reduce_mean_with_count",
+        "input_desc": [
+            {
+                "name": "x",
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [27, 64, 7, 65],
+                "data_distribute": ["uniform"],
+                "value_range": [[-127, 127]]
+            },
+            {
+                "name": "count",
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [27, 64, 7, 65],
+                "data_distribute": ["uniform"],
+                "value_range": [[1, 1]]
+            },
+            {
+                "name": "count_sum",
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [27, 64, 7, 65],
+                "data_distribute": ["uniform"],
+                "value_range": [[1, 1]]
+            }
+        ],
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [7]
+            }
+        ],
+        "attr": [
+            {
+                "name": "axes",
+                "param_type": "required",
+                "type": "list_int",
+                "value": [0, 1, -1]
+            },
+            {
+                "name": "keep_dims",
+                "param_type": "optional",
+                "type": "bool",
+                "value": false
+            }
+        ]
+    },
+    {
+        "case_name": "Test_006",
+        "op": "ReduceMeanWithCount",
+        "calc_expect_func_file": "gold.py:reduce_mean_with_count",
+        "input_desc": [
+            {
+                "name": "x",
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [27, 8, 2, 13],
+                "data_distribute": ["uniform"],
+                "value_range": [[-127, 127]]
+            },
+            {
+                "name": "count",
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [27, 8, 2, 13],
+                "data_distribute": ["uniform"],
+                "value_range": [[1, 1]]
+            },
+            {
+                "name": "count_sum",
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [27, 8, 2, 13],
+                "data_distribute": ["uniform"],
+                "value_range": [[1, 1]]
+            }
+        ],
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float"],
+                "shape": [54]
+            }
+        ],
+        "attr": [
+            {
+                "name": "axes",
+                "param_type": "required",
+                "type": "list_int",
+                "value": [-1, -3]
+            },
+            {
+                "name": "keep_dims",
+                "param_type": "optional",
+                "type": "bool",
+                "value": false
+            }
+        ]
+    },
+    {
+        "case_name": "Test_007",
+        "op": "ReduceMeanWithCount",
+        "calc_expect_func_file": "gold.py:reduce_mean_with_count",
+        "input_desc": [
+            {
+                "name": "x",
+                "format": ["ND"],
+                "type": ["float16"],
+                "shape": [27, 8, 2, 13],
+                "data_distribute": ["uniform"],
+                "value_range": [[-1, 1]]
+            },
+            {
+                "name": "count",
+                "format": ["ND"],
+                "type": ["float16"],
+                "shape": [27, 8, 2, 13],
+                "data_distribute": ["uniform"],
+                "value_range": [[1, 1]]
+            },
+            {
+                "name": "count_sum",
+                "format": ["ND"],
+                "type": ["float16"],
+                "shape": [27, 8, 2, 13],
+                "data_distribute": ["uniform"],
+                "value_range": [[1, 1]]
+            }
+        ],
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float16"],
+                "shape": [54]
+            }
+        ],
+        "attr": [
+            {
+                "name": "axes",
+                "param_type": "required",
+                "type": "list_int",
+                "value": [-1, -3]
+            },
+            {
+                "name": "keep_dims",
+                "param_type": "optional",
+                "type": "bool",
+                "value": false
+            }
+        ]
+    },
+    {
+        "case_name": "Test_008",
+        "op": "ReduceMeanWithCount",
+        "calc_expect_func_file": "gold.py:reduce_mean_with_count",
+        "input_desc": [
+            {
+                "name": "x",
+                "format": ["ND"],
+                "type": ["float32"],
+                "shape": [27, 8, 2, 13],
+                "data_distribute": ["uniform"],
+                "value_range": [[-1, 1]]
+            },
+            {
+                "name": "count",
+                "format": ["ND"],
+                "type": ["float32"],
+                "shape": [27, 8, 2, 13],
+                "data_distribute": ["uniform"],
+                "value_range": [[1, 1]]
+            },
+            {
+                "name": "count_sum",
+                "format": ["ND"],
+                "type": ["float32"],
+                "shape": [27, 8, 2, 13],
+                "data_distribute": ["uniform"],
+                "value_range": [[1, 1]]
+            }
+        ],
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float32"],
+                "shape": [54]
+            }
+        ],
+        "attr": [
+            {
+                "name": "axes",
+                "param_type": "required",
+                "type": "list_int",
+                "value": [-1, -3]
+            },
+            {
+                "name": "keep_dims",
+                "param_type": "optional",
+                "type": "bool",
+                "value": false
+            }
+        ]
+    },
+    {
+        "case_name": "Test_009",
+        "op": "ReduceMeanWithCount",
+        "calc_expect_func_file": "gold.py:reduce_mean_with_count",
+        "input_desc": [
+            {
+                "name": "x",
+                "format": ["ND"],
+                "type": ["bfloat16"],
+                "shape": [27, 8, 2, 13],
+                "data_distribute": ["uniform"],
+                "value_range": [[-1, 1]]
+            },
+            {
+                "name": "count",
+                "format": ["ND"],
+                "type": ["bfloat16"],
+                "shape": [27, 8, 2, 13],
+                "data_distribute": ["uniform"],
+                "value_range": [[1, 1]]
+            },
+            {
+                "name": "count_sum",
+                "format": ["ND"],
+                "type": ["bfloat16"],
+                "shape": [27, 8, 2, 13],
+                "data_distribute": ["uniform"],
+                "value_range": [[1, 1]]
+            }
+        ],
+        "output_desc": [
+            {
+                "format": ["ND"],
+                "type": ["bfloat16"],
+                "shape": [54]
+            }
+        ],
+        "attr": [
+            {
+                "name": "axes",
+                "param_type": "required",
+                "type": "list_int",
+                "value": [-1, -3]
+            },
+            {
+                "name": "keep_dims",
+                "param_type": "optional",
+                "type": "bool",
+                "value": false
+            }
         ]
     }
 ]
