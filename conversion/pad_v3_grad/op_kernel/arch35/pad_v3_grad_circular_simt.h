@@ -9,8 +9,8 @@
  */
 
 /*!
- * \file pad_v3_circular_simt.h
- * \brief pad_v3_circular_simt
+ * \file pad_v3_grad_circular_simt.h
+ * \brief pad_v3_grad_circular_simt
  */
 
 #ifndef PAD_V3_GRAD_CIRCULAR_SIMT_H
