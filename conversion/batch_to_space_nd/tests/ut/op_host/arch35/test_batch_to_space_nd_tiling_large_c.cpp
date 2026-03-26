@@ -32,6 +32,37 @@ namespace {
 B2SNDCompileInfo compileInfo;
 }
 
+TEST_F(BatchToSpaceNDTilingLargeCTest, BatchToSpaceNDTilingLargeCTest_nocrops_3d_fullload)
+{
+    std::vector<int32_t> blockShapeValues = {2};
+    std::vector<int32_t> cropsValues = {0, 0};
+    gert::TilingContextPara tilingContextPara(
+        "BatchToSpaceND",
+        {
+            {{{6, 3, 256}, {6, 3, 256}}, ge::DT_INT64, ge::FORMAT_ND},
+            {{{1}, {1}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{1, 2}, {1, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
+        },
+        {
+            {{{3, 6, 256}, {3, 6, 256}}, ge::DT_INT64, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    TilingInfo tilingInfo;
+    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
+    ASSERT_TRUE(tilingRet);
+    std::vector<int64_t> expectWorkspaces = {0};
+    EXPECT_EQ(tilingInfo.workspaceSizes, expectWorkspaces);
+    EXPECT_EQ(tilingInfo.tilingKey, 0b0'00000000'00000001);
+    ASSERT_EQ(tilingInfo.tilingDataSize, sizeof(B2SNDLargeCTilingData));
+    B2SNDLargeCTilingData* data = reinterpret_cast<B2SNDLargeCTilingData*>(tilingInfo.tilingData.get());
+    EXPECT_EQ(data->totalCount, 1);
+    EXPECT_EQ(data->perCoreCount, 1);
+    EXPECT_EQ(data->ubAxis, 0);
+    EXPECT_EQ(data->ubFactor, 3);
+    EXPECT_EQ(data->outputBufferSize, 65536);
+    EXPECT_EQ(tilingInfo.blockNum, 1);
+}
+
 TEST_F(BatchToSpaceNDTilingLargeCTest, BatchToSpaceNDTilingLargeCTest_nocrops_3d_cut_c)
 {
     std::vector<int32_t> blockShapeValues = {2};
