@@ -399,6 +399,7 @@ public:
             MicroAPI::RegTensor<T> dstRegT;
             MicroAPI::UnalignReg uReg;
             MicroAPI::MaskReg mask;
+            MicroAPI::MaskReg vmask;
             MicroAPI::MaskReg offsetMask;
             MicroAPI::Duplicate(outStride0Reg, outStride0);
             MicroAPI::Duplicate(outStride1Reg, outStride1);
@@ -696,7 +697,7 @@ public:
             hasLast = (hasLast > 0 && copyOutParamsL.blockLen > 0) ? 1 : 0;
             uint64_t inOffset = hasFirst ? ubOutStride_[axis1 - 1]: 0;
             uint64_t outOffset = hasFirst ? (td_->croppedInShape[indexMap_[axis1]] - cropOffset_[indexMap_[axis1]][0]) * outStride_[axis1] : 0;
-            uint64_t inOffsetL = ubOutStride_[axis1 - 2] - ubOutStride_[axis1 - 1];
+            uint64_t inOffsetL = inOffset + copyOutParams.blockCount * ubOutStride_[axis1 - 1];
             uint64_t outOffsetL = outOffset + copyOutParams.blockCount * outStride_[axis1 - 1];
             if (axis2 == 0){
                 uint64_t tempFactor = ubOutStride_[0] * tiledInShape_[indexMap_[0]] / ubOutStride_[axis1 - 2];
