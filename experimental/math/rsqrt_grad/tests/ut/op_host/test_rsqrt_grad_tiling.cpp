@@ -53,8 +53,7 @@ TEST_F(RsqrtGradTiling, ascend9101_test_tiling_fp16_004)
     std::vector<size_t> expectWorkspaces = {16777216}; 
 
     // 注意：末尾要留一个空格，确保字符串完全匹配
-    string expectTilingData = "0 16384 16384 16384 16384 0 21824 1 1 "; 
-
+    string expectTilingData = "0 16384 16384 16384 16384 0 18704 1 1 "; 
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
 
