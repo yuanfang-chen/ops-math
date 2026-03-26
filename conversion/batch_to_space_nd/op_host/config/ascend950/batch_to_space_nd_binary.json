@@ -2,7 +2,7 @@
   "op_type": "BatchToSpaceND",
   "op_list": [
     {
-      "bin_filename": "BatchToSpaceND_1B_int32idx",
+      "bin_filename": "BatchToSpaceND_1B",
       "inputs": [
         {
           "name": "x",
@@ -21,7 +21,7 @@
           "index": 1,
           "dtype": "int32",
           "format": "ND",
-          "paramType": "required",
+          "paramType": "optional",
           "shape": [
             -2
           ],
@@ -32,60 +32,7 @@
           "index": 2,
           "dtype": "int32",
           "format": "ND",
-          "paramType": "required",
-          "shape": [
-            -2
-          ],
-          "format_match_mode": "FormatAgnostic"
-        }
-      ],
-      "outputs": [
-        {
-          "name": "y",
-          "index": 0,
-          "dtype": "int8",
-          "format": "ND",
-          "paramType": "required",
-          "shape": [
-            -2
-          ],
-          "format_match_mode": "FormatAgnostic",
-          "dtype_match_mode": "DtypeByte"
-        }
-      ]
-    },
-    {
-      "bin_filename": "BatchToSpaceND_1B_int64idx",
-      "inputs": [
-        {
-          "name": "x",
-          "index": 0,
-          "dtype": "int8",
-          "format": "ND",
-          "paramType": "required",
-          "shape": [
-            -2
-          ],
-          "format_match_mode": "FormatAgnostic",
-          "dtype_match_mode": "DtypeByte"
-        },
-        {
-          "name": "block_shape",
-          "index": 1,
-          "dtype": "int64",
-          "format": "ND",
-          "paramType": "required",
-          "shape": [
-            -2
-          ],
-          "format_match_mode": "FormatAgnostic"
-        },
-        {
-          "name": "crops",
-          "index": 2,
-          "dtype": "int64",
-          "format": "ND",
-          "paramType": "required",
+          "paramType": "optional",
           "shape": [
             -2
           ],
@@ -108,7 +55,7 @@
       ]
     },
     {
-      "bin_filename": "BatchToSpaceND_2B_int32idx",
+      "bin_filename": "BatchToSpaceND_2B",
       "inputs": [
         {
           "name": "x",
@@ -127,7 +74,7 @@
           "index": 1,
           "dtype": "int32",
           "format": "ND",
-          "paramType": "required",
+          "paramType": "optional",
           "shape": [
             -2
           ],
@@ -138,60 +85,7 @@
           "index": 2,
           "dtype": "int32",
           "format": "ND",
-          "paramType": "required",
-          "shape": [
-            -2
-          ],
-          "format_match_mode": "FormatAgnostic"
-        }
-      ],
-      "outputs": [
-        {
-          "name": "y",
-          "index": 0,
-          "dtype": "float16",
-          "format": "ND",
-          "paramType": "required",
-          "shape": [
-            -2
-          ],
-          "format_match_mode": "FormatAgnostic",
-          "dtype_match_mode": "DtypeByte"
-        }
-      ]
-    },
-    {
-      "bin_filename": "BatchToSpaceND_2B_int64idx",
-      "inputs": [
-        {
-          "name": "x",
-          "index": 0,
-          "dtype": "float16",
-          "format": "ND",
-          "paramType": "required",
-          "shape": [
-            -2
-          ],
-          "format_match_mode": "FormatAgnostic",
-          "dtype_match_mode": "DtypeByte"
-        },
-        {
-          "name": "block_shape",
-          "index": 1,
-          "dtype": "int64",
-          "format": "ND",
-          "paramType": "required",
-          "shape": [
-            -2
-          ],
-          "format_match_mode": "FormatAgnostic"
-        },
-        {
-          "name": "crops",
-          "index": 2,
-          "dtype": "int64",
-          "format": "ND",
-          "paramType": "required",
+          "paramType": "optional",
           "shape": [
             -2
           ],
@@ -214,7 +108,7 @@
       ]
     },
     {
-      "bin_filename": "BatchToSpaceND_4B_int32idx",
+      "bin_filename": "BatchToSpaceND_4B",
       "inputs": [
         {
           "name": "x",
@@ -233,7 +127,7 @@
           "index": 1,
           "dtype": "int32",
           "format": "ND",
-          "paramType": "required",
+          "paramType": "optional",
           "shape": [
             -2
           ],
@@ -244,7 +138,7 @@
           "index": 2,
           "dtype": "int32",
           "format": "ND",
-          "paramType": "required",
+          "paramType": "optional",
           "shape": [
             -2
           ],
@@ -267,60 +161,7 @@
       ]
     },
     {
-      "bin_filename": "BatchToSpaceND_4B_int64idx",
-      "inputs": [
-        {
-          "name": "x",
-          "index": 0,
-          "dtype": "float32",
-          "format": "ND",
-          "paramType": "required",
-          "shape": [
-            -2
-          ],
-          "format_match_mode": "FormatAgnostic",
-          "dtype_match_mode": "DtypeByte"
-        },
-        {
-          "name": "block_shape",
-          "index": 1,
-          "dtype": "int64",
-          "format": "ND",
-          "paramType": "required",
-          "shape": [
-            -2
-          ],
-          "format_match_mode": "FormatAgnostic"
-        },
-        {
-          "name": "crops",
-          "index": 2,
-          "dtype": "int64",
-          "format": "ND",
-          "paramType": "required",
-          "shape": [
-            -2
-          ],
-          "format_match_mode": "FormatAgnostic"
-        }
-      ],
-      "outputs": [
-        {
-          "name": "y",
-          "index": 0,
-          "dtype": "float32",
-          "format": "ND",
-          "paramType": "required",
-          "shape": [
-            -2
-          ],
-          "format_match_mode": "FormatAgnostic",
-          "dtype_match_mode": "DtypeByte"
-        }
-      ]
-    },
-    {
-      "bin_filename": "BatchToSpaceND_8B_int32idx",
+      "bin_filename": "BatchToSpaceND_8B",
       "inputs": [
         {
           "name": "x",
@@ -339,7 +180,7 @@
           "index": 1,
           "dtype": "int32",
           "format": "ND",
-          "paramType": "required",
+          "paramType": "optional",
           "shape": [
             -2
           ],
@@ -350,60 +191,7 @@
           "index": 2,
           "dtype": "int32",
           "format": "ND",
-          "paramType": "required",
-          "shape": [
-            -2
-          ],
-          "format_match_mode": "FormatAgnostic"
-        }
-      ],
-      "outputs": [
-        {
-          "name": "y",
-          "index": 0,
-          "dtype": "int64",
-          "format": "ND",
-          "paramType": "required",
-          "shape": [
-            -2
-          ],
-          "format_match_mode": "FormatAgnostic",
-          "dtype_match_mode": "DtypeByte"
-        }
-      ]
-    },
-    {
-      "bin_filename": "BatchToSpaceND_8B_int64idx",
-      "inputs": [
-        {
-          "name": "x",
-          "index": 0,
-          "dtype": "int64",
-          "format": "ND",
-          "paramType": "required",
-          "shape": [
-            -2
-          ],
-          "format_match_mode": "FormatAgnostic",
-          "dtype_match_mode": "DtypeByte"
-        },
-        {
-          "name": "block_shape",
-          "index": 1,
-          "dtype": "int64",
-          "format": "ND",
-          "paramType": "required",
-          "shape": [
-            -2
-          ],
-          "format_match_mode": "FormatAgnostic"
-        },
-        {
-          "name": "crops",
-          "index": 2,
-          "dtype": "int64",
-          "format": "ND",
-          "paramType": "required",
+          "paramType": "optional",
           "shape": [
             -2
           ],
