@@ -420,10 +420,6 @@ __aicore__ inline void PadV3GradCircularSimt<T>::Process()
         cutBounds[i] = static_cast<U>(mTD_->inShape[i]) * static_cast<U>(mTD_->inStride[i]);
     }
 
-    // 饱和模式
-    // SetCtrlSpr<60, 60>(1);
-    // SetCtrlSpr<48, 48>(0);
-
     if (mTD_->dimNum == 1) {
         Simt::VF_CALL<SimtComputeCircularOne<T, 1, U, GmOffsetType, CastType>>(
             Simt::Dim3(CIRCULAR_EIGHTH_THREAD_DIM), (__gm__ T*)(mInputGM_.GetPhyAddr()),

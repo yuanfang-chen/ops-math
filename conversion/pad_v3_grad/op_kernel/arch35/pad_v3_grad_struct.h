@@ -16,13 +16,6 @@
 #define PAD_V3_GRAD_STRUCT_H_
 
 constexpr uint64_t PAD_MAX_DIMS_NUM = 8;
-// constexpr uint8_t DIM_INDEX_SECOND = 2;
-// constexpr uint8_t DIM_INDEX_THIRD = 3;
-// constexpr uint8_t DIM_INDEX_FOURTH = 4;
-
-// constexpr int32_t INUB_DIM_INDEX_SECOND = 2;
-// constexpr int32_t INUB_DIM_INDEX_THIRD = 3;
-// constexpr int32_t INUB_DIM_INDEX_FOURTH = 4;
 
 struct PadV3GradACTilingData {
     uint8_t dimNum;

@@ -29,16 +29,13 @@ ASCENDC_TPL_ARGS_DECL(
     // 哪种模式
     ASCENDC_TPL_UINT_DECL(ModeName, 3, ASCENDC_TPL_UI_RANGE, 1, 0, 4),
     // 是否为大shape
-    ASCENDC_TPL_BOOL_DECL(IsBigShape, 0, 1),
-);
+    ASCENDC_TPL_BOOL_DECL(IsBigShape, 0, 1), );
 
 ASCENDC_TPL_SEL(
     ASCENDC_TPL_ARGS_SEL(
         // 模式选择
         ASCENDC_TPL_UINT_SEL(ModeName, ASCENDC_TPL_UI_RANGE, 1, 0, 4),
         // 大小选择
-        ASCENDC_TPL_BOOL_SEL(IsBigShape, 0, 1),
-    ),
-);
+        ASCENDC_TPL_BOOL_SEL(IsBigShape, 0, 1), ), );
 
 #endif

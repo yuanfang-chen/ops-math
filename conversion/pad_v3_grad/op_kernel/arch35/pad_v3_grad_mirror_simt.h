@@ -27,7 +27,6 @@ constexpr int32_t MIRROR_HALF_THREAD_DIM = 1024;
 constexpr int32_t MIRROR_QUATER_THREAD_DIM = 512;
 constexpr int32_t MIRROR_EIGHTH_THREAD_DIM = 256;
 constexpr int32_t MIRROR_SIXTEENTH_THREAD_DIM = 128;
-// constexpr int8_t CONST3 = 3;
 
 namespace PadV3Grad {
 using namespace AscendC;
@@ -46,11 +45,6 @@ private:
     uint32_t mBlockIdx_;               // 核号
     const PadV3GradACTilingData* mTD_; // tilingData
 };
-// template <typename U>
-// struct IdxAndTimes {
-//     U inGmIdx[CONST3]{0};
-//     uint8_t cnt = 1;
-// };
 
 template <typename T, uint8_t KEY>
 __aicore__ inline void PadV3GradMirrorSimt<T, KEY>::Init(GM_ADDR x, GM_ADDR y, const PadV3GradACTilingData* tilingData)
@@ -61,36 +55,6 @@ __aicore__ inline void PadV3GradMirrorSimt<T, KEY>::Init(GM_ADDR x, GM_ADDR y, c
     mInputGM_.SetGlobalBuffer((__gm__ T*)x);
     mOutputGM_.SetGlobalBuffer((__gm__ T*)y);
 }
-
-// template <uint8_t DIM_NUM, typename U, typename GmOffsetType>
-// __simt_callee__ __aicore__ void CalPos(
-//     GmOffsetType yIdx, U* inIndex, U* outIndex, __ubuf__ U* outStrides, __ubuf__ U* leftPads,
-//     __ubuf__ GmOffsetType* magics, __ubuf__ GmOffsetType* shifts)
-// {
-//     for (uint8_t i = 0; i < DIM_NUM - 1; i++) {
-//         outIndex[i] = static_cast<U>(Simt::UintDiv(yIdx, magics[i], shifts[i])); // outIndex[i] = yIdx /
-//         outStrides[i]; yIdx -= outIndex[i] * outStrides[i];                                     // yIdx = yIdx %
-//         outStrides[i];
-//     }
-//     outIndex[DIM_NUM - 1] = yIdx;
-
-//     // 当前输出位置再输入的索引
-//     for (uint8_t i = 0; i < DIM_NUM; i++) {
-//         inIndex[i] = outIndex[i] + leftPads[i];
-//     }
-// }
-
-// template <uint8_t DIM_NUM, typename U>
-// __simt_callee__ __aicore__ bool IsCut(U* inIndex, __ubuf__ U* inShapes)
-// {
-//     // 判断当前输入位置是否被裁剪
-//     for (uint8_t i = 0; i < DIM_NUM; i++) {
-//         if (inIndex[i] < 0 || inIndex[i] >= inShapes[i]) {
-//             return true;
-//         }
-//     }
-//     return false;
-// }
 
 template <uint8_t DIM_NUM, typename U>
 __simt_callee__ __aicore__ void ReflectDimOffset(
@@ -123,28 +87,14 @@ __simt_callee__ __aicore__ void SymmetricDimOffset(
         inIdxCnt[i].inGmIdx[0] = inIndex[i] * inStrides[i];
         if (outIndex[i] < leftPads[i]) {
             inIdxCnt[i].inGmIdx[inIdxCnt[i].cnt] = (leftPads[i] - outIndex[i] - 1) * inStrides[i];
-            //  Std::abs(outIndex[i] - leftPads[i] + 1) * inStrides[i];
             inIdxCnt[i].cnt++;
         }
         if (outShapes[i] - outIndex[i] <= rightPads[i]) {
             inIdxCnt[i].inGmIdx[inIdxCnt[i].cnt] = (2 * outShapes[i] - outIndex[i] + leftPads[i] - 1) * inStrides[i];
-            // (Simt::Abs(outIndex[i] - outShapes[i]) + outShapes[i] + leftPads[i] - 1) * inStrides[i]
             inIdxCnt[i].cnt++;
         }
     }
 }
-
-// template <typename T, typename CastType, typename GmOffsetType>
-// __simt_callee__ __aicore__ void CopyOut(GmOffsetType idx, __gm__ volatile T* outputGM, CastType total)
-// {
-//     if constexpr (std::is_same_v<T, bfloat16_t>) {
-//         outputGM[idx] = __float2bfloat16(total);
-//     } else if constexpr (std::is_same_v<T, float16_t>) {
-//         outputGM[idx] = __float2half(total);
-//     } else {
-//         outputGM[idx] = total;
-//     }
-// }
 
 template <typename T, uint8_t DIM_NUM, typename U, typename GmOffsetType, typename CastType, uint8_t KEY>
 __simt_vf__ LAUNCH_BOUND(MIRROR_EIGHTH_THREAD_DIM) __aicore__ void SimtComputeMirrorOne(
@@ -474,10 +424,6 @@ __aicore__ inline void PadV3GradMirrorSimt<T, KEY>::Process()
 
         cutBounds[i] = static_cast<U>(mTD_->inShape[i]) * static_cast<U>(mTD_->inStride[i]);
     }
-
-    // 饱和模式
-    // SetCtrlSpr<60, 60>(1);
-    // SetCtrlSpr<48, 48>(0);
 
     if (mTD_->dimNum == 1) {
         Simt::VF_CALL<SimtComputeMirrorOne<T, 1, U, GmOffsetType, CastType, KEY>>(
