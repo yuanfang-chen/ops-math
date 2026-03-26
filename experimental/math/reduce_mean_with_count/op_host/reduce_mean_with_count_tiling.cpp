@@ -865,39 +865,44 @@ static ge::graphStatus GetCast(ge::DataType type, ge::DataType &out) {
  */
 static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* context)
 {
+    
+std::cout << "TilingFuncBegin:" << std::endl;
     // 获取平台运行信息
     uint64_t ubSize;
     int32_t coreNum;
     OP_CHECK_IF(
         GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS,
-        OP_LOGE(context, "GetPlatformInfo error"),
+        OP_LOGE(context, "GetPlatformInfo error"); std::cout<<"error:" << __LINE__ << std::endl,
         return ge::GRAPH_FAILED
     );
 
+std::cout << "TilingFuncBegin:" << __LINE__ << std::endl;
     // 检查输入，获取shape
     gert::Shape inputShapeX;
     OP_CHECK_IF(
         GetShapeInfo(context, inputShapeX) != ge::GRAPH_SUCCESS,
-        OP_LOGE(context, "GetShapeInfo error"),
+        OP_LOGE(context, "GetShapeInfo error"); std::cout<<"error:" << __LINE__ << std::endl,
         return ge::GRAPH_FAILED
     );
 
+    std::cout << "TilingFuncBegin:" << __LINE__ << std::endl;
     // 处理axes
     auto attrs = context->GetAttrs();
     auto axes = attrs->GetListInt(ATTR_INDEX_AXES);
     MergedDimInfo mergedDimInfo;
     OP_CHECK_IF(
         MergeAxes(context, axes->GetData(), axes->GetSize(), inputShapeX, mergedDimInfo) != ge::GRAPH_SUCCESS,
-        OP_LOGE(context, "MergeAxes error"),
+        OP_LOGE(context, "MergeAxes error"); std::cout<<"error:" << __LINE__ << std::endl,
         return ge::GRAPH_FAILED
     );
 
+    std::cout << "TilingFuncBegin:" << __LINE__ << std::endl;
     // 搜索小分块
     ge::DataType dataTypeT = context->GetInputTensor(INPUT_INDEX_X)->GetDataType();
     ge::DataType dataTypeD;
     OP_CHECK_IF(
         GetCast(dataTypeT, dataTypeD)!= ge::GRAPH_SUCCESS,
-        OP_LOGE(context, "invalid type"),
+        OP_LOGE(context, "invalid type"); std::cout<<"error:" << __LINE__ << std::endl,
         return ge::GRAPH_FAILED
     );
 
@@ -905,6 +910,7 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     const size_t elementSizeD = GetSizeByDataType(dataTypeD);
     SmallBlockInfo smallBlockInfo = SearchSmallBlockInfo(elementSizeT, elementSizeD, mergedDimInfo);
 
+    std::cout << "TilingFuncBegin:" << __LINE__ << std::endl;
     // 搜索大分块
     uint32_t optimalMethod;
     BigBlockInfo bigBlockInfo = SearchBigBlockInfo(
@@ -916,23 +922,23 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     context->SetBlockDim(coreNum);
 
     
-
+std::cout << "TilingFuncBegin:" << __LINE__ << std::endl;
     // 输出 tiling data
     ReduceMeanWithCountTilingData* tiling = context->GetTilingData<ReduceMeanWithCountTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
     OP_CHECK_IF(
         memset_s(tiling, sizeof(ReduceMeanWithCountTilingData), 0, sizeof(ReduceMeanWithCountTilingData)) != EOK,
-        OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED
+        OP_LOGE(context, "set tiling data error"); std::cout<<"error:" << __LINE__ << std::endl, return ge::GRAPH_FAILED
     );
 
 
     FillTilingInfo(elementSizeT, smallBlockInfo, bigBlockInfo, mergedDimInfo, tiling);
-
+std::cout << "TilingFuncBegin:" << __LINE__ << std::endl;
     // 分配GlobalMemory
     if(optimalMethod == REDUCE_MEAN_WITH_COUNT_MEHOD_0) {
         OP_CHECK_IF(
             AllocateWorkSpaceForMethodA(context, coreNum, elementSizeD, smallBlockInfo, tiling) != ge::GRAPH_SUCCESS,
-            OP_LOGE(context, "AllocateWorkSpace error"),
+            OP_LOGE(context, "AllocateWorkSpace error"); std::cout<<"error:" << __LINE__ << std::endl,
             return ge::GRAPH_FAILED
         );
     }

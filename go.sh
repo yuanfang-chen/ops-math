@@ -1,6 +1,6 @@
 #!/bin/bash
 # AscendC算子
-export LD_LIBRARY_PATH=/home/developer/Ascend/cann-8.5.0/opp/vendors/custom_math/op_api/lib/:${LD_LIBRARY_PATH}
+export LD_LIBRARY_PATH=/usr/local/Ascend/cann-8.5.0/opp/vendors/custom_math/op_api/lib/:${LD_LIBRARY_PATH}
 
 # ACLNN算子
 # export LD_LIBRARY_PATH=$LD_LIBRARY_PATH
@@ -57,7 +57,9 @@ elif [ "$1" = "build" ]; then
         && \
         chmod +x build_out/cann-ops-math-custom_linux-aarch64.run \
         && \
-        /mnt/workspace/gitCode/l_soda/ops-math/build_out/cann-ops-math-custom_linux-aarch64.run
+        sudo -E ./build_out/cann-ops-math-custom_linux-aarch64.run
+        sudo find /usr/local/Ascend/cann-8.5.0/opp/vendors -type f -exec chmod +rw {} \+
+        sudo find /usr/local/Ascend/cann-8.5.0/opp/vendors -type d -exec chmod +rwx {} \+
     else
         . /etc/profile \
         && \
@@ -70,7 +72,9 @@ elif [ "$1" = "build" ]; then
         && \
         chmod +x build_out/cann-ops-math-custom_linux-aarch64.run \
         && \
-        /mnt/workspace/gitCode/l_soda/ops-math/build_out/cann-ops-math-custom_linux-aarch64.run
+        sudo -E ./build_out/cann-ops-math-custom_linux-aarch64.run
+        sudo find /usr/local/Ascend/cann-8.5.0/opp/vendors -type f -exec chmod +rw {} \+
+        sudo find /usr/local/Ascend/cann-8.5.0/opp/vendors -type d -exec chmod +rwx {} \+
     fi
     exit
 elif [ $# -lt 2 ]; then
@@ -84,8 +88,8 @@ cd experimental/math/reduce_mean_with_count/tests
 if [ "1$NEWTEST" == "1y" ]; then
     padded=$(printf "%03d" "$TESTCASE")
     echo Test_$padded
-    python3 /mnt/workspace/gitCode/l_soda/ascendoptest-master/run_test.py \
-        --op-path /home/developer/Ascend/cann-8.5.0/opp/vendors/custom_math/op_api \
+    python3 ~/ascendoptest-master/run_test.py \
+        --op-path /usr/local/Ascend/cann-8.5.0/opp/vendors/custom_math/op_api \
         -i ir.json -c cases2.json --build -n Test_$padded
     if [ $? -eq 0 ]; then
         exit
@@ -150,7 +154,7 @@ elif [ "1$NEWTEST" == "1msdebug" ]; then
         echo 无此类型
         exit -1
     fi
-    export LAUNCH_KERNEL_PATH="/home/developer/Ascend/cann-8.5.0/opp/vendors/custom_math/op_impl/ai_core/tbe/kernel/ascend910b/reduce_mean_with_count/${KERNEL}"
+    export LAUNCH_KERNEL_PATH="/usr/local/Ascend/cann-8.5.0/opp/vendors/custom_math/op_impl/ai_core/tbe/kernel/ascend910b/reduce_mean_with_count/${KERNEL}"
     echo $LAUNCH_KERNEL_PATH
     LAUNCH_KERNEL_PATH=$LAUNCH_KERNEL_PATH  msdebug \
         -O 'target create "aclnn_op/build/execute_reduce_mean_with_count_op"' \

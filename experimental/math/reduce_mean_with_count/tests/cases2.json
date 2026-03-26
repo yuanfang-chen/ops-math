@@ -34,5 +34,23 @@
         "output_desc": [
             {"format": "ND", "data_type": "float", "param_type": "required", "shape": [1], "name": "y", "data_path": "", "golden_path": "", "err_threshold":[0.001,0.001]}
         ]
+    },
+    {
+        "case_name": "Test_005",
+        "op_name": "ReduceMeanWithCount",
+        "case_path": "",
+        "expect_func": "gold.py:reduce_mean_with_count",
+        "input_desc": [
+            {"format": "ND", "data_type": "float", "param_type": "required", "shape": [27,64, 7, 65], "value_range": [-127, 127], "name": "x", "data_path": ""},
+            {"format": "ND", "data_type": "float", "param_type": "required", "shape": [27,64, 7, 65], "value_range": [1, 1], "name": "count", "data_path": ""},
+            {"format": "ND", "data_type": "float", "param_type": "required", "shape": [27,64, 7, 65], "value_range": [1, 1], "name": "count_sum", "data_path": ""}
+        ],
+        "attr_desc": [
+            {"name": "axes", "param_type": "required", "type": "list_int", "value": [0,1,-1]},
+            {"name": "keep_dims", "param_type": "optional", "type": "bool", "value": false}
+        ],
+        "output_desc": [
+            {"format": "ND", "data_type": "float", "param_type": "required", "shape": [7], "name": "y", "data_path": "", "golden_path": "", "err_threshold":[0.001,0.001]}
+        ]
     }
 ]

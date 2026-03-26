@@ -1,1 +1,5 @@
 case_name,name,data_path,golden_path,compare_result
+Test_005, x, /opt/atomgit/ops-math/experimental/math/reduce_mean_with_count/tests/op_test/reducemeanwithcount_test_005_20260326114100/input/x.bin,,
+Test_005, count, /opt/atomgit/ops-math/experimental/math/reduce_mean_with_count/tests/op_test/reducemeanwithcount_test_005_20260326114100/input/count.bin,,
+Test_005, count_sum, /opt/atomgit/ops-math/experimental/math/reduce_mean_with_count/tests/op_test/reducemeanwithcount_test_005_20260326114100/input/count_sum.bin,,
+Test_005, y, op_test/reducemeanwithcount_test_005_20260326114100/output/y.bin, op_test/reducemeanwithcount_test_005_20260326114100/output/golden_y.bin,fail

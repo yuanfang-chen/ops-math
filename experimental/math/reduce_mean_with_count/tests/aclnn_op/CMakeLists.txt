@@ -30,7 +30,7 @@ else ()
     message(STATUS "env LIB_PATH: ${LIB_PATH}")
 endif()
 
-set(CUST_PKG_PATH "/home/developer/Ascend/cann-8.5.0/opp/vendors/custom_math/op_api")
+set(CUST_PKG_PATH "/usr/local/Ascend/cann-8.5.0/opp/vendors/custom_math/op_api")
 message(STATUS "Using custom operator package path: ${CUST_PKG_PATH}")
 
 include_directories(
