@@ -51,7 +51,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::CalcMeanWithCount(const Met
         AscendC::LocalTensor<DTYPE> x_count = calcTmp4.Get<DTYPE>();
         AscendC::LocalTensor<DTYPE> x_count_sum = calcTmp5.Get<DTYPE>();
 
-        if constexpr (std::is_same<T, bfloat16_t>::value) {
+        if constexpr (std::is_same<T, bfloat16_t>::value && std::is_same<DTYPE, half>::value) {
             // bfloat 特殊处理
             AscendC::LocalTensor<float> castTmp1Local = calcTmp1.Get<float>();
             AscendC::LocalTensor<float> castTmp2Local = calcTmp2.Get<float>();
