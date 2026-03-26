@@ -75,6 +75,51 @@ $$
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
 | aclnn调用 | [test_aclnn_reduce_nansum](./examples/test_aclnn_reduce_nansum.cpp) | 通过[aclnnReduceNansum](./docs/aclnnReduceNansum.md)接口方式调用ReduceNansum算子。 |
 
+## 代码结构说明
+
+```
+reduce_nansum/
+├── op_host/                 # host侧代码
+│   ├── config/              # 平台配置文件
+│   │   ├── ascend910_93/    # ascend910_93平台配置
+│   │   └── ascend910b/      # ascend910b平台配置
+│   ├── reduce_nansum_def.cpp        # 算子定义
+│   ├── reduce_nansum_infershape.cpp # 形状推导
+│   ├── reduce_nansum_tiling.cpp     # tiling计算
+│   └── reduce_nansum_tiling.h       # tiling数据结构定义
+├── op_kernel/               # kernel侧代码
+│   ├── reduce_nansum.cpp    # kernel实现
+│   └── reduce_nansum.h      # kernel头文件
+├── op_api/                  # API接口
+│   ├── aclnn_reduce_nansum.cpp
+│   ├── aclnn_reduce_nansum.h
+│   ├── reduce_nansum.cpp
+│   └── reduce_nansum.h
+├── tests/                   # 测试代码
+│   └── ut/
+│       ├── op_host/         # host侧单元测试
+│       └── op_kernel/       # kernel侧单元测试
+├── examples/                # 示例代码
+├── docs/                    # 文档
+└── README.md
+```
+
+### 代码结构优化说明
+
+本算子已按照CANN标准规范进行代码结构优化，主要改进包括：
+
+1. **统一tiling定义**：tiling数据结构定义从op_kernel迁移至op_host，使用CANN标准宏（BEGIN_TILING_DATA_DEF、TILING_DATA_FIELD_DEF、END_TILING_DATA_DEF）进行定义
+2. **简化op_kernel结构**：op_kernel目录仅保留.cpp和.h两个核心文件，移除tiling相关定义文件
+3. **补充完整测试**：添加了完整的单元测试，包括infershape测试、tiling测试和kernel功能测试
+4. **添加平台配置**：为ascend910_93和ascend910b平台添加了binary.json和simplified_key.ini配置文件
+
+### 测试说明
+
+- **op_host测试**：包含形状推导和tiling计算的单元测试
+- **op_kernel测试**：包含kernel功能的单元测试，支持float32、float16、bfloat16三种数据类型
+- 测试数据生成：使用gen_data.py生成包含NaN和Inf值的测试数据
+- 结果对比：使用compare_data.py对比kernel输出与golden数据
+
 ## 贡献说明
 
 | 贡献者 | 贡献方 | 贡献算子 | 贡献时间 | 贡献内容 |
