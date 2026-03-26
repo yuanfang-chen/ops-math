@@ -73,7 +73,7 @@ TEST_F(BatchToSpaceNDTilingSimtTest, BatchToSpaceNDTilingSimtTest_4d_smallshape)
     gert::TilingContextPara tilingContextPara(
         "BatchToSpaceND",
         {
-            {{{2 * 3 * 5 * 7 * 2, 3, 5, 7, 2, 3}, {2 * 3 * 5 * 7 * 2, 3, 5, 7, 2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{420, 3, 5, 7, 2, 3}, {420, 3, 5, 7, 2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
             {{{bsDimNum}, {bsDimNum}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
             {{{bsDimNum, 2}, {bsDimNum, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
         },
@@ -96,4 +96,37 @@ TEST_F(BatchToSpaceNDTilingSimtTest, BatchToSpaceNDTilingSimtTest_4d_smallshape)
     EXPECT_EQ(data->blockSize, 16384);
     EXPECT_EQ(data->tailBlockSize, 2456);
     EXPECT_EQ(tilingInfo.blockNum, 17);
+}
+
+TEST_F(BatchToSpaceNDTilingSimtTest, BatchToSpaceNDTilingSimtTest_4d_bigshape)
+{
+    std::vector<int32_t> blockShapeValues = {2, 2, 2, 2};
+    std::vector<int32_t> cropsValues = {0, 0, 0, 0, 0, 0, 0, 0};
+    size_t bsDimNum = blockShapeValues.size();
+    gert::TilingContextPara tilingContextPara(
+        "BatchToSpaceND",
+        {
+            {{{32, 2, 2, 2, 2, 1LL << 32}, {32, 2, 2, 2, 2, 1LL << 32}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{bsDimNum}, {bsDimNum}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{bsDimNum, 2}, {bsDimNum, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
+        },
+        {
+            {{{2, 4, 4, 4, 4, 1LL << 32}, {2, 4, 4, 4, 4, 1LL << 32}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        &compileInfo);
+    TilingInfo tilingInfo;
+    auto tilingRet = ExecuteTiling(tilingContextPara, tilingInfo);
+    ASSERT_TRUE(tilingRet);
+    std::vector<int64_t> expectWorkspaces = {0};
+    EXPECT_EQ(tilingInfo.workspaceSizes, expectWorkspaces);
+    EXPECT_EQ(tilingInfo.tilingKey, 0b1'00000000'00000000);
+    ASSERT_EQ(tilingInfo.tilingDataSize, sizeof(B2SNDSimtTilingData));
+    B2SNDSimtTilingData* data = reinterpret_cast<B2SNDSimtTilingData*>(tilingInfo.tilingData.get());
+    EXPECT_EQ(data->totalBlock, 134217728);
+    EXPECT_EQ(data->mainCoreBlock, 2097152);
+    EXPECT_EQ(data->needCoreNum, 64);
+    EXPECT_EQ(data->mainCoreNum, 64);
+    EXPECT_EQ(data->blockSize, 16384);
+    EXPECT_EQ(data->tailBlockSize, 16384);
+    EXPECT_EQ(tilingInfo.blockNum, 64);
 }
