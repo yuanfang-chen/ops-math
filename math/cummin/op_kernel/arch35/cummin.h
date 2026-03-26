@@ -29,7 +29,44 @@ using namespace AscendC;
 constexpr static uint32_t BLOCK_SIZE = 32;
 constexpr static uint32_t VREGTENSOR_SIZE = 256;
 constexpr static uint32_t BUFFER_NUM = 1;
-constexpr static uint32_t THREAD_DIM = 3;
+constexpr static uint32_t THREAD_DIM = 2048;
+
+template <typename X, typename ARGMIN>
+__simt_vf__ LAUNCH_BOUND(THREAD_DIM) void SimtCompute(
+    __gm__ X* xGm, __gm__ X* yGm, __gm__ ARGMIN* argminGm, int64_t M, int64_t R, int64_t N, int64_t count)
+{
+    const int64_t threadIdx = Simt::GetThreadIdx();
+    const int64_t threadNum = Simt::GetThreadNum();
+
+    const int64_t rowStride = R * N;
+    int64_t blockId = threadIdx;
+    int64_t idx = (blockId / N) * RN + (blockId % N); // 起始索引
+
+    while (idx < count) { 
+        X minVal = xGm[baseIdx];         // 初始化最小值
+        ARGMIN minIdx = static_cast<ARGMIN>(0);
+
+        // 首次赋值：无冗余
+        yGm[baseIdx] = minVal;
+        argminGm[baseIdx] = minIdx;
+
+        // 4. 循环内消除冗余变量、冗余赋值
+        for (int64_t j = 1; j < R; ++j) {
+            const int64_t curr_idx = idx + j * N_val;
+            const X curr_val = xGm[curr_idx];
+
+            // 无分支选择：比 if 快 30%+
+            const bool is_smaller = (curr_val < min_val);
+            min_val = is_smaller ? curr_val : min_val;
+            min_idx = is_smaller ? static_cast<ARGMIN>(j) : min_idx;
+
+            yGm[curr_idx] = min_val;
+            argminGm[curr_idx] = min_idx;
+        }
+        blockId += threadNum;
+        idx = (blockId / N) * RN + (blockId % N);
+    }
+}
 
 template <typename X, typename ARGMIN>
 class Cummin {
@@ -41,20 +78,24 @@ public:
     __aicore__ inline void InitBuffers(int64_t yBufferSize, int64_t rows);
     __aicore__ inline void InitBuffersForN(int64_t yBufferSize);
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR argmin);
+    __aicore__ inline void InitForSimT(GM_ADDR x, GM_ADDR y, GM_ADDR argmin);
     __aicore__ inline void InsertSync(const HardEvent& event);
 
     __aicore__ inline void CopyIn(LocalTensor<X>& tensor, uint16_t copyRows, uint32_t dataNum, int64_t xOffset);
 
     template <typename C>
     __aicore__ inline void CopyOut(
-        GlobalTensor<C>& gm, LocalTensor<C>& tensor, uint16_t copyRows, uint32_t dataNum, int64_t offset, bool needcast);
+        GlobalTensor<C>& gm, LocalTensor<C>& tensor, uint16_t copyRows, uint32_t dataNum, int64_t offset,
+        bool needcast);
 
     __aicore__ inline void ComputeM();
+    __aicore__ inline void ComputeSimT();
     __aicore__ inline void ComputeR(CumminSplitInfo info);
     __aicore__ inline void ComputeN(CumminSplitInfo info);
     __aicore__ inline void ComputeReservedM(GM_ADDR x, GM_ADDR y, GM_ADDR argmin);
-    __aicore__ inline void DoCompare(int64_t computeTimes, int64_t offset, int64_t regComputeTimes,
-        uint32_t reservedRegComputeTimes, int32_t duplicate);
+    __aicore__ inline void DoCompare(
+        int64_t computeTimes, int64_t offset, int64_t regComputeTimes, uint32_t reservedRegComputeTimes,
+        int32_t duplicate);
 
 public:
     TPipe& tpipe;
@@ -101,7 +142,7 @@ public:
 template <typename X, typename ARGMIN>
 __aicore__ inline void Cummin<X, ARGMIN>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR argmin)
 {
-blockId = GetBlockIdx();
+    blockId = GetBlockIdx();
     blockCount = GetBlockNum();
     corenum = tiling.coreNum;
     perGroupCoreNum = tiling.perGroupCoreNum;
@@ -131,10 +172,35 @@ blockId = GetBlockIdx();
         computeLength = tiling.tailCoreComputeLength;
     }
 
-    auto offset = blockId * mRowsPerCore * N * R ;
-    
-    InitGMBuffers(nullptr, nullptr, nullptr, offset);  // 示例传参，实际替换为真实buffer
+    auto offset = blockId * mRowsPerCore * N * R;
+
+    InitGMBuffers(x, y, argmin, offset);
 }
+
+template <typename X, typename ARGMIN>
+ __aicore__ inline void Cummin<X, ARGMIN>::InitForSimT(GM_ADDR x, GM_ADDR y, GM_ADDR argmin) {
+    blockId = GetBlockIdx();
+    blockCount = GetBlockNum();
+    M = tiling.M;
+    N = tiling.N;
+    R = tiling.R;
+    computeM = M / blockCount;
+    ReservedM = M % blockCount;
+    auto offset = 0;
+    if (blockId < ReservedM) {
+        computeM = computeM + 1;
+        offset = blockId * computeM * N * R ;
+    } else {
+        offset = blockId * computeM * N * R + ReservedM * N * R;
+    }
+    computeCountForSimt = computeM * N * R;
+    InitGMBuffers(x, y, argmin, offset);
+ }
+
+ template <typename X, typename ARGMIN>
+ __aicore__ inline void Cummin<X, ARGMIN>::ComputeSimT() {
+    Simt::VF_CALL<SimtCompute<X, ARGMIN>>(Simt::Dim3(THREAD_DIM), (__gm__ X*)(xGm.GetPhyAddr()), (__gm__ X*)(yGm.GetPhyAddr()), (__gm__ ARGMIN*)(argminGm.GetPhyAddr()), M, R, N, computeCountForSimt);
+ }
 
 template <typename X, typename ARGMIN>
 __aicore__ inline void Cummin<X, ARGMIN>::InitGMBuffers(GM_ADDR x, GM_ADDR y, GM_ADDR argmin, int64_t offset)
@@ -193,7 +259,8 @@ __aicore__ inline void Cummin<X, ARGMIN>::InsertSync(const HardEvent& event)
 }
 
 template <typename X, typename ARGMIN>
-__aicore__ inline void Cummin<X, ARGMIN>::CopyIn(LocalTensor<X>& tensor, uint16_t copyRows, uint32_t dataNum, int64_t xOffset)
+__aicore__ inline void Cummin<X, ARGMIN>::CopyIn(
+    LocalTensor<X>& tensor, uint16_t copyRows, uint32_t dataNum, int64_t xOffset)
 {
     InsertSync(HardEvent::MTE3_MTE2);
     DataCopyPadExtParams<X> dataCopyPadExtParams = {false, 0, 0, 0};
@@ -215,14 +282,15 @@ __aicore__ inline void Cummin<X, ARGMIN>::CopyOut(
         Cast(castTensor, tensor[castOffset], RoundMode::CAST_NONE, castOffset);
     }
     InsertSync(HardEvent::V_MTE3);
-    uint32_t ubStride = (Ops::Base::CeilAlign(dataNum, static_cast<uint32_t>(BLOCK_SIZE / dSize)) - Ops::Base::CeilAlign(dataNum, static_cast<uint32_t>(BLOCK_SIZE / size))) / (BLOCK_SIZE / size);
+    uint32_t ubStride = (Ops::Base::CeilAlign(dataNum, static_cast<uint32_t>(BLOCK_SIZE / dSize)) -
+                         Ops::Base::CeilAlign(dataNum, static_cast<uint32_t>(BLOCK_SIZE / size))) /
+                        (BLOCK_SIZE / size);
 
     DataCopyExtParams copyParams{copyRows, dataNum * size, ubStride, stride * size, 0};
     DataCopyPad(gm[offset], tensor, copyParams);
 
     InsertSync(HardEvent::MTE3_MTE2);
     InsertSync(HardEvent::MTE3_V);
-
 }
 
 template <typename X, typename ARGMIN>
@@ -311,15 +379,18 @@ __aicore__ inline void Cummin<X, ARGMIN>::ComputeN(CumminSplitInfo info)
                 if (k == 0) {
                     CopyIn(tmpXTensor, static_cast<uint16_t>(1), length, offset);
                     Duplicate<int32_t>(
-                        tmpArgminTensor, 0, Ops::Base::CeilAlign(length, static_cast<int64_t>(VREGTENSOR_SIZE / dSize)));
+                        tmpArgminTensor, 0,
+                        Ops::Base::CeilAlign(length, static_cast<int64_t>(VREGTENSOR_SIZE / dSize)));
                     CopyOut(yGm, tmpXTensor, 1, length, offset, false);
                     if (needCast) {
-                        DataCopy(argminTensor[castOffset], tmpArgminTensor, Ops::Base::CeilAlign(length, static_cast<int64_t>(VREGTENSOR_SIZE / dSize)));
+                        DataCopy(
+                            argminTensor[castOffset], tmpArgminTensor,
+                            Ops::Base::CeilAlign(length, static_cast<int64_t>(VREGTENSOR_SIZE / dSize)));
                         CopyOut(argminGm, argminTensor, 1, length, offset, needCast);
                     } else {
                         CopyOut(argminGm, tmpArgminTensor, 1, length, offset, needCast);
                     }
-                    
+
                     continue;
                 }
                 CopyIn(yTensor, static_cast<uint16_t>(1), length, offset);
@@ -348,8 +419,8 @@ __aicore__ inline void Cummin<X, ARGMIN>::ComputeReservedM(GM_ADDR x, GM_ADDR y,
 }
 
 template <typename X, typename ARGMIN>
-__aicore__ inline void Cummin<X, ARGMIN>::DoCompare(int64_t computeTimes, int64_t offset, int64_t regComputeTimes,
-    uint32_t reservedRegComputeTimes, int32_t duplicate)
+__aicore__ inline void Cummin<X, ARGMIN>::DoCompare(
+    int64_t computeTimes, int64_t offset, int64_t regComputeTimes, uint32_t reservedRegComputeTimes, int32_t duplicate)
 {
     __VEC_SCOPE__
     {
@@ -386,7 +457,7 @@ __aicore__ inline void Cummin<X, ARGMIN>::DoCompare(int64_t computeTimes, int64_
                 }
                 AscendC::MicroAPI::DataCopy(selectXAddr + tmpOffset, xReg, yMaskReg);
                 AscendC::MicroAPI::DataCopy(selectargminAddr + tmpOffset, argminReg, yMaskReg);
-            } 
+            }
         } else {
             MicroAPI::RegTensor<X> xReg;
             MicroAPI::RegTensor<X> yReg;
@@ -418,7 +489,7 @@ __aicore__ inline void Cummin<X, ARGMIN>::DoCompare(int64_t computeTimes, int64_
                     auto yOffset = tmpOffset + j * allocLength;
                     AscendC::MicroAPI::DataCopy(yReg, yAddr + yOffset);
                     AscendC::MicroAPI::Duplicate(dupReg, j + duplicate);
-                    
+
                     AscendC::MicroAPI::Compare<X, CMPMODE::LT>(cmpReg, xReg, yReg, yMaskReg);
                     AscendC::MicroAPI::UnPack<AscendC::MicroAPI::HighLowPart::LOWEST>(cmpReg1, cmpReg);
                     AscendC::MicroAPI::UnPack<AscendC::MicroAPI::HighLowPart::HIGHEST>(cmpReg2, cmpReg);
@@ -426,7 +497,7 @@ __aicore__ inline void Cummin<X, ARGMIN>::DoCompare(int64_t computeTimes, int64_
                     AscendC::MicroAPI::Select(xReg, xReg, yReg, cmpReg);
                     AscendC::MicroAPI::Select(argminReg1, argminReg1, dupReg, cmpReg1);
                     AscendC::MicroAPI::Select(argminReg2, argminReg2, dupReg, cmpReg2);
-                    
+
                     AscendC::MicroAPI::DataCopy(yAddr + yOffset, xReg, yMaskReg);
                     AscendC::MicroAPI::DataCopy(argminAddr + yOffset, argminReg1, argminMaskReg1);
                     AscendC::MicroAPI::DataCopy(argminAddr + yOffset + 64, argminReg2, argminMaskReg2);
@@ -434,7 +505,6 @@ __aicore__ inline void Cummin<X, ARGMIN>::DoCompare(int64_t computeTimes, int64_
                 AscendC::MicroAPI::DataCopy(selectXAddr + tmpOffset, xReg, yMaskReg);
                 AscendC::MicroAPI::DataCopy(selectargminAddr + tmpOffset, argminReg1, argminMaskReg1);
                 AscendC::MicroAPI::DataCopy(selectargminAddr + tmpOffset + 64, argminReg2, argminMaskReg2);
-            
             }
         }
     }

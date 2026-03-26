@@ -33,6 +33,10 @@ __global__ __aicore__ void cummin(GM_ADDR x, GM_ADDR y, GM_ADDR argmin, GM_ADDR 
         op.Init(x, y, argmin);
         op.ComputeN(op.generalProcessInfo);
         op.ComputeReservedM(x, y, argmin);
+    } else if (TILING_KEY_IS(COMPUTE_SIMT)) {
+        CumminRegbase::Cummin<DTYPE_X, DTYPE_ARGMIN> op(tpipe, tilingData);
+        op.InitForSimT(x, y, argmin);
+        op.ComputeSimT();
     }
 #endif
 }

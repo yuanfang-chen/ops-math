@@ -26,6 +26,7 @@ static constexpr int64_t BLOCK_SIZE = 32;
 static constexpr int64_t UB_SLICE_FOUR = 4;
 static constexpr int64_t UB_SLICE_THREE = 3;
 static constexpr int64_t TWO_ROWS = 2;
+static constexpr int64_t MIN_N = 128;
 
 void CumminTiling::PrintCumminSplitInfo(const CumminSplitInfo& info)
 {
@@ -194,6 +195,15 @@ ge::graphStatus CumminTiling::DoUBSlice(CumminSplitInfo& info, int64_t length)
     } else {
         info.isNFullyLoad = 0;
         DoUBSliceForN(info, length);
+    }
+    return ge::GRAPH_SUCCESS;
+}
+
+ge::graphStatus CumminTiling::DoComputeWithSimt()
+{
+    if (N < MIN_N) {
+        tilingKey_ = COMPUTE_SIMT;
+        blockDim_ = M > compileInfo_->coreNum ? compileInfo_->coreNum : M;
     }
     return ge::GRAPH_SUCCESS;
 }
