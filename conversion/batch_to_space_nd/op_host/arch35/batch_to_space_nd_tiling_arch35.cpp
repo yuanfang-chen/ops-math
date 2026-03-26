@@ -737,7 +737,7 @@ ge::graphStatus BatchToSpaceNDTiling::DoOpTiling()
     if (mergedInput_.inShape[mergedInput_.rank - 1] >= static_cast<uint64_t>(cacheLineElements_)) {
         return Tiling4LargeC();
     }
-    return Tiling4SIMT();
+    return Tiling4SmallC();
 }
 
 ge::graphStatus BatchToSpaceNDTiling::GetSocInfo()
