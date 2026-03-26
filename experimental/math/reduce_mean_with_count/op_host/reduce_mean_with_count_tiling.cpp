@@ -333,6 +333,7 @@ static SmallBlockInfo SearchSmallBlockInfo(
     out.dim_e = -1;
     out.f = -1;
     out.sfa = -1;
+    out.sfr = -1;
     
     const int kSmallBlockLenUpper = SMALL_BLOCK_SIZE_UPPER / elementSizeD;
     const int kSmallBlockLenLower = SMALL_BLOCK_SIZE_LOWER / elementSizeD;
@@ -393,6 +394,7 @@ static SmallBlockInfo SearchSmallBlockInfo(
             out.dim_e = dimInfo.dimSize;
             out.s = 1;
             out.sfa = fa;
+            out.sfr = now_F / fa;
         }
     }
 

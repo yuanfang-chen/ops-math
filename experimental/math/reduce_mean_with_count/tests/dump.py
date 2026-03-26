@@ -173,6 +173,7 @@ def main():
     for name, data in outputs.items():
         golden = goldens[name]
         rel_th, abs_th = thresholds[name]
+        print(f"rel_th={rel_th}, abs_th={abs_th}")
         results = check_accuracy(data, golden, rel_th, abs_th, name)
         all_results[name] = results
         if not results:
