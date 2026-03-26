@@ -38,7 +38,7 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) void SimtCompute(
     const int64_t threadIdx = Simt::GetThreadIdx();
     const int64_t threadNum = Simt::GetThreadNum();
 
-    const int64_t rowStride = R * N;
+    const int64_t RN = R * N;
     int64_t blockId = RN;
     int64_t idx = (blockId / N) * RN + (blockId % N); 
 
