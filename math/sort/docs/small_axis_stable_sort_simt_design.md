@@ -42,6 +42,15 @@ Current target scope:
 
 Floating-point support is intentionally out of scope for this design.
 
+Current implementation status:
+
+- the stable odd-even path is already integrated into the small-axis schedule branch
+- `int64 + int32 index` single-template compilation succeeds
+- measured results show strong gains for `N = 2, 4, 8`
+- measured results show current kernel implementation is still not competitive for `N = 16`
+
+Therefore the next priority is not to change the algorithm again, but to optimize the stable odd-even kernel implementation so that the profitable range can extend to larger small-axis cases, especially `N = 16`.
+
 ## 3. Why Not Continue Tuning Small-Axis Radix
 
 The current segmented radix path already has:
@@ -75,6 +84,8 @@ may reduce cost, but they do not change the core mismatch between:
 
 Therefore the next main direction should be a stable compare-exchange style algorithm, not another round of incremental radix tuning.
 
+That algorithm decision is now considered settled for the current stage. The next work item is kernel optimization.
+
 ## 4. Chosen Direction
 
 Recommended algorithm:
@@ -96,6 +107,8 @@ It is chosen because it offers the best balance of:
 - low implementation risk
 - low validation complexity
 - credible performance upside over the current segmented radix path
+
+Measured results already support this decision for `N = 2, 4, 8`. The remaining question is how to optimize the implementation so that `N = 16` also becomes profitable.
 
 ## 5. Stability Guarantee
 
@@ -250,34 +263,156 @@ Reasons:
 
 Element-major relayout may help later vectorization, but it should not be part of the first implementation unless profiling shows it is necessary.
 
-## 11. Vector and SIMT Strategy
+## 11. Kernel Optimization Strategy
 
-Vector and SIMT optimization are important, but they are a follow-up stage, not the first proof step.
+The baseline stable odd-even kernel is already enough to validate the algorithm direction.
 
-Recommended staged strategy:
+The next stage is implementation optimization, with one specific performance target:
 
-### Stage A: Baseline stable odd-even kernel
+- keep the strong gains for `N = 2, 4, 8`
+- improve the current `N = 16` behavior until it is at least competitive with the original path
 
-- keep segment-major layout
-- implement compare-exchange with straightforward UB access
-- validate correctness and stability
-- measure whether the algorithm direction is already better than current small-axis radix
+### 11.1 Current Performance Reading
 
-### Stage B: Vectorized compare-exchange
+Observed benchmark behavior indicates:
 
-- batch multiple compare pairs in the same phase
+- `N = 2` is strongly profitable
+- `N = 4` is strongly profitable
+- `N = 8` is generally profitable
+- `N = 16` is the main weak point in the current implementation
+
+This means the core algorithm is acceptable, but the current kernel realization still has too much scalar overhead for the larger end of the small-axis range.
+
+### 11.2 Optimization Priority
+
+The main optimization target is `OddEvenPass`.
+
+Current bottleneck characteristics:
+
+- nested scalar loops over segment and pair index
+- repeated address calculation for each compare-exchange pair
+- scalar value swap plus scalar index swap for every local exchange
+- repeated round overhead becomes much more visible for `N = 16`
+
+Therefore optimization should focus first on reducing the cost of one odd-even phase rather than redesigning host tiling or changing algorithm family again.
+
+### 11.3 Recommended Staged Strategy
+
+#### Stage A: Execution-order optimization inside current layout
+
+- keep the current segment-major UB layout
+- keep the current stable odd-even algorithm
+- reorganize `OddEvenPass` to process one pair position across many segments instead of finishing one segment at a time where practical
+- reduce scalar loop and address-generation overhead
+
+This stage is intended to be low risk and compatible with current validation.
+
+Recommended implementation detail for Stage A:
+
+- change the current loop organization from `for seg -> for pair` toward `for pair -> for seg`
+- keep the same compare-exchange rule and output semantics
+- use pointer increment by row stride where practical to reduce repeated offset computation
+
+This does not require changing the UB layout itself. It only changes how the current layout is traversed.
+
+#### Stage B: Partial unrolling and short-`N` specialization
+
+- add more static structure for `N = 2, 4, 8, 16`
+- reduce branch and loop overhead in round traversal
+- especially optimize the `N = 16` path where current performance is weakest
+
+This does not require changing the sorting rule or stability rule.
+
+Recommended near-term specialization target:
+
+- prioritize `segmentLen == 16`
+
+Reason:
+
+- measured data already shows `N = 2, 4, 8` are mostly profitable
+- `N = 16` is the current main weak point
+- improving `N = 16` yields the largest expansion of the profitable range without reopening algorithm choice
+
+Recommended structural split:
+
+- keep one general odd-even implementation for arbitrary `N <= 16`
+- add a dedicated `segmentLen == 16` path with more static loop structure
+
+This is still odd-even sort, not a new sorting network family.
+
+#### Stage C: Vector-friendly compare-exchange
+
+- batch compare-exchange work for multiple segments on the same pair position
 - use vector-friendly load / compare / select / swap patterns where practical
-- reduce scalar loop overhead in `OddEvenPass`
+- keep value and index movement tightly coupled
 
-### Stage C: SIMT-assisted execution
+This stage should improve the throughput of one odd-even phase without changing visible semantics.
 
-- map independent compare pairs or groups of segments onto SIMT-friendly work partitions
-- consider register-friendly holding for short sequences
-- only introduce more aggressive relayout after baseline profiling proves it is worthwhile
+Recommended implementation direction for Stage C:
 
-The key rule is:
+- keep compare-exchange as the semantic unit
+- batch multiple segments on the same pair position in one inner block
+- avoid decoupling value movement from index movement
+- introduce helper functions so that scalar and future vector forms share the same stability rule
 
-- do not mix algorithm replacement and aggressive layout redesign in the first patch
+#### Stage D: SIMT-assisted execution
+
+- map independent compare pairs or segment groups to SIMT-friendly work partitions
+- evaluate register-friendly holding for short fixed rows
+- introduce more aggressive relayout only if profiling shows the current segment-major layout blocks further gains
+
+### 11.4 What Not To Change First
+
+At this stage, avoid doing all of the following at once:
+
+- changing the host entry predicate aggressively
+- replacing odd-even with a new algorithm family
+- introducing a new global layout model
+- mixing algorithm redesign and micro-optimization in one patch
+
+The implementation problem is now concentrated enough that kernel optimization should be isolated and measured first.
+
+### 11.5 Suggested Kernel Refactor Plan
+
+To make Stage A through Stage C practical, the kernel should be refactored into smaller helpers.
+
+Recommended helper split:
+
+- `CompareExchangePair(...)`
+- `OddEvenPassByPair(...)`
+- `ProcessGeneralOddEven(validSegs)`
+- `ProcessLen16(validSegs)`
+
+Suggested intent of each helper:
+
+- `CompareExchangePair(...)`
+  - owns the strict stable swap rule
+  - updates both value and index together
+- `OddEvenPassByPair(...)`
+  - traverses one phase in pair-major order
+  - becomes the main target for address and execution-order optimization
+- `ProcessGeneralOddEven(validSegs)`
+  - keeps the generic path for arbitrary `N <= 16`
+- `ProcessLen16(validSegs)`
+  - provides a dedicated optimization target for `N = 16`
+
+This helper split is recommended before more aggressive vector or SIMT changes are introduced.
+
+### 11.6 Stability Preservation During Optimization
+
+Kernel optimization must not weaken the stability contract.
+
+Required invariant during all later optimizations:
+
+- value movement and index movement must always stay paired
+- equal values must still never be swapped
+- helper refactors must not convert the stable strict comparison into a non-strict compare-select rule
+
+Recommended review focus for every optimization patch:
+
+- is the compare condition still strict
+- are value and index updated in the same branch
+- is there any fast path that can reorder equal values accidentally
 
 ## 12. UB Model
 
@@ -337,9 +472,11 @@ Recommended approach:
 - keep current batch computation structure initially
 - update UB estimation after the kernel buffer layout is finalized
 
-If later profiling shows that odd-even sort is only better for a subset such as `N <= 8`, then host threshold tuning can be added afterward.
+If later profiling still shows that odd-even sort is only better for a subset such as `N <= 8`, then host threshold tuning can be added afterward.
 
 That threshold decision should be performance-driven, not guessed in advance.
+
+At the current stage, host threshold narrowing is treated as a fallback, not the first choice. The preferred path is to optimize the kernel first and re-evaluate the profitable `N` range afterward.
 
 ## 14. Validation Plan
 
@@ -365,6 +502,7 @@ Validation must cover both correctness and stability.
 - compare against original repository path
 - cover batch scales such as small, medium, and large `B`
 - focus especially on `int64` with `N = 2, 4, 8, 16`
+- treat `N = 16` as the primary optimization target in the next tuning round
 
 ## 15. Risks
 
@@ -372,18 +510,19 @@ Validation must cover both correctness and stability.
 - vector or SIMT gains may require some layout refinement
 - careless compare-exchange implementation can accidentally break stability
 - in-place swap implementation must keep value and index movement perfectly aligned
+- over-optimizing `OddEvenPass` can accidentally decouple value and index movement or introduce hidden ordering bugs
 
 ## 16. Fallback and Future Work
 
 If odd-even proves clearly beneficial, it becomes the new baseline small-axis integer kernel.
 
-If it improves `N = 2, 4, 8` but not `N = 16`, then later options include:
+If kernel optimization still leaves `N = 16` unprofitable, then later options include:
 
 - shrinking the host threshold
 - using odd-even only for the smallest `N`
 - evaluating specialized stable compare-exchange networks as a later optimization stage
 
-The important point is that odd-even is intended as the lowest-risk high-potential replacement candidate, not necessarily the final end state.
+The important point is that odd-even remains the current mainline algorithm choice. Host threshold shrink or specialized network introduction should be considered only after the current kernel optimization path has been explored.
 
 ## 17. Summary
 
@@ -391,10 +530,10 @@ The current small-axis segmented radix prototype is functionally usable but algo
 
 The recommended next step is:
 
-- replace the radix inner loop with stable odd-even sort
-- keep host integration changes small
-- validate correctness and stability first
-- then introduce vector and SIMT optimizations in controlled stages
+- keep the stable odd-even algorithm choice
+- optimize the kernel implementation, especially `OddEvenPass`
+- target `N = 16` as the next main performance milestone
+- preserve correctness and stability while introducing vector and SIMT optimizations in controlled stages
 
 This gives the best balance between:
 

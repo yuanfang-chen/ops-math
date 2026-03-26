@@ -34,7 +34,12 @@ private:
     __aicore__ inline void LoadBatch(int64_t segStart, uint32_t validSegs);
     __aicore__ inline void InitIndices(uint32_t validSegs);
     __aicore__ inline bool NeedSwap(T left, T right) const;
-    __aicore__ inline void OddEvenPass(uint32_t validSegs, uint32_t startOffset);
+    __aicore__ inline void CompareExchangePair(__ubuf__ T *valueBase, __ubuf__ uint16_t *idxBase) const;
+    __aicore__ inline void CompareExchangePairAcrossSegs(uint32_t validSegs, uint32_t pairOffset);
+    __aicore__ inline void OddEvenPassByPair(uint32_t validSegs, uint32_t startOffset);
+    __aicore__ inline void ProcessGeneralOddEven(uint32_t validSegs);
+    __aicore__ inline void ProcessLen16Phase(uint32_t validSegs, uint32_t startOffset);
+    __aicore__ inline void ProcessLen16(uint32_t validSegs);
     __aicore__ inline void StoreBatch(int64_t segStart, uint32_t validSegs);
 
     TPipe *pipe_ = nullptr;
@@ -173,27 +178,131 @@ __aicore__ inline bool SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::Need
 }
 
 template <typename T, typename OUT_IDX_T, bool IsDescend>
-__aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::OddEvenPass(
+__aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::CompareExchangePair(
+    __ubuf__ T *valueBase, __ubuf__ uint16_t *idxBase) const
+{
+    T leftValue = valueBase[0];
+    T rightValue = valueBase[1];
+    if (!NeedSwap(leftValue, rightValue)) {
+        return;
+    }
+    valueBase[0] = rightValue;
+    valueBase[1] = leftValue;
+
+    uint16_t tmpIdx = idxBase[0];
+    idxBase[0] = idxBase[1];
+    idxBase[1] = tmpIdx;
+}
+
+template <typename T, typename OUT_IDX_T, bool IsDescend>
+__aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::OddEvenPassByPair(
     uint32_t validSegs, uint32_t startOffset)
 {
-    __ubuf__ T *valuePtr = (__ubuf__ T *)values_.GetPhyAddr();
-    __ubuf__ uint16_t *idxPtr = (__ubuf__ uint16_t *)indices_.GetPhyAddr();
-    for (uint32_t seg = 0; seg < validSegs; ++seg) {
-        uint32_t valueBase = seg * valueRowElems_;
-        uint32_t idxBase = seg * idxRowElems_;
-        for (uint32_t j = startOffset; j + 1 < segmentLen_; j += 2) {
-            T leftValue = valuePtr[valueBase + j];
-            T rightValue = valuePtr[valueBase + j + 1];
-            if (NeedSwap(leftValue, rightValue)) {
-                valuePtr[valueBase + j] = rightValue;
-                valuePtr[valueBase + j + 1] = leftValue;
-
-                uint16_t tmpIdx = idxPtr[idxBase + j];
-                idxPtr[idxBase + j] = idxPtr[idxBase + j + 1];
-                idxPtr[idxBase + j + 1] = tmpIdx;
-            }
-        }
+    for (uint32_t j = startOffset; j + 1 < segmentLen_; j += 2) {
+        CompareExchangePairAcrossSegs(validSegs, j);
     }
+}
+
+template <typename T, typename OUT_IDX_T, bool IsDescend>
+__aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::CompareExchangePairAcrossSegs(
+    uint32_t validSegs, uint32_t pairOffset)
+{
+    __ubuf__ T *valueSegPtr = ((__ubuf__ T *)values_.GetPhyAddr()) + pairOffset;
+    __ubuf__ uint16_t *idxSegPtr = ((__ubuf__ uint16_t *)indices_.GetPhyAddr()) + pairOffset;
+    uint32_t seg = 0;
+    for (; seg + 3 < validSegs; seg += 4) {
+        CompareExchangePair(valueSegPtr, idxSegPtr);
+        valueSegPtr += valueRowElems_;
+        idxSegPtr += idxRowElems_;
+
+        CompareExchangePair(valueSegPtr, idxSegPtr);
+        valueSegPtr += valueRowElems_;
+        idxSegPtr += idxRowElems_;
+
+        CompareExchangePair(valueSegPtr, idxSegPtr);
+        valueSegPtr += valueRowElems_;
+        idxSegPtr += idxRowElems_;
+
+        CompareExchangePair(valueSegPtr, idxSegPtr);
+        valueSegPtr += valueRowElems_;
+        idxSegPtr += idxRowElems_;
+    }
+    for (; seg < validSegs; ++seg) {
+        CompareExchangePair(valueSegPtr, idxSegPtr);
+        valueSegPtr += valueRowElems_;
+        idxSegPtr += idxRowElems_;
+    }
+}
+
+template <typename T, typename OUT_IDX_T, bool IsDescend>
+__aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::ProcessGeneralOddEven(
+    uint32_t validSegs)
+{
+    for (uint32_t round = 0; round < segmentLen_; ++round) {
+        OddEvenPassByPair(validSegs, 1);
+        OddEvenPassByPair(validSegs, 0);
+    }
+}
+
+template <typename T, typename OUT_IDX_T, bool IsDescend>
+__aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::ProcessLen16(uint32_t validSegs)
+{
+    ProcessLen16Phase(validSegs, 1);
+    ProcessLen16Phase(validSegs, 0);
+    ProcessLen16Phase(validSegs, 1);
+    ProcessLen16Phase(validSegs, 0);
+    ProcessLen16Phase(validSegs, 1);
+    ProcessLen16Phase(validSegs, 0);
+    ProcessLen16Phase(validSegs, 1);
+    ProcessLen16Phase(validSegs, 0);
+    ProcessLen16Phase(validSegs, 1);
+    ProcessLen16Phase(validSegs, 0);
+    ProcessLen16Phase(validSegs, 1);
+    ProcessLen16Phase(validSegs, 0);
+    ProcessLen16Phase(validSegs, 1);
+    ProcessLen16Phase(validSegs, 0);
+    ProcessLen16Phase(validSegs, 1);
+    ProcessLen16Phase(validSegs, 0);
+    ProcessLen16Phase(validSegs, 1);
+    ProcessLen16Phase(validSegs, 0);
+    ProcessLen16Phase(validSegs, 1);
+    ProcessLen16Phase(validSegs, 0);
+    ProcessLen16Phase(validSegs, 1);
+    ProcessLen16Phase(validSegs, 0);
+    ProcessLen16Phase(validSegs, 1);
+    ProcessLen16Phase(validSegs, 0);
+    ProcessLen16Phase(validSegs, 1);
+    ProcessLen16Phase(validSegs, 0);
+    ProcessLen16Phase(validSegs, 1);
+    ProcessLen16Phase(validSegs, 0);
+    ProcessLen16Phase(validSegs, 1);
+    ProcessLen16Phase(validSegs, 0);
+    ProcessLen16Phase(validSegs, 1);
+    ProcessLen16Phase(validSegs, 0);
+}
+
+template <typename T, typename OUT_IDX_T, bool IsDescend>
+__aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::ProcessLen16Phase(
+    uint32_t validSegs, uint32_t startOffset)
+{
+    if (startOffset == 0U) {
+        CompareExchangePairAcrossSegs(validSegs, 0);
+        CompareExchangePairAcrossSegs(validSegs, 2);
+        CompareExchangePairAcrossSegs(validSegs, 4);
+        CompareExchangePairAcrossSegs(validSegs, 6);
+        CompareExchangePairAcrossSegs(validSegs, 8);
+        CompareExchangePairAcrossSegs(validSegs, 10);
+        CompareExchangePairAcrossSegs(validSegs, 12);
+        CompareExchangePairAcrossSegs(validSegs, 14);
+        return;
+    }
+    CompareExchangePairAcrossSegs(validSegs, 1);
+    CompareExchangePairAcrossSegs(validSegs, 3);
+    CompareExchangePairAcrossSegs(validSegs, 5);
+    CompareExchangePairAcrossSegs(validSegs, 7);
+    CompareExchangePairAcrossSegs(validSegs, 9);
+    CompareExchangePairAcrossSegs(validSegs, 11);
+    CompareExchangePairAcrossSegs(validSegs, 13);
 }
 
 template <typename T, typename OUT_IDX_T, bool IsDescend>
@@ -243,9 +352,10 @@ __aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::Proc
         int64_t segStart = static_cast<int64_t>(batchId) * static_cast<int64_t>(segmentsPerBatch_);
         LoadBatch(segStart, validSegs);
         InitIndices(validSegs);
-        for (uint32_t round = 0; round < segmentLen_; ++round) {
-            OddEvenPass(validSegs, 1);
-            OddEvenPass(validSegs, 0);
+        if (segmentLen_ == 16U) {
+            ProcessLen16(validSegs);
+        } else {
+            ProcessGeneralOddEven(validSegs);
         }
         StoreBatch(segStart, validSegs);
     }
