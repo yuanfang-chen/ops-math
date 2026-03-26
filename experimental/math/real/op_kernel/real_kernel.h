@@ -46,7 +46,7 @@ class RealKernel
 {
 public:
     __aicore__ inline RealKernel() {};
-    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, const RealTilingData* __restrict tilingData, TPipe* pipeIn);
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, const RealTilingData* __restrict tilingData);
     __aicore__ inline void Process();
 
 private:
@@ -55,7 +55,9 @@ private:
     __aicore__ inline void ProcessComplexTiling();
 
 private:
-    TPipe* pipe_;
+    // Performance optimization: TPipe as member variable to avoid re-initialization
+    // Note: Created inside kernel class, not passed from external (avoids host/device function issues)
+    TPipe pipe_;
     TQue<QuePosition::VECIN, DEPTH_NUM> inQueue;
     TQue<QuePosition::VECOUT, DEPTH_NUM> outQueue;
     TQueBind<QuePosition::VECIN, QuePosition::VECOUT, DEPTH_NUM> ioQueue;  // For pure copy
@@ -90,10 +92,9 @@ __aicore__ inline void RealKernel<S, T>::ExtractRealPart(LocalTensor<T>& dst, Lo
 }
 
 template <typename S, typename T>
-__aicore__ inline void RealKernel<S, T>::Init(GM_ADDR x, GM_ADDR y, const RealTilingData* __restrict tilingData, TPipe* pipeIn)
+__aicore__ inline void RealKernel<S, T>::Init(GM_ADDR x, GM_ADDR y, const RealTilingData* __restrict tilingData)
 {
     tilingDataInClass = tilingData;
-    pipe_ = pipeIn;
     blockIdx = GetBlockIdx();
     totalLength = tilingDataInClass->totalLength;
 
@@ -148,8 +149,8 @@ __aicore__ inline void RealKernel<S, T>::Init(GM_ADDR x, GM_ADDR y, const RealTi
 template <typename S, typename T>
 __aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
 {
-    pipe_->InitBuffer(inQueue, DOUBLE_BUFFER_NUM, perOfCore * sizeof(T) * COMPLEX_COEFFICIENT);
-    pipe_->InitBuffer(outQueue, DOUBLE_BUFFER_NUM, perOfCore * sizeof(T));
+    pipe_.InitBuffer(inQueue, DOUBLE_BUFFER_NUM, perOfCore * sizeof(T) * COMPLEX_COEFFICIENT);
+    pipe_.InitBuffer(outQueue, DOUBLE_BUFFER_NUM, perOfCore * sizeof(T));
 
     uint64_t currentOffset = 0;  // uint64_t to prevent overflow for large tensors
 
@@ -210,7 +211,7 @@ __aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
 template <typename S, typename T>
 __aicore__ inline void RealKernel<S, T>::ProcessRealIdentity()
 {
-    pipe_->InitBuffer(ioQueue, DOUBLE_BUFFER_NUM, perOfCore * sizeof(T));
+    pipe_.InitBuffer(ioQueue, DOUBLE_BUFFER_NUM, perOfCore * sizeof(T));
 
     uint64_t currentOffset = 0;  // uint64_t to prevent overflow for large tensors
 
