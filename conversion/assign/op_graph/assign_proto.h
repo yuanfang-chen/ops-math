@@ -27,6 +27,7 @@ namespace ge {
 *    "NDC1HWC0", "FRACTAL_NZ"].
 *@li value: A ND Tensor of the same shape and dtype and format as "ref". \n
 
+
 *@par Attributes:
 *@li validate_shape: An optional bool. Defaults to "true".
                      If "true", the operation will validate that the shape of "value" matches the shape of the Tensor being assigned to.
