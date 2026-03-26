@@ -179,11 +179,11 @@ void BatchToSpaceNDTiling::ShowBaseTilingData()
 {
     // 输入信息
     OP_LOGI(
-        context_, "input: x_shape %s, block_shape %s, crops %s, y_shape %s",
+        context_, "input: x_shape %s, block_shape %s, crops %s, y_shape %s, data type size %d",
         ArrayToString(mergedInput_.inShape, mergedInput_.rank).c_str(),
         ArrayToString(mergedInput_.blockShape, mergedInput_.rank - 2).c_str(),
         ArrayToString(*mergedInput_.crops, (mergedInput_.rank - 2) * 2).c_str(),
-        ArrayToString(mergedInput_.outShape, mergedInput_.rank).c_str());
+        ArrayToString(mergedInput_.outShape, mergedInput_.rank).c_str(), dSize_);
     // soc 信息
     OP_LOGI(
         context_, "soc info: ubSize %lu, coreNum %u, cacheLineSize %lu, ubBlockSize %lu, simtMaxThreads %lu", ubSize_,
