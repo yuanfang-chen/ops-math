@@ -1,23 +1,23 @@
-# SqrtGrad
+# RsqrtGrad
 
 ## 产品支持情况
 
-| 产品                                                         | 是否支持 |
-| :----------------------------------------------------------- | :------: |
-| <term>Ascend 950PR/Ascend 950DT</term>                             |    ×     |
-| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
-| <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
-| <term>Atlas 推理系列产品</term>                             |    ×     |
-| <term>Atlas 训练系列产品</term>                              |    ×     |
+
+| 产品                                                     | 是否支持 |
+| :------------------------------------------------------- | :------: |
+| <term>Ascend 950PR/Ascend 950DT</term>                   |    ×    |
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √    |
+| <term>Atlas 200I/500 A2 推理产品</term>                  |    ×    |
+| <term>Atlas 推理系列产品</term>                          |    ×    |
+| <term>Atlas 训练系列产品</term>                          |    ×    |
 
 ## 功能说明
 
 - 算子功能：完成梯度平方根计算。
-
 - 计算公式：
 
 $$
-z = (dy * 0.5) / y
+z = y * y * y * dy * (-0.5)
 $$
 
 ## 参数说明
@@ -41,22 +41,22 @@ $$
     <tr>
       <td>y</td>
       <td>输入</td>
-      <td>待进行sqrt_grad计算的入参，公式中的y。</td>
-      <td>DT_FLOAT,DT_FLOAT_16,DT_COMPLEX128,DT_COMPLEX64,DT_DOUBLE</td>
+      <td>待进行rsqrt_grad计算的入参，公式中的y。</td>
+      <td>DT_FLOAT,DT_FLOAT_16,DT_BF16</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>dy</td>
       <td>输入</td>
-      <td>待进行sqrt_grad计算的入参，公式中的dy。</td>
-      <td>DT_FLOAT,DT_FLOAT_16,DT_COMPLEX128,DT_COMPLEX64,DT_DOUBLE</td>
+      <td>待进行rsqrt_grad计算的入参，公式中的dy。</td>
+      <td>DT_FLOAT,DT_FLOAT_16,DT_BF16</td>
       <td>ND</td>
     </tr>
     <tr>
       <td>z</td>
       <td>输出</td>
-      <td>待进行sqrt_grad计算的出参，公式中的z。</td>
-      <td>DT_FLOAT,DT_FLOAT_16,DT_COMPLEX128,DT_COMPLEX64,DT_DOUBLE</td>
+      <td>待进行rsqrt_grad计算的出参，公式中的z。</td>
+      <td>DT_FLOAT,DT_FLOAT_16,DT_BF16</td>
       <td>ND</td>
     </tr>
   </tbody></table>
@@ -67,6 +67,7 @@ $$
 
 ## 调用说明
 
-| 调用方式 | 调用样例                                                      | 说明                                                      |
-|--------------|-----------------------------------------------------------|---------------------------------------------------------|
-| aclnn接口调用 | [test_aclnn_sqrt_grad](./examples/test_aclnn_rsqrt_grad.cpp) | 使用自动生成的aclnn接口调用
+
+| 调用方式   | 调用样例                                                  | 说明                                                                            |
+| ---------- | --------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| aclnn调用 | [test_rsqrt_grad](./examples/test_aclnn_rsqrt_grad.cpp) | 使用自动生成的aclnn接口调用RsqrtGrad算子。 |
