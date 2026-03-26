@@ -75,11 +75,6 @@ struct SortTileInfo {
     int64_t unSortDimNum = 1;    
 };
 
-struct SortWithIndexCompileInfo {
-  int32_t core_num;
-  int32_t num_block;
-};
-
 static const std::map<ge::DataType, uint32_t> tilingDataTypeKeyMap = {
     {ge::DT_INT64, 1004},  {ge::DT_INT32, 1003},   {ge::DT_INT16, 1002},  {ge::DT_INT8, 1001},
     {ge::DT_UINT64, 2004}, {ge::DT_UINT32, 2003},  {ge::DT_UINT16, 2002}, {ge::DT_UINT8, 2001},
@@ -533,7 +528,7 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, TopKV2TilingD
     if (sortAxisNum <= sortWithIndex::SMALL_SORT_MAX_DATA_SIZE && sortWithIndex::optDataTypeBitMap.count(dataType) != 0) {
         topkTilingData.set_modeTypeForSort(sortWithIndex::SMALL_SIZE_OPTIM_MODE);
         uint32_t tileDataS = sortWithIndex::TILE_DATA_NUM;
-        sortWithIndex::TileModeSmallSizeOptimOfIdx(unSortDimNum, maxCoreNum, sortAxisNum, tileDataS, sortTileInfo);
+        TileModeSmallSizeOptimOfIdx(unSortDimNum, maxCoreNum, sortAxisNum, tileDataS, sortTileInfo);
         SetMergeSortTmpSizeOfIdx(context, dataType, sortAxisNum, topkTilingData);
         tilingKey += sortWithIndex::MERGE_SORT_TILING_OFFSET;
     } else if (sortAxisNum <= static_cast<int64_t>(tileData)) {
@@ -545,8 +540,9 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, TopKV2TilingD
         TileMoreCoreModeOfIdx(sortTileInfo, usrSize);
     }
     OP_LOGI(context->GetNodeName(), "ubSize: %ld, ubAglinSize: %ld, dtypeSize: %u, y2DtypeSize=%u,"
-        " sortTileInfo.ubSize=%u, maxCoreNum=%lu, usrSize=%d.", ubSize, blockUbAglinSize, 
-        sortTileInfo.dtypeSize, sortTileInfo.y2DtypeSize, sortTileInfo.ubSize, maxCoreNum, *usrSize);
+        " sortTileInfo.ubSize=%u, maxCoreNum=%lu, usrSize=%d, modeType=%u.",
+        ubSize, blockUbAglinSize, sortTileInfo.dtypeSize, sortTileInfo.y2DtypeSize, sortTileInfo.ubSize, maxCoreNum,
+        *usrSize, topkTilingData.get_modeTypeForSort());
 
     topkTilingData.set_tilingKeyForSort(tilingKey);
     topkTilingData.set_lastAxisNumForSort(sortAxisNum);

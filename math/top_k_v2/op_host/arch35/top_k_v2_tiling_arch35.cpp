@@ -697,7 +697,8 @@ void TileModeMediumSize(
     topkTilingData.set_lastDimNeedCore(lastDimTileNum);
     topkTilingData.set_numTileDataSize(nowTileSize);
     topkTileInfo.ubRealLoadDataNum = nowTileSize;
-    topkTileInfo.coreNumNeed = coreNumNeed;
+    // 为了适配TopK拼接sortwithindex，TopK MediumSize Mode需要满核运行
+    topkTileInfo.coreNumNeed = maxCoreNum;
     topkTileInfo.lastDimTileNum = lastDimTileNum;
     topkTileInfo.unsortedDimParallel = unsortedDimParallel;
     OP_LOGI(
@@ -724,7 +725,8 @@ void TileModeBigSize(
     topkTilingData.set_lastDimNeedCore(coreNumNeed);
     topkTilingData.set_numTileDataSize(nowTileSize);
     topkTileInfo.ubRealLoadDataNum = nowTileSize;
-    topkTileInfo.coreNumNeed = coreNumNeed;
+    // 为了适配TopK拼接sortwithindex，TopK  BigSize Mode需要满核运行
+    topkTileInfo.coreNumNeed = maxCoreNum;
     topkTileInfo.lastDimTileNum = lastDimTileNum;
     topkTileInfo.unsortedDimParallel = 1;
     OP_LOGI(
