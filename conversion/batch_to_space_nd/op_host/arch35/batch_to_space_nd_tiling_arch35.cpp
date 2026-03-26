@@ -105,7 +105,7 @@ private:
     // tiling 计算
     ge::graphStatus DoOpTiling();
     ge::graphStatus Tiling4LargeC();
-    ge::graphStatus Tiling4SmallC();
+    [[maybe_unused]] ge::graphStatus Tiling4SmallC();
     ge::graphStatus Tiling4SIMT();
 
     // 辅助函数
@@ -730,7 +730,7 @@ ge::graphStatus BatchToSpaceNDTiling::DoOpTiling()
     if (mergedInput_.inShape[mergedInput_.rank - 1] >= static_cast<uint64_t>(cacheLineElements_)) {
         return Tiling4LargeC();
     }
-    return Tiling4SmallC();
+    return Tiling4SIMT();
 }
 
 ge::graphStatus BatchToSpaceNDTiling::GetSocInfo()
