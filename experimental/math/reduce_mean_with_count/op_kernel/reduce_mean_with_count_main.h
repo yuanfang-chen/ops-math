@@ -21,18 +21,14 @@
 namespace NsReduceMeanWithCount {
 
 template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
+__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitCommon(
     GM_ADDR x, GM_ADDR count, GM_ADDR count_sum, GM_ADDR y, GM_ADDR workspace,
-    const ReduceMeanWithCountTilingData* tilingData)
+    const ReduceMeanWithCountTilingData* tilingData, uint64_t sn_A, uint64_t sn_R)
 {
-    const auto blockNum = AscendC::GetBlockNum();
-    const auto n_A = tilingData->n_a;
-    const auto sn_R = (tilingData->n_r + blockNum-1) / blockNum;
-
-    const int64_t fullInputBlockLen = n_A * sn_R * tilingData->sf_AlignedToVectorW;
-    const int64_t reduce1BlockLen = n_A * sn_R * tilingData->sfa_AlignedToVectorW;
+    const int64_t fullInputBlockLen = sn_A * sn_R * tilingData->sf_AlignedToVectorW;
+    const int64_t reduce1BlockLen = sn_A * sn_R * tilingData->sfa_AlignedToVectorW;
     const int64_t reduce2BlockLen = 2 * tilingData->sfa_AlignedToVectorW;
-    const int64_t outBlockLen = n_A * tilingData->sfa_AlignedToVectorW;
+    const int64_t outBlockLen = sn_A * tilingData->sfa_AlignedToVectorW;
 
     const int64_t blockIdx = AscendC::GetBlockIdx();
 
@@ -54,9 +50,16 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
 
     if constexpr (!std::is_same<T, DTYPE>::value) {
         // 转换类型
-        pipe_.InitBuffer(calcTmp1, fullInputBlockLen * sizeof(DTYPE));
-        pipe_.InitBuffer(calcTmp2, fullInputBlockLen * sizeof(DTYPE));
-        pipe_.InitBuffer(calcTmp3, fullInputBlockLen * sizeof(DTYPE));
+        if constexpr (std::is_same<T, bfloat16_t>::value) {
+            // bfloat特殊处理
+            pipe_.InitBuffer(calcTmp1, fullInputBlockLen * sizeof(float));
+            pipe_.InitBuffer(calcTmp2, fullInputBlockLen * sizeof(float));
+            pipe_.InitBuffer(calcTmp3, fullInputBlockLen * sizeof(float));
+        } else {
+            pipe_.InitBuffer(calcTmp1, fullInputBlockLen * sizeof(DTYPE));
+            pipe_.InitBuffer(calcTmp2, fullInputBlockLen * sizeof(DTYPE));
+            pipe_.InitBuffer(calcTmp3, fullInputBlockLen * sizeof(DTYPE));
+        }
     }
 
     pipe_.InitBuffer(calcTmp4, fullInputBlockLen * sizeof(DTYPE));
@@ -71,6 +74,18 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
     pipe_.InitBuffer(outputQueueY_, DOUBLE_BUFFER_NUM, reduce1BlockLen * sizeof(T));
 
     this->tilingData = tilingData;
+}
+
+template <typename T, typename DTYPE>
+__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
+    GM_ADDR x, GM_ADDR count, GM_ADDR count_sum, GM_ADDR y, GM_ADDR workspace,
+    const ReduceMeanWithCountTilingData* tilingData)
+{
+    const auto blockNum = AscendC::GetBlockNum();
+    const auto sn_A = tilingData->n_a;
+    const auto sn_R = (tilingData->n_r + blockNum-1) / blockNum;
+
+    InitCommon(x, count, count_sum, y, workspace, tilingData, n_A, sn_R);
 }
 
 
@@ -127,47 +142,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitB(
     const auto sn_A = (tilingData->n_a + blockNum - 1) / blockNum;
     const auto sn_R = tilingData->n_r;
 
-    const int64_t fullInputBlockLen = sn_A * sn_R * tilingData->sf_AlignedToVectorW;
-    const int64_t reduce1BlockLen = sn_A * sn_R * tilingData->sfa_AlignedToVectorW;
-    const int64_t reduce2BlockLen = 2 * tilingData->sfa_AlignedToVectorW;
-    const int64_t outBlockLen = sn_A * tilingData->sfa_AlignedToVectorW;
-
-    const int64_t blockIdx = AscendC::GetBlockIdx();
-
-    xGm.SetGlobalBuffer((__gm__ T*)x);
-    countGm.SetGlobalBuffer((__gm__ T*)count);
-    countSumGm.SetGlobalBuffer((__gm__ T*)count_sum);
-    yGM.SetGlobalBuffer((__gm__ T*)y);
-    if(blockIdx==0) {
-        AscendC::Fill<T>(yGM, tilingData->ylen, 0);
-        AscendC::TEventID eventIdMTE3ToMTE2 = GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE3_MTE2);
-        AscendC::SetFlag<AscendC::HardEvent::MTE3_MTE2>(eventIdMTE3ToMTE2);
-        AscendC::WaitFlag<AscendC::HardEvent::MTE3_MTE2>(eventIdMTE3ToMTE2);
-    }
-    
-    pipe_.InitBuffer(inputQueueX_, DOUBLE_BUFFER_NUM, fullInputBlockLen * sizeof(T));
-    pipe_.InitBuffer(inputQueueCount_, DOUBLE_BUFFER_NUM, fullInputBlockLen * sizeof(T));
-    pipe_.InitBuffer(inputQueueCountSum_, DOUBLE_BUFFER_NUM, fullInputBlockLen * sizeof(T));
-
-    if constexpr (!std::is_same<T, DTYPE>::value) {
-        // 转换类型
-        pipe_.InitBuffer(calcTmp1, fullInputBlockLen * sizeof(DTYPE));
-        pipe_.InitBuffer(calcTmp2, fullInputBlockLen * sizeof(DTYPE));
-        pipe_.InitBuffer(calcTmp3, fullInputBlockLen * sizeof(DTYPE));
-    }
-
-    pipe_.InitBuffer(calcTmp4, fullInputBlockLen * sizeof(DTYPE));
-    pipe_.InitBuffer(calcTmp5, fullInputBlockLen * sizeof(DTYPE));
-    pipe_.InitBuffer(calcTmp6, reduce1BlockLen * sizeof(DTYPE));
-    pipe_.InitBuffer(calcTmp7, reduce2BlockLen * sizeof(DTYPE));
-    pipe_.InitBuffer(calcTmp8, outBlockLen * sizeof(DTYPE));
-    pipe_.InitBuffer(calcTmp9, outBlockLen * sizeof(DTYPE));
-    pipe_.InitBuffer(calcTmp10, outBlockLen * sizeof(DTYPE));
-    pipe_.InitBuffer(calcTmp11, 4 * sizeof(uint64_t));
-
-    pipe_.InitBuffer(outputQueueY_, DOUBLE_BUFFER_NUM, reduce1BlockLen * sizeof(T));
-
-    this->tilingData = tilingData;
+    InitCommon(x, count, count_sum, y, workspace, tilingData, sn_A, sn_R);
 }
 
 template <typename T, typename DTYPE>
@@ -199,6 +174,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessB()
         }
     }
 }
+
 
 } // namespace NsReduceMeanWithCount
 

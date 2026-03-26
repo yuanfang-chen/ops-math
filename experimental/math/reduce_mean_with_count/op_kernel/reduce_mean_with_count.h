@@ -46,6 +46,10 @@ public:
     __aicore__ inline void ProcessB();
 
 private:
+    __aicore__ inline void InitCommon(
+        GM_ADDR x, GM_ADDR count, GM_ADDR count_sum, GM_ADDR y, GM_ADDR workspace,
+        const ReduceMeanWithCountTilingData* tilingData, uint64_t sna, uint64_t snr);
+
     __aicore__ inline void CopyIn(const Method1Block &block);
     __aicore__ inline void CopyOut(const Method1Block &block);
 

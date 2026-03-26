@@ -36,7 +36,7 @@ __global__ __aicore__ void reduce_mean_with_count(GM_ADDR x, GM_ADDR count, GM_A
             op.ProcessA();
         } else if constexpr(std::is_same<D_T_X, bfloat16_t>::value) {
             // 不能转half
-            NsReduceMeanWithCount::ReduceMeanWithCount<bfloat16_t, float> op;
+            NsReduceMeanWithCount::ReduceMeanWithCount<bfloat16_t, half> op;
             op.InitA(x, count, count_sum, y, workspace, &tilingData);
             op.ProcessA();
         }
@@ -55,7 +55,7 @@ __global__ __aicore__ void reduce_mean_with_count(GM_ADDR x, GM_ADDR count, GM_A
             op.ProcessB();
         } else if constexpr(std::is_same<D_T_X, bfloat16_t>::value) {
             // 不能转half
-            NsReduceMeanWithCount::ReduceMeanWithCount<bfloat16_t, float> op;
+            NsReduceMeanWithCount::ReduceMeanWithCount<bfloat16_t, half> op;
             op.InitB(x, count, count_sum, y, workspace, &tilingData);
             op.ProcessB();
         }

@@ -48,28 +48,47 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::CalcMeanWithCount(const Met
 
     // 计算结果 x*count/sum
     if constexpr (!std::is_same<T,DTYPE>::value) {
-        AscendC::LocalTensor<DTYPE> castTmp1Local = calcTmp1.Get<DTYPE>();
-        AscendC::LocalTensor<DTYPE> castTmp2Local = calcTmp2.Get<DTYPE>();
-        AscendC::LocalTensor<DTYPE> castTmp3Local = calcTmp3.Get<DTYPE>();
         AscendC::LocalTensor<DTYPE> x_count = calcTmp4.Get<DTYPE>();
         AscendC::LocalTensor<DTYPE> x_count_sum = calcTmp5.Get<DTYPE>();
 
         if constexpr (std::is_same<T, bfloat16_t>::value) {
-            AscendC::Cast<DTYPE, T>(castTmp1Local, xLocal, RoundMode::CAST_NONE, coreUBLen);
-            AscendC::Cast<DTYPE, T>(castTmp2Local, countLocal, RoundMode::CAST_NONE, coreUBLen);
-            AscendC::Cast<DTYPE, T>(castTmp3Local, countSumLocal, RoundMode::CAST_NONE, coreUBLen);
-        } else if constexpr (std::is_same<T, half>::value && std::is_same<DTYPE, float>::value) {
-            AscendC::Cast<DTYPE, T>(castTmp1Local, xLocal, RoundMode::CAST_NONE, coreUBLen);
-            AscendC::Cast<DTYPE, T>(castTmp2Local, countLocal, RoundMode::CAST_NONE, coreUBLen);
-            AscendC::Cast<DTYPE, T>(castTmp3Local, countSumLocal, RoundMode::CAST_NONE, coreUBLen);
+            // bfloat 特殊处理
+            AscendC::LocalTensor<float> castTmp1Local = calcTmp1.Get<float>();
+            AscendC::LocalTensor<float> castTmp2Local = calcTmp2.Get<float>();
+            AscendC::LocalTensor<float> castTmp3Local = calcTmp3.Get<float>();
+            AscendC::LocalTensor<half> xHalfLocal = xLocal.ReinterpretCast<half>();
+            AscendC::LocalTensor<half> countHalfLocal = countLocal.ReinterpretCast<half>();
+            AscendC::LocalTensor<half> countSumHalfLocal = countSumLocal.ReinterpretCast<half>();
+            
+            AscendC::Cast<float, bfloat16_t>(castTmp1Local, xLocal, RoundMode::CAST_NONE, coreUBLen);
+            AscendC::Cast<float, bfloat16_t>(castTmp2Local, countLocal, RoundMode::CAST_NONE, coreUBLen);
+            AscendC::Cast<float, bfloat16_t>(castTmp3Local, countSumLocal, RoundMode::CAST_NONE, coreUBLen);
+            AscendC::Cast<half, float>(xHalfLocal, castTmp1Local, RoundMode::CAST_RINT, coreUBLen);
+            AscendC::Cast<half, float>(countHalfLocal, castTmp2Local, RoundMode::CAST_RINT, coreUBLen);
+            AscendC::Cast<half, float>(countSumHalfLocal, castTmp3Local, RoundMode::CAST_RINT, coreUBLen);
+
+            AscendC::Mul(x_count, xHalfLocal, countHalfLocal, coreUBLen);
+            AscendC::Div(x_count_sum, x_count, countSumHalfLocal, coreUBLen);
         } else {
-            AscendC::Cast<DTYPE, T>(castTmp1Local, xLocal, RoundMode::CAST_ODD, coreUBLen);
-            AscendC::Cast<DTYPE, T>(castTmp2Local, countLocal, RoundMode::CAST_ODD, coreUBLen);
-            AscendC::Cast<DTYPE, T>(castTmp3Local, countSumLocal, RoundMode::CAST_ODD, coreUBLen);
+            // 其他转换到对应的DTYPE
+            AscendC::LocalTensor<DTYPE> castTmp1Local = calcTmp1.Get<DTYPE>();
+            AscendC::LocalTensor<DTYPE> castTmp2Local = calcTmp2.Get<DTYPE>();
+            AscendC::LocalTensor<DTYPE> castTmp3Local = calcTmp3.Get<DTYPE>();
+            if constexpr (std::is_same<T, half>::value && std::is_same<DTYPE, float>::value) {
+                AscendC::Cast<DTYPE, T>(castTmp1Local, xLocal, RoundMode::CAST_NONE, coreUBLen);
+                AscendC::Cast<DTYPE, T>(castTmp2Local, countLocal, RoundMode::CAST_NONE, coreUBLen);
+                AscendC::Cast<DTYPE, T>(castTmp3Local, countSumLocal, RoundMode::CAST_NONE, coreUBLen);
+                AscendC::Mul(x_count, castTmp1Local, castTmp2Local, coreUBLen);
+                AscendC::Div(x_count_sum, x_count, castTmp3Local, coreUBLen);
+            } else {
+                AscendC::Cast<DTYPE, T>(castTmp1Local, xLocal, RoundMode::CAST_RINT, coreUBLen);
+                AscendC::Cast<DTYPE, T>(castTmp2Local, countLocal, RoundMode::CAST_RINT, coreUBLen);
+                AscendC::Cast<DTYPE, T>(castTmp3Local, countSumLocal, RoundMode::CAST_RINT, coreUBLen);
+                AscendC::Mul(x_count, castTmp1Local, castTmp2Local, coreUBLen);
+                AscendC::Div(x_count_sum, x_count, castTmp3Local, coreUBLen);
+            }
         }
 
-        AscendC::Mul(x_count, castTmp1Local, castTmp2Local, coreUBLen);
-        AscendC::Div(x_count_sum, x_count, castTmp3Local, coreUBLen);
     } else {
         AscendC::LocalTensor<DTYPE> x_count = calcTmp4.Get<DTYPE>();
         AscendC::LocalTensor<DTYPE> x_count_sum = calcTmp5.Get<DTYPE>();

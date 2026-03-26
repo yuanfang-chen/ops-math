@@ -473,29 +473,12 @@ static inline int64_t GoNext(int64_t k, int64_t x) {
     return (k / (k/x))+1;
 }
 
-/**
- * @brief 计算容量C
- * @param ubSize UB大小
- * @param elementSize1 元素大小1
- * @param elementSize2 元素大小2
- * @param sfa sfa值
- * @return 容量
- */
-static inline int64_t CalcC(uint64_t ubSize, uint64_t elementSizeT, uint64_t elementSizeD, uint64_t sf, uint64_t sfa) {
-    const auto sf_aligned = Ops::Base::CeilAlign(sf, VECTOR_SIZE_W / elementSizeT);
-    const auto sfa_aligned = Ops::Base::CeilAlign(sfa, VECTOR_SIZE_W / elementSizeT);
-    // sna*snr * ubSize >= (6*sizeof(T)*sna*snr*sf_aligned) + (5*sizeof(D)*sna*snr*sf_aligned) + (sizeof(D)*sna*snr*sf_aligned) + (sizeof(D)*2*sfa_aligned) + (sizeof(D)*3*sna*sfa_aligned) + 4*sizeof(uint64_t) + (sizeof(D)*2*sna*sfa_aligned)
-    ubSize -=  elementSizeD*2*sfa_aligned + 4*sizeof(uint64_t);
-    // sna*snr * ubSize >= (6*sizeof(T)*sna*snr*sf_aligned) + (5*sizeof(D)*sna*snr*sf_aligned) + (sizeof(D)*sna*snr*sf_aligned) + (sizeof(D)*3*sna*sfa_aligned) + (sizeof(D)*2*sna*sfa_aligned)
-    // sna*snr * ubSize >= (6*sizeof(T)*sna*snr*sf_aligned) + (5*sizeof(D)*sna*snr*sf_aligned) + (sizeof(D)*sna*snr*sf_aligned) + (sizeof(D)*3*sna*sfa_aligned) + (sizeof(T)*2*sna*sfa_aligned)
-    return Ops::Base::FloorDiv(ubSize/4*3, (8*elementSizeT + 10*elementSizeD)*sf_aligned);
-}
 
 /**
  * 搜索最优n_r和计算方法
  */
 static BigBlockInfo SearchBigBlockInfo(
-    uint64_t ubSize, uint64_t elementSize1, uint64_t elementSize2,
+    uint64_t ubSize, uint64_t elementSizeT, uint64_t elementSizeD,
     int64_t coreNum,
     const SmallBlockInfo &smallBlockInfo,
     uint32_t &optimumMethod
@@ -504,11 +487,11 @@ static BigBlockInfo SearchBigBlockInfo(
     BigBlockInfo res;
 
     int64_t n_r = 1, best_n_r=1;
-    int64_t N_r=smallBlockInfo.N_r, N_a=smallBlockInfo.N_a, sfa=smallBlockInfo.sfa;
+    int64_t N_r=smallBlockInfo.N_r, N_a=smallBlockInfo.N_a, sfa=smallBlockInfo.sfa, sfr=smallBlockInfo.sfr;
     uint32_t currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_1;
     double lossA, lossB, minLoss = std::numeric_limits<double>::max();
 
-    int64_t C = std::min(CalcC(ubSize, elementSize1, elementSize2, smallBlockInfo.s*smallBlockInfo.f, sfa), N_r*N_a);
+    int64_t C = std::min(CalcC(ubSize, elementSizeT, elementSizeD, smallBlockInfo.s*smallBlockInfo.f, sfa, sfr), N_r*N_a);
 
     std::cout << "### ubSize=" << ubSize << std::endl;
     std::cout << "### C=" << C << std::endl;
@@ -793,8 +776,51 @@ static void FillTilingInfo(
 
 
 // ============================================================================
-// 工作空间分配
+// 空间分配
 // ============================================================================
+
+
+/**
+ * @brief 计算容量C
+ * @param ubSize UB大小
+ * @param elementSize1 元素大小1
+ * @param elementSize2 元素大小2
+ * @param sfa sfa值
+ * @return 容量
+ */
+static inline int64_t CalcC(uint64_t ubSize, uint64_t elementSizeT, bool isBfloat16, uint64_t elementSizeD, uint64_t sf, uint64_t sfa, uint64_t sfr)
+{
+    const auto sf_aligned = Ops::Base::CeilAlign(sf, VECTOR_SIZE_W / elementSizeT);
+    const auto sfa_aligned = Ops::Base::CeilAlign(sfa, VECTOR_SIZE_W / elementSizeT);
+    const auto sfr_aligned = Ops::Base::CeilAlign(sfr, VECTOR_SIZE_W / elementSizeT);
+    
+    uint64_t denominator = 0;
+    
+    // calcTmp7: union(ReduceTempTensor2, gatheredTempTensor)
+    ubSize -=  elementSizeD * 2 *std::max(sfa_aligned, sfr_aligned);
+
+    // CalcTmp11: gatherMask
+    ubSize -=  sizeof(uint64_t) * 4
+
+    // 输入输出
+    denominator += 8 * elementSizeT * sf_aligned;
+
+    // CalcTmp1
+    if(isBfloat16) {
+        denominator += 1 * sizeof(float) * sf_aligned;
+    } else {
+        denominator += 1 * elementSizeD * sf_aligned;
+    }
+
+    // calcTmp2~calcTmp5
+    denominator += 4 * elementSizeT * sf_aligned;
+
+    // calcTmp6,8,9,10
+    denominator += 4 * elementSizeT * sfa_aligned;
+
+    // 预留25%
+    return Ops::Base::FloorDiv(ubSize/4*3, denominator);
+}
 
 /**
  * @brief 分配工作空间

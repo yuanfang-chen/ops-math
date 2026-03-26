@@ -103,10 +103,13 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOut(const Method1Block
     AscendC::LocalTensor<T> outputLocal = outputQueueY_.AllocTensor<T>();
     if constexpr(std::is_same<T,DTYPE>::value) {
         AscendC::DataCopy(outputLocal, accumulatedResult, block.snA * tilingData->sfa_AlignedToVectorW);
-    } else if constexpr(std::is_same<T, bfloat16_t>::value) {
-        AscendC::Cast(outputLocal, accumulatedResult, RoundMode::CAST_TRUNC, block.snA * tilingData->sfa_AlignedToVectorW);
+    } else if constexpr (std::is_same<T, bfloat16_t>::value) {
+        // bfloat16特殊处理
+        LocalTensor<float> outputCast = calcTmp1.Get<float>();
+        AscendC::Cast(outputCast, accumulatedResult, RoundMode::CAST_NONE, block.snA * tilingData->sfa_AlignedToVectorW);
+        AscendC::Cast(outputLocal, outputCast, RoundMode::CAST_RINT, block.snA * tilingData->sfa_AlignedToVectorW);
     } else {
-        AscendC::Cast(outputLocal, accumulatedResult, RoundMode::CAST_ODD, block.snA * tilingData->sfa_AlignedToVectorW);
+        AscendC::Cast(outputLocal, accumulatedResult, RoundMode::CAST_RINT, block.snA * tilingData->sfa_AlignedToVectorW);
     }
     outputQueueY_.EnQue<T>(outputLocal);
 
