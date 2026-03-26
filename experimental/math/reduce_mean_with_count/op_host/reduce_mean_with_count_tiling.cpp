@@ -493,9 +493,6 @@ static BigBlockInfo SearchBigBlockInfo(
 
     C = std::min(C, N_r*N_a);
 
-    std::cout << "### ubSize=" << ubSize << std::endl;
-    std::cout << "### C=" << C << std::endl;
-
     while(n_r<=C && n_r<=N_r) {
         lossA = LossA(coreNum, N_r, N_a, C, n_r);
         lossB = LossB(coreNum, N_r, N_a, C, n_r);
@@ -961,6 +958,9 @@ std::cout << "TilingFuncBegin:" << __LINE__ << std::endl;
         smallBlockInfo.s*smallBlockInfo.f, smallBlockInfo.sfa, smallBlockInfo.sfr
     );
 
+    std::cout << "### ubSize=" << ubSize << std::endl;
+    std::cout << "### C=" << C << std::endl;
+    
     // 搜索大分块
     uint32_t optimalMethod;
     BigBlockInfo bigBlockInfo = SearchBigBlockInfo(
