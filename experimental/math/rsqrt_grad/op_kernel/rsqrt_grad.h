@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -15,8 +15,6 @@
 #ifndef RSQRT_GRAD_H_
 #define RSQRT_GRAD_H_
 
-//#include <cmath>
-//#include <iostream>
 #include <math.h>
 
 #include "kernel_operator.h"
@@ -177,14 +175,12 @@ __aicore__ inline void KernelRsqrtGrad<TYPE_Y>::Process()
 {
     int32_t loopCount = this->tileNum;
     this->processDataNum = this->tileDataNum;
-    //AscendC::printf("this->processDataNum: %d\n", this->processDataNum);
     for (int32_t i = 0; i < loopCount - 1; i++) {
         CopyIn(i);
         Compute(i);
         CopyOut(i);
     }
     this->processDataNum = this->tailDataNum;
-    //AscendC::printf("The last: \n this->processDataNum: %d\n", this->processDataNum);
     CopyIn(loopCount - 1);
     Compute(loopCount - 1);
     CopyOut(loopCount - 1);
