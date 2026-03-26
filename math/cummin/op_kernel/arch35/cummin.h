@@ -139,7 +139,7 @@ public:
 template <typename X, typename ARGMIN>
 __aicore__ inline void Cummin<X, ARGMIN>::Init(GM_ADDR x, GM_ADDR y, GM_ADDR argmin)
 {
-blockId = GetBlockIdx();
+    blockId = GetBlockIdx();
     blockCount = GetBlockNum();
     corenum = tiling.coreNum;
     perGroupCoreNum = tiling.perGroupCoreNum;
@@ -288,7 +288,6 @@ __aicore__ inline void Cummin<X, ARGMIN>::CopyOut(
 
     InsertSync(HardEvent::MTE3_MTE2);
     InsertSync(HardEvent::MTE3_V);
-
 }
 
 template <typename X, typename ARGMIN>
@@ -455,7 +454,7 @@ __aicore__ inline void Cummin<X, ARGMIN>::DoCompare(
                 }
                 AscendC::MicroAPI::DataCopy(selectXAddr + tmpOffset, xReg, yMaskReg);
                 AscendC::MicroAPI::DataCopy(selectargminAddr + tmpOffset, argminReg, yMaskReg);
-            } 
+            }
         } else {
             MicroAPI::RegTensor<X> xReg;
             MicroAPI::RegTensor<X> yReg;
@@ -487,7 +486,7 @@ __aicore__ inline void Cummin<X, ARGMIN>::DoCompare(
                     auto yOffset = tmpOffset + j * allocLength;
                     AscendC::MicroAPI::DataCopy(yReg, yAddr + yOffset);
                     AscendC::MicroAPI::Duplicate(dupReg, j + duplicate);
-                    
+
                     AscendC::MicroAPI::Compare<X, CMPMODE::LT>(cmpReg, xReg, yReg, yMaskReg);
                     AscendC::MicroAPI::UnPack<AscendC::MicroAPI::HighLowPart::LOWEST>(cmpReg1, cmpReg);
                     AscendC::MicroAPI::UnPack<AscendC::MicroAPI::HighLowPart::HIGHEST>(cmpReg2, cmpReg);
@@ -495,7 +494,7 @@ __aicore__ inline void Cummin<X, ARGMIN>::DoCompare(
                     AscendC::MicroAPI::Select(xReg, xReg, yReg, cmpReg);
                     AscendC::MicroAPI::Select(argminReg1, argminReg1, dupReg, cmpReg1);
                     AscendC::MicroAPI::Select(argminReg2, argminReg2, dupReg, cmpReg2);
-                    
+
                     AscendC::MicroAPI::DataCopy(yAddr + yOffset, xReg, yMaskReg);
                     AscendC::MicroAPI::DataCopy(argminAddr + yOffset, argminReg1, argminMaskReg1);
                     AscendC::MicroAPI::DataCopy(argminAddr + yOffset + 64, argminReg2, argminMaskReg2);
@@ -503,7 +502,6 @@ __aicore__ inline void Cummin<X, ARGMIN>::DoCompare(
                 AscendC::MicroAPI::DataCopy(selectXAddr + tmpOffset, xReg, yMaskReg);
                 AscendC::MicroAPI::DataCopy(selectargminAddr + tmpOffset, argminReg1, argminMaskReg1);
                 AscendC::MicroAPI::DataCopy(selectargminAddr + tmpOffset + 64, argminReg2, argminMaskReg2);
-            
             }
         } else {
             MicroAPI::RegTensor<X> xReg;
