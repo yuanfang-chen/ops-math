@@ -207,7 +207,17 @@ aclnnStatus aclnnDropoutV3GetWorkspaceSize(
         outResult = l0op::ZerosLike(inputContiguous, uniqueExecutor.get());
         maskResult = FillScalar(maskOut, 0, uniqueExecutor.get());
     } else {
-        FVector<float> probVector = {static_cast<float>(p)};
+        auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+        FVector<float> probVector = {0.0f};
+        if (curArch == NpuArch::DAV_2201 || curArch == NpuArch::DAV_3510) {
+            // 竞品逻辑是 p = 1-p; p = static_cast<float>p;
+            // kernel 已经存在1-p逻辑了。这里先cast会丢精度。
+            // 所以先减，再cast，再减回来。保证kernel逻辑与竞品一致。同时这里完成类型转换。
+            probVector = {1.0f - static_cast<float>(1 - p)};
+        } else {
+            probVector = {static_cast<float>(1 - p)};
+        }
+
         auto probTensor =
             uniqueExecutor.get()->ConvertToTensor(probVector.data(), probVector.size(), op::DataType::DT_FLOAT);
         FVector<int64_t> seedVector = {seed};
