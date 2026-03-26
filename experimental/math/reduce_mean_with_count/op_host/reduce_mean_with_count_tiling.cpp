@@ -478,7 +478,7 @@ static inline int64_t GoNext(int64_t k, int64_t x) {
  * 搜索最优n_r和计算方法
  */
 static BigBlockInfo SearchBigBlockInfo(
-    size_t C, uint64_t elementSizeT, uint64_t elementSizeD,
+    int64_t C,
     int64_t coreNum,
     const SmallBlockInfo &smallBlockInfo,
     uint32_t &optimalMethod
@@ -487,7 +487,7 @@ static BigBlockInfo SearchBigBlockInfo(
     BigBlockInfo res;
 
     int64_t n_r = 1, best_n_r=1;
-    int64_t N_r=smallBlockInfo.N_r, N_a=smallBlockInfo.N_a, sfa=smallBlockInfo.sfa, sfr=smallBlockInfo.sfr;
+    int64_t N_r=smallBlockInfo.N_r, N_a=smallBlockInfo.N_a;
     uint32_t currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_1;
     double lossA, lossB, minLoss = std::numeric_limits<double>::max();
 
@@ -803,7 +803,7 @@ static inline int64_t CalcC(
     ubSize -=  elementSizeD * 2 *std::max(sfa_aligned, sfr_aligned);
 
     // CalcTmp11: gatherMask
-    ubSize -=  sizeof(uint64_t) * 4
+    ubSize -=  sizeof(uint64_t) * 4;
 
     // 输入输出
     denominator += 8 * elementSizeT * sf_aligned;
@@ -956,7 +956,7 @@ std::cout << "TilingFuncBegin:" << __LINE__ << std::endl;
     std::cout << "TilingFuncBegin:" << __LINE__ << std::endl;
 
 
-    const size_t C = CalcC(
+    const int64_t C = CalcC(
         ubSize, elementSizeT, dataTypeT==ge::DataType::DT_BF16, elementSizeD,
         smallBlockInfo.s*smallBlockInfo.f, smallBlockInfo.sfa, smallBlockInfo.sfr
     );
@@ -964,7 +964,7 @@ std::cout << "TilingFuncBegin:" << __LINE__ << std::endl;
     // 搜索大分块
     uint32_t optimalMethod;
     BigBlockInfo bigBlockInfo = SearchBigBlockInfo(
-        C, elementSizeT, elementSizeD, coreNum, smallBlockInfo, optimalMethod
+        C, coreNum, smallBlockInfo, optimalMethod
     );
 
     coreNum = static_cast<int32_t>(std::min(bigBlockInfo.n_r, static_cast<size_t>(coreNum)));
