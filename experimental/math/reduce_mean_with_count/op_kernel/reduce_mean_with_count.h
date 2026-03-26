@@ -68,6 +68,9 @@ private:
     __aicore__ inline void ProcessDoubleReduce(
         int32_t fa, int32_t faAligned, int32_t sfAligned, const Method1Block &block);
 
+    __aicore__ inline void ProcessGatherReduce(
+        int32_t fa, int32_t faAligned, int32_t sfAligned, const Method1Block &block);
+
 private:
     __aicore__ inline void CopyInSmallBlock(
         AscendC::LocalTensor<T>& x, AscendC::LocalTensor<T>& count, AscendC::LocalTensor<T>& count_sum,
@@ -96,6 +99,7 @@ private:
     TBuf<QuePosition::VECCALC> calcTmp8;
     TBuf<QuePosition::VECCALC> calcTmp9;
     TBuf<QuePosition::VECCALC> calcTmp10;
+    TBuf<QuePosition::VECCALC> calcTmp11;
 
     AscendC::GlobalTensor<T> xGm;
     AscendC::GlobalTensor<T> countGm;

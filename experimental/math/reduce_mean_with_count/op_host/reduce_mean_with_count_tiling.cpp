@@ -277,7 +277,7 @@ static ge::graphStatus MergeAxes(
  * @brief 小块信息
  */
 struct SmallBlockInfo {
-    int64_t s,f,dim_e,sfa;
+    int64_t s,f,dim_e,sfa,sfr;
     int64_t N_r, N_a;
 };
 
@@ -366,8 +366,10 @@ static SmallBlockInfo SearchSmallBlockInfo(
                     out.s = now_s;
                     if(dimInfo.isR[i]) {
                         out.sfa = fa;
+                        out.sfr = now_s * now_F / fa;
                     } else {
                         out.sfa = now_s * fa;
+                        out.sfr = now_F / fa;
                     }
                 }
             }
@@ -480,7 +482,11 @@ static inline int64_t GoNext(int64_t k, int64_t x) {
 static inline int64_t CalcC(uint64_t ubSize, uint64_t elementSizeT, uint64_t elementSizeD, uint64_t sf, uint64_t sfa) {
     const auto sf_aligned = Ops::Base::CeilAlign(sf, VECTOR_SIZE_W / elementSizeT);
     const auto sfa_aligned = Ops::Base::CeilAlign(sfa, VECTOR_SIZE_W / elementSizeT);
-    return Ops::Base::FloorDiv((ubSize - 2*sfa_aligned*elementSizeD)/4*3, (8*elementSizeT + 9*elementSizeD)*sf_aligned);
+    // sna*snr * ubSize >= (6*sizeof(T)*sna*snr*sf_aligned) + (5*sizeof(D)*sna*snr*sf_aligned) + (sizeof(D)*sna*snr*sf_aligned) + (sizeof(D)*2*sfa_aligned) + (sizeof(D)*3*sna*sfa_aligned) + 4*sizeof(uint64_t) + (sizeof(D)*2*sna*sfa_aligned)
+    ubSize -=  elementSizeD*2*sfa_aligned + 4*sizeof(uint64_t);
+    // sna*snr * ubSize >= (6*sizeof(T)*sna*snr*sf_aligned) + (5*sizeof(D)*sna*snr*sf_aligned) + (sizeof(D)*sna*snr*sf_aligned) + (sizeof(D)*3*sna*sfa_aligned) + (sizeof(D)*2*sna*sfa_aligned)
+    // sna*snr * ubSize >= (6*sizeof(T)*sna*snr*sf_aligned) + (5*sizeof(D)*sna*snr*sf_aligned) + (sizeof(D)*sna*snr*sf_aligned) + (sizeof(D)*3*sna*sfa_aligned) + (sizeof(T)*2*sna*sfa_aligned)
+    return Ops::Base::FloorDiv(ubSize/4*3, (8*elementSizeT + 10*elementSizeD)*sf_aligned);
 }
 
 /**
@@ -598,13 +604,13 @@ static void BitsetToMask(
 }
 
 static void BitsetToMask2(
+    const std::bitset<SMALL_BLOCK_LEN_UPPER> &low64,
     const std::bitset<SMALL_BLOCK_LEN_UPPER> &r_coord_bitset,
     const std::bitset<SMALL_BLOCK_LEN_UPPER> &a_coord_bitset,
     uint64_t mask[][4],
     const int maxLen
 )
 {
-    const std::bitset<SMALL_BLOCK_LEN_UPPER> low64{std::numeric_limits<uint64_t>::max()};
     // HACK g++/clang++
     for(size_t shift=a_coord_bitset._Find_first(), i=0;
         shift<a_coord_bitset.size();
@@ -618,10 +624,13 @@ static void FillMask(
     int64_t dim_e,
     int64_t s,
     const MergedDimInfo &dimInfo,
+    uint64_t maskA[4],
+    uint64_t maskR[4],
     uint64_t mask[][4],
     const int maxLen
 )
 {
+    const std::bitset<SMALL_BLOCK_LEN_UPPER> low64{std::numeric_limits<uint64_t>::max()};
     std::bitset<SMALL_BLOCK_LEN_UPPER> r_coord_bitset;
     std::bitset<SMALL_BLOCK_LEN_UPPER> a_coord_bitset;
     
@@ -643,7 +652,9 @@ static void FillMask(
     std::cout << "r_coord = " << r_coord_bitset << std::endl;
     std::cout << "a_coord = " << a_coord_bitset << std::endl;
     
-    BitsetToMask2(r_coord_bitset, a_coord_bitset, mask, maxLen);
+    BitsetToMask(low64, a_coord_bitset, maskA, maxLen);
+    BitsetToMask(low64, r_coord_bitset, maskR, maxLen);
+    BitsetToMask2(low64, r_coord_bitset, a_coord_bitset, mask, maxLen);
 
 }
 
@@ -734,15 +745,15 @@ static void FillTilingInfo(
             out->sfa[kComplete] = completeLen * fa;
             out->sfa[kIncomplete] = incompleteLen * fa;
         }
-        
-        out->sfa_AlignedToVectorW = Ops::Base::CeilAlign(out->sfa[kComplete],
+        out->sfr = smallBlockInfo.sfr;
+        out->sfa_AlignedToVectorW = Ops::Base::CeilAlign(std::max(out->sfa[kComplete], out->sfr),
             VECTOR_SIZE_W / elementSizeT);
         out->f = smallBlockInfo.f;
         out->e = dimInfo.dim[smallBlockInfo.dim_e];
         out->s = smallBlockInfo.s;
         out->es = out->e / out->s;
 
-        FillMask(smallBlockInfo.dim_e, smallBlockInfo.s, dimInfo, out->mask, out->sf[0]);
+        FillMask(smallBlockInfo.dim_e, smallBlockInfo.s, dimInfo, out->maskA, out->maskR, out->mask, out->sf[0]);
 
         out->N_r = smallBlockInfo.N_r;
         out->N_a = smallBlockInfo.N_a;
@@ -760,13 +771,14 @@ static void FillTilingInfo(
         out->sf_AlignedToVectorW = Ops::Base::CeilAlign(dimInfo.totalLen, static_cast<size_t>(VECTOR_SIZE_W / elementSizeT));
         out->sfa[kComplete] = dimInfo.ylen;
         out->sfa[kIncomplete] = dimInfo.ylen;
-        out->sfa_AlignedToVectorW = Ops::Base::CeilAlign(dimInfo.ylen, static_cast<size_t>(VECTOR_SIZE_W / elementSizeT));
+        out->sfa_AlignedToVectorW = Ops::Base::CeilAlign(std::max(dimInfo.ylen, static_cast<size_t>(smallBlockInfo.sfr)), static_cast<size_t>(VECTOR_SIZE_W / elementSizeT));
+        out->sfr = smallBlockInfo.sfr;
         out->f = dimInfo.totalLen;
         out->e = 1;
         out->s = 1;
         out->es = 1;
 
-        FillMask(smallBlockInfo.dim_e, smallBlockInfo.s, dimInfo, out->mask, out->sf[0]);
+        FillMask(smallBlockInfo.dim_e, smallBlockInfo.s, dimInfo, out->maskA, out->maskR, out->mask, out->sf[0]);
 
         out->N_r = 1;
         out->N_a = 1;
@@ -1032,7 +1044,8 @@ std::cout << "TilingFuncBegin:" << __LINE__ << std::endl;
     std::cout << "  ylen: " << tiling->ylen << std::endl;
     std::cout << "method == " << optimalMethod << std::endl;
     std::cout << "coreNum == " << coreNum << std::endl;
-    
+    printf("  maskA = %08lx%08lx%08lx%08lx\n", tiling->maskA[3], tiling->maskA[2], tiling->maskA[1], tiling->maskA[0]);
+    printf("  maskR = %08lx%08lx%08lx%08lx\n", tiling->maskR[3], tiling->maskR[2], tiling->maskR[1], tiling->maskR[0]);
     std::cout << "====================================================" << std::endl;
 
 
