@@ -39,7 +39,6 @@ struct ReduceMeanWithCountTilingData {
 
     int32_t e, s, es;
 
-    uint64_t mask[SMALL_BLOCK_A_COORDS_UPPER][4];
     uint64_t maskR[4];
     uint64_t maskA[4];
 

@@ -585,30 +585,12 @@ static void BitsetToMask(
     }
 }
 
-static void BitsetToMask2(
-    const std::bitset<SMALL_BLOCK_LEN_UPPER> &low64,
-    const std::bitset<SMALL_BLOCK_LEN_UPPER> &r_coord_bitset,
-    const std::bitset<SMALL_BLOCK_LEN_UPPER> &a_coord_bitset,
-    uint64_t mask[][4],
-    const int maxLen
-)
-{
-    // HACK g++/clang++
-    for(size_t shift=a_coord_bitset._Find_first(), i=0;
-        shift<a_coord_bitset.size();
-        shift=a_coord_bitset._Find_next(shift), i++
-    ) {
-        BitsetToMask(low64, r_coord_bitset<<shift, mask[i], maxLen);
-    }
-}
-
 static void FillMask(
     int64_t dim_e,
     int64_t s,
     const MergedDimInfo &dimInfo,
     uint64_t maskA[4],
     uint64_t maskR[4],
-    uint64_t mask[][4],
     const int maxLen
 )
 {
@@ -636,7 +618,6 @@ static void FillMask(
     
     BitsetToMask(low64, a_coord_bitset, maskA, maxLen);
     BitsetToMask(low64, r_coord_bitset, maskR, maxLen);
-    BitsetToMask2(low64, r_coord_bitset, a_coord_bitset, mask, maxLen);
 
 }
 
@@ -735,7 +716,7 @@ static void FillTilingInfo(
         out->s = smallBlockInfo.s;
         out->es = out->e / out->s;
 
-        FillMask(smallBlockInfo.dim_e, smallBlockInfo.s, dimInfo, out->maskA, out->maskR, out->mask, out->sf[0]);
+        FillMask(smallBlockInfo.dim_e, smallBlockInfo.s, dimInfo, out->maskA, out->maskR, out->sf[0]);
 
         out->N_r = smallBlockInfo.N_r;
         out->N_a = smallBlockInfo.N_a;
@@ -760,7 +741,7 @@ static void FillTilingInfo(
         out->s = 1;
         out->es = 1;
 
-        FillMask(smallBlockInfo.dim_e, smallBlockInfo.s, dimInfo, out->maskA, out->maskR, out->mask, out->sf[0]);
+        FillMask(smallBlockInfo.dim_e, smallBlockInfo.s, dimInfo, out->maskA, out->maskR, out->sf[0]);
 
         out->N_r = 1;
         out->N_a = 1;
