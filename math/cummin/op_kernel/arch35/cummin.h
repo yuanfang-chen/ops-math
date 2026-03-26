@@ -35,11 +35,10 @@ template <typename X, typename ARGMIN>
 __simt_vf__ LAUNCH_BOUND(THREAD_DIM) void SimtCompute(
     __gm__ X* xGm, __gm__ X* yGm, __gm__ ARGMIN* argminGm, int64_t M, int64_t R, int64_t N, int64_t count)
 {
-    const int64_t threadIdx = Simt::GetThreadIdx();
     const int64_t threadNum = Simt::GetThreadNum();
 
     const int64_t RN = R * N;
-    int64_t blockId = RN;
+    int64_t blockId = Simt::GetThreadIdx();;
     int64_t idx = (blockId / N) * RN + (blockId % N); 
 
     while (idx < count) { 
@@ -53,7 +52,7 @@ __simt_vf__ LAUNCH_BOUND(THREAD_DIM) void SimtCompute(
             const int64_t curr_idx = idx + j * N;
             const X curr_val = xGm[curr_idx];
 
-            const bool is_smaller = (curr_val < minVal);
+            const bool is_smaller = (curr_val <= minVal);
             minVal = is_smaller ? curr_val : minVal;
             minIdx = is_smaller ? static_cast<ARGMIN>(j) : minIdx;
 
