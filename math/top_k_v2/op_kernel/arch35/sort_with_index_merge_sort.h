@@ -28,6 +28,7 @@ public:
     __aicore__ inline void Init(GM_ADDR inputValue, GM_ADDR presetIndex, GM_ADDR value, GM_ADDR indices,
                                 GM_ADDR workSpace, const TILING_DATA_TYPE* tilingData, TPipe* pipe);
     __aicore__ inline void InitTilingData(const TILING_DATA_TYPE* tilingData);
+    __aicore__ inline void ProcessSort();
 };
 
 template <typename T, typename CONVERT_TYPE, typename TILING_DATA_TYPE, bool IS_LARGEST, typename INDEX_TYPE>
@@ -60,6 +61,20 @@ __aicore__ inline void SortWithIndexMergeSort<T, CONVERT_TYPE, TILING_DATA_TYPE,
     // 高阶API需要的临时空间大小
     this->mergSortAcApiNeedBufferSize_ = tilingData->mergSortAcApiNeedBufferSizeForSort;
     this->radixSortApiNeedSpace_ = tilingData->sortAcApiNeedBufferSizeForSort;
+}
+
+template <typename T, typename CONVERT_TYPE, typename TILING_DATA_TYPE, bool IS_LARGEST, typename INDEX_TYPE>
+__aicore__ inline void SortWithIndexMergeSort<T, CONVERT_TYPE, TILING_DATA_TYPE, IS_LARGEST, INDEX_TYPE>::ProcessSort()
+{
+    if (GetBlockIdx() >= this->unsortedDimParallel_) {
+        return;
+    }
+
+    for (int32_t i = 0; i < this->sortLoopTimes_; i++) { 
+        this->sortLoopRound_ = i;
+        uint64_t loopOffset = i * this->unsortedDimParallel_ * this->oneCoreRowNum_ * this->numTileData_;
+        this->ProcessSingleBlockSort(this->inputValueGm_[loopOffset], this->presetIndexGm_[loopOffset]);
+    }
 }
     
 #endif // SORT_WITH_INDEX_MERGE_SORT_TOP_K_H

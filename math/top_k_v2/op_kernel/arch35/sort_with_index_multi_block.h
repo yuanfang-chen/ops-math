@@ -27,9 +27,12 @@ public:
     __aicore__ inline SortWithIndexMultiBlock(){}
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_ADDR sortedIndex,
                                 GM_ADDR workspace, const TopKV2TilingDataSimd* tilingData, TPipe* pipe);
+    __aicore__ inline void Process();
 
 private:
     __aicore__ inline void ParserTilingData();
+    __aicore__ inline void ProcessMultiBlock(GlobalTensor<XType> xGm, GlobalTensor<IndexType> indexGm, 
+                                         uint64_t gmOffset, uint64_t loopRound);
 private:
     const TopKV2TilingDataSimd* tilingData_;
 };
@@ -43,7 +46,8 @@ __aicore__ inline void SortWithIndexMultiBlock<XType, UnsignedType, IsDescend, X
     this->pipe_ = pipe;
     tilingData_ = tilingData;
     ParserTilingData();
-    this->realCoreNum_ = GetBlockNum();
+    // 需要使用的核心数
+    this->realCoreNum_ = this->unsortedDimParallel_ * this->lastDimRealCore_;
     if constexpr (sizeof(XRangeType) == sizeof(int64_t)) { 
         this->factor_ = Sort::CONST_2;
     }
@@ -124,6 +128,51 @@ __aicore__ inline void SortWithIndexMultiBlock<XType, UnsignedType, IsDescend, X
     this->clearCout_ = tilingData_->keyParams3;      // 清零globalHistGmWk_ ub循环次数
     this->clearCoreSize0_ = tilingData_->keyParams4; // 清零excusiveBinsGmWk_,每个核处理多少个数
     this->clearCoreSize1_ = tilingData_->keyParams5; // 清零globalHistGmWk_，每个核处理多少
+}
+
+template <typename XType, typename UnsignedType, bool IsDescend, typename XRangeType, typename IndexType>
+__aicore__ inline void SortWithIndexMultiBlock<XType, UnsignedType, IsDescend, XRangeType, IndexType>::Process()
+{
+    for (uint64_t i = 0; i < this->sortLoopTimes_; i++) {
+        uint64_t loopOffset = i * this->unsortedDimParallel_ * this->totalDataNum_;
+        ProcessMultiBlock(this->inputXGm_[loopOffset], this->indexGm_[loopOffset], loopOffset, i);
+    }
+}
+
+template <typename XType, typename UnsignedType, bool IsDescend, typename XRangeType, typename IndexType>
+__aicore__ inline void SortWithIndexMultiBlock<XType, UnsignedType, IsDescend, XRangeType, IndexType>::ProcessMultiBlock(
+    GlobalTensor<XType> xGm, GlobalTensor<IndexType> indexGm, uint64_t gmOffset, uint64_t loopRound)
+{
+    if (this->blockIdx_ < this->realCoreNum_) {
+        this->ClearWorkSapce();
+    }
+    PipeBarrier<PIPE_ALL>();
+    SyncAll();
+    
+    if (this->blockIdx_ < this->realCoreNum_) {
+        uint64_t indexGmOffset = gmOffset;
+        if constexpr (sizeof(XType) == sizeof(int8_t)) {
+            this->inputXDbGm_.SetDoubleBuffer(this->outValueDbWK_, this->outValueGm_[gmOffset]);
+            this->idxDbGm_.SetDoubleBuffer(indexGm, this->outIdxGm_[indexGmOffset]);
+        } else {
+            this->inputXDbGm_.SetDoubleBuffer(this->outValueGm_[gmOffset], this->outValueDbWK_);
+            this->idxDbGm_.SetDoubleBuffer(this->outIdxGm_[indexGmOffset], this->outIdxDbWK_);
+        }
+    }
+
+    for (uint32_t sortRound = 0; sortRound < static_cast<uint32_t>(sizeof(XType)); sortRound++) {
+        if (this->blockIdx_ < this->realCoreNum_) {
+            // 确定  histTileGmWk_(直方图), histCumsumTileGmWk_, excusiveBinsGmWk_
+            this->GetGlobalExcusiveSum(sortRound, loopRound, xGm);
+        }
+        PipeBarrier<PIPE_ALL>();
+        SyncAll();
+        if (this->blockIdx_ < this->realCoreNum_) {
+            this->ComputeOnePass(sortRound, loopRound, xGm, indexGm);
+        }
+        PipeBarrier<PIPE_ALL>();
+        SyncAll();
+    }
 }
 
 #endif // SORT_WITH_INDEX_MULTI_BLOCK_H

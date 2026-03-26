@@ -136,7 +136,12 @@ __aicore__ inline void RadixSortTopKMultiCoreOptimization<T, IS_LARGEST, IS_SORT
     int tileCount = (totalDataNum_ + numTileData_ - 1) / numTileData_;
     uint32_t unsortedAxisId = GetBlockIdx() / lastDimRealCore_;
     uint32_t unsortedDimIndex = unsortedAxisId + sortLoopRound * unsortedDimParallel_;
+    // inUnsortedDimRange决定是否执行本次计算流程，超出Batch轴数量范围不执行
     bool inUnsortedDimRange = unsortedDimIndex >= unsortedDimNum_ ? false : true;
+    // 超出需要的核心数不执行
+    if (GetBlockIdx() >= lastDimTileNum_ * unsortedDimParallel_) {
+        inUnsortedDimRange = false;
+    }
     uint32_t startTileId = GetBlockIdx() % lastDimRealCore_;
     uint32_t inputXUnsortedAxisOffset = unsortedAxisId * totalDataNum_;
     LocalTensor<bool> emptyFinishLocal;

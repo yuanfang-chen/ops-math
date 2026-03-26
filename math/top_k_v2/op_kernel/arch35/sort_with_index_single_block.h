@@ -26,6 +26,7 @@ public:
     __aicore__ inline SortWithIndexSingleBlock() {}
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM_ADDR sortedIndex,
                                 GM_ADDR workspace, const TopKV2TilingDataSimd* tilingData, TPipe* pipe);
+    __aicore__ inline void Process();
                             
 };
 
@@ -57,5 +58,18 @@ __aicore__ inline void SortWithIndexSingleBlock<XType, IsDescend, IndexType>::In
     this->pipe_->InitBuffer(this->yQueue_, 1, ROUND_UP_AGLIN(this->numTileData_ * sizeof(XType)));
     this->pipe_->InitBuffer(this->sortedIndexQueue_, 1, ROUND_UP_AGLIN(this->numTileData_ * sizeof(IndexType)));
     this->pipe_->InitBuffer(this->sortedShareMemTbuf_, ROUND_UP_AGLIN(this->sortAcApiNeedTmpBufferSize_)); 
+}
+
+template <typename XType, bool IsDescend, typename IndexType>
+__aicore__ inline void SortWithIndexSingleBlock<XType, IsDescend, IndexType>::Process()
+{
+    if (GetBlockIdx() >= this->unsortedDimParallel_) {
+        return;
+    }
+
+    for (uint64_t i = 0; i < this->sortLoopTimes_; i++) {
+        uint64_t loopOffset = i * this->unsortedDimParallel_ * this->totalDataNum_ * this->oneCoreRowNum_;
+        this->ProcessSingleBlock(this->xGm_[loopOffset], this->indexGm_[loopOffset], i);
+    } 
 }
 #endif // RADIX_SORT_WITH_INDEX_SINGLE_BLOCK_H
