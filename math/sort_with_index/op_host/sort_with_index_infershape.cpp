@@ -41,8 +41,8 @@ ge::graphStatus InferShape4SortWithIndex(gert::InferShapeContext* context)
     const gert::Shape* indexShape = context->GetInputShape(INDEX_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context, indexShape);
 
-    bool isDynamicShape = (Ops::Base::IsUnknownRank(*xShape) || Ops::Base::IsUnknownRank(*xShape) || 
-                           Ops::Base::IsUnknownShape(*indexShape) || Ops::Base::IsUnknownShape(*indexShape));
+    bool isDynamicShape = (Ops::Base::IsUnknownRank(*xShape) || Ops::Base::IsUnknownRank(*indexShape) || 
+                           Ops::Base::IsUnknownShape(*xShape) || Ops::Base::IsUnknownShape(*indexShape));
 
     OP_LOGD(context->GetNodeName(), "isDynamicShape=[%d]", isDynamicShape);
     if (!isDynamicShape) {
