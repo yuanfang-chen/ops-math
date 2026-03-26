@@ -27,20 +27,6 @@ static constexpr int INDEX_IDX = 1;
 static constexpr int Y1_IDX = 0;
 static constexpr int Y2_IDX = 1;
 
-static bool HasDynamicDim(const gert::Shape* shape)
-{
-    if (shape == nullptr) {
-        return false;
-    }
-    uint32_t dimNum = shape->GetDimNum();
-    for (uint32_t i = 0; i < dimNum; i++) {
-        if (shape->GetDim(i) < 0) {
-            return true;
-        }
-    }
-    return false;
-}
-
 ge::graphStatus InferShape4SortWithIndex(gert::InferShapeContext* context)
 {
     OP_LOGD(context->GetNodeName(), "Begin to do InferShape4SortWithIndex");
@@ -55,7 +41,8 @@ ge::graphStatus InferShape4SortWithIndex(gert::InferShapeContext* context)
     const gert::Shape* indexShape = context->GetInputShape(INDEX_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context, indexShape);
 
-    bool isDynamicShape = HasDynamicDim(xShape) || HasDynamicDim(indexShape);
+    bool isDynamicShape = (IsUnknownRank(*xShape) || IsUnknownRank(*xShape) || 
+                           IsUnknownShape(*indexShape) || IsUnknownShape(*indexShape));
 
     OP_LOGD(context->GetNodeName(), "isDynamicShape=[%d]", isDynamicShape);
     if (!isDynamicShape) {
