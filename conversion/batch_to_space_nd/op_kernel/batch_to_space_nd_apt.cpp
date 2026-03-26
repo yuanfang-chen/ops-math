@@ -17,7 +17,6 @@
 
 using namespace AscendC;
 using namespace B2SND;
-using namespace B2SNDSIMT;
 
 template <bool isBigShape>
 __aicore__ inline void BatchToSpaceND4Simt(
