@@ -152,10 +152,10 @@ const aclTensor* PostProcess(const aclTensor* tensor, const aclTensor* out, aclO
     return reFormatTensor;
 }
 
-static aclnnStatus ProcessOneTensor(const aclTensorList* tensors, int64_t dim, int64_t numchunks,
+static aclnnStatus ProcessOneTensor(const aclTensorList* tensors, int64_t dim, int64_t numChunks,
                                     aclTensor* out, aclOpExecutor* executor)
 {
-    auto concatTensor = l0op::ChunkCat(tensors, dim, numchunks, out->GetDataType(), executor);
+    auto concatTensor = l0op::ChunkCat(tensors, dim, numChunks, out->GetDataType(), executor);
     CHECK_RET(concatTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
     CHECK_RET(CheckShapeAndScalarSame(concatTensor, out), ACLNN_ERR_PARAM_INVALID);
     auto outTensor = PostProcess(concatTensor, out, executor);
@@ -164,7 +164,7 @@ static aclnnStatus ProcessOneTensor(const aclTensorList* tensors, int64_t dim, i
     return ACLNN_SUCCESS;
 }
 
-static aclnnStatus SplitToChunkCat(const aclTensorList* tensors, int64_t dim, int64_t numchunks,
+static aclnnStatus SplitToChunkCat(const aclTensorList* tensors, int64_t dim, int64_t numChunks,
                                  aclTensor* out, aclOpExecutor* executor)
 {
     op::FVector<const aclTensor*> tensorListA;
@@ -179,7 +179,7 @@ static aclnnStatus SplitToChunkCat(const aclTensorList* tensors, int64_t dim, in
     }
     if (tensorListA.size() == 1) {
         auto tensorList = executor->AllocTensorList(tensorListA.data(), tensorListA.size());
-        return ProcessOneTensor(tensorList, dim, numchunks, out, executor);
+        return ProcessOneTensor(tensorList, dim, numChunks, out, executor);
     }
     while (tensorListA.size() > 1) {
         op::FVector<const aclTensor*> tensorListOnce;
@@ -188,7 +188,7 @@ static aclnnStatus SplitToChunkCat(const aclTensorList* tensors, int64_t dim, in
             tensorListOnce.emplace_back(tensor);
             if (tensorListOnce.size() == CAT_INPUT_NUM) {
                 auto tensorList = executor->AllocTensorList(tensorListOnce.data(), tensorListOnce.size());
-                auto concatTensor = l0op::ChunkCat(tensorList, dim, numchunks, outType, executor);
+                auto concatTensor = l0op::ChunkCat(tensorList, dim, numChunks, outType, executor);
                 CHECK_RET(concatTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
                 tensorListB.emplace_back(concatTensor);
                 tensorListOnce.clear();
@@ -196,7 +196,7 @@ static aclnnStatus SplitToChunkCat(const aclTensorList* tensors, int64_t dim, in
         }
         if (!tensorListOnce.empty()) {
             auto aclTensorListTail = executor->AllocTensorList(tensorListOnce.data(), tensorListOnce.size());
-            auto concatTensorTail = l0op::ChunkCat(aclTensorListTail, dim, numchunks, outType, executor);
+            auto concatTensorTail = l0op::ChunkCat(aclTensorListTail, dim, numChunks, outType, executor);
             CHECK_RET(concatTensorTail != nullptr, ACLNN_ERR_INNER_NULLPTR);
             tensorListB.emplace_back(concatTensorTail);
             tensorListOnce.clear();
@@ -214,10 +214,10 @@ static aclnnStatus SplitToChunkCat(const aclTensorList* tensors, int64_t dim, in
 }
 
 aclnnStatus aclnnChunkCatGetWorkspaceSize(
-    const aclTensorList* tensors, int64_t dim, int64_t numchunks, aclTensor* out,
+    const aclTensorList* tensors, int64_t dim, int64_t numChunks, aclTensor* out,
     uint64_t* workspaceSize, aclOpExecutor** executor)
 {
-    L2_DFX_PHASE_1(aclnnChunkCat, DFX_IN(tensors, dim, numchunks), DFX_OUT(out));
+    L2_DFX_PHASE_1(aclnnChunkCat, DFX_IN(tensors, dim, numChunks), DFX_OUT(out));
     auto uniqueExecutor = CREATE_EXECUTOR();
     CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
     if (dim != 0) {
@@ -230,7 +230,7 @@ aclnnStatus aclnnChunkCatGetWorkspaceSize(
     auto ret = CheckParams(tensors, out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
-    ret = SplitToChunkCat(tensors, dim, numchunks, out, uniqueExecutor.get());
+    ret = SplitToChunkCat(tensors, dim, numChunks, out, uniqueExecutor.get());
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
     *workspaceSize = uniqueExecutor->GetWorkspaceSize();
