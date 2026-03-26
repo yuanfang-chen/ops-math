@@ -35,6 +35,25 @@ main() {
     return
   fi
 
+  # Generate local ops-info json from ini so asc_opc can load custom op store.
+  # Without this file, asc_opc may fallback to installed OPP metadata and fail
+  # optional-input checks (e.g. input num mismatch).
+  soc_version="$(basename "$(dirname "${output_path}")")"
+  build_root="$(readlink -f "${output_path}/../../..")"
+  ini_file="${build_root}/tbe/config/aic-${soc_version}-ops-info.ini"
+  json_dir="${build_root}/op_impl/ai_core/tbe/config/${soc_version}"
+  json_file="${json_dir}/aic-${soc_version}-ops-info.json"
+  parser_script="${workdir}/parser_ini.py"
+  if [ ! -f "${json_file}" ] && [ -f "${ini_file}" ] && [ -f "${parser_script}" ]; then
+    mkdir -p "${json_dir}"
+    python_arg=${HI_PYTHON}
+    if [ -z "${python_arg}" ]; then
+      python_arg="python3"
+    fi
+    echo "[INFO]exe_task: generate custom ops json from ini: ${json_file}"
+    ${python_arg} "${parser_script}" "${ini_file}" "${json_file}" >/dev/null
+  fi
+
   # step1: do compile kernel
   set +e
   cmd_task=$(sed -n ''${idx}'p;' ${opc_cmd_file})
