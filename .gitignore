@@ -61,4 +61,4 @@ ascend_download
 tbetoolkits-*.log
 *_result.csv
 
-/third_party
+/third_partyscripts/kernel/binary_config/ascendc_config.json
