@@ -85,7 +85,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::InitA(
     const auto sn_A = tilingData->n_a;
     const auto sn_R = (tilingData->n_r + blockNum-1) / blockNum;
 
-    InitCommon(x, count, count_sum, y, workspace, tilingData, n_A, sn_R);
+    InitCommon(x, count, count_sum, y, workspace, tilingData, sn_A, sn_R);
 }
 
 

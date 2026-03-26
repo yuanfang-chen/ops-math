@@ -56,9 +56,9 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::CalcMeanWithCount(const Met
             AscendC::LocalTensor<float> castTmp1Local = calcTmp1.Get<float>();
             AscendC::LocalTensor<float> castTmp2Local = calcTmp2.Get<float>();
             AscendC::LocalTensor<float> castTmp3Local = calcTmp3.Get<float>();
-            AscendC::LocalTensor<half> xHalfLocal = xLocal.ReinterpretCast<half>();
-            AscendC::LocalTensor<half> countHalfLocal = countLocal.ReinterpretCast<half>();
-            AscendC::LocalTensor<half> countSumHalfLocal = countSumLocal.ReinterpretCast<half>();
+            AscendC::LocalTensor<half> xHalfLocal = xLocal.template ReinterpretCast<half>();
+            AscendC::LocalTensor<half> countHalfLocal = countLocal.template ReinterpretCast<half>();
+            AscendC::LocalTensor<half> countSumHalfLocal = countSumLocal.template ReinterpretCast<half>();
             
             AscendC::Cast<float, bfloat16_t>(castTmp1Local, xLocal, RoundMode::CAST_NONE, coreUBLen);
             AscendC::Cast<float, bfloat16_t>(castTmp2Local, countLocal, RoundMode::CAST_NONE, coreUBLen);
