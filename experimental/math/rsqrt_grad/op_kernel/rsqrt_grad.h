@@ -43,21 +43,21 @@
          AscendC::TQue<AscendC::QuePosition::VECIN, DOUBLE_BUFFER> inQueueGradY;
          AscendC::TQue<AscendC::QuePosition::VECOUT, DOUBLE_BUFFER> outQueueGradX;
          
-         AscendC::TBuf<AscendC::QuePosition::VECCALC> calcBuf1, calcBuf2, calcBuf3; 
-         AscendC::TBuf<AscendC::QuePosition::VECCALC> calcBufInt32,calcBufhalf;
+         AscendC::TBuf<AscendC::QuePosition::VECCALC> calcBuf1, calcBuf2; 
+         AscendC::TBuf<AscendC::QuePosition::VECCALC> calcBufInt32,calcBufhalf,calcBufMask; 
          AscendC::GlobalTensor<TYPE_Y> yGm;
          AscendC::GlobalTensor<TYPE_GRAD_Y> gradyGm;
          AscendC::GlobalTensor<TYPE_GRAD_X> gradxGm;
      
-         uint32_t coreDataNum;
-         uint32_t globalBufferIndex;
-         uint32_t tileNum;
-         uint32_t tileDataNum;
-         uint32_t tailDataNum;
-         uint32_t processDataNum; // 对应之前的 CurrentDataNum
-
-
+         uint64_t coreDataNum;
+         uint64_t globalBufferIndex;
+         uint64_t tileNum;
+         uint64_t tileDataNum;
+         uint64_t tailDataNum;
+         uint64_t processDataNum; // 对应之前的 CurrentDataNum
      };
+
+
      
      template <typename TYPE_Y, typename TYPE_GRAD_Y,typename TYPE_GRAD_X>
      __aicore__ inline void KernelRsqrtGrad<TYPE_Y, TYPE_GRAD_Y, TYPE_GRAD_X>::Init(GM_ADDR y, GM_ADDR grad_y, GM_ADDR grad_x, const RsqrtGradTilingData& tilingData) {
@@ -99,16 +99,16 @@
          pipe.InitBuffer(outQueueGradX, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_GRAD_X));
      
 
-        if constexpr (!std::is_same_v<TYPE_Y, float>) {
+        if constexpr (!std::is_same_v<TYPE_Y, float> && !std::is_same_v<TYPE_Y, int32_t>) {
             pipe.InitBuffer(calcBuf1, this->tileDataNum * sizeof(float));
             pipe.InitBuffer(calcBuf2, this->tileDataNum * sizeof(float));
-            pipe.InitBuffer(calcBuf3, this->tileDataNum * sizeof(float));
         }
 
   
         if constexpr (std::is_same_v<TYPE_Y, int8_t>) {
             pipe.InitBuffer(calcBufhalf, this->tileDataNum * sizeof(half)); 
             pipe.InitBuffer(calcBufInt32,this->tileDataNum * sizeof(int32_t));
+            pipe.InitBuffer(calcBufMask,this->tileDataNum * sizeof(int32_t));
         }
      }
      
@@ -198,7 +198,7 @@
             AscendC::Mul(expr3, expr3, expr2, this->processDataNum); // 
             AscendC::Muls(expr3,expr3,static_cast<float>(-0.5), this->processDataNum);
 
-            AscendC::LocalTensor<int32_t> maskLocal= calcBuf1.Get<int32_t>();
+            AscendC::LocalTensor<int32_t> maskLocal= calcBufMask.Get<int32_t>();
             AscendC::Cast(int32Local, expr3, AscendC::RoundMode::CAST_TRUNC, this->processDataNum);
             AscendC::Duplicate(maskLocal,static_cast<int32_t>(255),this->processDataNum);
             AscendC::And(int32Local,int32Local,maskLocal,this->processDataNum);
