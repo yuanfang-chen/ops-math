@@ -30,7 +30,7 @@ ASCENDC_TPL_SEL(
     ASCENDC_TPL_ARGS_SEL(
         // SIMT
         ASCENDC_TPL_FORMAT_SEL(mode, TPL_MODE_SIMT),
-        // 忽略非SIMT参数
+        // 忽略Small C参数
         ASCENDC_TPL_UINT_SEL(blockShapeDimNum, ASCENDC_TPL_UI_LIST, 0),
         // SIMT 参数
         ASCENDC_TPL_BOOL_SEL(isBigShape, 0, 1), ),
