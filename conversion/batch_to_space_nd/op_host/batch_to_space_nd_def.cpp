@@ -9,44 +9,65 @@
  */
 
 #include "register/op_def_registry.h"
+#include <array>
 
 namespace ops {
-static const std::vector<ge::DataType> VALUE_DATA_TYPE_ALL{
+// x data type 所有取值
+static constexpr std::array VALUE_DATA_TYPE_ALL{
     ge::DT_INT8,   ge::DT_UINT8,  ge::DT_INT16,  ge::DT_UINT16,    ge::DT_INT32,
     ge::DT_UINT32, ge::DT_INT64,  ge::DT_UINT64, ge::DT_BF16,      ge::DT_FLOAT16,
     ge::DT_FLOAT,  ge::DT_DOUBLE, ge::DT_BOOL,   ge::DT_COMPLEX32, ge::DT_COMPLEX64,
 };
-static const std::vector<ge::DataType> INDEX_DATA_TYPE_ALL{ge::DT_INT32, ge::DT_INT64};
-static const std::vector<ge::DataType> VALUE_DATA_TYPE_LIST = [] {
-    std::vector<ge::DataType> v;
-    v.reserve(VALUE_DATA_TYPE_ALL.size() * INDEX_DATA_TYPE_ALL.size());
-    for (size_t i = 0; i < INDEX_DATA_TYPE_ALL.size(); ++i) {
-        v.insert(v.end(), VALUE_DATA_TYPE_ALL.begin(), VALUE_DATA_TYPE_ALL.end());
+// 索引类型 data type 所有取值
+static constexpr std::array INDEX_DATA_TYPE_ALL{ge::DT_INT32, ge::DT_INT64};
+// 所有组合数量
+static constexpr size_t DATA_TYPE_COMBINE_COUNT =
+    VALUE_DATA_TYPE_ALL.size() * INDEX_DATA_TYPE_ALL.size() * INDEX_DATA_TYPE_ALL.size();
+// 计算各输入的 data type 组合
+static constexpr std::array<std::array<ge::DataType, DATA_TYPE_COMBINE_COUNT>, 3> CombineDataTypes()
+{
+    std::array<ge::DataType, DATA_TYPE_COMBINE_COUNT> xDTs{}, blockShapeDTs{}, cropsDTs{};
+
+    std::size_t idx = 0;
+    for (std::size_t i3 = 0; i3 < INDEX_DATA_TYPE_ALL.size(); ++i3) {
+        for (std::size_t i2 = 0; i2 < INDEX_DATA_TYPE_ALL.size(); ++i2) {
+            for (std::size_t i1 = 0; i1 < VALUE_DATA_TYPE_ALL.size(); ++i1) {
+                xDTs[idx] = VALUE_DATA_TYPE_ALL[i1];
+                blockShapeDTs[idx] = INDEX_DATA_TYPE_ALL[i2];
+                cropsDTs[idx] = INDEX_DATA_TYPE_ALL[i3];
+                ++idx;
+            }
+        }
     }
-    return v;
-}();
-static const std::vector<ge::DataType> INDEX_DATA_TYPE_LIST = [] {
-    std::vector<ge::DataType> v;
-    v.reserve(VALUE_DATA_TYPE_ALL.size() * INDEX_DATA_TYPE_ALL.size());
-    for (auto type : INDEX_DATA_TYPE_ALL) {
-        v.insert(v.end(), VALUE_DATA_TYPE_ALL.size(), type);
-    }
-    return v;
-}();
-static const auto DATA_FORMAT_LIST =
-    std::vector<ge::Format>(VALUE_DATA_TYPE_ALL.size() * INDEX_DATA_TYPE_ALL.size(), ge::FORMAT_ND);
+    std::array res{xDTs, blockShapeDTs, cropsDTs};
+    return res;
+}
+static constexpr auto DATA_TYPE_LIST = CombineDataTypes();
+static constexpr auto& X_DATA_TYPE_LIST = std::get<0>(DATA_TYPE_LIST);
+static constexpr auto& BS_DATA_TYPE_LIST = std::get<1>(DATA_TYPE_LIST);
+static constexpr auto& CROPS_DATA_TYPE_LIST = std::get<2>(DATA_TYPE_LIST);
+static const auto DATA_FORMAT_LIST = std::vector<ge::Format>(DATA_TYPE_COMBINE_COUNT, ge::FORMAT_ND);
 
 class BatchToSpaceND : public OpDef {
 public:
     explicit BatchToSpaceND(const char* name) : OpDef(name)
     {
-        this->Input("x").ParamType(REQUIRED).DataType(VALUE_DATA_TYPE_LIST).Format(DATA_FORMAT_LIST);
+        this->Input("x")
+            .ParamType(REQUIRED)
+            .DataType(std::vector<ge::DataType>(X_DATA_TYPE_LIST.begin(), X_DATA_TYPE_LIST.end()))
+            .Format(DATA_FORMAT_LIST);
         // block_shape 参数（1D 张量）
-        this->Input("block_shape").ParamType(REQUIRED).DataType(INDEX_DATA_TYPE_LIST).Format(DATA_FORMAT_LIST);
+        this->Input("block_shape")
+            .ParamType(REQUIRED)
+            .DataType(std::vector<ge::DataType>(BS_DATA_TYPE_LIST.begin(), BS_DATA_TYPE_LIST.end()))
+            .Format(DATA_FORMAT_LIST);
         // crops 参数（2D 张量）
-        this->Input("crops").ParamType(REQUIRED).DataType(INDEX_DATA_TYPE_LIST).Format(DATA_FORMAT_LIST);
+        this->Input("crops")
+            .ParamType(REQUIRED)
+            .DataType(std::vector<ge::DataType>(CROPS_DATA_TYPE_LIST.begin(), CROPS_DATA_TYPE_LIST.end()))
+            .Format(DATA_FORMAT_LIST);
         // 输出张量 y
-        this->Output("y").ParamType(REQUIRED).DataType(VALUE_DATA_TYPE_LIST).Format(DATA_FORMAT_LIST);
+        this->Output("y").Follow("x");
 
         OpAICoreConfig aicore_config;
         aicore_config.DynamicCompileStaticFlag(true)
