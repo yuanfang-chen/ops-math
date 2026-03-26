@@ -26,25 +26,13 @@ __aicore__ inline void LaunchConstantKernelSIMT(GM_ADDR x, GM_ADDR y, GM_ADDR ti
 {
     GET_TILING_DATA_WITH_STRUCT(PadV3GradACTilingData, tilingData, tiling);
     if constexpr (isBigShape) {
-        if constexpr (sizeof(T) == sizeof(int32_t)) {
-            PadV3GradConstantSimt<int32_t> op;
-            op.Init(x, y, &tilingData);
-            op.template Process<uint64_t, int64_t>();
-        } else {
-            PadV3GradConstantSimt<T> op;
-            op.Init(x, y, &tilingData);
-            op.template Process<uint64_t, int64_t>();
-        }
+        PadV3GradConstantSimt<T> op;
+        op.Init(x, y, &tilingData);
+        op.template Process<uint64_t, int64_t>();
     } else {
-        if constexpr (sizeof(T) == sizeof(int32_t)) {
-            PadV3GradConstantSimt<int32_t> op;
-            op.Init(x, y, &tilingData);
-            op.template Process<uint32_t, int32_t>();
-        } else {
-            PadV3GradConstantSimt<T> op;
-            op.Init(x, y, &tilingData);
-            op.template Process<uint32_t, int32_t>();
-        }
+        PadV3GradConstantSimt<T> op;
+        op.Init(x, y, &tilingData);
+        op.template Process<uint32_t, int32_t>();
     }
 }
 
