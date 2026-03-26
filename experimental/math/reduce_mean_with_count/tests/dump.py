@@ -35,7 +35,7 @@ def load_data(data_path, dtype_str, shape):
     dtype = DTYPE_MAP.get(dtype_str)
     if dtype is None:
         raise ValueError(f"不支持的数据类型: {dtype_str}")
-    data = np.fromfile(data_path, dtype=dtype)
+    data = np.fromfile(data_path, dtype=dtype).astype(np.longdouble)
     if shape:  # 非空列表
         try:
             data = data.reshape(shape)
@@ -80,6 +80,23 @@ def check_accuracy(data, golden, rel_threshold, abs_threshold, name="output"):
             "rel_err": rel_e,
         })
     return results
+
+def custom_accuracy(data, golden, rel_th, abs_th, name="custom"):
+    # 执行精度检查
+    results = check_accuracy(data, golden, rel_th, abs_th, name)
+    if not results:
+        print("  所有数据均在误差范围内。")
+    else:
+        print(f"  发现 {len(results)} 个误差过大的位置，显示前10个:")
+        for i, res in enumerate(results[:10]):
+            coord = res["coord"]
+            data_val = res["data"]
+            golden_val = res["golden"]
+            abs_e = res["abs_err"]
+            rel_e = res["rel_err"]
+            print(f"    {coord}: data={data_val}, golden={golden_val}, abs_err={abs_e:.6}, rel_err={rel_e:.6}")
+        if len(results) > 10:
+            print(f"    ... 还有 {len(results)-10} 个位置未显示。")
 
 def main():
     parser = argparse.ArgumentParser(description="精度检查工具")

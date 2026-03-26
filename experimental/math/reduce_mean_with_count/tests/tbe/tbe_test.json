@@ -1,0 +1,36 @@
+[
+    {
+        "case_name":"Test_001",
+        "op": "ReduceMeanWithCount",
+        "input_desc": [
+            {
+                "format": ["ND"],
+                "type": ["float","float16","bfloat16"],
+                "shape": [64,64],
+                "data_distribute": ["uniform"],
+                "value_range": [[-1,1]]
+            },
+            {
+                "format": ["ND"],
+                "type": ["float","float16","bfloat16"],
+                "shape": [64,64],
+                "data_distribute": ["uniform"],
+                "value_range": [[1,1]]
+            },
+            {
+                "format": ["ND"],
+                "type": ["float","float16","bfloat16"],
+                "shape": [64,64],
+                "data_distribute": ["uniform"],
+                "value_range": [[1,1]]
+            }
+        ],  
+        "output_desc": [
+            {"format": ["ND"], "type": ["float","float16","bfloat16"], "shape": [1]}
+        ],
+        "attr": [        
+            {"name": "axes", "type": "list_int", "value": [0, -1]},
+            {"name": "keep_dims", "param_type": "optional", "type": "bool", "value": false}
+        ]
+    }
+]
