@@ -216,7 +216,6 @@ template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessSingleReduce(
     int32_t sfa, int32_t sfa_Aligned, int32_t sf_Aligned, const Method1Block &block)
 {
-    constexpr int32_t kVectorOpDataBlockLen = VECTOR_OP_MASK_LENGTH / sizeof(DTYPE) * 2;
     AscendC::LocalTensor<DTYPE> x_count_sum = calcTmp5.Get<DTYPE>();
     AscendC::LocalTensor<DTYPE> reducedTempTensor = calcTmp6.Get<DTYPE>();
 
@@ -232,7 +231,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessSingleReduce(
                 AscendC::WholeReduceSum<DTYPE>(
                     reducedTempTensor[reducedTempTensorOffset + innerA],  // dst
                     x_count_sum[smallBlockOffset],                        // src
-                    kVectorOpDataBlockLen,                // mask
+                    tilingData->sfr,                // mask
                     1,                                             // repeatTime
                     1,                                           // dstRepStride
                     1,                                           // srcBlkStride
@@ -272,7 +271,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
                 AscendC::WholeReduceSum(
                     reduceTempTensor2[innerA],                              // dst
                     x_count_sum[smallBlockOffset],                         // src
-                    &tilingData->mask[innerA][0],                // mask
+                    kVectorOpDataBlockLen,                // mask
                     1,                                             // repeatTime
                     1,                                           // dstRepStride
                     1,                                           // srcBlkStride
@@ -280,29 +279,16 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
                 );
             PRINTF("reducedTempTensor1 A=%lu, R=%lu, innerA=%d, mask=%lx\n", block.A, block.R, innerA, tilingData->mask[innerA][0]);
             DumpTensor(reduceTempTensor2, __LINE__+20000, sfa_Aligned);
-                if constexpr(sizeof(DTYPE)==2) {
-                    // half第二次归约：处理sf_Aligned后256字节，128个元素
-                    AscendC::WholeReduceSum(
-                        reduceTempTensor2[innerA + sfa_Aligned],                  // dst
-                        x_count_sum[smallBlockOffset + kVectorOpDataBlockLen], // src
-                        &tilingData->mask[innerA][2],                // mask
-                        1,                                             // repeatTime
-                        1,                                           // dstRepStride
-                        1,                                           // srcBlkStride
-                        1                                            // srcRepStride
-                    );
-                } else if constexpr(sizeof(DTYPE)==4) {
                     // float第二次归约：处理sf_Aligned后256字节，64个元素
                     AscendC::WholeReduceSum(
                         reduceTempTensor2[innerA + sfa_Aligned],                  // dst
                         x_count_sum[smallBlockOffset + kVectorOpDataBlockLen], // src
-                        &tilingData->mask[innerA][1],                // mask
+                        tilingData->sfr-kVectorOpDataBlockLen,                // mask
                         1,                                             // repeatTime
                         1,                                           // dstRepStride
                         1,                                           // srcBlkStride
                         1                                            // srcRepStride
                     );
-                }
             PRINTF("reducedTempTensor2 A=%lu, R=%lu, innerA=%d, mask=%lx\n", block.A, block.R, innerA, tilingData->mask[innerA][0]);
             DumpTensor(reduceTempTensor2[sfa_Aligned], __LINE__+20000, sfa_Aligned);
             }
