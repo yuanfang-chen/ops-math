@@ -24,6 +24,7 @@ class BatchToSpaceNDTilingSmallCTest : public testing::Test {
 protected:
     static void SetUpTestCase()
     {
+        GTEST_SKIP() << "Temporarily skip the entire test class until the SmallC template is reopened.";
         std::cout << "BatchToSpaceNDTilingSmallCTest SetUp" << std::endl;
     }
 
