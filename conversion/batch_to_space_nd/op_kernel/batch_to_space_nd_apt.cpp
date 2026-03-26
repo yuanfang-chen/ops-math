@@ -22,12 +22,29 @@ template <bool isBigShape>
 __aicore__ inline void BatchToSpaceND4Simt(
     GM_ADDR x, GM_ADDR block_shape, GM_ADDR crops, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
+    constexpr auto b8 = sizeof(uint8_t);
+    constexpr auto b16 = sizeof(uint16_t);
+    constexpr auto b32 = sizeof(uint32_t);
+    constexpr auto b64 = sizeof(uint64_t);
+    constexpr auto tSize = sizeof(DTYPE_X);
+    using DTYPE_X_ = std::conditional_t<
+        tSize != b32,
+        std::conditional_t<
+            tSize == b8, uint8_t,
+            std::conditional_t<tSize == b16, uint16_t, std::conditional_t<tSize == b64, uint64_t, DTYPE_X>>>,
+        uint32_t>;
+
     SetSysWorkspace(workspace);
     TPipe pipe;
-
     GET_TILING_DATA_WITH_STRUCT(B2SNDSimtTilingData, tilingData, tiling);
     if constexpr (isBigShape == false) {
+        BatchToSpaceNDSIMT<DTYPE_X_, uint32_t> op;
+        op.Init(x, block_shape, crops, y, &tilingData, &pipe);
+        op.Process(tiling);
     } else if constexpr (isBigShape == true) {
+        BatchToSpaceNDSIMT<DTYPE_X_, uint64_t> op;
+        op.Init(x, block_shape, crops, y, &tilingData, &pipe);
+        op.Process(tiling);
     }
 }
 
