@@ -27,7 +27,7 @@ static constexpr int64_t UB_SLICE_FOUR = 4;
 static constexpr int64_t UB_SLICE_THREE = 3;
 static constexpr int64_t TWO_ROWS = 2;
 static constexpr int64_t MIN_N = 128;
-static constexpr int64_t MAX_R = 12800;
+static constexpr int64_t MAX_COUNT = 12800;
 
 void CumminTiling::PrintCumminSplitInfo(const CumminSplitInfo& info)
 {
@@ -202,7 +202,7 @@ ge::graphStatus CumminTiling::DoUBSlice(CumminSplitInfo& info, int64_t length)
 
 ge::graphStatus CumminTiling::DoComputeWithSimt()
 {
-    if (N < MIN_N && tilingKey_  != 0 && R < MAX_R) {
+    if (N < MIN_N && M > MAX_COUNT && R < MAX_COUNT) {
         tilingKey_ = COMPUTE_SIMT;
         blockDim_ = M > compileInfo_->coreNum ? compileInfo_->coreNum : M;
     }
