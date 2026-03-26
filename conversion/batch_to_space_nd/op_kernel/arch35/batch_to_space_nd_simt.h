@@ -15,7 +15,7 @@
 #include "op_kernel/platform_util.h"
 #include "batch_to_space_nd_tiling_data.h"
 
-namespace B2SNDSIMT {
+namespace B2SND {
 using namespace AscendC;
 #ifdef __DAV_FPGA__
 constexpr uint32_t THREAD_NUM_LAUNCH_BOUND = 512;
@@ -65,8 +65,8 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         U yIdx = U(startIdx + idx);
         U xIdx = 0;
         U xStride = 1;
-        // tmp = yIdx / channel_ ;
-        U tmp = Simt::UintDiv(yIdx, m0, s0);
+        
+        U tmp = Simt::UintDiv(yIdx, m0, s0); //  yIdx / channel_;
         U cOut = yIdx - tmp * channel;
         yIdx = tmp;
         xIdx += cOut;
@@ -77,8 +77,8 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(HALF_THREAD_NUM_LAUNCH_BOUND) void SimtCompu
         tmp = Simt::UintDiv(yIdx, m1, s1);
         U indexDivH = yIdx - tmp * yShape1;
         indexDivH += crops0;
-        // xCol = indexDivH / bShape0;
-        U xCol = Simt::UintDiv(indexDivH, m2, s2);
+
+        U xCol = Simt::UintDiv(indexDivH, m2, s2); // indexDivH / bShape0;
         U indexDivB = indexDivH - xCol * bShape0;
         yIdx = tmp;
         xIdx += xCol * xStride;
@@ -548,9 +548,9 @@ template <typename T, typename U>
 __aicore__ inline void BatchToSpaceNDSIMT<T, U>::ParseSIMTTilingData(const B2SNDSimtTilingData* tilingData)
 {
     // shape 信息
-    batchSize_ = tilingData->input.outShape[0];
-    channel_ = tilingData->input.inShape[tilingData->input.rank - 1];
-    blockDim_ = tilingData->input.rank - 2;
+    batchSize_ = U(tilingData->input.outShape[0]);
+    channel_ = U(tilingData->input.inShape[tilingData->input.rank - 1]);
+    blockDim_ = U(tilingData->input.rank - 2);
 
     // 分核信息
     realCoreNum_ = tilingData->needCoreNum;     // 开核数量
@@ -567,11 +567,11 @@ __aicore__ inline void BatchToSpaceNDSIMT<T, U>::Process(GM_ADDR tiling)
         return;
     }
     int64_t ubLoopNum = 0;
-    int64_t startIdx = 0;
-    int64_t ubProcessNum = 0;
+    U startIdx = 0;
+    U ubProcessNum = 0;
     DataCopyExtParams copyOutParams{1, 0, 0, 0, 0};
     // 所有核的起始地址
-    int64_t curBlockLoopNumStart_ =
+    curBlockLoopNumStart_ =
         blockIdx_ < mainCoreNum_ ? blockIdx_ * mainCoreBlock_ :
                                    mainCoreNum_ * mainCoreBlock_ + (blockIdx_ - mainCoreNum_) * (mainCoreBlock_ - 1);
     // 尾核
@@ -582,10 +582,14 @@ __aicore__ inline void BatchToSpaceNDSIMT<T, U>::Process(GM_ADDR tiling)
     }
 
     // 快速除
-    uint32_t s[15] = {0};
-    uint32_t m[15] = {0};
+    U s[15] = {0};
+    U m[15] = {0};
 
-    for (int32_t i = 0; i < ubLoopNum; i++) {
+    GetUintDivMagicAndShift(m[0], s[0], channel_);
+    GetUintDivMagicAndShift(m[1], s[1], U(mTD->input.outShape[1]));
+    GetUintDivMagicAndShift(m[2], s[2], U(mTD->input.blockShape[0]));
+
+    for (int64_t i = 0; i < ubLoopNum; i++) {
         inTensorX_ = que_.AllocTensor<T>();
         ubProcessNum = blockSize_;
         if (blockIdx_ == realCoreNum_ - 1 && i == ubLoopNum - 1) {
@@ -600,111 +604,107 @@ __aicore__ inline void BatchToSpaceNDSIMT<T, U>::Process(GM_ADDR tiling)
         copyOutParams.srcStride = 0;
         copyOutParams.dstStride = 0;
 
-        GetUintDivMagicAndShift(m[0], s[0], static_cast<uint32_t>(channel_));
-        GetUintDivMagicAndShift(m[1], s[1], static_cast<uint32_t>(mTD->input.outShape[1]));
-        GetUintDivMagicAndShift(m[2], s[2], static_cast<uint32_t>(mTD->input.blockShape[0]));
-
         if (blockDim_ == 1) {
             Simt::VF_CALL<SimtComputeDimOne<T, U>>(
-                Simt::Dim3(threadNum_), batchSize_, channel_, ubProcessNum, startIdx, mTD->input.outShape[1],
-                mTD->input.inShape[1], mTD->input.blockShape[0], mTD->input.crops[0][0], m[0], s[0], m[1], s[1], m[2],
+                Simt::Dim3(threadNum_), batchSize_, channel_, ubProcessNum, startIdx, U(mTD->input.outShape[1]),
+                U(mTD->input.inShape[1]), U(mTD->input.blockShape[0]), U(mTD->input.crops[0][0]), m[0], s[0], m[1], s[1], m[2],
                 s[2], (__gm__ T*)(xGm_.GetPhyAddr()), (__ubuf__ T*)inTensorX_.GetPhyAddr());
         } else if (blockDim_ == 2) {
-            GetUintDivMagicAndShift(m[3], s[3], static_cast<uint32_t>(mTD->input.outShape[2]));
-            GetUintDivMagicAndShift(m[4], s[4], static_cast<uint32_t>(mTD->input.blockShape[1]));
+            GetUintDivMagicAndShift(m[3], s[3], U(mTD->input.outShape[2]));
+            GetUintDivMagicAndShift(m[4], s[4], U(mTD->input.blockShape[1]));
             Simt::VF_CALL<SimtComputeDimTwo<T, U>>(
-                Simt::Dim3(threadNum_), batchSize_, channel_, ubProcessNum, startIdx, mTD->input.outShape[1],
-                mTD->input.inShape[1], mTD->input.blockShape[0], mTD->input.crops[0][0], mTD->input.outShape[2],
-                mTD->input.inShape[2], mTD->input.blockShape[1], mTD->input.crops[1][0], m[0], s[0], m[1], s[1], m[2],
+                Simt::Dim3(threadNum_), batchSize_, channel_, ubProcessNum, startIdx, U(mTD->input.outShape[1]),
+                U(mTD->input.inShape[1]), U(mTD->input.blockShape[0]), U(mTD->input.crops[0][0]), U(mTD->input.outShape[2]),
+                U(mTD->input.inShape[2]), U(mTD->input.blockShape[1]), U(mTD->input.crops[1][0]), m[0], s[0], m[1], s[1], m[2],
                 s[2], m[3], s[3], m[4], s[4], (__gm__ T*)(xGm_.GetPhyAddr()), (__ubuf__ T*)inTensorX_.GetPhyAddr());
         } else if (blockDim_ == 3) {
-            GetUintDivMagicAndShift(m[3], s[3], static_cast<uint32_t>(mTD->input.outShape[2]));
-            GetUintDivMagicAndShift(m[4], s[4], static_cast<uint32_t>(mTD->input.blockShape[1]));
-            GetUintDivMagicAndShift(m[5], s[5], static_cast<uint32_t>(mTD->input.outShape[3]));
-            GetUintDivMagicAndShift(m[6], s[6], static_cast<uint32_t>(mTD->input.blockShape[2]));
+            GetUintDivMagicAndShift(m[3], s[3], U(mTD->input.outShape[2]));
+            GetUintDivMagicAndShift(m[4], s[4], U(mTD->input.blockShape[1]));
+            GetUintDivMagicAndShift(m[5], s[5], U(mTD->input.outShape[3]));
+            GetUintDivMagicAndShift(m[6], s[6], U(mTD->input.blockShape[2]));
             Simt::VF_CALL<SimtComputeDimThree<T, U>>(
-                Simt::Dim3(threadNum_), batchSize_, channel_, ubProcessNum, startIdx, mTD->input.outShape[1],
-                mTD->input.inShape[1], mTD->input.blockShape[0], mTD->input.crops[0][0], mTD->input.outShape[2],
-                mTD->input.inShape[2], mTD->input.blockShape[1], mTD->input.crops[1][0], mTD->input.outShape[3],
-                mTD->input.inShape[3], mTD->input.blockShape[2], mTD->input.crops[2][0], m[0], s[0], m[1], s[1], m[2],
+                Simt::Dim3(threadNum_), batchSize_, channel_, ubProcessNum, startIdx, U(mTD->input.outShape[1]),
+                U(mTD->input.inShape[1]), U(mTD->input.blockShape[0]), U(mTD->input.crops[0][0]), U(mTD->input.outShape[2]),
+                U(mTD->input.inShape[2]), U(mTD->input.blockShape[1]), U(mTD->input.crops[1][0]), U(mTD->input.outShape[3]),
+                U(mTD->input.inShape[3]), U(mTD->input.blockShape[2]), U(mTD->input.crops[2][0]), m[0], s[0], m[1], s[1], m[2],
                 s[2], m[3], s[3], m[4], s[4], m[5], s[5], m[6], s[6], (__gm__ T*)(xGm_.GetPhyAddr()),
                 (__ubuf__ T*)inTensorX_.GetPhyAddr());
         } else if (blockDim_ == 4) {
-            GetUintDivMagicAndShift(m[3], s[3], static_cast<uint32_t>(mTD->input.outShape[2]));
-            GetUintDivMagicAndShift(m[4], s[4], static_cast<uint32_t>(mTD->input.blockShape[1]));
-            GetUintDivMagicAndShift(m[5], s[5], static_cast<uint32_t>(mTD->input.outShape[3]));
-            GetUintDivMagicAndShift(m[6], s[6], static_cast<uint32_t>(mTD->input.blockShape[2]));
-            GetUintDivMagicAndShift(m[7], s[7], static_cast<uint32_t>(mTD->input.outShape[4]));
-            GetUintDivMagicAndShift(m[8], s[8], static_cast<uint32_t>(mTD->input.blockShape[3]));
+            GetUintDivMagicAndShift(m[3], s[3], U(mTD->input.outShape[2]));
+            GetUintDivMagicAndShift(m[4], s[4], U(mTD->input.blockShape[1]));
+            GetUintDivMagicAndShift(m[5], s[5], U(mTD->input.outShape[3]));
+            GetUintDivMagicAndShift(m[6], s[6], U(mTD->input.blockShape[2]));
+            GetUintDivMagicAndShift(m[7], s[7], U(mTD->input.outShape[4]));
+            GetUintDivMagicAndShift(m[8], s[8], U(mTD->input.blockShape[3]));
             Simt::VF_CALL<SimtComputeDimFour<T, U>>(
-                Simt::Dim3(threadNum_), batchSize_, channel_, ubProcessNum, startIdx, mTD->input.outShape[1],
-                mTD->input.inShape[1], mTD->input.blockShape[0], mTD->input.crops[0][0], mTD->input.outShape[2],
-                mTD->input.inShape[2], mTD->input.blockShape[1], mTD->input.crops[1][0], mTD->input.outShape[3],
-                mTD->input.inShape[3], mTD->input.blockShape[2], mTD->input.crops[2][0], mTD->input.outShape[4],
-                mTD->input.inShape[4], mTD->input.blockShape[3], mTD->input.crops[3][0], m[0], s[0], m[1], s[1], m[2],
+                Simt::Dim3(threadNum_), batchSize_, channel_, ubProcessNum, startIdx, U(mTD->input.outShape[1]),
+                U(mTD->input.inShape[1]), U(mTD->input.blockShape[0]), U(mTD->input.crops[0][0]), U(mTD->input.outShape[2]),
+                U(mTD->input.inShape[2]), U(mTD->input.blockShape[1]), U(mTD->input.crops[1][0]), U(mTD->input.outShape[3]),
+                U(mTD->input.inShape[3]), U(mTD->input.blockShape[2]), U(mTD->input.crops[2][0]), U(mTD->input.outShape[4]),
+                U(mTD->input.inShape[4]), U(mTD->input.blockShape[3]), U(mTD->input.crops[3][0]), m[0], s[0], m[1], s[1], m[2],
                 s[2], m[3], s[3], m[4], s[4], m[5], s[5], m[6], s[6], m[7], s[7], m[8], s[8],
                 (__gm__ T*)(xGm_.GetPhyAddr()), (__ubuf__ T*)inTensorX_.GetPhyAddr());
         } else if (blockDim_ == 5) {
-            GetUintDivMagicAndShift(m[3], s[3], static_cast<uint32_t>(mTD->input.outShape[2]));
-            GetUintDivMagicAndShift(m[4], s[4], static_cast<uint32_t>(mTD->input.blockShape[1]));
-            GetUintDivMagicAndShift(m[5], s[5], static_cast<uint32_t>(mTD->input.outShape[3]));
-            GetUintDivMagicAndShift(m[6], s[6], static_cast<uint32_t>(mTD->input.blockShape[2]));
-            GetUintDivMagicAndShift(m[7], s[7], static_cast<uint32_t>(mTD->input.outShape[4]));
-            GetUintDivMagicAndShift(m[8], s[8], static_cast<uint32_t>(mTD->input.blockShape[3]));
-            GetUintDivMagicAndShift(m[9], s[9], static_cast<uint32_t>(mTD->input.outShape[5]));
-            GetUintDivMagicAndShift(m[10], s[10], static_cast<uint32_t>(mTD->input.blockShape[4]));
+            GetUintDivMagicAndShift(m[3], s[3], U(mTD->input.outShape[2]));
+            GetUintDivMagicAndShift(m[4], s[4], U(mTD->input.blockShape[1]));
+            GetUintDivMagicAndShift(m[5], s[5], U(mTD->input.outShape[3]));
+            GetUintDivMagicAndShift(m[6], s[6], U(mTD->input.blockShape[2]));
+            GetUintDivMagicAndShift(m[7], s[7], U(mTD->input.outShape[4]));
+            GetUintDivMagicAndShift(m[8], s[8], U(mTD->input.blockShape[3]));
+            GetUintDivMagicAndShift(m[9], s[9], U(mTD->input.outShape[5]));
+            GetUintDivMagicAndShift(m[10], s[10], U(mTD->input.blockShape[4]));
             Simt::VF_CALL<SimtComputeDimFive<T, U>>(
-                Simt::Dim3(threadNum_), batchSize_, channel_, ubProcessNum, startIdx, mTD->input.outShape[1],
-                mTD->input.inShape[1], mTD->input.blockShape[0], mTD->input.crops[0][0], mTD->input.outShape[2],
-                mTD->input.inShape[2], mTD->input.blockShape[1], mTD->input.crops[1][0], mTD->input.outShape[3],
-                mTD->input.inShape[3], mTD->input.blockShape[2], mTD->input.crops[2][0], mTD->input.outShape[4],
-                mTD->input.inShape[4], mTD->input.blockShape[3], mTD->input.crops[3][0], mTD->input.outShape[5],
-                mTD->input.inShape[5], mTD->input.blockShape[4], mTD->input.crops[4][0], m[0], s[0], m[1], s[1], m[2],
+                Simt::Dim3(threadNum_), batchSize_, channel_, ubProcessNum, startIdx, U(mTD->input.outShape[1]),
+                U(mTD->input.inShape[1]), U(mTD->input.blockShape[0]), U(mTD->input.crops[0][0]), U(mTD->input.outShape[2]),
+                U(mTD->input.inShape[2]), U(mTD->input.blockShape[1]), U(mTD->input.crops[1][0]), U(mTD->input.outShape[3]),
+                U(mTD->input.inShape[3]), U(mTD->input.blockShape[2]), U(mTD->input.crops[2][0]), U(mTD->input.outShape[4]),
+                U(mTD->input.inShape[4]), U(mTD->input.blockShape[3]), U(mTD->input.crops[3][0]), U(mTD->input.outShape[5]),
+                U(mTD->input.inShape[5]), U(mTD->input.blockShape[4]), U(mTD->input.crops[4][0]), m[0], s[0], m[1], s[1], m[2],
                 s[2], m[3], s[3], m[4], s[4], m[5], s[5], m[6], s[6], m[7], s[7], m[8], s[8], m[9], s[9], m[10], s[10],
                 (__gm__ T*)(xGm_.GetPhyAddr()), (__ubuf__ T*)inTensorX_.GetPhyAddr());
         } else if (blockDim_ == 6) {
-            GetUintDivMagicAndShift(m[3], s[3], static_cast<uint32_t>(mTD->input.outShape[2]));
-            GetUintDivMagicAndShift(m[4], s[4], static_cast<uint32_t>(mTD->input.blockShape[1]));
-            GetUintDivMagicAndShift(m[5], s[5], static_cast<uint32_t>(mTD->input.outShape[3]));
-            GetUintDivMagicAndShift(m[6], s[6], static_cast<uint32_t>(mTD->input.blockShape[2]));
-            GetUintDivMagicAndShift(m[7], s[7], static_cast<uint32_t>(mTD->input.outShape[4]));
-            GetUintDivMagicAndShift(m[8], s[8], static_cast<uint32_t>(mTD->input.blockShape[3]));
-            GetUintDivMagicAndShift(m[9], s[9], static_cast<uint32_t>(mTD->input.outShape[5]));
-            GetUintDivMagicAndShift(m[10], s[10], static_cast<uint32_t>(mTD->input.blockShape[4]));
-            GetUintDivMagicAndShift(m[11], s[11], static_cast<uint32_t>(mTD->input.outShape[6]));
-            GetUintDivMagicAndShift(m[12], s[12], static_cast<uint32_t>(mTD->input.blockShape[5]));
+            GetUintDivMagicAndShift(m[3], s[3], U(mTD->input.outShape[2]));
+            GetUintDivMagicAndShift(m[4], s[4], U(mTD->input.blockShape[1]));
+            GetUintDivMagicAndShift(m[5], s[5], U(mTD->input.outShape[3]));
+            GetUintDivMagicAndShift(m[6], s[6], U(mTD->input.blockShape[2]));
+            GetUintDivMagicAndShift(m[7], s[7], U(mTD->input.outShape[4]));
+            GetUintDivMagicAndShift(m[8], s[8], U(mTD->input.blockShape[3]));
+            GetUintDivMagicAndShift(m[9], s[9], U(mTD->input.outShape[5]));
+            GetUintDivMagicAndShift(m[10], s[10], U(mTD->input.blockShape[4]));
+            GetUintDivMagicAndShift(m[11], s[11], U(mTD->input.outShape[6]));
+            GetUintDivMagicAndShift(m[12], s[12], U(mTD->input.blockShape[5]));
             Simt::VF_CALL<SimtComputeDimSix<T, U>>(
-                Simt::Dim3(threadNum_), batchSize_, channel_, ubProcessNum, startIdx, mTD->input.outShape[1],
-                mTD->input.inShape[1], mTD->input.blockShape[0], mTD->input.crops[0][0], mTD->input.outShape[2],
-                mTD->input.inShape[2], mTD->input.blockShape[1], mTD->input.crops[1][0], mTD->input.outShape[3],
-                mTD->input.inShape[3], mTD->input.blockShape[2], mTD->input.crops[2][0], mTD->input.outShape[4],
-                mTD->input.inShape[4], mTD->input.blockShape[3], mTD->input.crops[3][0], mTD->input.outShape[5],
-                mTD->input.inShape[5], mTD->input.blockShape[4], mTD->input.crops[4][0], mTD->input.outShape[6],
-                mTD->input.inShape[6], mTD->input.blockShape[5], mTD->input.crops[5][0], m[0], s[0], m[1], s[1], m[2],
+                Simt::Dim3(threadNum_), batchSize_, channel_, ubProcessNum, startIdx, U(mTD->input.outShape[1]),
+                U(mTD->input.inShape[1]), U(mTD->input.blockShape[0]), U(mTD->input.crops[0][0]), U(mTD->input.outShape[2]),
+                U(mTD->input.inShape[2]), U(mTD->input.blockShape[1]), U(mTD->input.crops[1][0]), U(mTD->input.outShape[3]),
+                U(mTD->input.inShape[3]), U(mTD->input.blockShape[2]), U(mTD->input.crops[2][0]), U(mTD->input.outShape[4]),
+                U(mTD->input.inShape[4]), U(mTD->input.blockShape[3]), U(mTD->input.crops[3][0]), U(mTD->input.outShape[5]),
+                U(mTD->input.inShape[5]), U(mTD->input.blockShape[4]), U(mTD->input.crops[4][0]), U(mTD->input.outShape[6]),
+                U(mTD->input.inShape[6]), U(mTD->input.blockShape[5]), U(mTD->input.crops[5][0]), m[0], s[0], m[1], s[1], m[2],
                 s[2], m[3], s[3], m[4], s[4], m[5], s[5], m[6], s[6], m[7], s[7], m[8], s[8], m[9], s[9], m[10], s[10],
                 m[11], s[11], m[12], s[12], (__gm__ T*)(xGm_.GetPhyAddr()), (__ubuf__ T*)inTensorX_.GetPhyAddr());
         } else if (blockDim_ == 7) {
-            GetUintDivMagicAndShift(m[3], s[3], static_cast<uint32_t>(mTD->input.outShape[2]));
-            GetUintDivMagicAndShift(m[4], s[4], static_cast<uint32_t>(mTD->input.blockShape[1]));
-            GetUintDivMagicAndShift(m[5], s[5], static_cast<uint32_t>(mTD->input.outShape[3]));
-            GetUintDivMagicAndShift(m[6], s[6], static_cast<uint32_t>(mTD->input.blockShape[2]));
-            GetUintDivMagicAndShift(m[7], s[7], static_cast<uint32_t>(mTD->input.outShape[4]));
-            GetUintDivMagicAndShift(m[8], s[8], static_cast<uint32_t>(mTD->input.blockShape[3]));
-            GetUintDivMagicAndShift(m[9], s[9], static_cast<uint32_t>(mTD->input.outShape[5]));
-            GetUintDivMagicAndShift(m[10], s[10], static_cast<uint32_t>(mTD->input.blockShape[4]));
-            GetUintDivMagicAndShift(m[11], s[11], static_cast<uint32_t>(mTD->input.outShape[6]));
-            GetUintDivMagicAndShift(m[12], s[12], static_cast<uint32_t>(mTD->input.blockShape[5]));
-            GetUintDivMagicAndShift(m[13], s[13], static_cast<uint32_t>(mTD->input.outShape[7]));
-            GetUintDivMagicAndShift(m[14], s[14], static_cast<uint32_t>(mTD->input.blockShape[6]));
+            GetUintDivMagicAndShift(m[3], s[3], U(mTD->input.outShape[2]));
+            GetUintDivMagicAndShift(m[4], s[4], U(mTD->input.blockShape[1]));
+            GetUintDivMagicAndShift(m[5], s[5], U(mTD->input.outShape[3]));
+            GetUintDivMagicAndShift(m[6], s[6], U(mTD->input.blockShape[2]));
+            GetUintDivMagicAndShift(m[7], s[7], U(mTD->input.outShape[4]));
+            GetUintDivMagicAndShift(m[8], s[8], U(mTD->input.blockShape[3]));
+            GetUintDivMagicAndShift(m[9], s[9], U(mTD->input.outShape[5]));
+            GetUintDivMagicAndShift(m[10], s[10], U(mTD->input.blockShape[4]));
+            GetUintDivMagicAndShift(m[11], s[11], U(mTD->input.outShape[6]));
+            GetUintDivMagicAndShift(m[12], s[12], U(mTD->input.blockShape[5]));
+            GetUintDivMagicAndShift(m[13], s[13], U(mTD->input.outShape[7]));
+            GetUintDivMagicAndShift(m[14], s[14], U(mTD->input.blockShape[6]));
             Simt::VF_CALL<SimtComputeDimSeven<T, U>>(
-                Simt::Dim3(threadNum_), batchSize_, channel_, ubProcessNum, startIdx, mTD->input.outShape[1],
-                mTD->input.inShape[1], mTD->input.blockShape[0], mTD->input.crops[0][0], mTD->input.outShape[2],
-                mTD->input.inShape[2], mTD->input.blockShape[1], mTD->input.crops[1][0], mTD->input.outShape[3],
-                mTD->input.inShape[3], mTD->input.blockShape[2], mTD->input.crops[2][0], mTD->input.outShape[4],
-                mTD->input.inShape[4], mTD->input.blockShape[3], mTD->input.crops[3][0], mTD->input.outShape[5],
-                mTD->input.inShape[5], mTD->input.blockShape[4], mTD->input.crops[4][0], mTD->input.outShape[6],
-                mTD->input.inShape[6], mTD->input.blockShape[5], mTD->input.crops[5][0], mTD->input.outShape[7],
-                mTD->input.inShape[7], mTD->input.blockShape[6], mTD->input.crops[6][0], m[0], s[0], m[1], s[1], m[2],
+                Simt::Dim3(threadNum_), batchSize_, channel_, ubProcessNum, startIdx, U(mTD->input.outShape[1]),
+                U(mTD->input.inShape[1]), U(mTD->input.blockShape[0]), U(mTD->input.crops[0][0]), U(mTD->input.outShape[2]),
+                U(mTD->input.inShape[2]), U(mTD->input.blockShape[1]), U(mTD->input.crops[1][0]), U(mTD->input.outShape[3]),
+                U(mTD->input.inShape[3]), U(mTD->input.blockShape[2]), U(mTD->input.crops[2][0]), U(mTD->input.outShape[4]),
+                U(mTD->input.inShape[4]), U(mTD->input.blockShape[3]), U(mTD->input.crops[3][0]), U(mTD->input.outShape[5]),
+                U(mTD->input.inShape[5]), U(mTD->input.blockShape[4]), U(mTD->input.crops[4][0]), U(mTD->input.outShape[6]),
+                U(mTD->input.inShape[6]), U(mTD->input.blockShape[5]), U(mTD->input.crops[5][0]), U(mTD->input.outShape[7]),
+                U(mTD->input.inShape[7]), U(mTD->input.blockShape[6]), U(mTD->input.crops[6][0]), m[0], s[0], m[1], s[1], m[2],
                 s[2], m[3], s[3], m[4], s[4], m[5], s[5], m[6], s[6], m[7], s[7], m[8], s[8], m[9], s[9], m[10], s[10],
                 m[11], s[11], m[12], s[12], m[13], s[13], m[14], s[14], (__gm__ T*)(xGm_.GetPhyAddr()),
                 (__ubuf__ T*)inTensorX_.GetPhyAddr());
@@ -717,6 +717,6 @@ __aicore__ inline void BatchToSpaceNDSIMT<T, U>::Process(GM_ADDR tiling)
     }
 }
 
-} // namespace B2SNDSIMT
+} // namespace B2SND
 
 #endif // _BATCH_TO_SPACE_N_D_SIMT_H_
