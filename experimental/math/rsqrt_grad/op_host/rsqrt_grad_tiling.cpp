@@ -65,9 +65,10 @@
  {
      ge::DataType dataType = context->GetInputDesc(0)->GetDataType();
      ge::TypeUtils::GetDataTypeLength(dataType, typeLength);
-     OP_CHECK_IF(typeLength == 0, OP_LOGE(context, "typeLength is 0"), return ge::GRAPH_FAILED);
-     OP_CHECK_IF(BLOCK_SIZE == 0, OP_LOGE(context, "BLOCK_SIZE is 0"), return ge::GRAPH_FAILED);
     
+     if (BLOCK_SIZE == 0 || typeLength == 0) {
+        return ge::GRAPH_FAILED;
+    }
      totalLength = inputNum * typeLength;
      inputLengthAlign32 = ((totalLength + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE;
      totalBlockNum = inputLengthAlign32 / BLOCK_SIZE;
