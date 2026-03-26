@@ -277,7 +277,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
                     1,                                           // srcBlkStride
                     1                                            // srcRepStride
                 );
-            PRINTF("reducedTempTensor1 A=%lu, R=%lu, innerA=%d, mask=%lx\n", block.A, block.R, innerA, tilingData->mask[innerA][0]);
+            PRINTF("reducedTempTensor1 A=%lu, R=%lu, innerA=%d\n", block.A, block.R, innerA);
             DumpTensor(reduceTempTensor2, __LINE__+20000, sfa_Aligned);
                     // float第二次归约：处理sf_Aligned后256字节，64个元素
                     AscendC::WholeReduceSum(
@@ -289,7 +289,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
                         1,                                           // srcBlkStride
                         1                                            // srcRepStride
                     );
-            PRINTF("reducedTempTensor2 A=%lu, R=%lu, innerA=%d, mask=%lx\n", block.A, block.R, innerA, tilingData->mask[innerA][0]);
+            PRINTF("reducedTempTensor2 A=%lu, R=%lu, innerA=%d\n", block.A, block.R, innerA);
             DumpTensor(reduceTempTensor2[sfa_Aligned], __LINE__+20000, sfa_Aligned);
             }
             
