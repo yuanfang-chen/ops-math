@@ -94,6 +94,7 @@ TEST_F(RsqrtGradTest, test_case_float_1)
     tilingData->finalSmallTileNum = 1;
     tilingData->finalBigTileNum = 1;
     tilingData->tailBlockNum = 0;
+    tilingData->bufferOpen = 1;
 
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
     auto func = rsqrt_grad<ELEMENTWISE_TPL_SCH_MODE_0>;
