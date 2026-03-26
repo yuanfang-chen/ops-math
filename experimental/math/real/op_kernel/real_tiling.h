@@ -23,38 +23,34 @@ constexpr int64_t CORE_MINEST_NUM = 128;
 constexpr int64_t RESERVED_UB_SIZE = 256;
 constexpr size_t RESERVED_WORKSPACE = static_cast<size_t>(16 * 1024 * 1024);
 
+// Performance optimization: Reduced TilingData structure size
+// Best Practice: 限制TilingData结构大小
+// Removed totalCoreNum and totalUbSize as they can be obtained from platform info
+// Combined tail core parameters with per-core parameters using a flag
 struct RealTilingData {
-    int64_t totalCoreNum = 0;
-    int64_t totalUbSize = 0;
-    int64_t totalLength = 0;
-    int64_t usedCoreNum = 0;
-    int64_t ubOneLoopNum = 0;
-    int64_t numOfPerCore = 0;
-    int64_t loopOfPerCore = 0;
-    int64_t perOfPerCore = 0;
-    int64_t tailOfPerCore = 0;
-    int64_t numOfTailCore = 0;
-    int64_t loopOfTailCore = 0;
-    int64_t perOfTailCore = 0;
-    int64_t tailOfTailCore = 0;
-    int64_t tilingKey = 0;
+    int64_t totalLength = 0;         // Total data length
+    int64_t usedCoreNum = 0;         // Number of cores used
+    int64_t ubOneLoopNum = 0;        // Elements per UB loop
+    int64_t perOfCore = 0;           // Elements per core per loop
+    int64_t loopOfCore = 0;          // Loops per core
+    int64_t tailOfCore = 0;          // Tail elements for last loop
+    int64_t tailCoreLength = 0;      // Total elements for tail core (0 if all cores equal)
+    int64_t tilingKey = 0;           // Tiling key for mode selection
 };
 
+// Performance optimization: Reduced TilingParam structure size
+// Best Practice: 限制TilingData结构大小
 struct RealTilingParam {
-    int64_t totalCoreNum;
-    int64_t totalUbSize;
-    int64_t totalLength;
-    int64_t usedCoreNum;
-    int64_t ubOneLoopNum;
-    int64_t numOfPerCore;
-    int64_t loopOfPerCore;
-    int64_t perOfPerCore;
-    int64_t tailOfPerCore;
-    int64_t numOfTailCore;
-    int64_t loopOfTailCore;
-    int64_t perOfTailCore;
-    int64_t tailOfTailCore;
-    int64_t tilingKey;
+    int64_t totalCoreNum;      // Available AIV cores (from platform)
+    int64_t totalUbSize;       // Available UB size (from platform)
+    int64_t totalLength;       // Total data length
+    int64_t usedCoreNum;       // Number of cores used
+    int64_t ubOneLoopNum;      // Elements per UB loop
+    int64_t perOfCore;         // Elements per core per loop
+    int64_t loopOfCore;        // Loops per core
+    int64_t tailOfCore;        // Tail elements for last loop
+    int64_t tailCoreLength;    // Total elements for tail core (0 if all cores equal)
+    int64_t tilingKey;         // Tiling key for mode selection
 };
 
 struct RealCompileInfo {

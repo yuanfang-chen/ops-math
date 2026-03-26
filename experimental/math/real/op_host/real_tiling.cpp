@@ -33,6 +33,10 @@ constexpr static int32_t INDEX_INPUT_X = 0;
 constexpr static int32_t INDEX_OUTPUT_Y = 0;
 constexpr static size_t WORKSPACE_COUNT = 1;
 
+// Performance optimization: Minimum transfer block size for better efficiency
+// Best Practice: 尽量一次搬运较大的数据块
+constexpr static int64_t MIN_TRANSFER_BLOCK_ELEMENTS = 512;  // At least 512 elements per transfer
+
 static inline int64_t Align128CeilSize(int64_t value)
 {
     return static_cast<int64_t>((value + CORE_MINEST_NUM - 1) / CORE_MINEST_NUM * CORE_MINEST_NUM);
@@ -79,7 +83,8 @@ static ge::graphStatus CalcRealTilingParam(
 {
     OP_LOGD(context->GetNodeName(), "TilingReal Enter CalcRealTilingParam function.");
 
-    // 分核
+    // Performance optimization: 核间负载均衡 - 优化分核策略
+    // Best Practice: 核间负载均衡
     int64_t numOfPerCore = tilingParam.totalLength;
     int64_t usedCoreNum = 1;
     if (tilingParam.totalLength > CORE_MINEST_NUM) {
@@ -106,40 +111,47 @@ static ge::graphStatus CalcRealTilingParam(
         return ge::GRAPH_FAILED;
     }
 
-    // UB倍数: complex=6, real=2
+    // UB倍数: complex=6, real=2 (考虑DoubleBuffer优化)
     int64_t ubMultiplier = isComplexInput ? 6 : 2;
 
-    // 直接计算每循环可处理元素数
+    // Performance optimization: 直接计算每循环可处理元素数
+    // Best Practice: 尽量一次搬运较大的数据块
     int64_t ubOneLoopNum = Align128FloorSize(ubAvailable / (outputSize * ubMultiplier));
 
-    // kernel 切分参数
-    int64_t perOfPerCore = (numOfPerCore < ubOneLoopNum) ? numOfPerCore : ubOneLoopNum;
-    int64_t loopOfPerCore = Ops::Base::CeilDiv(numOfPerCore, perOfPerCore);
-    int64_t tailOfPerCore = numOfPerCore - perOfPerCore * (loopOfPerCore - 1);
-    int64_t perOfTailCore = (numOfTailCore < ubOneLoopNum) ? numOfTailCore : ubOneLoopNum;
-    int64_t loopOfTailCore = Ops::Base::CeilDiv(numOfTailCore, perOfTailCore);
-    int64_t tailOfTailCore = numOfTailCore - perOfTailCore * (loopOfTailCore - 1);
+    // Ensure minimum block size for efficient transfer
+    // Best Practice: 尽量一次搬运较大的数据块
+    if (ubOneLoopNum < MIN_TRANSFER_BLOCK_ELEMENTS && ubOneLoopNum < tilingParam.totalLength) {
+        // Try to increase block size by reducing number of used cores
+        if (usedCoreNum > 1) {
+            int64_t newUsedCoreNum = std::max(int64_t(1), tilingParam.totalLength / ubOneLoopNum);
+            newUsedCoreNum = std::min(newUsedCoreNum, tilingParam.totalCoreNum);
+            usedCoreNum = newUsedCoreNum;
+            numOfPerCore = Align128CeilSize((tilingParam.totalLength + usedCoreNum - 1) / usedCoreNum);
+            numOfTailCore = tilingParam.totalLength - (usedCoreNum - 1) * numOfPerCore;
+        }
+    }
 
-    // 赋值给tilingParam
+    // Performance optimization: kernel 切分参数 - 使用优化后的精简结构
+    // Best Practice: 限制TilingData结构大小
+    // 对于非尾核，使用统一的perCore参数
+    int64_t perOfCore = (numOfPerCore < ubOneLoopNum) ? numOfPerCore : ubOneLoopNum;
+    int64_t loopOfCore = Ops::Base::CeilDiv(numOfPerCore, perOfCore);
+    int64_t tailOfCore = numOfPerCore - perOfCore * (loopOfCore - 1);
+
+    // 赋值给tilingParam - 使用优化后的精简结构
     tilingParam.usedCoreNum = usedCoreNum;
     tilingParam.ubOneLoopNum = ubOneLoopNum;
-    tilingParam.numOfPerCore = numOfPerCore;
-    tilingParam.loopOfPerCore = loopOfPerCore;
-    tilingParam.perOfPerCore = perOfPerCore;
-    tilingParam.tailOfPerCore = tailOfPerCore;
-    tilingParam.numOfTailCore = numOfTailCore;
-    tilingParam.loopOfTailCore = loopOfTailCore;
-    tilingParam.perOfTailCore = perOfTailCore;
-    tilingParam.tailOfTailCore = tailOfTailCore;
+    tilingParam.perOfCore = perOfCore;
+    tilingParam.loopOfCore = loopOfCore;
+    tilingParam.tailOfCore = tailOfCore;
+    tilingParam.tailCoreLength = numOfTailCore;  // 尾核的总元素数
 
     OP_LOGD(context->GetNodeName(),
-        "CalcRealTilingParam: totalLength=%ld, totalCoreNum=%ld, totalUbSize=%ld, usedCoreNum=%ld, ubOneLoopNum=%ld, "
-        "numOfPerCore=%ld, loopOfPerCore=%ld, perOfPerCore=%ld, tailOfPerCore=%ld, numOfTailCore=%ld, "
-        "loopOfTailCore=%ld, perOfTailCore=%ld, tailOfTailCore=%ld",
-        tilingParam.totalLength, tilingParam.totalCoreNum, tilingParam.totalUbSize, tilingParam.usedCoreNum,
-        tilingParam.ubOneLoopNum, tilingParam.numOfPerCore, tilingParam.loopOfPerCore, tilingParam.perOfPerCore,
-        tilingParam.tailOfPerCore, tilingParam.numOfTailCore, tilingParam.loopOfTailCore, tilingParam.perOfTailCore,
-        tilingParam.tailOfTailCore);
+        "CalcRealTilingParam: totalLength=%ld, usedCoreNum=%ld, ubOneLoopNum=%ld, "
+        "perOfCore=%ld, loopOfCore=%ld, tailOfCore=%ld, tailCoreLength=%ld",
+        tilingParam.totalLength, tilingParam.usedCoreNum,
+        tilingParam.ubOneLoopNum, tilingParam.perOfCore, tilingParam.loopOfCore,
+        tilingParam.tailOfCore, tilingParam.tailCoreLength);
 
     return ge::GRAPH_SUCCESS;
 }
@@ -279,19 +291,15 @@ ge::graphStatus RealMemBaseTilingClass::PostTiling()
     RealTilingData* tiling = context_->GetTilingData<RealTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context_, tiling);
 
-    tiling->totalCoreNum = tilingParam_.totalCoreNum;
-    tiling->totalUbSize = tilingParam_.totalUbSize;
+    // 使用优化后的精简结构 - 减少TilingData大小
+    // Best Practice: 限制TilingData结构大小
     tiling->totalLength = tilingParam_.totalLength;
     tiling->usedCoreNum = tilingParam_.usedCoreNum;
     tiling->ubOneLoopNum = tilingParam_.ubOneLoopNum;
-    tiling->numOfPerCore = tilingParam_.numOfPerCore;
-    tiling->loopOfPerCore = tilingParam_.loopOfPerCore;
-    tiling->perOfPerCore = tilingParam_.perOfPerCore;
-    tiling->tailOfPerCore = tilingParam_.tailOfPerCore;
-    tiling->numOfTailCore = tilingParam_.numOfTailCore;
-    tiling->loopOfTailCore = tilingParam_.loopOfTailCore;
-    tiling->perOfTailCore = tilingParam_.perOfTailCore;
-    tiling->tailOfTailCore = tilingParam_.tailOfTailCore;
+    tiling->perOfCore = tilingParam_.perOfCore;
+    tiling->loopOfCore = tilingParam_.loopOfCore;
+    tiling->tailOfCore = tilingParam_.tailOfCore;
+    tiling->tailCoreLength = tilingParam_.tailCoreLength;
     tiling->tilingKey = tilingParam_.tilingKey;
 
     // 设置 userWorkspace
@@ -304,14 +312,11 @@ ge::graphStatus RealMemBaseTilingClass::PostTiling()
 
     OP_LOGD(
         context_->GetNodeName(),
-        "tilingData: totalLength=%ld, totalCoreNum=%ld, totalUbSize=%ld, usedCoreNum=%ld, ubOneLoopNum=%ld, "
-        "numOfPerCore=%ld, loopOfPerCore=%ld, perOfPerCore=%ld, tailOfPerCore=%ld, "
-        "numOfTailCore=%ld, loopOfTailCore=%ld, perOfTailCore=%ld, tailOfTailCore=%ld, tilingKey=%ld",
-        tiling->totalLength, tiling->totalCoreNum, tiling->totalUbSize,
-        tiling->usedCoreNum, tiling->ubOneLoopNum,
-        tiling->numOfPerCore, tiling->loopOfPerCore, tiling->perOfPerCore,
-        tiling->tailOfPerCore, tiling->numOfTailCore, tiling->loopOfTailCore,
-        tiling->perOfTailCore, tiling->tailOfTailCore, tiling->tilingKey);
+        "tilingData: totalLength=%ld, usedCoreNum=%ld, ubOneLoopNum=%ld, "
+        "perOfCore=%ld, loopOfCore=%ld, tailOfCore=%ld, tailCoreLength=%ld, tilingKey=%ld",
+        tiling->totalLength, tiling->usedCoreNum, tiling->ubOneLoopNum,
+        tiling->perOfCore, tiling->loopOfCore, tiling->tailOfCore,
+        tiling->tailCoreLength, tiling->tilingKey);
 
     return ge::GRAPH_SUCCESS;
 }
