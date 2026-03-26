@@ -13,8 +13,8 @@
  * \brief pad_grad_constant_simt
  */
 
-#ifndef PAD_GRAD_CONSTANT_SIMT_H
-#define PAD_GRAD_CONSTANT_SIMT_H
+#ifndef PAD_V3_GRAD_CONSTANT_SIMT_H
+#define PAD_V3_GRAD_CONSTANT_SIMT_H
 
 #include "kernel_operator.h"
 #include "op_kernel/platform_util.h"

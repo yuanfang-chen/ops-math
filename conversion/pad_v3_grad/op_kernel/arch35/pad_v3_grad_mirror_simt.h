@@ -13,8 +13,8 @@
  * \brief
  */
 
-#ifndef PADV3_GRAD_MIRROR_SIMT_H
-#define PADV3_GRAD_MIRROR_SIMT_H
+#ifndef PAD_V3_GRAD_MIRROR_SIMT_H
+#define PAD_V3_GRAD_MIRROR_SIMT_H
 
 #include "kernel_operator.h"
 #include "op_kernel/platform_util.h"
