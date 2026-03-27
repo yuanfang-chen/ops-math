@@ -50,6 +50,7 @@ const uint32_t SMALL_AXIS_LOCAL_INDEX_BYTES = 2;
 const uint32_t SMALL_AXIS_BUCKET_COUNTER_BYTES = 2;
 const uint32_t SMALL_AXIS_BATCH_ALIGN = 8;
 const uint32_t SMALL_AXIS_BATCH_MIN = 8;
+const uint32_t SMALL_AXIS_PROFITABLE_THRESHOLD = 8;
 const uint32_t MULTI_CORE_MERGE_SORT_MAX_SIZE = 32768;
 const uint32_t MERGE_SORT_DEALING_LIST_NUM = 4;
 const uint32_t MERGE_SORT_DATASIZE = 8;
@@ -419,6 +420,9 @@ bool EstimateSmallAxisBatching(const SortTileInfo &sortTileInfo, uint32_t &batch
         return false;
     }
     if (sortTileInfo.sortAxisNum <= 0 || sortTileInfo.sortAxisNum > SMALL_AXIS_THRESHOLD) {
+        return false;
+    }
+    if (sortTileInfo.sortAxisNum > SMALL_AXIS_PROFITABLE_THRESHOLD) {
         return false;
     }
     if (sortTileInfo.unSortDimNum <= 1) {

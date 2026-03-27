@@ -19,33 +19,6 @@
 namespace Sort {
 using namespace AscendC;
 
-constexpr uint32_t SMALL_AXIS_SIMT_THREAD_NUM = 512U;
-constexpr uint32_t SMALL_AXIS_SIMT_MIN_SEGS = 32U;
-
-template <typename T, bool IsDescend>
-__simt_vf__ __aicore__ LAUNCH_BOUND(SMALL_AXIS_SIMT_THREAD_NUM) inline void SimtCompareExchangePairAcrossSegs(
-    __ubuf__ T *valueSegPtr, __ubuf__ uint16_t *idxSegPtr, uint32_t validSegs, uint32_t valueRowElems,
-    uint32_t idxRowElems)
-{
-    for (uint32_t seg = static_cast<uint32_t>(Simt::GetThreadIdx()); seg < validSegs;
-         seg += static_cast<uint32_t>(Simt::GetThreadNum())) {
-        __ubuf__ T *valueBase = valueSegPtr + seg * valueRowElems;
-        __ubuf__ uint16_t *idxBase = idxSegPtr + seg * idxRowElems;
-        T leftValue = valueBase[0];
-        T rightValue = valueBase[1];
-        bool needSwap = IsDescend ? (leftValue < rightValue) : (leftValue > rightValue);
-        if (!needSwap) {
-            continue;
-        }
-        valueBase[0] = rightValue;
-        valueBase[1] = leftValue;
-
-        uint16_t tmpIdx = idxBase[0];
-        idxBase[0] = idxBase[1];
-        idxBase[1] = tmpIdx;
-    }
-}
-
 template <typename T, typename OUT_IDX_T, bool IsDescend>
 class SortStableSmallAxisBatched {
 public:
@@ -65,8 +38,6 @@ private:
     __aicore__ inline void CompareExchangePairAcrossSegs(uint32_t validSegs, uint32_t pairOffset);
     __aicore__ inline void OddEvenPassByPair(uint32_t validSegs, uint32_t startOffset);
     __aicore__ inline void ProcessGeneralOddEven(uint32_t validSegs);
-    __aicore__ inline void ProcessLen16Phase(uint32_t validSegs, uint32_t startOffset);
-    __aicore__ inline void ProcessLen16(uint32_t validSegs);
     __aicore__ inline void StoreBatch(int64_t segStart, uint32_t validSegs);
 
     TPipe *pipe_ = nullptr;
@@ -236,15 +207,6 @@ __aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::Comp
 {
     __ubuf__ T *valueSegPtr = ((__ubuf__ T *)values_.GetPhyAddr()) + pairOffset;
     __ubuf__ uint16_t *idxSegPtr = ((__ubuf__ uint16_t *)indices_.GetPhyAddr()) + pairOffset;
-    if (validSegs >= SMALL_AXIS_SIMT_MIN_SEGS) {
-        if (blockIdx_ == 0U && pairOffset == 0U) {
-            AscendC::printf("[sort-small-axis-simt] enabled block=%u segLen=%u validSegs=%u threshold=%u\n",
-                blockIdx_, segmentLen_, validSegs, SMALL_AXIS_SIMT_MIN_SEGS);
-        }
-        Simt::VF_CALL<SimtCompareExchangePairAcrossSegs<T, IsDescend>>(Simt::Dim3(SMALL_AXIS_SIMT_THREAD_NUM),
-            valueSegPtr, idxSegPtr, validSegs, valueRowElems_, idxRowElems_);
-        return;
-    }
     uint32_t seg = 0;
     for (; seg + 3 < validSegs; seg += 4) {
         CompareExchangePair(valueSegPtr, idxSegPtr);
@@ -278,67 +240,6 @@ __aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::Proc
         OddEvenPassByPair(validSegs, 1);
         OddEvenPassByPair(validSegs, 0);
     }
-}
-
-template <typename T, typename OUT_IDX_T, bool IsDescend>
-__aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::ProcessLen16(uint32_t validSegs)
-{
-    ProcessLen16Phase(validSegs, 1);
-    ProcessLen16Phase(validSegs, 0);
-    ProcessLen16Phase(validSegs, 1);
-    ProcessLen16Phase(validSegs, 0);
-    ProcessLen16Phase(validSegs, 1);
-    ProcessLen16Phase(validSegs, 0);
-    ProcessLen16Phase(validSegs, 1);
-    ProcessLen16Phase(validSegs, 0);
-    ProcessLen16Phase(validSegs, 1);
-    ProcessLen16Phase(validSegs, 0);
-    ProcessLen16Phase(validSegs, 1);
-    ProcessLen16Phase(validSegs, 0);
-    ProcessLen16Phase(validSegs, 1);
-    ProcessLen16Phase(validSegs, 0);
-    ProcessLen16Phase(validSegs, 1);
-    ProcessLen16Phase(validSegs, 0);
-    ProcessLen16Phase(validSegs, 1);
-    ProcessLen16Phase(validSegs, 0);
-    ProcessLen16Phase(validSegs, 1);
-    ProcessLen16Phase(validSegs, 0);
-    ProcessLen16Phase(validSegs, 1);
-    ProcessLen16Phase(validSegs, 0);
-    ProcessLen16Phase(validSegs, 1);
-    ProcessLen16Phase(validSegs, 0);
-    ProcessLen16Phase(validSegs, 1);
-    ProcessLen16Phase(validSegs, 0);
-    ProcessLen16Phase(validSegs, 1);
-    ProcessLen16Phase(validSegs, 0);
-    ProcessLen16Phase(validSegs, 1);
-    ProcessLen16Phase(validSegs, 0);
-    ProcessLen16Phase(validSegs, 1);
-    ProcessLen16Phase(validSegs, 0);
-}
-
-template <typename T, typename OUT_IDX_T, bool IsDescend>
-__aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::ProcessLen16Phase(
-    uint32_t validSegs, uint32_t startOffset)
-{
-    if (startOffset == 0U) {
-        CompareExchangePairAcrossSegs(validSegs, 0);
-        CompareExchangePairAcrossSegs(validSegs, 2);
-        CompareExchangePairAcrossSegs(validSegs, 4);
-        CompareExchangePairAcrossSegs(validSegs, 6);
-        CompareExchangePairAcrossSegs(validSegs, 8);
-        CompareExchangePairAcrossSegs(validSegs, 10);
-        CompareExchangePairAcrossSegs(validSegs, 12);
-        CompareExchangePairAcrossSegs(validSegs, 14);
-        return;
-    }
-    CompareExchangePairAcrossSegs(validSegs, 1);
-    CompareExchangePairAcrossSegs(validSegs, 3);
-    CompareExchangePairAcrossSegs(validSegs, 5);
-    CompareExchangePairAcrossSegs(validSegs, 7);
-    CompareExchangePairAcrossSegs(validSegs, 9);
-    CompareExchangePairAcrossSegs(validSegs, 11);
-    CompareExchangePairAcrossSegs(validSegs, 13);
 }
 
 template <typename T, typename OUT_IDX_T, bool IsDescend>
@@ -388,11 +289,7 @@ __aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::Proc
         int64_t segStart = static_cast<int64_t>(batchId) * static_cast<int64_t>(segmentsPerBatch_);
         LoadBatch(segStart, validSegs);
         InitIndices(validSegs);
-        if (segmentLen_ == 16U) {
-            ProcessLen16(validSegs);
-        } else {
-            ProcessGeneralOddEven(validSegs);
-        }
+        ProcessGeneralOddEven(validSegs);
         StoreBatch(segStart, validSegs);
     }
 }

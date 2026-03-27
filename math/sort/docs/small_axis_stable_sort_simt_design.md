@@ -323,22 +323,19 @@ This does not require changing the UB layout itself. It only changes how the cur
 
 This does not require changing the sorting rule or stability rule.
 
-Recommended near-term specialization target:
+This stage has now been deprioritized.
 
-- prioritize `segmentLen == 16`
+Updated conclusion:
+
+- do not continue expanding `segmentLen == 16` specialization
+- keep only one general odd-even implementation for the current small-axis kernel
+- if future work continues, prefer changing work-unit shape or host coverage rather than adding more `N = 16`-specific structure
 
 Reason:
 
-- measured data already shows `N = 2, 4, 8` are mostly profitable
-- `N = 16` is the current main weak point
-- improving `N = 16` yields the largest expansion of the profitable range without reopening algorithm choice
-
-Recommended structural split:
-
-- keep one general odd-even implementation for arbitrary `N <= 16`
-- add a dedicated `segmentLen == 16` path with more static loop structure
-
-This is still odd-even sort, not a new sorting network family.
+- measured data shows `N = 2, 4, 8` are the current profitable region
+- repeated attempts to improve `N = 16` in-place did not justify the added code complexity
+- more `N = 16` specialization is not aligned with the current maintenance and design goal
 
 #### Stage C: Vector-friendly compare-exchange
 
@@ -482,6 +479,71 @@ Because the first `Reg` prototype was both incorrect and slower, the near-term o
 - evaluate register-friendly holding for short fixed rows
 - introduce more aggressive relayout only if profiling shows the current segment-major layout blocks further gains
 
+#### Stage D.1 Direct-SIMT compare-exchange result
+
+A direct SIMT version of `CompareExchangePairAcrossSegs(...)` has already been tried once and should currently be treated as a failed path.
+
+What was tried:
+
+- keep the current segment-major layout
+- keep the existing stable odd-even algorithm unchanged
+- SIMT-launch one helper for a fixed pair position
+- let each thread handle one or more segments:
+  - load `(left, right)` for its segment
+  - perform strict stable compare-exchange
+  - update local indices in place
+
+What happened:
+
+- the small-axis stable batched branch was confirmed to be selected
+- after enabling the direct SIMT helper, runtime failed with `ACL_ERROR_RT_PARAM_INVALID`
+- changing only the launch thread count did not solve the problem
+
+Current conclusion:
+
+- direct SIMT replacement of `CompareExchangePairAcrossSegs(...)` is not a good fit for the current implementation shape
+- this path should be reverted rather than tuned further in place
+
+#### Stage D.2 Why this direct-SIMT path is a poor fit
+
+The failure is not just a thread-count issue. The more important mismatch is structural.
+
+Reference SIMT patterns in the existing sort/rand kernels are typically:
+
+- linear-index traversal
+- one thread handles one or more logically contiguous items
+- the helper operates on large linear regions or scatter targets
+- the launch unit is a mature data-parallel kernel, not a tiny in-place sorting primitive
+
+The attempted small-axis SIMT helper differed in several important ways:
+
+- it operated on a strided segment-major layout
+- it performed in-place pairwise swaps rather than simple linear writes
+- it used SIMT for a very small compare-exchange primitive instead of a larger linear work unit
+- it passed a pair-offset view into UB rather than a naturally linear buffer base
+
+This is close enough to compile, but not close enough to assume runtime legality or performance viability.
+
+#### Stage D.3 Immediate strategy update after the direct-SIMT failure
+
+Do not continue polishing the current direct-SIMT `CompareExchangePairAcrossSegs(...)` experiment.
+
+Recommended action:
+
+- revert the direct-SIMT helper and return to the last stable scalar implementation
+- treat the result as evidence about implementation shape, not as proof that SIMT is useless overall
+
+The proper takeaway is:
+
+- SIMT may still be useful
+- but not when attached directly to the current strided in-place pair-swap primitive
+
+If SIMT is revisited later, the next candidate should look more like the repository’s mature SIMT patterns:
+
+- a more linear work unit
+- a more explicit packed/relayout stage before the SIMT phase
+- or a later-stage scatter/writeback style operation rather than direct in-place compare-exchange on the current layout
+
 ### 11.4 What Not To Change First
 
 At this stage, avoid doing all of the following at once:
@@ -514,10 +576,7 @@ Suggested intent of each helper:
   - becomes the main target for address and execution-order optimization
 - `ProcessGeneralOddEven(validSegs)`
   - keeps the generic path for arbitrary `N <= 16`
-- `ProcessLen16(validSegs)`
-  - provides a dedicated optimization target for `N = 16`
-
-This helper split is recommended before more aggressive vector or SIMT changes are introduced.
+This helper split remains useful, but the dedicated `ProcessLen16(validSegs)` style specialization should now be removed rather than expanded.
 
 ### 11.6 Stability Preservation During Optimization
 
