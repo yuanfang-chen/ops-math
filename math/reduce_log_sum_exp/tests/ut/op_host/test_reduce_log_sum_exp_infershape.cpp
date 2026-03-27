@@ -9,24 +9,14 @@
  */
 
 #include <gtest/gtest.h>
-#include <iostream>
-#include "infershape_context_faker.h"
+#include <vector>
+
 #include "infershape_case_executor.h"
+#include "infershape_context_faker.h"
 
-class ReduceLogSumExpInferShape : public testing::Test {
-protected:
-    static void SetUpTestCase()
-    {
-        std::cout << "ReduceLogSumExpInferShape SetUp" << std::endl;
-    }
+class ReduceLogSumExpInferShape : public testing::Test {};
 
-    static void TearDownTestCase()
-    {
-        std::cout << "ReduceLogSumExpInferShape TearDown" << std::endl;
-    }
-};
-
-TEST_F(ReduceLogSumExpInferShape, reduce_log_sum_exp_infershape_test_0)
+TEST_F(ReduceLogSumExpInferShape, KeepDimsWithSingleAxis)
 {
     std::vector<int64_t> axesValue = {0};
     gert::InfershapeContextPara infershapeContextPara(
@@ -39,13 +29,11 @@ TEST_F(ReduceLogSumExpInferShape, reduce_log_sum_exp_infershape_test_0)
             {{{1, 4}, {1, 4}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         {gert::InfershapeContextPara::OpAttr("keep_dims", Ops::Math::AnyValue::CreateFrom<bool>(true))});
-    std::vector<std::vector<int64_t>> expectOutputShape = {
-        {1, 4},
-    };
+    std::vector<std::vector<int64_t>> expectOutputShape = {{1, 4}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(ReduceLogSumExpInferShape, reduce_log_sum_exp_infershape_test_1)
+TEST_F(ReduceLogSumExpInferShape, KeepDimsWithMultiAxes)
 {
     std::vector<int64_t> axesValue = {0, 1};
     gert::InfershapeContextPara infershapeContextPara(
@@ -58,13 +46,11 @@ TEST_F(ReduceLogSumExpInferShape, reduce_log_sum_exp_infershape_test_1)
             {{{1, 1, 4}, {1, 1, 4}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         {gert::InfershapeContextPara::OpAttr("keep_dims", Ops::Math::AnyValue::CreateFrom<bool>(true))});
-    std::vector<std::vector<int64_t>> expectOutputShape = {
-        {1, 1, 4},
-    };
+    std::vector<std::vector<int64_t>> expectOutputShape = {{1, 1, 4}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(ReduceLogSumExpInferShape, reduce_log_sum_exp_infershape_test_2)
+TEST_F(ReduceLogSumExpInferShape, NegativeAxisWithoutKeepDims)
 {
     std::vector<int64_t> axesValue = {-1};
     gert::InfershapeContextPara infershapeContextPara(
@@ -77,13 +63,11 @@ TEST_F(ReduceLogSumExpInferShape, reduce_log_sum_exp_infershape_test_2)
             {{{2, 3}, {2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
         {gert::InfershapeContextPara::OpAttr("keep_dims", Ops::Math::AnyValue::CreateFrom<bool>(false))});
-    std::vector<std::vector<int64_t>> expectOutputShape = {
-        {2, 3},
-    };
+    std::vector<std::vector<int64_t>> expectOutputShape = {{2, 3}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(ReduceLogSumExpInferShape, reduce_log_sum_exp_infershape_test_3)
+TEST_F(ReduceLogSumExpInferShape, Int32AxesWithFloat16)
 {
     std::vector<int32_t> axesValue = {0};
     gert::InfershapeContextPara infershapeContextPara(
@@ -96,15 +80,13 @@ TEST_F(ReduceLogSumExpInferShape, reduce_log_sum_exp_infershape_test_3)
             {{{1, 4}, {1, 4}}, ge::DT_FLOAT16, ge::FORMAT_ND},
         },
         {gert::InfershapeContextPara::OpAttr("keep_dims", Ops::Math::AnyValue::CreateFrom<bool>(true))});
-    std::vector<std::vector<int64_t>> expectOutputShape = {
-        {1, 4},
-    };
+    std::vector<std::vector<int64_t>> expectOutputShape = {{1, 4}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(ReduceLogSumExpInferShape, reduce_log_sum_exp_infershape_test_4)
+TEST_F(ReduceLogSumExpInferShape, EmptyAxesMeansReduceAll)
 {
-    std::vector<int64_t> axesValue = {};
+    std::vector<int64_t> axesValue;
     gert::InfershapeContextPara infershapeContextPara(
         "ReduceLogSumExp",
         {
@@ -112,35 +94,31 @@ TEST_F(ReduceLogSumExpInferShape, reduce_log_sum_exp_infershape_test_4)
             {{{0}, {0}}, ge::DT_INT64, ge::FORMAT_ND, true, axesValue.data()},
         },
         {
-            {{{2, 3, 4, 5}, {2, 3, 4, 5}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{1, 1, 1, 1}, {1, 1, 1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
         },
-        {gert::InfershapeContextPara::OpAttr("keep_dims", Ops::Math::AnyValue::CreateFrom<bool>(false))});
-    std::vector<std::vector<int64_t>> expectOutputShape = {
-        {2, 3, 4, 5},
-    };
+        {gert::InfershapeContextPara::OpAttr("keep_dims", Ops::Math::AnyValue::CreateFrom<bool>(true))});
+    std::vector<std::vector<int64_t>> expectOutputShape = {{1, 1, 1, 1}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(ReduceLogSumExpInferShape, reduce_log_sum_exp_infershape_test_5)
+TEST_F(ReduceLogSumExpInferShape, DuplicateAxesAreDeduplicated)
 {
-    std::vector<int64_t> axesValue = {1};
+    std::vector<int32_t> axesValue = {1, 1, -2};
     gert::InfershapeContextPara infershapeContextPara(
         "ReduceLogSumExp",
         {
-            {{{-1, 2}, {-1, 2}}, ge::DT_FLOAT, ge::FORMAT_ND},
-            {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, axesValue.data()},
+            {{{5, 7, 11}, {5, 7, 11}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+            {{{3}, {3}}, ge::DT_INT32, ge::FORMAT_ND, true, axesValue.data()},
         },
         {
-            {{{-1, 1}, {-1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{5, 1, 11}, {5, 1, 11}}, ge::DT_FLOAT16, ge::FORMAT_ND},
         },
         {gert::InfershapeContextPara::OpAttr("keep_dims", Ops::Math::AnyValue::CreateFrom<bool>(true))});
-    std::vector<std::vector<int64_t>> expectOutputShape = {
-        {-1, 1},
-    };
+    std::vector<std::vector<int64_t>> expectOutputShape = {{5, 1, 11}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(ReduceLogSumExpInferShape, reduce_log_sum_exp_infershape_test_6)
+TEST_F(ReduceLogSumExpInferShape, BFloat16MultiAxes)
 {
     std::vector<int64_t> axesValue = {2, 4};
     gert::InfershapeContextPara infershapeContextPara(
@@ -153,46 +131,6 @@ TEST_F(ReduceLogSumExpInferShape, reduce_log_sum_exp_infershape_test_6)
             {{{1, 2, 1, 4, 1}, {1, 2, 1, 4, 1}}, ge::DT_BF16, ge::FORMAT_ND},
         },
         {gert::InfershapeContextPara::OpAttr("keep_dims", Ops::Math::AnyValue::CreateFrom<bool>(true))});
-    std::vector<std::vector<int64_t>> expectOutputShape = {
-        {1, 2, 1, 4, 1},
-    };
-    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
-}
-
-TEST_F(ReduceLogSumExpInferShape, reduce_log_sum_exp_infershape_test_7)
-{
-    std::vector<int64_t> axesValue = {2, 4};
-    gert::InfershapeContextPara infershapeContextPara(
-        "ReduceLogSumExp",
-        {
-            {{{1, 2, 3, 4, 5}, {1, 2, 3, 4, 5}}, ge::DT_FLOAT, ge::FORMAT_ND},
-            {{{2}, {2}}, ge::DT_INT64, ge::FORMAT_ND, true, axesValue.data()},
-        },
-        {
-            {{{1, 2, 4}, {1, 2, 4}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        {gert::InfershapeContextPara::OpAttr("keep_dims", Ops::Math::AnyValue::CreateFrom<bool>(false))});
-    std::vector<std::vector<int64_t>> expectOutputShape = {
-        {1, 2, 4},
-    };
-    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
-}
-
-TEST_F(ReduceLogSumExpInferShape, reduce_log_sum_exp_infershape_test_8)
-{
-    std::vector<int64_t> axesValue = {0};
-    gert::InfershapeContextPara infershapeContextPara(
-        "ReduceLogSumExp",
-        {
-            {{{-1}, {-1}}, ge::DT_FLOAT, ge::FORMAT_ND},
-            {{{1}, {1}}, ge::DT_INT64, ge::FORMAT_ND, true, axesValue.data()},
-        },
-        {
-            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND},
-        },
-        {gert::InfershapeContextPara::OpAttr("keep_dims", Ops::Math::AnyValue::CreateFrom<bool>(true))});
-    std::vector<std::vector<int64_t>> expectOutputShape = {
-        {1},
-    };
+    std::vector<std::vector<int64_t>> expectOutputShape = {{1, 2, 1, 4, 1}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }

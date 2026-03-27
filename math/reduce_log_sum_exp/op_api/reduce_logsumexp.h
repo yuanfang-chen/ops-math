@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -8,12 +8,13 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef OP_API_INC_LEVEL0_REDUCE_LOGSUMEXP_H
-#define OP_API_INC_LEVEL0_REDUCE_LOGSUMEXP_H
+#ifndef OP_API_INC_LEVEL0_REDUCE_LOGSUMEXP_H_
+#define OP_API_INC_LEVEL0_REDUCE_LOGSUMEXP_H_
+
 #include "opdev/op_executor.h"
 
 namespace l0op {
-const aclTensor *ReduceLogSumExp(const aclTensor *self, const aclIntArray *dim, bool keepDim, aclOpExecutor *executor);
-}
+const aclTensor* ReduceLogSumExp(const aclTensor* self, const aclIntArray* dim, bool keepDim, aclOpExecutor* executor);
+}  // namespace l0op
 
-#endif
+#endif  // OP_API_INC_LEVEL0_REDUCE_LOGSUMEXP_H_

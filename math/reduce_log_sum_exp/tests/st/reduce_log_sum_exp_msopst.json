@@ -1,0 +1,125 @@
+[
+  {
+    "case_name": "Test_ReduceLogSumExp_Host_001",
+    "op": "ReduceLogSumExp",
+    "st_mode": "pt_python_train",
+    "calc_expect_func_file": "__EXPECT_SCRIPT__:get_expect",
+    "input_desc": [
+      {
+        "name": "x",
+        "format": ["ND"],
+        "type": ["float16"],
+        "shape": [2, 3, 4],
+        "data_distribute": ["uniform"],
+        "value_range": [[-4.0, 4.0]]
+      },
+      {
+        "name": "axes",
+        "format": ["ND"],
+        "type": ["int64"],
+        "shape": [2],
+        "is_const": true,
+        "value": [1, 2],
+        "data_distribute": ["uniform"],
+        "value_range": [[0, 0]]
+      }
+    ],
+    "output_desc": [
+      {
+        "name": "y",
+        "format": ["ND"],
+        "type": ["float16"],
+        "shape": [2]
+      }
+    ],
+    "attr": [
+      {
+        "name": "keep_dims",
+        "type": "bool",
+        "value": false
+      }
+    ]
+  },
+  {
+    "case_name": "Test_ReduceLogSumExp_Host_002",
+    "op": "ReduceLogSumExp",
+    "st_mode": "pt_python_train",
+    "calc_expect_func_file": "__EXPECT_SCRIPT__:get_expect",
+    "input_desc": [
+      {
+        "name": "x",
+        "format": ["ND"],
+        "type": ["float32"],
+        "shape": [2, 3, 4, 5],
+        "data_distribute": ["uniform"],
+        "value_range": [[-8.0, 8.0]]
+      },
+      {
+        "name": "axes",
+        "format": ["ND"],
+        "type": ["int64"],
+        "shape": [2],
+        "is_const": true,
+        "value": [-1, 1],
+        "data_distribute": ["uniform"],
+        "value_range": [[0, 0]]
+      }
+    ],
+    "output_desc": [
+      {
+        "name": "y",
+        "format": ["ND"],
+        "type": ["float32"],
+        "shape": [2, 1, 4, 1]
+      }
+    ],
+    "attr": [
+      {
+        "name": "keep_dims",
+        "type": "bool",
+        "value": true
+      }
+    ]
+  },
+  {
+    "case_name": "Test_ReduceLogSumExp_Host_003",
+    "op": "ReduceLogSumExp",
+    "st_mode": "pt_python_train",
+    "calc_expect_func_file": "__EXPECT_SCRIPT__:get_expect",
+    "input_desc": [
+      {
+        "name": "x",
+        "format": ["ND"],
+        "type": ["float16"],
+        "shape": [3, 5, 7],
+        "data_distribute": ["uniform"],
+        "value_range": [[-6.0, 6.0]]
+      },
+      {
+        "name": "axes",
+        "format": ["ND"],
+        "type": ["int32"],
+        "shape": [1],
+        "is_const": true,
+        "value": [1],
+        "data_distribute": ["uniform"],
+        "value_range": [[0, 0]]
+      }
+    ],
+    "output_desc": [
+      {
+        "name": "y",
+        "format": ["ND"],
+        "type": ["float16"],
+        "shape": [3, 7]
+      }
+    ],
+    "attr": [
+      {
+        "name": "keep_dims",
+        "type": "bool",
+        "value": false
+      }
+    ]
+  }
+]
