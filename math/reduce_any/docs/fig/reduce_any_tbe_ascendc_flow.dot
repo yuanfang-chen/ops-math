@@ -1,0 +1,102 @@
+digraph ReduceAnyHostFlow {
+    graph [rankdir=TB, labelloc="t", nodesep="0.45", ranksep="0.65", splines=polyline, fontname="Noto Sans CJK SC"];
+    node [shape=box, style="rounded,filled", fillcolor="#F8FAFC", color="#475569", fontname="Noto Sans CJK SC", fontsize=10];
+    edge [color="#64748B", arrowsize=0.7, fontname="Noto Sans CJK SC", fontsize=9];
+
+    input [label="输入 x / axes / keep_dims"];
+    load_axes [label="NormalizeAxesFromTensor\n读取 axes tensor\n支持 int32 / int64"];
+    axes_empty [shape=diamond, style="filled", fillcolor="#FEF3C7", label="axes 是否为空"];
+    axes_copy [label="axes_num = 0\n后续编码为 copy 语义"];
+    normalize [label="负轴归一化到 [0, rank)"];
+    dedup [label="排序 + 去重\n生成 axes_info"];
+    infer_shape [label="InferReduceAnyOutputShape\nkeep_dims=true 保留归约维为 1\nkeep_dims=false 压缩归约维"];
+    build_meta [label="BuildMeta\n校验 rank / 维度非负\n安全乘得到 input_num"];
+    build_strides [label="反向构造 strides[]"];
+    build_masks [label="写入 axes[] / reduce_mask[]"];
+    no_reduce [shape=diamond, style="filled", fillcolor="#FEF3C7", label="axes_num == 0"];
+    copy_meta [label="output_num = input_num\nreduce_num = 1\nouter = 1, inner = input_num\npath_id = copy"];
+    reduce_meta [label="计算 output_num / reduce_num\nfirst_axis / last_axis / outer / inner"];
+    contiguous [shape=diamond, style="filled", fillcolor="#FEF3C7", label="reduce axes 是否连续"];
+    generic_init [label="初始 path_id = generic"];
+    inner_one [shape=diamond, style="filled", fillcolor="#FEF3C7", label="inner == 1"];
+    tail_init [label="初始 path_id = contiguous_tail"];
+    contiguous_init [label="初始 path_id = contiguous_generic"];
+    platform [label="读取硬件信息\nUB 可用大小 / ub_block_size / core_num"];
+
+    input -> load_axes -> axes_empty;
+    axes_empty -> axes_copy [label="是"];
+    axes_empty -> normalize [label="否"];
+    normalize -> dedup -> infer_shape;
+    axes_copy -> infer_shape;
+    infer_shape -> build_meta -> build_strides -> build_masks -> no_reduce;
+    no_reduce -> copy_meta [label="是"];
+    no_reduce -> reduce_meta [label="否"];
+    reduce_meta -> contiguous;
+    contiguous -> generic_init [label="否"];
+    contiguous -> inner_one [label="是"];
+    inner_one -> tail_init [label="是"];
+    inner_one -> contiguous_init [label="否"];
+    copy_meta -> platform;
+    generic_init -> platform;
+    tail_init -> platform;
+    contiguous_init -> platform;
+
+    subgraph cluster_tile {
+        label="tile 搜索、fast path 判定与回退";
+        style="rounded,dashed";
+        color="#94A3B8";
+
+        path_kind [shape=diamond, style="filled", fillcolor="#DBEAFE", label="当前 path_id"];
+        tail_candidates [label="BuildTileCandidates(max_reduce)\n枚举 reduce_tile 候选"];
+        tail_rows [label="对 rows_tile 做二分搜索"];
+        tail_fit [label="FitsTailTile\nQueryReduceAnyTmpSize(AR)\nsrc + dst + tmp + safety <= UB"];
+        tail_found [shape=diamond, style="filled", fillcolor="#FEF3C7", label="找到可行 tail tile"];
+        tail_record [label="记录 tail_rows_tile /\ntail_reduce_tile / tail_tmp_size"];
+        fallback [label="回退到 generic"];
+
+        contiguous_gate [shape=diamond, style="filled", fillcolor="#FEF3C7", label="inner >= ub_block_size"];
+        contiguous_candidates [label="BuildTileCandidates(max_inner)\n枚举 inner_tile 候选"];
+        contiguous_reduce [label="对 reduce_tile 做二分搜索"];
+        contiguous_fit [label="FitsGenericTile\nQueryReduceAnyTmpSize(RA)\nsrc + dst + tmp + safety <= UB"];
+        contiguous_found [shape=diamond, style="filled", fillcolor="#FEF3C7", label="找到可行 generic tile"];
+        contiguous_record [label="记录 generic_inner_tile /\ngeneric_reduce_tile / generic_tmp_size"];
+
+        vector_gate [shape=diamond, style="filled", fillcolor="#FEF3C7", label="inner >= ub_block_size"];
+        vector_pick [label="BuildTileCandidates(max_inner)\n选择首个 FitsGenericVectorTile 的 inner_tile"];
+        scalar_generic [label="保留标量 generic"];
+        vector_record [label="记录 generic_inner_tile\ngeneric_reduce_tile = 1"];
+
+        platform -> path_kind;
+        path_kind -> tail_candidates [label="contiguous_tail"];
+        tail_candidates -> tail_rows -> tail_fit -> tail_found;
+        tail_found -> tail_record [label="是"];
+        tail_found -> fallback [label="否"];
+
+        path_kind -> contiguous_gate [label="contiguous_generic"];
+        contiguous_gate -> fallback [label="否"];
+        contiguous_gate -> contiguous_candidates [label="是"];
+        contiguous_candidates -> contiguous_reduce -> contiguous_fit -> contiguous_found;
+        contiguous_found -> contiguous_record [label="是"];
+        contiguous_found -> fallback [label="否"];
+
+        path_kind -> vector_gate [label="generic"];
+        fallback -> vector_gate;
+        vector_gate -> vector_pick [label="是"];
+        vector_gate -> scalar_generic [label="否"];
+        vector_pick -> vector_record;
+    }
+
+    work_items [label="按 input_num 或 output_num\n估算 work_items"];
+    cache_lines [label="按 64B cache line\n折算 work_cache_lines"];
+    block_dim [label="SelectBlockDim\nblock_dim = min(core_num, work_cache_lines)"];
+    fill_tiling [label="FillTilingData\npath_id / block_dim / dims / strides /\naxes / reduce_mask / tile"];
+    set_launch [label="SetTilingKey + SetBlockDim"];
+    runtime [label="runtime 下发\ntiling_data / blockDim / kernel 参数"];
+
+    platform -> work_items [style=dashed, label="copy path"];
+    tail_record -> work_items;
+    contiguous_record -> work_items;
+    scalar_generic -> work_items;
+    vector_record -> work_items;
+    work_items -> cache_lines -> block_dim -> fill_tiling -> set_launch -> runtime;
+}

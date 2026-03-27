@@ -1,0 +1,158 @@
+digraph ReduceAnyKernelFlow {
+    graph [rankdir=TB, labelloc="t", nodesep="0.45", ranksep="0.65", splines=polyline, fontname="Noto Sans CJK SC"];
+    node [shape=box, style="rounded,filled", fillcolor="#F8FAFC", color="#475569", fontname="Noto Sans CJK SC", fontsize=10];
+    edge [color="#64748B", arrowsize=0.7, fontname="Noto Sans CJK SC", fontsize=9];
+
+    entry [label="Kernel 入口 reduce_any"];
+    tiling [label="REGISTER_TILING_DEFAULT\nGET_TILING_DATA_WITH_STRUCT"];
+    init [label="KernelReduceAny::Init"];
+    meta [label="读取 path_id / rank / axes_num /\nouter / inner / reduce_num / tile 参数"];
+    arrays [label="复制 dims[] / strides[] /\naxes[] / reduce_mask[]"];
+    reduce_arrays [label="构造 reduce_dims[] / reduce_strides[]"];
+    bind [label="绑定 x_gm / y_gm"];
+    work_range [label="按 64B cache line\n计算本核 work_begin / work_end"];
+    alloc [label="InitLocalBuffers\n按 path 申请 src / dst / tmp buffer"];
+    has_work [shape=diamond, style="filled", fillcolor="#FEF3C7", label="本核是否有工作"];
+    no_work [label="return"];
+    dispatch [shape=diamond, style="filled", fillcolor="#FEF3C7", label="路径与空归约判定"];
+    copy_path [label="ProcessCopy\n逐元素 x -> y"];
+    empty_path [label="ProcessEmptyReduce\n逐输出写 0"];
+    tail_entry [label="进入 ProcessContiguousTail"];
+    contiguous_entry [label="进入 ProcessContiguousGeneric"];
+    generic_entry [label="进入 ProcessGeneric"];
+    done [label="当前 path 完成"];
+
+    entry -> tiling -> init -> meta -> arrays -> reduce_arrays -> bind -> work_range -> alloc -> has_work;
+    has_work -> no_work [label="否"];
+    has_work -> dispatch [label="是"];
+    dispatch -> copy_path [label="copy"];
+    dispatch -> empty_path [label="reduce_num == 0"];
+    dispatch -> tail_entry [label="contiguous_tail"];
+    dispatch -> contiguous_entry [label="contiguous_generic"];
+    dispatch -> generic_entry [label="generic"];
+    copy_path -> done;
+    empty_path -> done;
+
+    subgraph cluster_buffer {
+        label="UB 初始化细节";
+        style="rounded,dashed";
+        color="#94A3B8";
+
+        buf_tail [shape=diamond, style="filled", fillcolor="#DBEAFE", label="path_id == contiguous_tail"];
+        buf_tail_alloc [label="src = rows_tile * align(reduce_tile)\ndst = align(rows_tile) * 2\ntmp = tail_tmp_size"];
+        buf_contiguous [shape=diamond, style="filled", fillcolor="#DBEAFE", label="path_id == contiguous_generic"];
+        buf_contiguous_alloc [label="src = reduce_tile * align(inner_tile)\ndst = align(inner_tile) * 2\ntmp = generic_tmp_size"];
+        buf_vector [shape=diamond, style="filled", fillcolor="#DBEAFE", label="generic 向量条件满足"];
+        buf_vector_alloc [label="src = align(inner_tile)\ndst = align(inner_tile)"];
+        buf_scalar [label="标量 generic\n不额外申请 tile buffer"];
+
+        alloc -> buf_tail;
+        buf_tail -> buf_tail_alloc [label="是"];
+        buf_tail -> buf_contiguous [label="否"];
+        buf_contiguous -> buf_contiguous_alloc [label="是"];
+        buf_contiguous -> buf_vector [label="否"];
+        buf_vector -> buf_vector_alloc [label="是"];
+        buf_vector -> buf_scalar [label="否"];
+    }
+
+    subgraph cluster_tail {
+        label="连续 tail 归约";
+        style="rounded,dashed";
+        color="#94A3B8";
+
+        tail_small [shape=diamond, style="filled", fillcolor="#FEF3C7", label="reduce_num < 32"];
+        tail_small_reduce [label="逐行 ReduceContiguousRowSmall"];
+        tail_rows [label="按 rows_tile 遍历输出行块"];
+        tail_zero [label="FillZeros(accum)"];
+        tail_loop [label="按 reduce_tile 遍历归约段"];
+        tail_copy [label="CopyGmRowsToLocalPad"];
+        tail_pattern [label="ReduceAny Pattern::AR"];
+        tail_accum [label="ReduceOrAccumulate"];
+        tail_store [label="CopyLocalToGm"];
+
+        tail_entry -> tail_small;
+        tail_small -> tail_small_reduce [label="是"];
+        tail_small -> tail_rows [label="否"];
+        tail_rows -> tail_zero -> tail_loop -> tail_copy -> tail_pattern -> tail_accum -> tail_loop;
+        tail_loop -> tail_store [label="当前行块结束"];
+        tail_small_reduce -> done;
+        tail_store -> done;
+    }
+
+    subgraph cluster_contiguous_generic {
+        label="连续 generic 归约";
+        style="rounded,dashed";
+        color="#94A3B8";
+
+        cg_loop [label="while out_index < work_end"];
+        cg_index [label="计算 outer_index / inner_offset / cur_inner"];
+        cg_boundary [label="use_rowwise_boundary_or = cur_inner != inner"];
+        cg_zero [label="FillZeros(accum)"];
+        cg_reduce_loop [label="按 reduce_tile 遍历归约段"];
+        cg_copy [label="CopyGmRowsToLocalPad"];
+        cg_hit_boundary [shape=diamond, style="filled", fillcolor="#FEF3C7", label="是否命中 inner 边界"];
+        cg_ra [label="ReduceAny Pattern::RA"];
+        cg_accum [label="ReduceOrAccumulate"];
+        cg_rowwise [label="逐行 OrRowToAccum"];
+        cg_store [label="CopyLocalToGm\nout_index += cur_inner"];
+
+        contiguous_entry -> cg_loop -> cg_index -> cg_boundary -> cg_zero -> cg_reduce_loop -> cg_copy -> cg_hit_boundary;
+        cg_hit_boundary -> cg_ra [label="否"];
+        cg_hit_boundary -> cg_rowwise [label="是"];
+        cg_ra -> cg_accum -> cg_reduce_loop;
+        cg_rowwise -> cg_reduce_loop;
+        cg_reduce_loop -> cg_store [label="当前输出段结束"];
+        cg_store -> done;
+    }
+
+    subgraph cluster_generic {
+        label="非连续 generic 归约";
+        style="rounded,dashed";
+        color="#94A3B8";
+
+        generic_vector_gate [shape=diamond, style="filled", fillcolor="#FEF3C7", label="inner >= 32 且\ngeneric_inner_tile >= 32"];
+        generic_scalar_gate [shape=diamond, style="filled", fillcolor="#FEF3C7", label="inner > 1"];
+
+        gv_loop [label="while out_index < work_end"];
+        gv_index [label="计算 inner_offset / group_begin /\ngroup_base / cur_inner"];
+        gv_zero [label="FillZeros(accum)"];
+        gv_reduce [label="ReduceGenericTileByBase"];
+        gv_enumerate [label="多轴里程表枚举 reduce_indices"];
+        gv_copy [label="CopyGmToLocal 当前 inner 段"];
+        gv_accum [label="ReduceOrAccumulate"];
+        gv_store [label="CopyLocalToGm\nout_index += cur_inner"];
+
+        gs_group [label="按输出组遍历 cur_inner"];
+        gs_base [label="group_base = BuildBaseOffset(group_begin)"];
+        gs_one_by_base [label="对组内每个元素调用\nReduceGenericOneByBase"];
+        gs_write [label="写 y"];
+
+        g1_one [label="逐输出调用 ReduceGenericOne(out_index)"];
+        g1_base [label="内部先 BuildBaseOffset"];
+        g1_axes [shape=diamond, style="filled", fillcolor="#FEF3C7", label="axes_num"];
+        g1_axis1 [label="ReduceOneAxisByBase"];
+        g1_axis2 [label="ReduceTwoAxesByBase"];
+        g1_prefix [label="ReduceGenericPrefixByBase\n前缀轴里程表枚举\n最后两轴短路 OR"];
+        g1_write [label="写 y"];
+
+        generic_entry -> generic_vector_gate;
+        generic_vector_gate -> gv_loop [label="是"];
+        generic_vector_gate -> generic_scalar_gate [label="否"];
+
+        gv_loop -> gv_index -> gv_zero -> gv_reduce -> gv_enumerate -> gv_copy -> gv_accum -> gv_enumerate;
+        gv_enumerate -> gv_store [label="当前输出段结束"];
+        gv_store -> done;
+
+        generic_scalar_gate -> gs_group [label="是"];
+        generic_scalar_gate -> g1_one [label="否"];
+        gs_group -> gs_base -> gs_one_by_base -> gs_write -> done;
+        g1_one -> g1_base -> g1_axes;
+        g1_axes -> g1_axis1 [label="1"];
+        g1_axes -> g1_axis2 [label="2"];
+        g1_axes -> g1_prefix [label=">= 3"];
+        g1_axis1 -> g1_write;
+        g1_axis2 -> g1_write;
+        g1_prefix -> g1_write;
+        g1_write -> done;
+    }
+}
