@@ -19,6 +19,8 @@ constexpr uint32_t MAX_VECTOR_TILE_ELEMS = 4096;
 constexpr uint64_t MIDDLE_SMALL_WORKSPACE_MAX_OUTPUT = 1024;
 constexpr uint32_t GENERIC_TAIL_FINE_GRAIN_MIN_REDUCE_ELEMS = 64;
 constexpr uint32_t GENERIC_TAIL_FINE_GRAIN_MIN_CHUNK_ELEMS = 5;
+constexpr uint32_t PREFIX_STREAM_FINE_GRAIN_MIN_REDUCE_ELEMS = 128;
+constexpr uint32_t PREFIX_STREAM_FINE_GRAIN_MIN_CHUNK_ELEMS = 4;
 constexpr uint32_t TILING_KEY_CONTIGUOUS_SMALL = 1;
 constexpr uint32_t TILING_KEY_CONTIGUOUS_STREAM = 2;
 constexpr uint32_t TILING_KEY_GENERIC_TAIL = 3;
@@ -329,6 +331,10 @@ static ge::graphStatus TilingFunc(gert::TilingContext *context)
         tilingKey == detail::TILING_KEY_GENERIC_TAIL &&
         reduceElems >= detail::GENERIC_TAIL_FINE_GRAIN_MIN_REDUCE_ELEMS &&
         outputElems >= static_cast<uint64_t>(cacheLineElems) * 2ULL;
+    const bool usePrefixFineGrainedParallel =
+        tilingKey == detail::TILING_KEY_PREFIX_STREAM &&
+        reduceElems >= detail::PREFIX_STREAM_FINE_GRAIN_MIN_REDUCE_ELEMS &&
+        outputElems >= static_cast<uint64_t>(cacheLineElems) * 2ULL;
 
     const uint64_t coreWorkElems = outputElems;
     uint32_t usedCoreNum =
@@ -352,6 +358,12 @@ static ge::graphStatus TilingFunc(gert::TilingContext *context)
                 // generic-tail 标量路径每个输出的规约深度较大时，计算量远高于写回量，
                 // 允许把每核输出块进一步压到 5 个元素，避免被 cache line 对齐约束错误压成单核。
                 if (chunkElems >= detail::GENERIC_TAIL_FINE_GRAIN_MIN_CHUNK_ELEMS) {
+                    break;
+                }
+            } else if (usePrefixFineGrainedParallel) {
+                // 前缀规约的每个输出同样彼此独立，且深规约时单输出计算量明显高于写回量，
+                // 允许使用更细粒度的输出切分，避免被 cache line 对齐门槛压成单核。
+                if (chunkElems >= detail::PREFIX_STREAM_FINE_GRAIN_MIN_CHUNK_ELEMS) {
                     break;
                 }
             } else if (chunkAligned && enoughOutput && enoughReduce) {
