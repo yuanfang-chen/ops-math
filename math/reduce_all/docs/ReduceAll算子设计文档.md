@@ -65,15 +65,11 @@
 - 当前 Ascend C 直接保留布尔 `0/1` 语义，在连续路径上使用 `ReduceAll + And`
 - 当前 Ascend C 显式划分 `copy / contiguous_tail / contiguous_generic / generic` 四条路径，便于控制性能与泛化取舍
 
-##### 1.2.2.3 TBE / Ascend C 实现流程图
+##### 1.2.2.3 TBE 算子实现流程图
 
 TBE 流程图：
 
 ![ReduceAll TBE 流程图](assets/reduce_all_tbe_flow.svg)
-
-Ascend C 流程图：
-
-![ReduceAll AscendC 流程图](assets/reduce_all_ascendc_flow.svg)
 
 ## 二、需求分析
 
@@ -123,19 +119,20 @@ Ascend C 流程图：
 Host 侧原型注册的关键代码如下：
 
 ```cpp
-static const std::vector<ge::DataType> dataType = {ge::DT_BOOL, ge::DT_BOOL};
-static const std::vector<ge::Format> format = {ge::FORMAT_ND, ge::FORMAT_ND};
-static const std::vector<ge::DataType> axesDataType = {ge::DT_INT32, ge::DT_INT64};
+static const std::vector<ge::DataType> kDataTypes = {ge::DT_BOOL, ge::DT_BOOL};
+static const std::vector<ge::Format> kFormats = {ge::FORMAT_ND, ge::FORMAT_ND};
+static const std::vector<ge::DataType> kAxesDataTypes = {ge::DT_INT32, ge::DT_INT64};
 
-this->Input("x").ParamType(REQUIRED).DataType(dataType).Format(format).UnknownShapeFormat(format);
+this->Input("x").ParamType(REQUIRED).DataType(kDataTypes).Format(kFormats).UnknownShapeFormat(kFormats);
 this->Input("axes")
     .ParamType(REQUIRED)
     .ValueDepend(OPTIONAL)
-    .DataType(axesDataType)
-    .Format(format)
-    .UnknownShapeFormat(format);
-this->Output("y").ParamType(REQUIRED).DataType(dataType).Format(format).UnknownShapeFormat(format);
+    .DataType(kAxesDataTypes)
+    .Format(kFormats)
+    .UnknownShapeFormat(kFormats);
+this->Output("y").ParamType(REQUIRED).DataType(kDataTypes).Format(kFormats).UnknownShapeFormat(kFormats);
 this->Attr("keep_dims").AttrType(OPTIONAL).Bool(false);
+this->AICore().AddConfig("ascend950");
 ```
 
 图模式原型定义的关键代码如下：
@@ -262,7 +259,13 @@ Kernel 初始化阶段会恢复如下元信息：
 
 之后根据 `path_id` 进入 `copy / contiguous_tail / contiguous_generic / generic` 四条路径之一。
 
-##### 3.2.2.2 各执行路径说明
+##### 3.2.2.2 AscendC 实现流程图
+
+Ascend C 流程图：
+
+![ReduceAll AscendC 流程图](assets/reduce_all_ascendc_flow.svg)
+
+流程图中各路径的执行含义如下：
 
 `copy` 路径：
 
@@ -290,7 +293,26 @@ Kernel 初始化阶段会恢复如下元信息：
 - 一旦读到 `0` 就提前退出
 - 以泛化正确性优先
 
-##### 3.2.2.3 generic path 轻量优化
+##### 3.2.2.3 AscendC 实现流程图与 TBE 流程差异分析
+
+当前 Ascend C 实现与内置 TBE 流程的主要差异点如下：
+
+- 路径划分方式不同
+  - TBE 更偏向统一的动态 reduce 表达；当前 Ascend C 在 host 侧显式拆成 `copy / contiguous_tail / contiguous_generic / generic` 四条路径，以便分别优化空轴、连续轴和泛化轴场景。
+- 空轴处理方式更直接
+  - TBE 流程中空轴仍表现为通用 reduce 语义的一种特例；当前 Ascend C 显式将 `axes=[]` 落到 `copy path`，把无归约场景的固定开销压低。
+- 连续归约路径的性能取向更强
+  - 当前 Ascend C 对 `inner == 1` 的连续归约单独抽出 `contiguous_tail` 热路径，并围绕连续搬运、分块归并和 UB 使用做专门 tiling。
+- 非连续轴路径的泛化策略不同
+  - TBE 倾向于继续走统一 reduce 语义；当前 Ascend C 在 `generic path` 中显式维护 `base_offset + reduce_indices`，并用压紧后的维度/步长结构减少高 rank 非连续归约的索引开销。
+
+产生上述差异的原因是：
+
+- 社区任务实现需要同时兼顾提交面结构规范、正确性、性能和模板实例规模控制。
+- `ReduceAll` 的热点场景集中在连续归约，因此需要将热路径和泛化路径分开处理。
+- 当前提交面对 `BOOL + ND` 的支持范围较窄，适合通过显式路径划分获得更稳定的性能收益。
+
+##### 3.2.2.4 kernel 侧补充优化
 
 本轮针对 `generic` 路径补充的轻量优化点为：
 
@@ -309,42 +331,105 @@ Kernel 初始化阶段会恢复如下元信息：
 - `op_graph/` 已同时具备 proto 与 graph infer
 - `tests/` 保留 `ut / st` 入口，满足社区仓最小提交面要求
 
-## 四、测试验证与结论
+### 3.3 支持硬件
 
-### 4.1 正确性与泛化覆盖
+当前 `ReduceAll` 提交面的支持硬件口径如下：
 
-本地独立工程已经完成以下验证：
+- 提交面以 `ops-math` 目录中的 `ascend950` 使能配置为准。
+- [CMakeLists.txt](../CMakeLists.txt) 当前设置 `SUPPORT_COMPUTE_UNIT "ascend950"`，与当前提交仓目录组织保持一致。
+- 本地独立工程的开发与性能验证环境为 `Ascend 910B3`，该环境主要用于开发阶段的正确性与性能评估，不改变提交面的目标硬件口径。
 
-- `op_host / op_kernel / op_api` 脚手架验证
-- `aclnn` eager smoke
-- 固定 correctness case
-- 随机泛化 case
-- `rank=25` 高 rank 泛化
-- `>8` 维、零归约轴、NPU fastpath 固定回归
-- 图模式固定样例
-- 非法输入拦截
+若后续《算子任务书》要求扩展到更多硬件，则需要同步补充对应硬件配置、构建验证与回归结果。
 
-### 4.2 最新性能口径
+### 3.4 算子约束限制
 
-最近一轮本地 `RUN_E2E=1 ./runtests.sh` 汇总如下：
+当前 Ascend C 提交面的约束限制如下：
 
-- 样本数：`20`
-- 平均耗时：`0.031 ms`
-- 中位数：`0.037 ms`
-- 最小值：`0.005 ms`
-- 最大值：`0.047 ms`
+- 当前只支持输入 `x: BOOL, ND`
+- 当前只支持 `axes: INT32 / INT64, ND`
+- 当前输出固定为 `y: BOOL, ND`
+- 当前最大 `rank` 约束为 `25`
+- 当前不扩展 `ReduceAllD` 等其他变体
+- 当前支持负轴归一化，但重复轴会在 host 侧直接报错
+- 当前 `axes=[]` 走 `copy path`，输出与输入保持一致
+- 当前性能优化主要集中在连续归约路径；非连续轴和运行时轴场景优先保证语义正确与性能稳定
 
-可比基线样本的 `custom / TBE` 比值摘要如下：
+## 四、特性交叉分析
 
-- 平均：`0.575`
-- `p90`：`0.925`
-- 最差：`0.934`
+### 4.1 动态 shape / 动态 rank / 动态 axes 交叉
 
-补充定向 case：
+`ReduceAll` 当前在动态特性交叉上的处理原则如下：
 
-- `fixed15` 的 `rank=25` 交错归约 generic-path 在 NPU 上平均 `0.045 ms`
+- 动态 shape、动态 rank、动态 axes 均保持使能
+- 当 `axes` 可在 host 侧提前解析时，优先根据连续性选择 `contiguous_tail` 或 `contiguous_generic`
+- 当 `axes` 只能在运行时确定，或连续性无法静态判定时，统一回退到 `generic path`
+- `InferShape` 与 `graph infer` 分别负责 shape 传播与 dtype 闭环，避免 `aclnn` 与图模式出现行为分叉
 
-### 4.3 当前风险与后续优化方向
+上述交叉策略的目标是：
+
+- 热路径场景优先保性能
+- 复杂动态场景优先保正确性
+- 将 host 侧的规范化逻辑集中，避免 kernel 侧重复承担非法参数判断
+
+### 4.2 keep_dims / 空轴 / 负轴 / 重复轴 交叉
+
+和算子语义强相关的特性交叉点如下：
+
+- `keep_dims=false`
+  - 输出 shape 删除被归约维
+- `keep_dims=true`
+  - 输出 shape 保留被归约维且维度值置为 `1`
+- `axes=[]`
+  - 当前实现按 `copy path` 处理，输出 shape 与输入一致
+- 负轴
+  - 由 host 侧统一归一化到 `[0, rank)` 范围
+- 重复轴或越界轴
+  - 由 host 侧直接拦截并返回错误，不进入 kernel
+
+这部分特性交叉的处理结果已经在本地 correctness、泛化与非法输入样例中覆盖。
+
+## 五、可维可测分析
+
+### 5.1 精度标准 / 性能标准
+
+精度标准：
+
+- 结果精度要求是不低于内置 TBE，对 `ReduceAll` 而言即布尔结果完全一致。
+- 当前本地验证已覆盖固定 correctness case、随机泛化 case、`rank=25` 高 rank case、图模式固定样例与非法输入拦截。
+- 现有样例中未观察到与内置语义不一致的结果。
+
+性能标准：
+
+- 社区任务要求性能不低于 TBE。
+- 最近一轮本地 `RUN_E2E=1 ./runtests.sh` 汇总如下：
+  - 样本数：`20`
+  - 平均耗时：`0.031 ms`
+  - 中位数：`0.037 ms`
+  - 最小值：`0.005 ms`
+  - 最大值：`0.047 ms`
+- 可比基线样本的 `custom / TBE` 比值摘要如下：
+  - 平均：`0.575`
+  - `p90`：`0.925`
+  - 最差：`0.934`
+- 补充定向 case：
+  - `fixed15` 的 `rank=25` 交错归约 generic-path 在 NPU 上平均 `0.045 ms`
+
+从当前本地结果看，`ReduceAll` 已满足“精度不低于 TBE、性能不低于 TBE”的目标口径。
+
+### 5.2 兼容性分析
+
+当前兼容性分析如下：
+
+- 接口兼容性
+  - 已同时提供 `aclnnAll` 两段式调用入口和图模式 `REG_OP(ReduceAll)` 原型。
+- 语义兼容性
+  - 输入/输出 dtype、`keep_dims` 语义、负轴归一化和越界拦截均与内置 `ReduceAll` 设计边界对齐。
+- 动态特性兼容性
+  - 支持动态 shape、动态 rank 和动态 axes，但复杂动态场景会优先回退到 `generic path`。
+- 提交面兼容性
+  - 当前代码仓已经补齐 `README / docs / op_graph / tests` 等社区提交面要求的关键文件。
+
+### 5.3 当前风险与后续优化方向
 
 当前剩余风险和后续优化重点主要为：
 
@@ -356,5 +441,5 @@ Kernel 初始化阶段会恢复如下元信息：
 综上，当前 `ReduceAll` 已经具备：
 
 - 与内置 TBE 对齐的原型与语义边界
-- 社区任务设计文档所要求的背景、分析、原型和详细设计章节
+- 社区任务设计文档所要求的背景、分析、详细设计、特性交叉和可维可测章节
 - 可提交的本地正确性、性能与泛化验证基础
