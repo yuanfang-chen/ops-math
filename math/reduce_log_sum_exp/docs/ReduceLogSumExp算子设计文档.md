@@ -131,20 +131,26 @@ float16 路径回补常数 9
   - `register/tilingdata_base.h`
   - `tiling/platform/platform_ascendc.h`
 - CANN 编译工具链与标准 `build.sh`
-- `msopgen` 生成的 `op_api` 调用链
+- 手写 `op_api` 包装与 `opbuild` 自动生成的辅助调用链
 - 本地 PyTorch NPU extension 测试链路，仅用于自验证
 
 ### 2.2 内部模块划分
 
-- `MetaData/reduce_log_sum_exp.json`：原型定义
-- `op_host/reduce_log_sum_exp.cpp`：shape/dtype 推导、axes 规范化、tiling 与分核
+- `op_graph/reduce_log_sum_exp_proto.h`：图侧原型定义
+- `op_host/reduce_log_sum_exp_def.cpp`：算子定义与 AICore 配置注册
+- `op_host/reduce_log_sum_exp_infershape.cpp`：shape / dtype 推导
+- `op_host/arch35/reduce_log_sum_exp_tiling_arch35.cpp`：axes 规范化、tiling 与分核
+- `op_api/reduce_logsumexp.cpp`、`op_api/aclnn_logsumexp.cpp`：`aclnn` 两段式接口包装
 - `op_kernel/reduce_log_sum_exp.cpp`：Ascend C kernel 主实现
-- `Tests/`：当前 `op_api` 正确性与 profiling 脚手架
-- `testcases/`：`msopst`/kernel 测试脚手架生成入口
+- `examples/test_aclnn_logsumexp.cpp`：最小 `aclnn` 调用示例
+- `tests/ut/op_api/test_op.py`：正确性与 profiling 入口
+- `tests/ut/op_host/test_reduce_log_sum_exp_infershape.cpp`：Host infershape 单测
+- `tests/st/`：`msopst` 图模式 / Host 侧验证入口
+- `tests/ut/op_kernel/`：kernel 上板脚手架生成入口
 
 ### 2.3 算子原型与当前约束
 
-当前工程原型文件为 `reduce_log_sum_exp.json`，源工程路径为 `/workspace/ReduceLogSumExp/MetaData/reduce_log_sum_exp.json`，对外定义为：
+当前提交形态下，算子原型由 `op_graph/reduce_log_sum_exp_proto.h` 与 `op_host/reduce_log_sum_exp_def.cpp` 共同定义，对外接口为：
 
 - 输入：`x`、`axes`
 - 输出：`y`
@@ -158,38 +164,62 @@ float16 路径回补常数 9
 - 不涉及广播语义
 - 当前仍处于编码收敛阶段，设计文档先行，用于先发起设计评审
 
+### 2.4 与代码评审清单的对齐策略
+
+针对当前 `/workspace/代码评审清单.md` 中与工程形态最相关的条目，本算子设计按以下原则收敛：
+
+- `op_host` 拆分为 `def.cpp + infershape.cpp + arch35/tiling.cpp`。
+- 保留 `op_graph/reduce_log_sum_exp_proto.h`，使图侧原型与 `ops-math` 目录职责一致。
+- 根目录 `CMakeLists.txt` 按 `add_all_modules_sources(...)` 形式组织，不再带独立工程脚手架。
+- README 使用贡献仓标准格式，并补充贡献说明。
+- `cpp/h/py/sh` 文件统一补齐 2026 年 license 头。
+- 测试目录统一收敛到 `tests/ut/op_api`、`tests/ut/op_host`、`tests/ut/op_kernel`、`tests/st` 四层职责。
+
 ## 三、需求详细设计
 
 ### 3.1 使能方式
 
 当前采用标准 `aclnn` 两段式接口链路：
 
-1. `MetaData/reduce_log_sum_exp.json` 定义原型
-2. `build.sh / BuildInstall.sh` 生成并编译 `op_api`
-3. 测试侧通过 `Tests/extension/custom_op.cpp` 调用 `aclnnReduceLogSumExp`
-4. 图模式与更完整测试在后续代码分支继续补齐
+1. `op_graph/reduce_log_sum_exp_proto.h` 定义图侧原型
+2. `op_host/reduce_log_sum_exp_def.cpp` 注册算子定义和 AICore 配置
+3. `op_host/reduce_log_sum_exp_infershape.cpp`、`op_host/arch35/reduce_log_sum_exp_tiling_arch35.cpp` 负责 shape/dtype 推导和 tiling
+4. `op_api/reduce_logsumexp.cpp`、`op_api/aclnn_logsumexp.cpp` 提供 `aclnn` 两段式接口包装
+5. `examples/test_aclnn_logsumexp.cpp` 提供最小调用样例，`tests/ut/op_api/test_op.py` 负责正确性与 profiling
+6. 图模式验证通过 `tests/st/run_msopst_host.sh` 驱动
 
 ### 3.2 总体设计
 
 #### 3.2.1 Host 侧设计
 
-Host 主体文件为 `reduce_log_sum_exp.cpp`，源工程路径为 `/workspace/ReduceLogSumExp/op_host/reduce_log_sum_exp.cpp`。
+当前 Host 侧按贡献仓评审要求拆为三个文件：
+
+- `op_host/reduce_log_sum_exp_def.cpp`
+- `op_host/reduce_log_sum_exp_infershape.cpp`
+- `op_host/arch35/reduce_log_sum_exp_tiling_arch35.cpp`
 
 Host 侧承担以下职责：
 
-- 读取 `axes` tensor，并统一完成：
-  - 空 `axes` 语义展开为全维
-  - 负维归一化
-  - 重复维去重
-  - 排序
-- 解析输入 shape，生成：
-  - `rank`
-  - `input_dims`
-  - `input_strides`
-  - `total_numel`
-  - `reduce_count`
-  - `output_count`
-  - `outer_size / inner_size`
+- `def.cpp`
+  - 定义输入 / 输出 / 属性约束
+  - 注册动态 shape / 动态 rank 能力
+- `infershape.cpp`
+  - 根据 `axes` 和 `keep_dims` 推导输出 shape
+  - 保证输出 dtype 与输入 dtype 一致
+- `tiling.cpp`
+  - 读取 `axes` tensor，并统一完成：
+    - 空 `axes` 语义展开为全维
+    - 负维归一化
+    - 重复维去重
+    - 排序
+  - 解析输入 shape，生成：
+    - `rank`
+    - `input_dims`
+    - `input_strides`
+    - `total_numel`
+    - `reduce_count`
+    - `output_count`
+    - `outer_size / inner_size`
 - 根据归约模式选择 `mode_key`
 
 当前 host 将执行模式划分为三类：
@@ -231,7 +261,7 @@ Host 只在确有必要时申请 workspace：
 
 #### 3.2.2 Kernel 侧设计
 
-Kernel 主体文件为 `reduce_log_sum_exp.cpp`，源工程路径为 `/workspace/ReduceLogSumExp/op_kernel/reduce_log_sum_exp.cpp`，当前重点是先建立稳定、可扩展的数值路径。
+Kernel 主体文件为 `math/reduce_log_sum_exp/op_kernel/reduce_log_sum_exp.cpp`，当前重点是先建立稳定、可扩展的数值路径。
 
 核心实现点如下：
 
@@ -325,10 +355,11 @@ $$
 
 当前工程已具备：
 
-- `BuildInstall.sh`
-- `runtests.sh`
-- `Tests/` 下 `op_api` 正确性与 profiling 入口
-- `testcases/` 下 `host` / `kernel` 脚手架
+- `examples/test_aclnn_logsumexp.cpp` 最小调用样例
+- `tests/ut/op_api/test_op.py` 正确性与 profiling 入口
+- `tests/ut/op_host/test_reduce_log_sum_exp_infershape.cpp` Host shape/dtype 推导单测
+- `tests/st/` 下的图模式 / Host 侧 ST 入口
+- `tests/ut/op_kernel/` 下的 kernel 脚手架生成入口
 
 后续代码分支重点补齐：
 
@@ -341,8 +372,9 @@ $$
 
 `ReduceLogSumExp` 当前已经具备：
 
-- 原型定义
-- host 路径划分
+- 贡献仓目录形态下的原型定义
+- host 路径拆分与职责划分
+- `aclnn` 包装、最小调用示例与 Host 单测骨架
 - kernel 稳定数值主框架
 - 基础测试与 profiling 脚手架
 
