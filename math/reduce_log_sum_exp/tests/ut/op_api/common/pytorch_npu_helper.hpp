@@ -33,6 +33,7 @@
 
 
 #include "torch_npu/csrc/aten/NPUNativeFunctions.h"
+#include "torch_npu/csrc/core/npu/NPUFormat.h"
 #include "torch_npu/csrc/core/npu/NPUStream.h"
 #include "torch_npu/csrc/framework/OpCommand.h"
 #include "torch_npu/csrc/framework/interface/EnvVariables.h"
@@ -234,23 +235,18 @@ inline aclTensor *ConvertType(const at::Tensor &at_tensor) {
     return nullptr;
   }
   if (acl_data_type != ACL_STRING) {
-    storageDims.push_back(at_tensor.storage().nbytes() / itemsize);
+    if (at_tensor.device().type() == c10::DeviceType::PrivateUse1) {
+      const auto npuStorageDims = at_npu::native::get_npu_storage_sizes(at_tensor);
+      storageDims.insert(storageDims.end(), npuStorageDims.begin(), npuStorageDims.end());
+    }
+    if (storageDims.empty()) {
+      storageDims.push_back(at_tensor.storage().nbytes() / itemsize);
+    }
   }
 
-  const auto dimNum = at_tensor.sizes().size();
   aclFormat format = ACL_FORMAT_ND;
-  switch (dimNum) {
-    case 3:
-      format = ACL_FORMAT_NCL;
-      break;
-    case 4:
-      format = ACL_FORMAT_NCHW;
-      break;
-    case 5:
-      format = ACL_FORMAT_NCDHW;
-      break;
-    default:
-      format = ACL_FORMAT_ND;
+  if (at_tensor.device().type() == c10::DeviceType::PrivateUse1) {
+    format = static_cast<aclFormat>(at_npu::native::get_npu_format(at_tensor));
   }
 
   if (at_tensor.unsafeGetTensorImpl()->is_wrapped_number()) {

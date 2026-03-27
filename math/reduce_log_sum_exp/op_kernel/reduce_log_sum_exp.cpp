@@ -437,6 +437,13 @@ public:
     x_gm_.SetGlobalBuffer((__gm__ T *)x, tiling_data_->total_numel == 0U ? 1U : tiling_data_->total_numel);
     y_gm_.SetGlobalBuffer((__gm__ T *)y, tiling_data_->output_count == 0U ? 1U : tiling_data_->output_count);
 
+    const bool is_allreduce = tiling_data_->mode_key == optiling::kReduceLogSumExpModeAllReduce;
+    const bool is_last_axis =
+        tiling_data_->mode_key == optiling::kReduceLogSumExpModeConsecutive && tiling_data_->inner_size == 1U;
+    const bool is_inner_axis =
+        tiling_data_->mode_key == optiling::kReduceLogSumExpModeConsecutive && tiling_data_->inner_size > 1U;
+    const bool is_generic = tiling_data_->mode_key == optiling::kReduceLogSumExpModeGeneric;
+
     uint32_t align_elems = kAlignBytes / sizeof(T);
     tile_elems_ = kTargetInputTileBytes / sizeof(T);
     if (tile_elems_ < kMinTileElems) {
@@ -446,19 +453,25 @@ public:
     if (tile_elems_ < align_elems) {
       tile_elems_ = align_elems;
     }
+    if (is_inner_axis && tiling_data_->inner_size > 0U) {
+      uint64_t inner_tile_limit = MinU64(tiling_data_->inner_size, static_cast<uint64_t>(tile_elems_));
+      uint32_t tuned_tile_elems = AlignUpU32(static_cast<uint32_t>(inner_tile_limit), align_elems);
+      if (tuned_tile_elems < kMinTileElems) {
+        tuned_tile_elems = kMinTileElems;
+      }
+      if (tuned_tile_elems < align_elems) {
+        tuned_tile_elems = align_elems;
+      }
+      if (tuned_tile_elems < tile_elems_) {
+        tile_elems_ = tuned_tile_elems;
+      }
+    }
 
     work_elems_ =
         AlignUpU32(CeilDivU32(tile_elems_, kFp32ElemsPerRepeat) * 2U, kAlignBytes / sizeof(float));
     if (work_elems_ < kScalarBufElems) {
       work_elems_ = kScalarBufElems;
     }
-
-    const bool is_allreduce = tiling_data_->mode_key == optiling::kReduceLogSumExpModeAllReduce;
-    const bool is_last_axis =
-        tiling_data_->mode_key == optiling::kReduceLogSumExpModeConsecutive && tiling_data_->inner_size == 1U;
-    const bool is_inner_axis =
-        tiling_data_->mode_key == optiling::kReduceLogSumExpModeConsecutive && tiling_data_->inner_size > 1U;
-    const bool is_generic = tiling_data_->mode_key == optiling::kReduceLogSumExpModeGeneric;
 
     if (is_allreduce || is_last_axis || is_inner_axis || is_generic) {
       pipe_.InitBuffer(in_buf_, tile_elems_ * sizeof(T));

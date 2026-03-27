@@ -11,18 +11,81 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd -- "${SCRIPT_DIR}/../../.." && pwd)"
 TOOLKIT_ROOT="${ASCEND_HOME_DIR:-/usr/local/Ascend/ascend-toolkit/latest}"
+CUSTOM_INSTALL_ROOT="${CUSTOM_INSTALL_ROOT:-}"
 CUSTOM_ENV_FILE="${CUSTOM_ENV_FILE:-}"
-if [ -z "${CUSTOM_ENV_FILE}" ]; then
-    if [ -f "${PROJECT_ROOT}/install_out/bin/set_env.bash" ]; then
-        CUSTOM_ENV_FILE="${PROJECT_ROOT}/install_out/bin/set_env.bash"
-    else
-        CUSTOM_ENV_FILE="${PROJECT_ROOT}/install_out/vendors/customize_reduce_log_sum_exp/bin/set_env.bash"
+
+prepend_unique_path() {
+    local var_name="$1"
+    local path_value="$2"
+    if [ -z "${path_value}" ] || [ ! -d "${path_value}" ]; then
+        return
     fi
-fi
+    local current_value="${!var_name:-}"
+    case ":${current_value}:" in
+        *":${path_value}:"*) ;;
+        *)
+            if [ -n "${current_value}" ]; then
+                printf -v "${var_name}" '%s:%s' "${path_value}" "${current_value}"
+            else
+                printf -v "${var_name}" '%s' "${path_value}"
+            fi
+            export "${var_name}"
+            ;;
+    esac
+}
+
+discover_custom_install_root() {
+    if [ -n "${CUSTOM_INSTALL_ROOT}" ] && [ -d "${CUSTOM_INSTALL_ROOT}" ]; then
+        printf '%s\n' "${CUSTOM_INSTALL_ROOT}"
+        return
+    fi
+
+    local probe_root="${PROJECT_ROOT}"
+    while [ -n "${probe_root}" ] && [ "${probe_root}" != "/" ]; do
+        if [ -d "${probe_root}/install_out" ]; then
+            printf '%s\n' "${probe_root}/install_out"
+            return
+        fi
+        probe_root="$(dirname -- "${probe_root}")"
+    done
+
+    printf '%s\n' "${PROJECT_ROOT}/install_out"
+}
+
+discover_custom_env_file() {
+    if [ -n "${CUSTOM_ENV_FILE}" ] && [ -f "${CUSTOM_ENV_FILE}" ]; then
+        printf '%s\n' "${CUSTOM_ENV_FILE}"
+        return
+    fi
+    if [ -f "${CUSTOM_INSTALL_ROOT}/bin/set_env.bash" ]; then
+        printf '%s\n' "${CUSTOM_INSTALL_ROOT}/bin/set_env.bash"
+        return
+    fi
+    if [ -d "${CUSTOM_INSTALL_ROOT}/vendors" ]; then
+        find "${CUSTOM_INSTALL_ROOT}/vendors" -mindepth 3 -maxdepth 3 -path '*/bin/set_env.bash' | sort | head -n 1
+    fi
+}
+
+append_custom_runtime_paths() {
+    prepend_unique_path LD_LIBRARY_PATH "${CUSTOM_INSTALL_ROOT}/op_api/lib"
+    prepend_unique_path ASCEND_CUSTOM_OPP_PATH "${CUSTOM_INSTALL_ROOT}"
+    if [ ! -d "${CUSTOM_INSTALL_ROOT}/vendors" ]; then
+        return
+    fi
+    local vendor_root
+    while IFS= read -r vendor_root; do
+        [ -n "${vendor_root}" ] || continue
+        prepend_unique_path ASCEND_CUSTOM_OPP_PATH "${vendor_root}"
+        prepend_unique_path LD_LIBRARY_PATH "${vendor_root}/op_api/lib"
+    done < <(find "${CUSTOM_INSTALL_ROOT}/vendors" -mindepth 1 -maxdepth 1 -type d | sort)
+}
 
 prepare_env() {
     export ASCEND_CUSTOM_OPP_PATH="${ASCEND_CUSTOM_OPP_PATH:-}"
     export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}"
+    CUSTOM_INSTALL_ROOT="$(discover_custom_install_root)"
+    export CUSTOM_INSTALL_ROOT
+    CUSTOM_ENV_FILE="$(discover_custom_env_file)"
     mapfile -t _torch_runtime_libs < <(python3 - <<'PY'
 import os
 import torch
@@ -46,6 +109,7 @@ PY
         # shellcheck disable=SC1090
         source "${CUSTOM_ENV_FILE}"
     fi
+    append_custom_runtime_paths
 }
 
 build_wheel() {

@@ -11,6 +11,7 @@ import json
 import os
 import subprocess
 import sys
+from pathlib import Path
 from typing import Callable, Dict, List
 
 import torch
@@ -18,6 +19,26 @@ import torch_npu
 
 
 torch.npu.config.allow_internal_format = False
+
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+
+
+def discover_custom_install_root() -> Path:
+    env_root = os.environ.get("CUSTOM_INSTALL_ROOT", "")
+    if env_root:
+        env_path = Path(env_root).expanduser().resolve()
+        if env_path.is_dir():
+            return env_path
+
+    for probe_root in [PROJECT_ROOT, *PROJECT_ROOT.parents]:
+        candidate = probe_root / "install_out"
+        if candidate.is_dir():
+            return candidate.resolve()
+
+    return (PROJECT_ROOT / "install_out").resolve()
+
+
+CUSTOM_INSTALL_ROOT = discover_custom_install_root()
 
 
 CASE_DATA: Dict[str, Dict] = {
@@ -236,6 +257,41 @@ def load_custom_ops_lib():
     return importlib.import_module("custom_ops_lib")
 
 
+def discover_custom_runtime_dirs() -> List[str]:
+    runtime_dirs: List[str] = []
+    install_opapi = CUSTOM_INSTALL_ROOT / "op_api" / "lib"
+    if install_opapi.is_dir():
+        runtime_dirs.append(str(install_opapi.resolve()))
+    vendors_root = CUSTOM_INSTALL_ROOT / "vendors"
+    if vendors_root.is_dir():
+        for vendor_root in sorted(path for path in vendors_root.iterdir() if path.is_dir()):
+            runtime_dirs.append(str(vendor_root.resolve()))
+            vendor_opapi = vendor_root / "op_api" / "lib"
+            if vendor_opapi.is_dir():
+                runtime_dirs.append(str(vendor_opapi.resolve()))
+    return runtime_dirs
+
+
+def resolve_custom_opapi_library(custom_ops_lib) -> str:
+    resolver = getattr(custom_ops_lib, "resolve_logsumexp_opapi_library", None)
+    if resolver is None:
+        return ""
+    return str(resolver())
+
+
+def ensure_custom_opapi_loaded(custom_ops_lib) -> str:
+    resolved_lib = resolve_custom_opapi_library(custom_ops_lib)
+    if not resolved_lib:
+        raise RuntimeError("无法解析 aclnnLogSumExp 的实际提供库，请检查自定义算子运行环境")
+    if os.path.basename(resolved_lib) != "libcust_opapi.so":
+        raise RuntimeError(
+            "当前 custom backend 未命中自定义 libcust_opapi.so，"
+            f"实际解析到: {resolved_lib}。"
+            "请先正确安装/导出自定义算子 op_api 运行环境，再执行 profile 或 compare_tbe。"
+        )
+    return resolved_lib
+
+
 def calc_golden(x_cpu: torch.Tensor, axes: List[int], keep_dims: bool) -> torch.Tensor:
     normalized_axes = normalize_axes(axes, x_cpu.dim())
     if x_cpu.dim() == 0:
@@ -315,6 +371,9 @@ def run_custom_op(
 
 def run_correctness(spec: str) -> None:
     custom_ops_lib = load_custom_ops_lib()
+    resolved_lib = resolve_custom_opapi_library(custom_ops_lib)
+    if resolved_lib:
+        print(f"[环境] aclnnLogSumExp 当前解析库: {resolved_lib}")
     for case_name in select_cases(spec):
         cfg = CASE_DATA[case_name]
         print(
@@ -359,6 +418,8 @@ def measure_latency_ms(fn: Callable[[], torch.Tensor], warmup: int, iters: int) 
 def run_profile(spec: str) -> None:
     warmup = int(os.environ.get("WARMUP", "5"))
     custom_ops_lib = load_custom_ops_lib()
+    resolved_lib = ensure_custom_opapi_loaded(custom_ops_lib)
+    print(f"[环境] custom backend 使用: {resolved_lib}")
     for case_name in select_cases(spec):
         cfg = CASE_DATA[case_name]
         iters = int(os.environ.get("PROFILE_ITERS", str(cfg["profile_iters"])))
@@ -378,17 +439,14 @@ def run_profile(spec: str) -> None:
 def sanitize_builtin_env(env: Dict[str, str]) -> Dict[str, str]:
     clean_env = dict(env)
     clean_env.pop("ASCEND_CUSTOM_OPP_PATH", None)
-
-    custom_lib_dir = os.path.realpath(
-        os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "install_out", "op_api", "lib")
-    )
     ld_library_path = clean_env.get("LD_LIBRARY_PATH", "")
     if ld_library_path:
         clean_parts = []
+        custom_runtime_dirs = set(discover_custom_runtime_dirs())
         for part in ld_library_path.split(":"):
             if not part:
                 continue
-            if os.path.realpath(part) == custom_lib_dir:
+            if os.path.realpath(part) in custom_runtime_dirs:
                 continue
             clean_parts.append(part)
         clean_env["LD_LIBRARY_PATH"] = ":".join(clean_parts)
@@ -445,6 +503,8 @@ def run_compare_tbe_worker(backend: str, case_name: str, warmup: int, iters: int
 
     if backend == "custom":
         custom_ops_lib = load_custom_ops_lib()
+        resolved_lib = ensure_custom_opapi_loaded(custom_ops_lib)
+        print(f"[环境] custom backend 使用: {resolved_lib}")
         fn = lambda: run_custom_op(custom_ops_lib, x_npu, axes_cpu, cfg["axes"], cfg["keep_dims"])
     elif backend == "builtin":
         fn = lambda: run_builtin_tbe(x_npu, cfg["axes"], cfg["keep_dims"])

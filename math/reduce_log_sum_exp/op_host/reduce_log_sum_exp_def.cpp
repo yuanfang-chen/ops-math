@@ -42,9 +42,7 @@ public:
         this->Output("y").ParamType(REQUIRED).DataType(kDataType).UnknownShapeFormat(kFormat);
         this->Attr("keep_dims").AttrType(OPTIONAL).Bool(false);
 
-        OpAICoreConfig aicoreConfig;
-        aicoreConfig.DynamicCompileStaticFlag(true).DynamicRankSupportFlag(true).DynamicShapeSupportFlag(true);
-        this->AICore().AddConfig("ascend910b", aicoreConfig);
+        this->AICore().AddConfig("ascend910b");
     }
 };
 

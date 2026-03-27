@@ -102,10 +102,8 @@ static bool CheckDtypeValid(const aclTensor* self, const aclTensor* out)
 
 static bool CheckFormatValid(const aclTensor* self, const aclTensor* out)
 {
-    if (self->GetStorageFormat() != Format::FORMAT_ND || out->GetStorageFormat() != Format::FORMAT_ND) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "ReduceLogSumExp currently only supports ND format.");
-        return false;
-    }
+    (void)self;
+    (void)out;
     return true;
 }
 

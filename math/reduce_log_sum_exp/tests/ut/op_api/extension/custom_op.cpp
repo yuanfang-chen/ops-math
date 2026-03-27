@@ -12,6 +12,8 @@
 #include "../common/pytorch_npu_helper.hpp"
 
 #include <algorithm>
+#include <dlfcn.h>
+#include <string>
 #include <vector>
 
 using namespace at;
@@ -101,6 +103,29 @@ std::vector<int64_t> InferOutputShape(const at::Tensor &input, const std::vector
   }
   return out_shape;
 }
+
+at::Tensor EnsureNDTensor(const at::Tensor &tensor)
+{
+  if (tensor.device().type() != c10::DeviceType::PrivateUse1) {
+    return tensor;
+  }
+  if (at_npu::native::get_npu_format(tensor) == ACL_FORMAT_ND) {
+    return tensor;
+  }
+  return at_npu::native::npu_format_cast(tensor, ACL_FORMAT_ND);
+}
+
+std::string ResolveLogSumExpOpApiLibrary()
+{
+  void *func = GetOpApiFuncAddr("aclnnLogSumExp");
+  TORCH_CHECK(func != nullptr, "无法解析 aclnnLogSumExp 符号，请检查自定义算子运行环境");
+
+  Dl_info info {};
+  if (dladdr(func, &info) == 0 || info.dli_fname == nullptr) {
+    return {};
+  }
+  return std::string(info.dli_fname);
+}
 }  // namespace
 
 at::Tensor reduce_log_sum_exp_npu(const at::Tensor &input, const at::Tensor &axes, bool keep_dims = false)
@@ -121,9 +146,10 @@ at::Tensor reduce_log_sum_exp_npu(const at::Tensor &input, const at::Tensor &axe
   }
 
   at::IntArrayRef axes_ref(normalized_axes);
-  at::Tensor input_contiguous = input.is_contiguous() ? input : input.contiguous();
+  at::Tensor input_nd = EnsureNDTensor(input);
+  at::Tensor input_contiguous = input_nd.is_contiguous() ? input_nd : input_nd.contiguous();
   const auto out_shape = InferOutputShape(input_contiguous, normalized_axes, keep_dims);
-  at::Tensor result = at::empty(out_shape, input_contiguous.options());
+  at::Tensor result = at_npu::native::empty_with_format(out_shape, input_contiguous.options(), ACL_FORMAT_ND);
   EXEC_NPU_CMD(aclnnLogSumExp, input_contiguous, axes_ref, keep_dims, result);
   return result;
 }
@@ -141,4 +167,5 @@ TORCH_LIBRARY_IMPL(reduce_log_sum_exp_ops, PrivateUse1, m)
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m)
 {
   m.def("custom_op", &reduce_log_sum_exp_npu, "ReduceLogSumExp (NPU)");
+  m.def("resolve_logsumexp_opapi_library", &ResolveLogSumExpOpApiLibrary, "Resolve aclnnLogSumExp provider");
 }

@@ -275,12 +275,16 @@ static ge::graphStatus Tiling4ReduceLogSumExp(gert::TilingContext* context)
     if (taskCount < static_cast<uint64_t>(blockDim)) {
         blockDim = static_cast<uint32_t>(taskCount);
     }
-    if (modeKey == kReduceLogSumExpModeConsecutive && innerSize > 1U && reduceCount > 1U &&
+    if (modeKey == kReduceLogSumExpModeAllReduce || modeKey == kReduceLogSumExpModeGeneric) {
+        blockDim = 1U;
+    } else if (modeKey == kReduceLogSumExpModeConsecutive && innerSize > 1U && reduceCount > 1U &&
                outputCount <= 512U) {
         blockDim = 1U;
     } else if (modeKey == kReduceLogSumExpModeConsecutive && innerSize > 1U &&
-               outerSize < static_cast<uint64_t>(blockDim)) {
-        blockDim = FloorPow2U32(outerSize == 0U ? 1U : outerSize);
+               reduceCount > 1U) {
+        const uint64_t cappedOuterSize =
+            std::min<uint64_t>(outerSize == 0U ? 1U : outerSize, static_cast<uint64_t>(blockDim));
+        blockDim = FloorPow2U32(cappedOuterSize);
     }
     if (reduceCount == 1U && blockDim > 8U) {
         blockDim = 8U;
