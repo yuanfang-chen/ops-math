@@ -36,7 +36,7 @@ static inline bool IsAiCoreSupport(DataType inputDtype)
 {
     auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
     if (socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93 ||
-        socVersion == SocVersion::ASCEND910_95) {
+        socVersion == SocVersion::ASCEND950) {
         return CheckType(inputDtype, AICORE_DTYPE_SUPPORT_LIST_AFTER_910B);
     }
     return CheckType(inputDtype, AICORE_DTYPE_SUPPORT_LIST);
