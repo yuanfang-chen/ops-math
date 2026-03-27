@@ -19,6 +19,33 @@
 namespace Sort {
 using namespace AscendC;
 
+constexpr uint32_t SMALL_AXIS_SIMT_THREAD_NUM = 512U;
+constexpr uint32_t SMALL_AXIS_SIMT_MIN_SEGS = 32U;
+
+template <typename T, bool IsDescend>
+__simt_vf__ __aicore__ LAUNCH_BOUND(SMALL_AXIS_SIMT_THREAD_NUM) inline void SimtCompareExchangePairAcrossSegs(
+    __ubuf__ T *valueSegPtr, __ubuf__ uint16_t *idxSegPtr, uint32_t validSegs, uint32_t valueRowElems,
+    uint32_t idxRowElems)
+{
+    for (uint32_t seg = static_cast<uint32_t>(Simt::GetThreadIdx()); seg < validSegs;
+         seg += static_cast<uint32_t>(Simt::GetThreadNum())) {
+        __ubuf__ T *valueBase = valueSegPtr + seg * valueRowElems;
+        __ubuf__ uint16_t *idxBase = idxSegPtr + seg * idxRowElems;
+        T leftValue = valueBase[0];
+        T rightValue = valueBase[1];
+        bool needSwap = IsDescend ? (leftValue < rightValue) : (leftValue > rightValue);
+        if (!needSwap) {
+            continue;
+        }
+        valueBase[0] = rightValue;
+        valueBase[1] = leftValue;
+
+        uint16_t tmpIdx = idxBase[0];
+        idxBase[0] = idxBase[1];
+        idxBase[1] = tmpIdx;
+    }
+}
+
 template <typename T, typename OUT_IDX_T, bool IsDescend>
 class SortStableSmallAxisBatched {
 public:
@@ -209,6 +236,15 @@ __aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::Comp
 {
     __ubuf__ T *valueSegPtr = ((__ubuf__ T *)values_.GetPhyAddr()) + pairOffset;
     __ubuf__ uint16_t *idxSegPtr = ((__ubuf__ uint16_t *)indices_.GetPhyAddr()) + pairOffset;
+    if (validSegs >= SMALL_AXIS_SIMT_MIN_SEGS) {
+        if (blockIdx_ == 0U && pairOffset == 0U) {
+            AscendC::printf("[sort-small-axis-simt] enabled block=%u segLen=%u validSegs=%u threshold=%u\n",
+                blockIdx_, segmentLen_, validSegs, SMALL_AXIS_SIMT_MIN_SEGS);
+        }
+        Simt::VF_CALL<SimtCompareExchangePairAcrossSegs<T, IsDescend>>(Simt::Dim3(SMALL_AXIS_SIMT_THREAD_NUM),
+            valueSegPtr, idxSegPtr, validSegs, valueRowElems_, idxRowElems_);
+        return;
+    }
     uint32_t seg = 0;
     for (; seg + 3 < validSegs; seg += 4) {
         CompareExchangePair(valueSegPtr, idxSegPtr);

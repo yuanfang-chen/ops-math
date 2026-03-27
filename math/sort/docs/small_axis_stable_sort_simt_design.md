@@ -355,6 +355,127 @@ Recommended implementation direction for Stage C:
 - avoid decoupling value movement from index movement
 - introduce helper functions so that scalar and future vector forms share the same stability rule
 
+#### Stage C.1 Current status of `Reg` exploration
+
+`Reg`-based compare-select has already been explored once for the small-axis odd-even path.
+
+What was tried:
+
+- keep the current segment-major layout
+- gather one pair position across multiple segments into temporary contiguous scratch
+- use `Reg::Compare<int64_t, CMPMODE::GT/LT>` on values
+- reuse the same predicate for both:
+  - value `Reg::Select(...)`
+  - local-index `Reg::Select(...)`
+- scatter the updated values and indices back to the original layout
+
+Observed result from this direct main-path prototype:
+
+- compilation succeeded
+- runtime correctness was not preserved
+- performance became much worse, with measured latency increasing by about one order of magnitude
+
+Current conclusion:
+
+- a direct `scalar gather -> Reg compare/select -> scalar scatter` replacement is not acceptable as a main-path optimization
+- the failure mode is consistent with either:
+  - predicate-to-index application mismatch, or
+  - excessive gather/scatter overhead overwhelming any vector compare benefit
+
+Therefore, `Reg` work should continue only in controlled verification form first, not as a direct performance patch.
+
+#### Stage C.2 Why the first `Reg` prototype failed to qualify
+
+The main-path prototype was useful because it reduced uncertainty about API availability, but it did not satisfy the two required conditions for adoption:
+
+- exact semantic equivalence to the scalar stable compare-exchange
+- clear performance benefit for the target `int64, N = 16` cases
+
+The likely problem areas are now more focused:
+
+- the current value path uses `int64` compare with B64 register traits
+- the index path uses `uint16` local indices
+- compilation success does not prove that the predicate consumes lanes identically between these two paths
+- even if the predicate is correct, the current layout forces scalar gather and scalar scatter around the `Reg` core
+
+This means the next verification step must answer a narrower question first:
+
+- does the `Reg` compare-select block produce exactly the same pairwise value/index result as the scalar reference for the same inputs
+
+Only after that is proven should performance work resume.
+
+#### Stage C.3 Recommended verification method before any new `Reg` patch
+
+Do not reattach `Reg` compare-exchange directly to the formal sorting path yet.
+
+Instead, use a side-by-side verifier inside the kernel source that keeps the formal path unchanged.
+
+Recommended verifier shape:
+
+- keep `CompareExchangePairAcrossSegs(...)` on the scalar reference path
+- add a debug-only helper such as:
+
+```cpp
+VerifyRegCompareExchangePair(validSegs, pairOffset)
+```
+
+- the helper should:
+  - sample a small number of segment lanes for one pair position
+  - run a `Reg` compare-select sequence on scratch data only
+  - independently compute the scalar reference result on the same sampled lanes
+  - compare the two results lane by lane
+  - report mismatch without changing the formal sort output
+
+The purpose of this helper is diagnostic isolation:
+
+- if mismatch exists, the problem is in the `Reg` local semantics, not in the global odd-even schedule
+- if no mismatch exists, then the remaining problem is dominated by layout and data movement cost
+
+#### Stage C.4 Current verifier status
+
+A compile-time side-by-side verifier has already been added in the kernel source for the current stage.
+
+Current properties of the verifier:
+
+- it lives in `math/sort/op_kernel/arch35/sort_radix_small_axis_batched.h`
+- it does not replace the formal scalar compare-exchange path
+- it verifies only the local pairwise `Reg` semantics against scalar reference logic
+- it is currently wired through an unreachable compile anchor so that:
+  - the code remains type-checked and build-validated
+  - the formal runtime path remains unchanged
+
+This is intentional. At the current stage, the priority is to keep the production path correct while making the `Reg` verification logic easy to tighten later into a controlled runtime check.
+
+#### Stage C.5 What the verifier must prove
+
+Before any future `Reg` compare-exchange patch is allowed back into the main path, the verifier should demonstrate all of the following on the exact same sampled lanes:
+
+- value-left equals scalar reference value-left
+- value-right equals scalar reference value-right
+- index-left equals scalar reference index-left
+- index-right equals scalar reference index-right
+- equal values still do not swap
+
+This must hold for:
+
+- ascending and descending
+- duplicate-heavy inputs
+- `int64` as the first focus dtype
+- `segmentLen = 16` as the first focus shape
+
+The key review rule remains unchanged:
+
+- values and indices are only considered correct if they are both driven by one semantically identical swap decision
+
+#### Stage C.6 Immediate implication for optimization strategy
+
+Because the first `Reg` prototype was both incorrect and slower, the near-term optimization strategy should remain conservative:
+
+- keep the scalar small-axis kernel as the formal path
+- treat `Reg` as a semantics-verification topic first
+- do not claim vectorization progress until side-by-side equivalence is proven
+- only revisit performance measurement after the local `Reg` block is shown to be bit-for-bit behaviorally aligned with scalar reference behavior
+
 #### Stage D: SIMT-assisted execution
 
 - map independent compare pairs or segment groups to SIMT-friendly work partitions
