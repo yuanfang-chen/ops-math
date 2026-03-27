@@ -142,12 +142,18 @@ static void ComputeTilingParams(TileTilingData& tilingData, const std::vector<in
     if (totalWork < blockDim) {
         tilingData.blockDim = (totalWork > 0) ? totalWork : 1;
     }
+    if (!splitByMult) {
+        int64_t outputBytes = static_cast<int64_t>(tilingData.totalOutputElems) * elemBytes;
+        if (outputBytes <= 2048 && tilingData.blockDim > 1) {
+            tilingData.blockDim = 1;
+        }
+    }
 
     tilingData.repeatPeriod = 0;
     tilingData.repeatInputPeriod = 0;
     if (!splitByMult && ndim >= 2) {
         int32_t rowsPerCore = (outerCount + tilingData.blockDim - 1) / tilingData.blockDim;
-        int32_t bestSaved = 0;
+        int32_t bestIPeriod = rowsPerCore + 1;
         for (int32_t d = ndim - 2; d >= 0; d--) {
             if (multiples[d] <= 1) { continue; }
             int32_t stride_d = 1;
@@ -157,10 +163,9 @@ static void ComputeTilingParams(TileTilingData& tilingData, const std::vector<in
             int32_t iPeriod = shape[d] * stride_d;
             int32_t oPeriod = tilingData.outputShape[d] * stride_d;
             if (iPeriod <= 0 || iPeriod > rowsPerCore) { continue; }
-            int32_t saved = rowsPerCore - (rowsPerCore / oPeriod + 1) * iPeriod;
-            if (saved < 0) { saved = rowsPerCore - iPeriod; }
-            if (saved > bestSaved) {
-                bestSaved = saved;
+            if (oPeriod <= iPeriod) { continue; }
+            if (iPeriod < bestIPeriod) {
+                bestIPeriod = iPeriod;
                 tilingData.repeatPeriod = oPeriod;
                 tilingData.repeatInputPeriod = iPeriod;
             }
@@ -241,7 +246,37 @@ static ge::graphStatus TileTilingFunc(gert::TilingContext* context)
         GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"),
         return ge::GRAPH_FAILED);
 
-    uint64_t tilingKey = GET_TPL_TILING_KEY(TILE_TPL_SCH_MODE_DEFAULT);
+    constexpr int32_t DB = 32;
+    int32_t ae = (elemBytes > 0) ? (DB / elemBytes) : 1;
+    if (ae < 1) { ae = 1; }
+    int32_t fID = tiling->inputShape[tiling->numDims - 1];
+    int32_t fIM = tiling->multiples[tiling->numDims - 1];
+    int32_t fIDA = ((fID + ae - 1) / ae) * ae;
+    int32_t fOD = fID * fIM;
+    bool fAligned = (fID == fIDA);
+    int32_t fOC = (fOD > 0) ? (tiling->totalOutputElems / fOD) : 0;
+    bool fSplit = (fOC < tiling->blockDim && fIM > 1 && fIDA <= bufferSize / elemBytes);
+    int32_t fRowsPerCore = (tiling->blockDim > 0) ? ((fOC + tiling->blockDim - 1) / tiling->blockDim) : 0;
+    bool useScalarMode = !fSplit && !fAligned && fIM > 1
+        && fID <= 12 && fOD <= (bufferSize / elemBytes)
+        && (tiling->totalInputElems > 256 || fRowsPerCore >= 256);
+
+    int32_t rP = tiling->repeatPeriod;
+    int32_t riP = tiling->repeatInputPeriod;
+    int32_t fBufElems = (elemBytes > 0) ? (bufferSize / elemBytes) : 0;
+    bool useBuildOnce = useScalarMode && rP > riP && riP > 1
+        && (rP / riP) > 1
+        && riP * fOD <= fBufElems
+        && (riP - 1) * fID + fIDA <= fBufElems;
+
+    uint64_t tilingKey;
+    if (useBuildOnce) {
+        tilingKey = GET_TPL_TILING_KEY(TILE_TPL_SCH_MODE_BUILDONCE);
+    } else if (useScalarMode) {
+        tilingKey = GET_TPL_TILING_KEY(TILE_TPL_SCH_MODE_SCALAR);
+    } else {
+        tilingKey = GET_TPL_TILING_KEY(TILE_TPL_SCH_MODE_DEFAULT);
+    }
     context->SetTilingKey(tilingKey);
     context->SetBlockDim(static_cast<uint32_t>(tiling->blockDim));
 
