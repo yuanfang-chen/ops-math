@@ -273,7 +273,9 @@ flowchart TD
 
 #### 5.3.4 `generic`
 
-- 根据非归约轴反推 `base_offset`
+- 先把非归约轴压紧成 `output_dims_compact / output_strides_compact`
+- 同步把归约轴压紧成 `reduce_dims / reduce_strides`
+- 再根据非归约轴反推 `base_offset`
 - 通过 `reduce_indices` 对归约轴做笛卡尔遍历
 - 一旦读到 `0` 立即提前退出
 
@@ -302,6 +304,7 @@ flowchart TD
 - 支持含零维输入
 - 支持运行时轴 fallback
 - `generic path` 已改为顺序输出增量推进 base offset，降低高 rank 非连续归约的索引开销
+- `generic path` 已预压紧输出轴与归约轴的维度/步长，减少循环内二次索引开销
 
 ## 7. 测试与结论
 
@@ -318,9 +321,10 @@ flowchart TD
 
 在当前可比本地样本上，最近一轮自验证结果为：
 
-- `custom/TBE` 平均比值：`0.536`
-- `custom/TBE` `p90`：`0.844`
-- `custom/TBE` 最差：`0.861`
+- `custom/TBE` 平均比值：`0.575`
+- `custom/TBE` `p90`：`0.925`
+- `custom/TBE` 最差：`0.934`
+- `rank=25` 交错归约 generic-path 定向样本 `fixed15`：NPU 平均 `0.045 ms`
 
 说明当前方案已经具备：
 
