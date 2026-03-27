@@ -30,7 +30,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::Init(
 
     const int64_t fullInputBlockLen = sn_a * sn_r * tilingData->sf_AlignedToVectorW;
     const int64_t reduce1BlockLen = sn_a * sn_r * tilingData->sfa_AlignedToVectorW;
-    const int64_t reduce2BlockLen = 2 * tilingData->sfa_AlignedToVectorW;
+    const int64_t reduce2BlockLen = AscendC::Std::max(2 * tilingData->sfa_AlignedToVectorW, tilingData->sfr_AlignedToVectorW);
     const int64_t outBlockLen = sn_a * tilingData->sfa_AlignedToVectorW;
 
 

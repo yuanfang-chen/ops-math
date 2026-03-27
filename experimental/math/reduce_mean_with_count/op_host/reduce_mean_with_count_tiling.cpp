@@ -703,7 +703,9 @@ static void FillTilingInfo(
             out->sfa[kIncomplete] = incompleteLen * fa;
         }
         out->sfr = smallBlockInfo.sfr;
-        out->sfa_AlignedToVectorW = Ops::Base::CeilAlign(std::max(out->sfa[kComplete], out->sfr),
+        out->sfa_AlignedToVectorW = Ops::Base::CeilAlign(out->sfa[kComplete],
+            VECTOR_SIZE_W / elementSizeT);
+        out->sfr_AlignedToVectorW = Ops::Base::smallBlockInfo.sfr,
             VECTOR_SIZE_W / elementSizeT);
         out->f = smallBlockInfo.f;
         out->e = dimInfo.dim[smallBlockInfo.dim_e];
@@ -728,8 +730,9 @@ static void FillTilingInfo(
         out->sf_AlignedToVectorW = Ops::Base::CeilAlign(dimInfo.totalLen, static_cast<size_t>(VECTOR_SIZE_W / elementSizeT));
         out->sfa[kComplete] = dimInfo.ylen;
         out->sfa[kIncomplete] = dimInfo.ylen;
-        out->sfa_AlignedToVectorW = Ops::Base::CeilAlign(std::max(dimInfo.ylen, static_cast<size_t>(smallBlockInfo.sfr)), static_cast<size_t>(VECTOR_SIZE_W / elementSizeT));
+        out->sfa_AlignedToVectorW = Ops::Base::CeilAlign(dimInfo.ylen), static_cast<size_t>(VECTOR_SIZE_W / elementSizeT));
         out->sfr = smallBlockInfo.sfr;
+        out->sfr_AlignedToVectorW = Ops::Base::CeilAlign(static_cast<size_t>(smallBlockInfo.sfr), static_cast<size_t>(VECTOR_SIZE_W / elementSizeT));
         out->f = dimInfo.totalLen;
         out->e = 1;
         out->s = 1;
@@ -772,7 +775,7 @@ static inline int64_t CalcC(
     uint64_t denominator = 0;
     
     // calcTmp7: union(ReduceTempTensor2, gatheredTempTensor)
-    ubSize -=  elementSizeD * 2 *std::max(sfa_aligned, sfr_aligned);
+    ubSize -=  elementSizeD * std::max(2*sfa_aligned, sfr_aligned);
 
     // CalcTmp11: gatherMask
     ubSize -=  sizeof(uint64_t) * 4;
@@ -1056,6 +1059,7 @@ std::cerr << "TilingFuncBegin:" << __LINE__ << std::endl;
     std::cerr << "  sf_AlignedToVectorW: " << tiling->sf_AlignedToVectorW << std::endl;
     std::cerr << "  sfa[2]: [" << tiling->sfa[0] << ", " << tiling->sfa[1] << "]" << std::endl;
     std::cerr << "  sfa_AlignedToVectorW: " << tiling->sfa_AlignedToVectorW << std::endl;
+    std::cerr << "  sfr_AlignedToVectorW: " << tiling->sfr_AlignedToVectorW << std::endl;
     std::cerr << "  f: " << tiling->f << std::endl;
     std::cerr << "  e: " << tiling->e << std::endl;
     std::cerr << "  s: " << tiling->s << std::endl;

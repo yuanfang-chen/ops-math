@@ -32,8 +32,9 @@ struct ReduceMeanWithCountTilingData {
     int sf[2];
     int sf_AlignedToVectorW;
     int sfa[2];
-    int sfr;
     int sfa_AlignedToVectorW;
+    int sfr;
+    int sfr_AlignedToVectorW;
 
     int32_t f;
 
