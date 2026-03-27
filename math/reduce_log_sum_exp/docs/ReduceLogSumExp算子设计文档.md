@@ -1,0 +1,282 @@
+# ReduceLogSumExp 算子设计文档
+
+## 一、需求背景
+
+### 1.1 需求来源
+
+本需求来源于社区算子开发任务，目标是在昇腾 NPU 上使用 Ascend C 实现与内置 `ReduceLogSumExp` 语义对齐的自定义算子工程，并在通过华为验收后迁入 `ops-math`。
+
+### 1.2 背景介绍
+
+#### 1.2.1 参考实现与资料路径
+
+当前设计以本机 CANN 环境中的内置实现和信息库为参考，关键路径如下：
+
+- TBE 静态实现：
+  - `/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/impl/ops_legacy/reduce_log_sum_exp.py`
+- TBE 动态实现：
+  - `/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/impl/ops_legacy/dynamic/reduce_log_sum_exp.py`
+- 内置 Ascend C 参考实现：
+  - `/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/impl/ops_legacy/ascendc/reduce_log_sum_exp/reduce_log_sum_exp.cpp`
+- 算子原型：
+  - `/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_proto/inc/reduce_ops.h`
+  - `REG_OP(ReduceLogSumExp)` 位于 `1669` 行附近
+- 算子信息库：
+  - `/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/config/ascend910b/aic-ascend910b-ops-info-legacy.json`
+  - `"ReduceLogSumExp"` 位于 `38393` 行附近
+
+#### 1.2.2 内置算子现状分析
+
+根据 `reduce_ops.h` 与 `aic-ascend910b-ops-info-legacy.json`，内置 `ReduceLogSumExp` 的公开语义为：
+
+- 输入：
+  - `x`: `float16 / float32 / bfloat16`
+  - `axes`: `int32 / int64`
+- 输出：
+  - `y`: 与 `x` 同 dtype
+- 属性：
+  - `keep_dims: bool = false`
+- 特性：
+  - `dynamicCompileStatic=true`
+  - `dynamicRankSupport=true`
+  - `dynamicShapeSupport=true`
+  - `axes` 为 `valueDepend=optional`
+
+从 TBE 与内置 Ascend C 参考实现可以看出，该算子的核心目标是对指定维度执行：
+
+$$
+y = \log\left(\sum \exp(x)\right)
+$$
+
+工程实现时需要同时处理：
+
+- 全维规约
+- 连续规约轴
+- 泛化非连续规约轴
+- `axes` 为空、负维、重复维等运行时输入情况
+
+## 二、需求分析
+
+### 2.1 外部组件依赖
+
+- Ascend C / GE 注册与 tiling 框架
+  - `register/op_def_registry.h`
+  - `register/tilingdata_base.h`
+  - `tiling/platform/platform_ascendc.h`
+- CANN 编译工具链与标准 `build.sh`
+- `msopgen` 生成的 `op_api` 调用链
+- 本地 PyTorch NPU extension 测试链路，仅用于自验证
+
+### 2.2 内部模块划分
+
+- `MetaData/reduce_log_sum_exp.json`：原型定义
+- `op_host/reduce_log_sum_exp.cpp`：shape/dtype 推导、axes 规范化、tiling 与分核
+- `op_kernel/reduce_log_sum_exp.cpp`：Ascend C kernel 主实现
+- `Tests/`：当前 `op_api` 正确性与 profiling 脚手架
+- `testcases/`：`msopst`/kernel 测试脚手架生成入口
+
+### 2.3 算子原型与当前约束
+
+当前工程原型位于 [reduce_log_sum_exp.json](/workspace/ReduceLogSumExp/MetaData/reduce_log_sum_exp.json)，对外定义为：
+
+- 输入：`x`、`axes`
+- 输出：`y`
+- 属性：`keep_dims`
+
+当前版本相对理想提交形态存在以下约束：
+
+- 当前原型仅覆盖 `ND` 格式
+- `x` 仅支持 `float16 / float32 / bfloat16`
+- 不支持 `int64 / double` 数据输入
+- 不涉及广播语义
+- 当前仍处于编码收敛阶段，设计文档先行，用于先发起设计评审
+
+## 三、需求详细设计
+
+### 3.1 使能方式
+
+当前采用标准 `aclnn` 两段式接口链路：
+
+1. `MetaData/reduce_log_sum_exp.json` 定义原型
+2. `build.sh / BuildInstall.sh` 生成并编译 `op_api`
+3. 测试侧通过 `Tests/extension/custom_op.cpp` 调用 `aclnnReduceLogSumExp`
+4. 图模式与更完整测试在后续代码分支继续补齐
+
+### 3.2 总体设计
+
+#### 3.2.1 Host 侧设计
+
+Host 主体位于 [reduce_log_sum_exp.cpp](/workspace/ReduceLogSumExp/op_host/reduce_log_sum_exp.cpp)。
+
+Host 侧承担以下职责：
+
+- 读取 `axes` tensor，并统一完成：
+  - 空 `axes` 语义展开为全维
+  - 负维归一化
+  - 重复维去重
+  - 排序
+- 解析输入 shape，生成：
+  - `rank`
+  - `input_dims`
+  - `input_strides`
+  - `total_numel`
+  - `reduce_count`
+  - `output_count`
+  - `outer_size / inner_size`
+- 根据归约模式选择 `mode_key`
+
+当前 host 将执行模式划分为三类：
+
+1. `AllReduce`
+- `axes` 覆盖所有维度
+- 输出为单元素
+- 当前固定单核执行，优先稳定性
+
+2. `Consecutive`
+- 归约轴连续
+- 进一步根据 `inner_size == 1` 或 `inner_size > 1` 走不同热路径
+- 优先使用多核切分输出
+
+3. `Generic`
+- 非连续规约轴
+- 当前收敛到单核，优先保证泛化正确性
+
+#### 3.2.1.1 分核策略
+
+当前分核策略的核心原则是“先稳，再扩性能”：
+
+- 默认优先读取 AIV 核数作为 `block_dim` 上限
+- 对 `task_count < block_dim` 场景主动收敛
+- `AllReduce` 强制单核
+- `Generic` 强制单核
+- 连续规约但 `inner_size > 1` 且输出很小的场景，主动缩成单核
+- 连续规约且 `inner_size > 1`、`outer_size` 较小的场景，将 `block_dim` 收敛为不超过 `outer_size` 的 2 次幂，避免逻辑 block 空洞
+
+#### 3.2.1.2 Workspace 策略
+
+Host 只在确有必要时申请 workspace：
+
+- 多核 `AllReduce`：为跨核归并准备小型 workspace
+- 多核 `Consecutive + inner_size > 1`：为分段 stage 输出申请 workspace
+- 其余场景 workspace 为 `0`
+
+这保证了小规模和泛化路径不会无谓引入额外内存依赖。
+
+#### 3.2.2 Kernel 侧设计
+
+Kernel 主体位于 [reduce_log_sum_exp.cpp](/workspace/ReduceLogSumExp/op_kernel/reduce_log_sum_exp.cpp)，当前重点是先建立稳定、可扩展的数值路径。
+
+核心实现点如下：
+
+- 统一维护 `ReduceLogSumExpTilingData`
+- 通过 `mode_key` 区分：
+  - `AllReduce`
+  - `Consecutive`
+  - `Generic`
+- kernel 内部使用稳定版 log-sum-exp 累加策略：
+  - 保存当前最大值 `current_max`
+  - 累加 `sum(exp(x - current_max))`
+  - 最终输出 `current_max + log(current_sum)`
+- 为避免直接依赖大而重的数学库，当前实现内置：
+  - `FastExp`
+  - `FastLn`
+  - 稳定 partial merge 逻辑
+
+#### 3.2.2.1 数值稳定策略
+
+直接先做 `exp` 再 `reduce_sum` 容易在大值场景溢出，因此当前实现采用稳定写法：
+
+1. 遍历规约元素并维护最大值
+2. 新值不超过当前最大值时，累加 `exp(value - current_max)`
+3. 新值超过当前最大值时，先把已有部分重标定，再更新最大值
+4. 最终返回：
+
+$$
+\mathrm{result} = current\_max + \log(current\_sum)
+$$
+
+这也是当前 kernel 里 `UpdateStableLogSumExp / CombineStablePartials / FinalizeStableLogSumExp` 的职责划分。
+
+#### 3.2.2.2 路径设计
+
+当前 kernel 已具备三类路径基础：
+
+- `AllReduce`
+  - 面向全维规约
+  - 以数值稳定和跨核归并正确性为优先
+- `Consecutive`
+  - 面向连续规约轴
+  - 是后续主要性能优化目标
+- `Generic`
+  - 通过 `DecodeBaseOffset` 回算输入地址
+  - 覆盖任意非连续规约组合
+
+其中 `Generic` 路径虽然性能不是当前主攻点，但保证了泛化正确性闭环。
+
+### 3.3 支持硬件
+
+当前设计与开发环境对齐：
+
+- 目标产品：`Atlas A2 训练系列产品`
+- 本机验证环境：`Ascend 910B3`
+
+### 3.4 当前限制
+
+- 当前仅覆盖 `ND` 格式
+- 当前以 `ReduceLogSumExp` 单算子为目标，不扩展到其他衍生接口
+- 图模式与完整验收材料仍在后续代码分支继续补齐
+- 当前设计文档用于先发起华为设计评审，不代表代码分支已完成最终性能收敛
+
+## 四、特性交叉分析
+
+| 特性 | 当前结论 |
+| :--- | :--- |
+| 动态 shape | 已在 host 注册中打开 |
+| 动态 rank | 已在 host 注册中打开 |
+| `axes` 负维 / 重复维 | 已在 host 规范化逻辑中支持 |
+| 全维规约 | 已单独建模 |
+| 连续规约热路径 | 已建模，是后续重点优化方向 |
+| 非连续泛化规约 | 已有 generic 兜底路径 |
+| 数值稳定性 | 已采用稳定版 log-sum-exp 累加策略 |
+
+## 五、可维可测分析
+
+### 5.1 精度 / 性能目标
+
+按任务书要求，目标为：
+
+- `float32` 精度不低于 `1e-4`
+- `float16 / bfloat16` 精度不低于 `1e-3`
+- 性能最终需达到内置 TBE 的 `95%` 及以上
+
+当前阶段的结论是：
+
+- 精度实现路径已明确，稳定版 log-sum-exp 方案可支撑后续精度收敛
+- 性能策略已明确，但仍需在代码分支继续做 case 驱动优化与 profiling 收敛
+
+### 5.2 测试与演进计划
+
+当前工程已具备：
+
+- `BuildInstall.sh`
+- `runtests.sh`
+- `Tests/` 下 `op_api` 正确性与 profiling 入口
+- `testcases/` 下 `host` / `kernel` 脚手架
+
+后续代码分支重点补齐：
+
+- 更系统的测试用例文档
+- 自验证报告
+- 图模式调用验证
+- 代表性性能 case 与 `msprof` 证据链
+
+## 六、当前结论
+
+`ReduceLogSumExp` 当前已经具备：
+
+- 原型定义
+- host 路径划分
+- kernel 稳定数值主框架
+- 基础测试与 profiling 脚手架
+
+当前设计文档分支的目标，是先把设计思路、约束边界和后续优化方向固定下来，便于先提交设计评审；完整代码与测试材料将在独立代码分支继续推进。
