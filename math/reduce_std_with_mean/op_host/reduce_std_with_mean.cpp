@@ -336,7 +336,13 @@ static ge::graphStatus TilingFunc(gert::TilingContext *context)
             const bool chunkAligned = (chunkElems % cacheLineElems) == 0U;
             const bool enoughOutput = chunkElems >= cacheLineElems;
             const bool enoughReduce = !isFastContiguous || reduceElems >= alignElems;
-            if (chunkAligned && enoughOutput && enoughReduce) {
+            // 连续后缀规约每个输出元素完全独立，允许分块不按 cache line 对齐，
+            // 只要每核仍有至少一个对齐块规模的输出工作量即可充分摊平启动开销。
+            if (isFastContiguous) {
+                if (chunkElems >= alignElems) {
+                    break;
+                }
+            } else if (chunkAligned && enoughOutput && enoughReduce) {
                 break;
             }
             --usedCoreNum;
