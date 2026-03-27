@@ -1,0 +1,15 @@
+build_backend/Project_v2/build_out/
+build_backend/legacy/Project/
+build_backend/.Project_v2_tmp/
+tests/local/build/
+tests/local/dist/
+tests/local/*.egg-info/
+tests/local/logs/
+tests/local/kernel_meta/
+tests/local/extra-info*/
+tests/local/__pycache__/
+tests/local/**/*.pyc
+tests/ut/**/__pycache__/
+tests/ut/**/*.pyc
+tests/local/PROF_[0-9]*/
+tests/local/PROF_case*/
