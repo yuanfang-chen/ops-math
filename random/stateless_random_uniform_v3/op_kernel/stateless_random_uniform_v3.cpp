@@ -27,7 +27,7 @@ extern "C" __global__ __aicore__ void stateless_random_uniform_v3(
     AscendC::TPipe pipe;
     if (TILING_KEY_IS(STATELESSRANDOMUNIFORMV3_TILING_KEY)) {
         StatelessRandomUniformV3<DTYPE_Y> op(&pipe, &tilingData);
-        op.Init(y, from, to);
+        op.Init(y, key, counter, from, to);
         op.Process();
     }
 }

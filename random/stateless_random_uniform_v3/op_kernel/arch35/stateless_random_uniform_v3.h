@@ -22,7 +22,7 @@ class StatelessRandomUniformV3 : public RandomKernelBase::RandomKernelBaseOp {
 public:
     __aicore__ inline StatelessRandomUniformV3(TPipe* pipeIn, const RandomUnifiedTilingDataStruct* __restrict tilingData)
         : RandomKernelBaseOp(tilingData), pipe_(pipeIn){};
-    __aicore__ inline void Init(GM_ADDR y, GM_ADDR from, GM_ADDR to);
+    __aicore__ inline void Init(GM_ADDR y, GM_ADDR key, GM_ADDR counter, GM_ADDR from, GM_ADDR to);
     __aicore__ inline void Process();
 
 private:
@@ -40,6 +40,8 @@ private:
     GlobalTensor<T> outputGm_;
     GlobalTensor<float> fromGm_;
     GlobalTensor<float> toGm_;
+    GlobalTensor<uint64_t> keyGm_;
+    GlobalTensor<uint64_t> counterGm_;
     TBuf<QuePosition::VECCALC> philoxQueBuf_;
     TQue<QuePosition::VECOUT, BUFFER_NUM> outQueY_;
 
@@ -60,22 +62,43 @@ private:
 
 template <typename T>
 __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T>::Init(
-    GM_ADDR y, GM_ADDR from, GM_ADDR to)
+    GM_ADDR y, GM_ADDR key, GM_ADDR counter, GM_ADDR from, GM_ADDR to)
 {
+    // 基类完成：blockIdx_、curCoreProNum_、ubRepeatimes_ 初始化
+    // 注意：VarsInit 也会从 tiling_ 拷贝 key/counter，但 tiling 中已置零，
+    // 后续会用 GM 读取的值覆盖基类的 key_[] 和 counter_[]
     VarsInit();
 
+    // 从 GM 直接读取 key/counter（替代原来从 tilingData 读取）
+    keyGm_.SetGlobalBuffer(reinterpret_cast<__gm__ uint64_t*>(key), 1);
+    counterGm_.SetGlobalBuffer(reinterpret_cast<__gm__ uint64_t*>(counter), 2);
+    uint64_t keyVal = keyGm_(0);
+    uint64_t counterVal0 = counterGm_(0);
+    uint64_t counterVal1 = counterGm_(1);
+
+    constexpr uint32_t SHIFT_BITS = 32;
+    key_[0] = static_cast<uint32_t>(keyVal);
+    key_[1] = static_cast<uint32_t>(keyVal >> SHIFT_BITS);
+    counter_[0] = static_cast<uint32_t>(counterVal0);
+    counter_[1] = static_cast<uint32_t>(counterVal0 >> SHIFT_BITS);
+    counter_[2] = static_cast<uint32_t>(counterVal1);
+    counter_[3] = static_cast<uint32_t>(counterVal1 >> SHIFT_BITS);
+
+    // V3 特有：计算 GM 偏移、UB 切分收缩
     blockOffSet_ = static_cast<int64_t>(tiling_->normalCoreProNum) * blockIdx_;
     ubTilingSize_ = tiling_->singleBufferSize;
     if (curCoreProNum_ < ubTilingSize_) {
         ubTilingSize_ = curCoreProNum_;
     }
 
+    // V3 特有：GM 绑定 + 读取 from/to 标量
     outputGm_.SetGlobalBuffer((__gm__ T*)y);
     fromGm_.SetGlobalBuffer((__gm__ float*)from);
     toGm_.SetGlobalBuffer((__gm__ float*)to);
     from_ = fromGm_(0);
     to_ = toGm_(0);
 
+    // V3 特有：Buffer 初始化
     pipe_->InitBuffer(outQueY_, BUFFER_NUM,
         Ops::Base::CeilAlign(ubTilingSize_ * static_cast<uint32_t>(sizeof(T)), static_cast<uint32_t>(BLOCK_SIZE)));
     pipe_->InitBuffer(philoxQueBuf_,

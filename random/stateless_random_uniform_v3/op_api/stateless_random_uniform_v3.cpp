@@ -61,7 +61,32 @@ const aclTensor* StatelessRandomUniformV3(
         out = executor->AllocTensor(self->GetViewShape(), op::DataType::DT_FLOAT, self->GetViewFormat());
     }
 
-    return StatelessRandomUniformV3AiCore(                                                                                             
+    return StatelessRandomUniformV3AiCore(
+        inputSize, seedTensor, offsetTensor, fromTensor, toTensor, uniformV3ScaleMode, out, executor);
+}
+
+const aclTensor* StatelessRandomUniformV3(
+    const aclTensor* self,
+    const aclTensor* seedTensor, const aclTensor* offsetTensor,
+    float from, float to, int32_t uniformV3ScaleMode, aclOpExecutor* executor)
+{
+    auto inputShape = op::ToShapeVector(self->GetViewShape());
+    auto inputSizeArray = executor->AllocIntArray(inputShape.data(), inputShape.size());
+    auto inputSize = executor->ConvertToTensor(inputSizeArray, DataType::DT_INT32);
+
+    auto fromTensor = executor->ConvertToTensor(executor->AllocScalar(from), op::DataType::DT_FLOAT);
+    auto toTensor = executor->ConvertToTensor(executor->AllocScalar(to), op::DataType::DT_FLOAT);
+
+    aclTensor* out = nullptr;
+    if (self->GetDataType() == op::DataType::DT_FLOAT16) {
+        out = executor->AllocTensor(self->GetViewShape(), op::DataType::DT_FLOAT16, self->GetViewFormat());
+    } else if (self->GetDataType() == op::DataType::DT_BF16) {
+        out = executor->AllocTensor(self->GetViewShape(), op::DataType::DT_BF16, self->GetViewFormat());
+    } else {
+        out = executor->AllocTensor(self->GetViewShape(), op::DataType::DT_FLOAT, self->GetViewFormat());
+    }
+
+    return StatelessRandomUniformV3AiCore(
         inputSize, seedTensor, offsetTensor, fromTensor, toTensor, uniformV3ScaleMode, out, executor);
 }
 } // namespace l0op

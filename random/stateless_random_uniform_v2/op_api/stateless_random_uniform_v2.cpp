@@ -79,13 +79,39 @@ const aclTensor* StatelessRandomUniformV2(
         out = executor->AllocTensor(self->GetViewShape(), op::DataType::DT_FLOAT, self->GetViewFormat());
     }
 
-    // 根据芯片型号，判断AICore 是否支持 
+    // 根据芯片型号，判断AICore 是否支持
     if (IsRegBase())
     {
         return StatelessRandomUniformV2AiCore(inputSize, seedTensor, offsetTensor, algTensor, out, executor);
     } else {
         return StatelessRandomUniformV2AiCpu(inputSize, seedTensor, offsetTensor, algTensor, out, executor);
     }
-    
+
+}
+
+const aclTensor* StatelessRandomUniformV2(
+    const aclTensor* self,
+    const aclTensor* seedTensor, const aclTensor* offsetTensor,
+    int32_t alg, aclOpExecutor* executor)
+{
+    auto inputShape = op::ToShapeVector(self->GetViewShape());
+    auto inputSizeArray = executor->AllocIntArray(inputShape.data(), inputShape.size());
+    auto inputSize = executor->ConvertToTensor(inputSizeArray, DataType::DT_INT32);
+
+    auto algTensor = executor->ConvertToTensor(executor->AllocScalar(alg), op::DataType::DT_INT32);
+    aclTensor* out = nullptr;
+    if (self->GetDataType() == op::DataType::DT_FLOAT16)
+    {
+        out = executor->AllocTensor(self->GetViewShape(), op::DataType::DT_FLOAT16, self->GetViewFormat());
+    } else {
+        out = executor->AllocTensor(self->GetViewShape(), op::DataType::DT_FLOAT, self->GetViewFormat());
+    }
+
+    if (IsRegBase())
+    {
+        return StatelessRandomUniformV2AiCore(inputSize, seedTensor, offsetTensor, algTensor, out, executor);
+    } else {
+        return StatelessRandomUniformV2AiCpu(inputSize, seedTensor, offsetTensor, algTensor, out, executor);
+    }
 }
 } // namespace l0op
