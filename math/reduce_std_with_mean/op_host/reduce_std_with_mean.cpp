@@ -353,8 +353,14 @@ static ge::graphStatus TilingFunc(gert::TilingContext *context)
     }
     if (useMiddleSmallWorkspace && reduceElems <= alignElems) {
         usedCoreNum = 1U;
-    } else if (useMiddleSmallWorkspace && outputElems <= 8U && reduceElems <= 4096U && usedCoreNum > 2U) {
-        usedCoreNum = 2U;
+    } else if (useMiddleSmallWorkspace && outputElems <= 8U && usedCoreNum > 2U) {
+        if (reduceElems <= 1024U) {
+            usedCoreNum = 2U;
+        } else if (reduceElems <= 4096U && usedCoreNum > 4U) {
+            usedCoreNum = 4U;
+        } else if (usedCoreNum > outputElems) {
+            usedCoreNum = static_cast<uint32_t>(outputElems);
+        }
     }
     const bool forceMaxCore = detail::IsEnvEnabled(detail::FORCE_MAX_CORE_ENV);
     // 仅在无核间同步且输出切分足够覆盖全部核时强制全核，避免验证开关改变默认正确性边界。
