@@ -96,7 +96,7 @@ private:
     // 计算切分轴上的维度数量
     inline uint32_t ComputeAxisFactor(const CutInfo& currInfo) const;
     // 填满切分轴维度数量
-    inline void FillAxisFactor(CutInfo& currInfo);
+    inline void FillAxisFactor(CutInfo& currInfo, const CutInfo& otherInfo);
     // 调整每侧的切分轴维度数量
     inline void AdjustAxisFactor(CutInfo& inputInfo, CutInfo& outputInfo);
     // 切轴
@@ -216,9 +216,11 @@ inline uint32_t DualSideTiling::ComputeAxisFactor(const CutInfo& currInfo) const
     return static_cast<uint32_t>(std::clamp(axisFactor, 1UL, axisSizeList_[currInfo.cutAxis]));
 }
 
-inline void DualSideTiling::FillAxisFactor(CutInfo& currInfo)
+inline void DualSideTiling::FillAxisFactor(CutInfo& currInfo, const CutInfo& otherInfo)
 {
-    uint64_t axisFactor = ComputeMaxFactor(currInfo, ComputeActualMaxInnerProd(currInfo));
+    uint32_t maxInnerProd = ComputeActualMaxInnerProd(currInfo);
+    maxInnerProd = Ops::Base::FloorDiv(maxInnerProd, otherInfo.cutFactor);
+    uint64_t axisFactor = ComputeMaxFactor(currInfo, maxInnerProd);
     currInfo.cutFactor = static_cast<uint32_t>(std::clamp(axisFactor, 1UL, axisSizeList_[currInfo.cutAxis]));
 }
 
@@ -228,9 +230,9 @@ inline void DualSideTiling::AdjustAxisFactor(CutInfo& inputInfo, CutInfo& output
     uint32_t inputInner = inputInfo.cutFactor * inputInfo.innerProd;
     uint32_t outputInner = outputInfo.cutFactor * outputInfo.innerProd;
     if (inputInner <= outputInner) {
-        FillAxisFactor(inputInfo);
+        FillAxisFactor(inputInfo, outputInfo);
     } else {
-        FillAxisFactor(outputInfo);
+        FillAxisFactor(outputInfo, inputInfo);
     }
 }
 
