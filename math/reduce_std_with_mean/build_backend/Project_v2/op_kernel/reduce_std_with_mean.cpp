@@ -657,6 +657,35 @@ private:
             }
 
             const uint32_t count = static_cast<uint32_t>(innerEnd - innerBegin);
+            if (count == 1U) {
+                float sum = 0.0f;
+                float compensation = 0.0f;
+                for (uint64_t reduceIdx = 0U; reduceIdx < tiling->reduceElems; ++reduceIdx) {
+                    const uint64_t gmOffset = outerBase + reduceIdx * tiling->innerElems + innerBegin;
+                    const float diff =
+                        ScalarToFloat(xGm.GetValue(gmOffset)) -
+                        ScalarToFloat(meanGm.GetValue(gmOffset));
+                    const float value = diff * diff;
+                    if constexpr (std::is_same_v<T, bfloat16_t>) {
+                        const float corrected = value - compensation;
+                        const float next = sum + corrected;
+                        compensation = (next - sum) - corrected;
+                        sum = next;
+                    } else {
+                        sum += value;
+                    }
+                }
+
+                const T value = FloatToScalar<T>(Finalize(sum));
+                if (useWorkspace) {
+                    outLocal.SetValue(localCount++, value);
+                } else {
+                    outLocal.SetValue(0U, value);
+                    StoreOutputTileScalar(outBase + innerBegin, outLocal, 0U, 1U);
+                }
+                continue;
+            }
+
             float sums[REDUCE_STD_WITH_MEAN_SMALL_INNER_LIMIT] = {0.0f};
             float compensations[REDUCE_STD_WITH_MEAN_SMALL_INNER_LIMIT] = {0.0f};
 
