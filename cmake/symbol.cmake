@@ -183,8 +183,8 @@ function(gen_opgraph_symbol)
       $<$<TARGET_EXISTS:opbase_infer_objs>:$<TARGET_OBJECTS:opbase_infer_objs>>
       )
     add_dependencies(${OPGRAPH_NAME} merge_ops_proto_${PKG_NAME})
-    
- 	  target_sources( 
+
+    target_sources( 
  	    ${OPGRAPH_NAME} 
  	    PRIVATE 
  	    ${ASCEND_GRAPH_CONF_DST}/ops_proto_math.cpp 
