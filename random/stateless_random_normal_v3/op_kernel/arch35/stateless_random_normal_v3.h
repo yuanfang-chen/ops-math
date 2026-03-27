@@ -10,10 +10,7 @@
 
 /*!
  * \file stateless_random_normal_v3.h
- * \brief Refactored with CopyIn/Compute separation per RegBase programming model.
- *        - CopyInMeanStdev: dedicated DMA function for mean/stdev GM->UB transfer
- *        - ApplyMeanStdev*: pure VF compute functions, no GM access, no if inside VLOOP
- *        - Tiling-driven buffer allocation: extra TQue for Tensor mean/stdev
+ * \brief
  */
 
 #ifndef STATELESS_RANDOM_NORMAL_V3_H
@@ -30,27 +27,23 @@ using namespace RandomKernelBase;
 constexpr uint16_t BUFFER_NUM = 2;
 constexpr uint16_t DOUBLE_UNIFORM_RESULT = 2;
 constexpr uint16_t RESULT_ELEMENT_CNT = 4;
+static constexpr uint16_t BLOCK_SIZE = Ops::Base::GetUbBlockSize();
 
 template <typename T>
-class StatelessRandomNormalV3 {
+class StatelessRandomNormalV3 : public RandomKernelBaseOp {
 public:
-    __aicore__ inline StatelessRandomNormalV3() {};
-    __aicore__ inline void Init(GM_ADDR y, GM_ADDR mean, GM_ADDR stdev,
-                                const RandomUnifiedTilingDataStruct* __restrict tilingData, TPipe* pipe);
+    __aicore__ inline StatelessRandomNormalV3(TPipe* pipeIn, const RandomUnifiedTilingDataStruct* __restrict tilingData)
+        : RandomKernelBaseOp(tilingData), pipe_(pipeIn){};
+    __aicore__ inline void Init(GM_ADDR y, GM_ADDR key, GM_ADDR counter, GM_ADDR mean, GM_ADDR stdev);
     __aicore__ inline void Process();
 
 private:
-    __aicore__ inline void ParseTilingData(const RandomUnifiedTilingDataStruct* __restrict tilingData);
-    // CopyIn: 将 mean/stdev Tensor 数据从 GM 搬运到 UB（搬运与计算分离）
     __aicore__ inline void CopyInMeanStdev(const uint32_t calCount);
-
-    // 四种 ApplyMeanStdev 变体，按 mean/stdev 的 scalar/tensor 组合分离，VF 内无 if 分支
+    __aicore__ static inline T ScalarCastToT(float val);
     __aicore__ inline void ApplyMeanStdevBothTensor(const uint32_t calCount);
     __aicore__ inline void ApplyMeanStdevMeanScalar(const uint32_t calCount);
     __aicore__ inline void ApplyMeanStdevStdevScalar(const uint32_t calCount);
     __aicore__ inline void ApplyMeanStdevBothScalar(const uint32_t calCount);
-
-    __aicore__ inline uint32_t ROUND_UP32(const uint32_t x) const;
 
 private:
     TPipe* pipe_;
@@ -59,84 +52,74 @@ private:
     static constexpr uint32_t STDEV_SCALAR_FLAG = 2;
 
     GlobalTensor<T> outputGm_;
+    GlobalTensor<uint64_t> keyGm_;
+    GlobalTensor<uint64_t> counterGm_;
     GlobalTensor<float> meanGm_;
     GlobalTensor<float> stdevGm_;
 
-    // 基础 buffer（Philox 生成 + Box-Muller 变换）
     TBuf<QuePosition::VECCALC> philoxQueBuf_;
     TBuf<QuePosition::VECCALC> philoxQueBufY_;
     TBuf<QuePosition::VECCALC> uniformResult_;
     TQue<QuePosition::VECOUT, BUFFER_NUM> outQue_;
-
-    // Tensor 场景下 mean/stdev 的独立搬运 buffer（CopyIn 专用）
-    // 仅在对应输入为 Tensor 时由 Init 初始化
     TQue<QuePosition::VECIN, 1> meanInQue_;
     TQue<QuePosition::VECIN, 1> stdevInQue_;
 
-    uint32_t blockNum_ = 0;
-    uint64_t blockTilingSize_ = 0;
-    uint64_t tailBlockTilingSize_ = 0;
     uint32_t ubTilingSize_ = 0;
-    uint64_t currBlockTilingSize_ = 0;
     uint32_t currUbTilingSize_ = 0;
     uint64_t blockOffset_ = 0;
     uint64_t currOffset_ = 0;
-    uint32_t ubLoopCnt_ = 0;
-    uint32_t key_[ALG_KEY_SIZE] = {0};
-    uint32_t counter_[ALG_COUNTER_SIZE] = {0};
-    uint32_t isRandom_ = 0;
-
     bool meanIsTensor_ = false;
     bool stdevIsTensor_ = false;
-
-    // 标量场景下缓存的 mean/stdev 值，Init 中一次性从 GM 读取
     float meanScalar_ = 0.0f;
     float stdevScalar_ = 0.0f;
 
-    static constexpr AscendC::MicroAPI::CastTrait castTraitB16ToB32 = {
-        AscendC::MicroAPI::RegLayout::ZERO, AscendC::MicroAPI::SatMode::UNKNOWN,
-        AscendC::MicroAPI::MaskMergeMode::ZEROING, AscendC::RoundMode::UNKNOWN};
     static constexpr AscendC::MicroAPI::CastTrait castTraitB32ToB16 = {
         AscendC::MicroAPI::RegLayout::ZERO, AscendC::MicroAPI::SatMode::NO_SAT,
         AscendC::MicroAPI::MaskMergeMode::ZEROING, AscendC::RoundMode::CAST_RINT};
 };
 
-// ======================== Init ========================
 template <typename T>
 __aicore__ inline void StatelessRandomNormalV3<T>::Init(
-    GM_ADDR y, GM_ADDR mean, GM_ADDR stdev,
-    const RandomUnifiedTilingDataStruct* __restrict tilingData, TPipe* pipe)
+    GM_ADDR y, GM_ADDR key, GM_ADDR counter, GM_ADDR mean, GM_ADDR stdev)
 {
-    ParseTilingData(tilingData);
-    auto blockIdx = GetBlockIdx();
-    blockOffset_ = blockIdx * blockTilingSize_;
+    VarsInit();
 
-    if (blockIdx == blockNum_ - 1) {
-        currBlockTilingSize_ = tailBlockTilingSize_;
-    } else {
-        currBlockTilingSize_ = blockTilingSize_;
-    }
+    // 从 GM 直接读取 key/counter，覆盖基类 key_[]/counter_[] 的零值
+    keyGm_.SetGlobalBuffer(reinterpret_cast<__gm__ uint64_t*>(key), 1);
+    counterGm_.SetGlobalBuffer(reinterpret_cast<__gm__ uint64_t*>(counter), 2);
+    uint64_t keyVal = keyGm_.GetValue(0);
+    uint64_t counterVal0 = counterGm_.GetValue(0);
+    uint64_t counterVal1 = counterGm_.GetValue(1);
 
-    if (ubTilingSize_ > currBlockTilingSize_) {
-        ubTilingSize_ = currBlockTilingSize_;
+    constexpr uint32_t SHIFT_BITS = 32;
+    key_[0] = static_cast<uint32_t>(keyVal);
+    key_[1] = static_cast<uint32_t>(keyVal >> SHIFT_BITS);
+    counter_[0] = static_cast<uint32_t>(counterVal0);
+    counter_[1] = static_cast<uint32_t>(counterVal0 >> SHIFT_BITS);
+    counter_[2] = static_cast<uint32_t>(counterVal1);
+    counter_[3] = static_cast<uint32_t>(counterVal1 >> SHIFT_BITS);
+
+    blockOffset_ = static_cast<int64_t>(tiling_->normalCoreProNum) * blockIdx_;
+
+    ubTilingSize_ = tiling_->singleBufferSize;
+    
+    if (ubTilingSize_ > curCoreProNum_) {
+        ubTilingSize_ = curCoreProNum_;
     }
 
     outputGm_.SetGlobalBuffer((__gm__ T*)y);
     meanGm_.SetGlobalBuffer((__gm__ float*)mean);
     stdevGm_.SetGlobalBuffer((__gm__ float*)stdev);
 
-    uint32_t bufSize = static_cast<uint32_t>(
-        (ubTilingSize_ * sizeof(float) + BLOCK_SIZE - 1) / BLOCK_SIZE * BLOCK_SIZE);
-    pipe_ = pipe;
+    uint32_t bufSize = Ops::Base::CeilAlign(
+        ubTilingSize_ * static_cast<uint32_t>(sizeof(float)), static_cast<uint32_t>(BLOCK_SIZE));
     pipe_->InitBuffer(philoxQueBuf_, bufSize);
     pipe_->InitBuffer(philoxQueBufY_, bufSize);
     pipe_->InitBuffer(uniformResult_, bufSize);
     pipe_->InitBuffer(outQue_, BUFFER_NUM, bufSize);
-
-    // Tensor 场景：为 mean/stdev 分配独立的 CopyIn buffer
-    // Scalar 场景：一次性从 GM 读取标量值并缓存
-    meanIsTensor_ = !(isRandom_ & MEAN_SCALAR_FLAG);
-    stdevIsTensor_ = !(isRandom_ & STDEV_SCALAR_FLAG);
+    meanIsTensor_ = !(tiling_->isRandom & MEAN_SCALAR_FLAG);
+    stdevIsTensor_ = !(tiling_->isRandom & STDEV_SCALAR_FLAG);
+    
     if (meanIsTensor_) {
         pipe_->InitBuffer(meanInQue_, 1, bufSize);
     } else {
@@ -149,31 +132,24 @@ __aicore__ inline void StatelessRandomNormalV3<T>::Init(
     }
 }
 
-// ======================== Process ========================
 template <typename T>
 __aicore__ inline void StatelessRandomNormalV3<T>::Process()
 {
     auto groupCnt = (blockOffset_ + RESULT_ELEMENT_CNT - 1) / RESULT_ELEMENT_CNT;
-    SkipLo(counter_, groupCnt);
-    ubLoopCnt_ = (currBlockTilingSize_ + ubTilingSize_ - 1) / ubTilingSize_;
-    for (auto idx = 0; idx < ubLoopCnt_; idx++) {
+    Skip(groupCnt);
+    for (auto idx = 0; idx < ubRepeatimes_; idx++) {
         currUbTilingSize_ = ubTilingSize_;
-        if ((idx == ubLoopCnt_ - 1) && (currBlockTilingSize_ % ubTilingSize_ != 0)) {
-            currUbTilingSize_ = currBlockTilingSize_ % ubTilingSize_;
+        if ((idx == ubRepeatimes_ - 1) && (curCoreProNum_ % ubTilingSize_ != 0)) {
+            currUbTilingSize_ = curCoreProNum_ % ubTilingSize_;
         }
         currOffset_ = blockOffset_ + idx * ubTilingSize_;
-
-        // Step 1: Philox 随机数生成
         LocalTensor<uint32_t> philoxRes = philoxQueBuf_.Get<uint32_t>();
         LocalTensor<float> yOutputTmp = uniformResult_.Get<float>();
         uint32_t uniformResCount = Ops::Base::CeilDiv(currUbTilingSize_,
             static_cast<uint32_t>(DOUBLE_UNIFORM_RESULT)) * DOUBLE_UNIFORM_RESULT;
-        PhiloxRandom<10>(
-            philoxRes, {key_[0], key_[1]},
-            {counter_[0], counter_[1], counter_[2], counter_[3]}, uniformResCount);
+        GenRandomSIMD(philoxRes, uniformResCount);
         Uint32ToFloat(yOutputTmp, philoxRes, uniformResCount);
 
-        // Step 2: Box-Muller 变换
         LocalTensor<float> v1Result = philoxQueBuf_.Get<float>();
         LocalTensor<float> u2Result = philoxQueBufY_.Get<float>();
         BoxMullerFloatSIMD<T>(yOutputTmp, v1Result, u2Result, uniformResCount);
@@ -184,16 +160,13 @@ __aicore__ inline void StatelessRandomNormalV3<T>::Process()
         yOutput = outQue_.DeQue<float>();
         outQue_.FreeTensor(yOutput);
 
-        // Step 3: Float32 → 目标类型转换
         LocalTensor<float> normalFloatResult = philoxQueBuf_.Get<float>();
         LocalTensor<T> typedOutput = outQue_.AllocTensor<T>();
         Float32Conversion(typedOutput, normalFloatResult, currUbTilingSize_);
         outQue_.EnQue(typedOutput);
-
-        // Step 4: CopyIn mean/stdev（搬运阶段，仅 Tensor 场景执行）
+        PipeBarrier<PIPE_ALL>();
         CopyInMeanStdev(currUbTilingSize_);
 
-        // Step 5: ApplyMeanStdev（纯计算阶段，根据 isRandom_ 选择无分支变体）
         if (meanIsTensor_ && stdevIsTensor_) {
             ApplyMeanStdevBothTensor(currUbTilingSize_);
         } else if (meanIsTensor_) {
@@ -204,37 +177,17 @@ __aicore__ inline void StatelessRandomNormalV3<T>::Process()
             ApplyMeanStdevBothScalar(currUbTilingSize_);
         }
 
-        // Step 6: CopyOut
         LocalTensor<T> copyOutput = outQue_.DeQue<T>();
         CopyOut(copyOutput, outputGm_, static_cast<uint32_t>(1),
                 static_cast<uint32_t>(currUbTilingSize_ * sizeof(T)),
-                static_cast<int64_t>(currOffset_));
+                currOffset_);
         outQue_.FreeTensor(copyOutput);
 
         groupCnt = (currUbTilingSize_ + RESULT_ELEMENT_CNT - 1) / RESULT_ELEMENT_CNT;
-        SkipLo(counter_, groupCnt);
+        Skip(groupCnt);
     }
 }
 
-// ======================== ParseTilingData ========================
-template <typename T>
-__aicore__ inline void StatelessRandomNormalV3<T>::ParseTilingData(
-    const RandomUnifiedTilingDataStruct* __restrict tilingData)
-{
-    blockNum_ = tilingData->usedCoreNum;
-    blockTilingSize_ = tilingData->normalCoreProNum;
-    tailBlockTilingSize_ = tilingData->tailCoreProNum;
-    ubTilingSize_ = tilingData->singleBufferSize;
-    isRandom_ = tilingData->isRandom;
-    for (uint32_t i = 0; i < ALG_KEY_SIZE; i++) {
-        key_[i] = tilingData->key[i];
-    }
-    for (uint32_t i = 0; i < ALG_COUNTER_SIZE; i++) {
-        counter_[i] = tilingData->counter[i];
-    }
-}
-
-// ======================== CopyInMeanStdev ========================
 template <typename T>
 __aicore__ inline void StatelessRandomNormalV3<T>::CopyInMeanStdev(const uint32_t calCount)
 {
@@ -253,9 +206,6 @@ __aicore__ inline void StatelessRandomNormalV3<T>::CopyInMeanStdev(const uint32_
     }
 }
 
-// ======================== ApplyMeanStdevBothTensor ========================
-// mean=Tensor, stdev=Tensor: y = y * stdev_tensor + mean_tensor
-// VF 内无 if 分支，标量计算外提
 template <typename T>
 __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevBothTensor(const uint32_t calCount)
 {
@@ -266,59 +216,46 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevBothTensor(cons
     __local_mem__ T* yOutputAddr = (__local_mem__ T*)yOutput.GetPhyAddr();
     __local_mem__ float* meanAddr = (__local_mem__ float*)meanLocal.GetPhyAddr();
     __local_mem__ float* stdevAddr = (__local_mem__ float*)stdevLocal.GetPhyAddr();
-
+    uint32_t loopsize = Ops::Base::GetVRegSize() / sizeof(float);
+    uint16_t looptimes = Ops::Base::CeilDiv(calCount, loopsize);
+    uint32_t Count = calCount;
     __VEC_SCOPE__
     {
         if constexpr (AscendC::IsSameType<T, float>::value) {
-            uint32_t loopsize = Ops::Base::GetVRegSize() / sizeof(T);
-            uint16_t looptimes = Ops::Base::CeilDiv(calCount, loopsize);
-            uint32_t Count = calCount;
             MicroAPI::RegTensor<float> vRegY, vRegStdev, vRegMean, vRegTmp, vRegResult;
             for (uint16_t i = 0; i < looptimes; i++) {
                 MicroAPI::MaskReg curMask = MicroAPI::UpdateMask<T>(Count);
-                MicroAPI::DataCopy(vRegY, yOutputAddr + i * loopsize);
-                MicroAPI::DataCopy(vRegStdev, stdevAddr + i * loopsize);
+                AscendC::MicroAPI::AddrReg aReg = AscendC::MicroAPI::CreateAddrReg<float>(i, loopsize);
+                MicroAPI::DataCopy(vRegY, yOutputAddr, aReg);
+                MicroAPI::DataCopy(vRegStdev, stdevAddr, aReg);
                 MicroAPI::Mul(vRegTmp, vRegY, vRegStdev, curMask);
-                MicroAPI::DataCopy(vRegMean, meanAddr + i * loopsize);
+                MicroAPI::DataCopy(vRegMean, meanAddr, aReg);
                 MicroAPI::Add(vRegResult, vRegTmp, vRegMean, curMask);
-                MicroAPI::DataCopy(yOutputAddr + i * loopsize, vRegResult, curMask);
+                MicroAPI::DataCopy(yOutputAddr, vRegResult, aReg, curMask);
             }
         } else {
-            // mean/stdev 从 float32 Cast 到 T，在 T 域做计算，与 golden 逻辑一致
-            // loopsize 基于 float，DataCopy 用 DIST_UNPACK_B16/DIST_PACK_B32 自动处理 bf16/fp16 拆包/打包
-            uint32_t loopsize = Ops::Base::GetVRegSize() / sizeof(float);
-            uint16_t looptimes = Ops::Base::CeilDiv(calCount, loopsize);
-            uint32_t Count = calCount;
             MicroAPI::RegTensor<T> vRegY, vRegStdev, vRegMean, vRegTmp, vRegResult;
             MicroAPI::RegTensor<float> vRegStdevF, vRegMeanF;
             for (uint16_t i = 0; i < looptimes; i++) {
                 MicroAPI::MaskReg curMask = MicroAPI::UpdateMask<float>(Count);
-                // 读取 bf16/fp16 y 数据，DIST_UNPACK_B16 自动 unpack 到 float32 宽度
-                MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_UNPACK_B16>(
-                    vRegY, yOutputAddr + i * loopsize);
-                // stdev: float32 → T
-                MicroAPI::DataCopy(vRegStdevF, stdevAddr + i * loopsize);
+                AscendC::MicroAPI::AddrReg aRegT = AscendC::MicroAPI::CreateAddrReg<T>(i, loopsize);
+                AscendC::MicroAPI::AddrReg aRegF = AscendC::MicroAPI::CreateAddrReg<float>(i, loopsize);
+                MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_UNPACK_B16>(vRegY, yOutputAddr, aRegT);
+                MicroAPI::DataCopy(vRegStdevF, stdevAddr, aRegF);
                 MicroAPI::Cast<T, float, castTraitB32ToB16>(vRegStdev, vRegStdevF, curMask);
                 MicroAPI::Mul(vRegTmp, vRegY, vRegStdev, curMask);
-                // mean: float32 → T
-                MicroAPI::DataCopy(vRegMeanF, meanAddr + i * loopsize);
+                MicroAPI::DataCopy(vRegMeanF, meanAddr, aRegF);
                 MicroAPI::Cast<T, float, castTraitB32ToB16>(vRegMean, vRegMeanF, curMask);
                 MicroAPI::Add(vRegResult, vRegTmp, vRegMean, curMask);
-                // 写回 bf16/fp16，DIST_PACK_B32 自动 pack
-                MicroAPI::DataCopy<T, MicroAPI::StoreDist::DIST_PACK_B32>(
-                    yOutputAddr + i * loopsize, vRegResult, curMask);
+                MicroAPI::DataCopy<T, MicroAPI::StoreDist::DIST_PACK_B32>(yOutputAddr, vRegResult, aRegT, curMask);
             }
         }
     }
-
     meanInQue_.FreeTensor(meanLocal);
     stdevInQue_.FreeTensor(stdevLocal);
     outQue_.EnQue(yOutput);
 }
 
-// ======================== ApplyMeanStdevMeanScalar ========================
-// mean=Scalar, stdev=Tensor: y = y * stdev_tensor + mean_scalar
-// VF 内无 if 分支
 template <typename T>
 __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevMeanScalar(const uint32_t calCount)
 {
@@ -328,14 +265,7 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevMeanScalar(cons
     __local_mem__ T* yOutputAddr = (__local_mem__ T*)yOutput.GetPhyAddr();
     __local_mem__ float* stdevAddr = (__local_mem__ float*)stdevLocal.GetPhyAddr();
 
-    // mean 标量类型转换在 VEC_SCOPE 外完成
-    T scaleMean;
-    if constexpr (AscendC::IsSameType<T, bfloat16_t>::value) {
-        scaleMean = Cast(meanScalar_);
-    } else {
-        scaleMean = static_cast<T>(meanScalar_);
-    }
-
+    T scaleMean = ScalarCastToT(meanScalar_);
     uint32_t loopsize = Ops::Base::GetVRegSize() / sizeof(float);
     uint16_t looptimes = Ops::Base::CeilDiv(calCount, loopsize);
     uint32_t Count = calCount;
@@ -348,41 +278,35 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevMeanScalar(cons
             MicroAPI::Duplicate(vRegMean, scaleMean, maskAll);
             for (uint16_t i = 0; i < looptimes; i++) {
                 MicroAPI::MaskReg curMask = MicroAPI::UpdateMask<float>(Count);
-                MicroAPI::DataCopy(vRegY, yOutputAddr + i * loopsize);
-                MicroAPI::DataCopy(vRegStdev, stdevAddr + i * loopsize);
+                AscendC::MicroAPI::AddrReg aReg = AscendC::MicroAPI::CreateAddrReg<float>(i, loopsize);
+                MicroAPI::DataCopy(vRegY, yOutputAddr, aReg);
+                MicroAPI::DataCopy(vRegStdev, stdevAddr, aReg);
                 MicroAPI::Mul(vRegTmp, vRegY, vRegStdev, curMask);
                 MicroAPI::Add(vRegResult, vRegTmp, vRegMean, curMask);
-                MicroAPI::DataCopy(yOutputAddr + i * loopsize, vRegResult, curMask);
+                MicroAPI::DataCopy(yOutputAddr, vRegResult, aReg, curMask);
             }
         } else {
-            // stdev Tensor: float32 Cast 到 T（参考 BothTensor）
-            // mean Scalar: Duplicate 填充寄存器（参考 BothScalar）
             MicroAPI::RegTensor<T> vRegY, vRegStdev, vRegTmp, vRegResult, vRegMean;
             MicroAPI::RegTensor<float> vRegStdevF;
             MicroAPI::MaskReg maskAll = MicroAPI::CreateMask<float, MicroAPI::MaskPattern::ALL>();
             MicroAPI::Duplicate(vRegMean, scaleMean, maskAll);
             for (uint16_t i = 0; i < looptimes; i++) {
                 MicroAPI::MaskReg curMask = MicroAPI::UpdateMask<float>(Count);
-                MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_UNPACK_B16>(
-                    vRegY, yOutputAddr + i * loopsize);
-                // stdev: float32 → T
-                MicroAPI::DataCopy(vRegStdevF, stdevAddr + i * loopsize);
+                AscendC::MicroAPI::AddrReg aRegT = AscendC::MicroAPI::CreateAddrReg<T>(i, loopsize);
+                AscendC::MicroAPI::AddrReg aRegF = AscendC::MicroAPI::CreateAddrReg<float>(i, loopsize);
+                MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_UNPACK_B16>(vRegY, yOutputAddr, aRegT);
+                MicroAPI::DataCopy(vRegStdevF, stdevAddr, aRegF);
                 MicroAPI::Cast<T, float, castTraitB32ToB16>(vRegStdev, vRegStdevF, curMask);
                 MicroAPI::Mul(vRegTmp, vRegY, vRegStdev, curMask);
                 MicroAPI::Add(vRegResult, vRegTmp, vRegMean, curMask);
-                MicroAPI::DataCopy<T, MicroAPI::StoreDist::DIST_PACK_B32>(
-                    yOutputAddr + i * loopsize, vRegResult, curMask);
+                MicroAPI::DataCopy<T, MicroAPI::StoreDist::DIST_PACK_B32>(yOutputAddr, vRegResult, aRegT, curMask);
             }
         }
     }
-
     stdevInQue_.FreeTensor(stdevLocal);
     outQue_.EnQue(yOutput);
 }
 
-// ======================== ApplyMeanStdevStdevScalar ========================
-// mean=Tensor, stdev=Scalar: y = y * stdev_scalar + mean_tensor
-// VF 内无 if 分支
 template <typename T>
 __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevStdevScalar(const uint32_t calCount)
 {
@@ -392,14 +316,7 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevStdevScalar(con
     __local_mem__ T* yOutputAddr = (__local_mem__ T*)yOutput.GetPhyAddr();
     __local_mem__ float* meanAddr = (__local_mem__ float*)meanLocal.GetPhyAddr();
 
-    // stdev 标量类型转换在 VEC_SCOPE 外完成
-    T scaleStdev;
-    if constexpr (AscendC::IsSameType<T, bfloat16_t>::value) {
-        scaleStdev = Cast(stdevScalar_);
-    } else {
-        scaleStdev = static_cast<T>(stdevScalar_);
-    }
-
+    T scaleStdev = ScalarCastToT(stdevScalar_);
     uint32_t loopsize = Ops::Base::GetVRegSize() / sizeof(float);
     uint16_t looptimes = Ops::Base::CeilDiv(calCount, loopsize);
     uint32_t Count = calCount;
@@ -412,58 +329,43 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevStdevScalar(con
             MicroAPI::Duplicate(vRegStdev, scaleStdev, maskAll);
             for (uint16_t i = 0; i < looptimes; i++) {
                 MicroAPI::MaskReg curMask = MicroAPI::UpdateMask<float>(Count);
-                MicroAPI::DataCopy(vRegY, yOutputAddr + i * loopsize);
+                AscendC::MicroAPI::AddrReg aReg = AscendC::MicroAPI::CreateAddrReg<float>(i, loopsize);
+                MicroAPI::DataCopy(vRegY, yOutputAddr, aReg);
                 MicroAPI::Mul(vRegTmp, vRegY, vRegStdev, curMask);
-                MicroAPI::DataCopy(vRegMean, meanAddr + i * loopsize);
+                MicroAPI::DataCopy(vRegMean, meanAddr, aReg);
                 MicroAPI::Add(vRegResult, vRegTmp, vRegMean, curMask);
-                MicroAPI::DataCopy(yOutputAddr + i * loopsize, vRegResult, curMask);
+                MicroAPI::DataCopy(yOutputAddr, vRegResult, aReg, curMask);
             }
         } else {
-            // stdev Scalar: Duplicate 填充寄存器（参考 BothScalar）
-            // mean Tensor: float32 Cast 到 T（参考 BothTensor）
             MicroAPI::RegTensor<T> vRegY, vRegMean, vRegTmp, vRegResult, vRegStdev;
             MicroAPI::RegTensor<float> vRegMeanF;
             MicroAPI::MaskReg maskAll = MicroAPI::CreateMask<float, MicroAPI::MaskPattern::ALL>();
             MicroAPI::Duplicate(vRegStdev, scaleStdev, maskAll);
             for (uint16_t i = 0; i < looptimes; i++) {
                 MicroAPI::MaskReg curMask = MicroAPI::UpdateMask<float>(Count);
-                MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_UNPACK_B16>(
-                    vRegY, yOutputAddr + i * loopsize);
+                AscendC::MicroAPI::AddrReg aRegT = AscendC::MicroAPI::CreateAddrReg<T>(i, loopsize);
+                AscendC::MicroAPI::AddrReg aRegF = AscendC::MicroAPI::CreateAddrReg<float>(i, loopsize);
+                MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_UNPACK_B16>(vRegY, yOutputAddr, aRegT);
                 MicroAPI::Mul(vRegTmp, vRegY, vRegStdev, curMask);
-                // mean: float32 → T
-                MicroAPI::DataCopy(vRegMeanF, meanAddr + i * loopsize);
+                MicroAPI::DataCopy(vRegMeanF, meanAddr, aRegF);
                 MicroAPI::Cast<T, float, castTraitB32ToB16>(vRegMean, vRegMeanF, curMask);
                 MicroAPI::Add(vRegResult, vRegTmp, vRegMean, curMask);
-                MicroAPI::DataCopy<T, MicroAPI::StoreDist::DIST_PACK_B32>(
-                    yOutputAddr + i * loopsize, vRegResult, curMask);
+                MicroAPI::DataCopy<T, MicroAPI::StoreDist::DIST_PACK_B32>(yOutputAddr, vRegResult, aRegT, curMask);
             }
         }
     }
-
     meanInQue_.FreeTensor(meanLocal);
     outQue_.EnQue(yOutput);
 }
 
-// ======================== ApplyMeanStdevBothScalar ========================
-// mean=Scalar, stdev=Scalar: y = y * stdev_scalar + mean_scalar
-// VF 内无 if 分支，无 GM 搬运
 template <typename T>
 __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevBothScalar(const uint32_t calCount)
 {
     LocalTensor<T> yOutput = outQue_.DeQue<T>();
     __local_mem__ T* yOutputAddr = (__local_mem__ T*)yOutput.GetPhyAddr();
 
-    // 标量值已在 Init 中缓存到 meanScalar_ / stdevScalar_
-    // 类型转换在 VEC_SCOPE 外完成，减少 VF 内分支
-    T scaleStdev;
-    T scaleMean;
-    if constexpr (AscendC::IsSameType<T, bfloat16_t>::value) {
-        scaleStdev = Cast(stdevScalar_);
-        scaleMean = Cast(meanScalar_);
-    } else {
-        scaleStdev = static_cast<T>(stdevScalar_);
-        scaleMean = static_cast<T>(meanScalar_);
-    }
+    T scaleStdev = ScalarCastToT(stdevScalar_);
+    T scaleMean = ScalarCastToT(meanScalar_);
 
     uint32_t loopsize = Ops::Base::GetVRegSize() / sizeof(float);
     uint16_t looptimes = Ops::Base::CeilDiv(calCount, loopsize);
@@ -478,39 +380,39 @@ __aicore__ inline void StatelessRandomNormalV3<T>::ApplyMeanStdevBothScalar(cons
             MicroAPI::Duplicate(vRegMean, scaleMean, maskAll);
             for (uint16_t i = 0; i < looptimes; i++) {
                 MicroAPI::MaskReg curMask = MicroAPI::UpdateMask<float>(Count);
-                MicroAPI::DataCopy(vReg0, yOutputAddr + i * loopsize);
+                AscendC::MicroAPI::AddrReg aReg = AscendC::MicroAPI::CreateAddrReg<float>(i, loopsize);
+                MicroAPI::DataCopy(vReg0, yOutputAddr, aReg);
                 MicroAPI::Mul(vReg2, vReg0, vReg1, curMask);
                 MicroAPI::Add(vReg3, vReg2, vRegMean, curMask);
-                MicroAPI::DataCopy(yOutputAddr + i * loopsize, vReg3, curMask);
+                MicroAPI::DataCopy(yOutputAddr, vReg3, aReg, curMask);
             }
         } else {
-            // bf16/fp16: 用 DIST_UNPACK_B16/DIST_PACK_B32 处理数据搬运
             MicroAPI::RegTensor<T> vReg0, vReg1, vReg2, vReg3, vRegMean;
             MicroAPI::MaskReg maskAll = MicroAPI::CreateMask<float, MicroAPI::MaskPattern::ALL>();
             MicroAPI::Duplicate(vReg1, scaleStdev, maskAll);
             MicroAPI::Duplicate(vRegMean, scaleMean, maskAll);
             for (uint16_t i = 0; i < looptimes; i++) {
                 MicroAPI::MaskReg curMask = MicroAPI::UpdateMask<float>(Count);
-                MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_UNPACK_B16>(
-                    vReg0, yOutputAddr + i * loopsize);
+                AscendC::MicroAPI::AddrReg aRegT = AscendC::MicroAPI::CreateAddrReg<T>(i, loopsize);
+                MicroAPI::DataCopy<T, MicroAPI::LoadDist::DIST_UNPACK_B16>(vReg0, yOutputAddr, aRegT);
                 MicroAPI::Mul(vReg2, vReg0, vReg1, curMask);
                 MicroAPI::Add(vReg3, vReg2, vRegMean, curMask);
-                MicroAPI::DataCopy<T, MicroAPI::StoreDist::DIST_PACK_B32>(
-                    yOutputAddr + i * loopsize, vReg3, curMask);
+                MicroAPI::DataCopy<T, MicroAPI::StoreDist::DIST_PACK_B32>(yOutputAddr, vReg3, aRegT, curMask);
             }
         }
     }
-
     outQue_.EnQue(yOutput);
 }
 
-// ======================== ROUND_UP32 ========================
 template <typename T>
-__aicore__ inline uint32_t StatelessRandomNormalV3<T>::ROUND_UP32(const uint32_t x) const
+__aicore__ inline T StatelessRandomNormalV3<T>::ScalarCastToT(float val)
 {
-    return (x + BLOCK_SIZE - 1) / BLOCK_SIZE * BLOCK_SIZE;
+    if constexpr (AscendC::IsSameType<T, bfloat16_t>::value) {
+        return Cast(val);
+    } else {
+        return static_cast<T>(val);
+    }
 }
-
 } // namespace StatelessRandomNormalV3Simd
 
 #endif // STATELESS_RANDOM_NORMAL_V3_H

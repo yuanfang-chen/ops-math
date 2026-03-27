@@ -26,40 +26,35 @@ namespace l0op {
 
 OP_TYPE_REGISTER(StatelessRandomNormalV3);
 
-static const std::initializer_list<DataType> AICORE_DTYPE_SUPPORT_LIST = {
-    DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_BF16};
-
-// 根据芯片类型、dtype判断算子是否支持走aicore
-static inline bool IsAiCoreSupport(DataType inputDtype)
-{
-    if (IsRegBase()) {
-        return CheckType(inputDtype, AICORE_DTYPE_SUPPORT_LIST);
-    }
-    return false;
-}
-
 // AICORE算子kernel
 static inline const aclTensor* StatelessRandomNormalV3AiCore(
     const aclTensor* result, const aclTensor* shapeTensor, const aclTensor* keyTensor, const aclTensor* counterTensor,
-    const aclTensor* algTensor, const aclTensor* meanTensor, const aclTensor* stdevTensor,
+    const aclTensor* meanTensor, const aclTensor* stdevTensor,
     aclTensor* outTensor, aclOpExecutor* executor)
 {
-    L0_DFX(StatelessRandomNormalV3AiCore, shapeTensor, keyTensor, counterTensor, algTensor, meanTensor, stdevTensor, outTensor);
-    // 使用框架宏ADD_TO_LAUNCHER_LIST_AICORE，将AiCore StatelessRandomNormalV3算子加入任务队列
+    L0_DFX(StatelessRandomNormalV3AiCore, shapeTensor, keyTensor, counterTensor, meanTensor, stdevTensor, outTensor);
     auto dtype = result->GetDataType();
     auto ret = ADD_TO_LAUNCHER_LIST_AICORE(
-        StatelessRandomNormalV3, OP_INPUT(shapeTensor, keyTensor, counterTensor, algTensor, meanTensor, stdevTensor), OP_OUTPUT(outTensor),
-        OP_ATTR(dtype));
+        StatelessRandomNormalV3, OP_INPUT(shapeTensor, keyTensor, counterTensor, meanTensor, stdevTensor),
+        OP_OUTPUT(outTensor), OP_ATTR(dtype));
     CHECK_RET(ret == ACLNN_SUCCESS, nullptr);
     return outTensor;
 }
 
-// **************************************************************************************************
-// ************************* [AI CPU] StatelessRandomNormalV3算子调用入口 *****************************
-// **************************************************************************************************
+const aclTensor* StatelessRandomNormalV3(
+    const aclTensor* result, const aclTensor* key, const aclTensor* counter,
+    const aclTensor* mean, const aclTensor* stdev, aclOpExecutor* executor)
+{
+    auto outTensor = executor->AllocTensor(result->GetViewShape(), result->GetDataType(), result->GetViewFormat());
+
+    auto sizeV = op::ToShapeVector(result->GetViewShape());
+    auto shapeTensor = executor->ConvertToTensor(sizeV.data(), sizeV.size(), op::ToOpDataType(ACL_INT64));
+
+    return StatelessRandomNormalV3AiCore(result, shapeTensor, key, counter, mean, stdev, outTensor, executor);
+}
 
 const aclTensor* StatelessRandomNormalV3(
-    const aclTensor* result, const aclIntArray* key, const aclIntArray* counter, const aclTensor* alg,
+    const aclTensor* result, const aclIntArray* key, const aclIntArray* counter,
     const aclTensor* mean, const aclTensor* stdev, aclOpExecutor* executor)
 {
     auto outTensor = executor->AllocTensor(result->GetViewShape(), result->GetDataType(), result->GetViewFormat());
@@ -70,9 +65,7 @@ const aclTensor* StatelessRandomNormalV3(
     auto keyTensor = executor->ConvertToTensor(key, op::ToOpDataType(ACL_UINT64));
     auto counterTensor = executor->ConvertToTensor(counter, op::ToOpDataType(ACL_UINT64));
 
-    if (IsAiCoreSupport(outTensor->GetDataType())) {
-        return StatelessRandomNormalV3AiCore(result, shapeTensor, keyTensor, counterTensor, alg, mean, stdev, outTensor, executor);
-    }
-    return nullptr;
+    return StatelessRandomNormalV3AiCore(result, shapeTensor, keyTensor, counterTensor, mean, stdev, outTensor, executor);
 }
+
 } // namespace l0op
