@@ -301,6 +301,7 @@ flowchart TD
 - 支持高 rank 小 shape
 - 支持含零维输入
 - 支持运行时轴 fallback
+- `generic path` 已改为顺序输出增量推进 base offset，降低高 rank 非连续归约的索引开销
 
 ## 7. 测试与结论
 
@@ -309,6 +310,7 @@ flowchart TD
 - 固定 correctness
 - 随机 correctness
 - 高 rank 泛化
+- `>8` 维、零归约轴、NPU fastpath 固定回归
 - 非法输入
 - 图模式
 - `profile_suite.py` 性能统计
@@ -316,9 +318,9 @@ flowchart TD
 
 在当前可比本地样本上，最近一轮自验证结果为：
 
-- `custom/TBE` 平均比值：`0.647`
-- `custom/TBE` `p90`：`0.914`
-- `custom/TBE` 最差：`0.933`
+- `custom/TBE` 平均比值：`0.536`
+- `custom/TBE` `p90`：`0.844`
+- `custom/TBE` 最差：`0.861`
 
 说明当前方案已经具备：
 
