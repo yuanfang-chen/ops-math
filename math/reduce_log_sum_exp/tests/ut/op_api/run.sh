@@ -51,9 +51,12 @@ PY
 build_wheel() {
     prepare_env
     cd "${SCRIPT_DIR}"
-    rm -rf build dist custom_ops*.egg-info
-    python3 setup.py build bdist_wheel
-    pip3 install dist/custom_ops*.whl --force-reinstall
+    (
+        flock 9
+        rm -rf build dist custom_ops*.egg-info
+        python3 setup.py build bdist_wheel
+        pip3 install dist/custom_ops*.whl --force-reinstall --no-deps
+    ) 9>"${SCRIPT_DIR}/.build_wheel.lock"
 }
 
 smoke() {

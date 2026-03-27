@@ -113,19 +113,6 @@ static uint32_t GetDtypeCode(ge::DataType dataType)
     }
 }
 
-static uint32_t GetDtypeBytes(ge::DataType dataType)
-{
-    switch (dataType) {
-        case ge::DT_FLOAT:
-            return 4U;
-        case ge::DT_FLOAT16:
-        case ge::DT_BF16:
-            return 2U;
-        default:
-            return 4U;
-    }
-}
-
 static uint32_t FloorPow2U32(uint64_t value)
 {
     uint32_t result = 1U;
@@ -205,14 +192,6 @@ static uint64_t ProductForRange(const std::array<uint64_t, kReduceLogSumExpMaxRa
         product *= dims[static_cast<size_t>(axis)];
     }
     return product;
-}
-
-static uint64_t AlignUpU64(uint64_t value, uint64_t align)
-{
-    if (align == 0U) {
-        return value;
-    }
-    return (value + align - 1U) / align * align;
 }
 
 static void SaveTiling(gert::TilingContext* context, ReduceLogSumExpTilingData& tiling)
@@ -296,9 +275,7 @@ static ge::graphStatus Tiling4ReduceLogSumExp(gert::TilingContext* context)
     if (taskCount < static_cast<uint64_t>(blockDim)) {
         blockDim = static_cast<uint32_t>(taskCount);
     }
-    if (modeKey == kReduceLogSumExpModeAllReduce) {
-        blockDim = 1U;
-    } else if (modeKey == kReduceLogSumExpModeConsecutive && innerSize > 1U && reduceCount > 1U &&
+    if (modeKey == kReduceLogSumExpModeConsecutive && innerSize > 1U && reduceCount > 1U &&
                outputCount <= 512U) {
         blockDim = 1U;
     } else if (modeKey == kReduceLogSumExpModeConsecutive && innerSize > 1U &&
@@ -338,15 +315,6 @@ static ge::graphStatus Tiling4ReduceLogSumExp(gert::TilingContext* context)
     if (blockDim > 1U) {
         if (modeKey == kReduceLogSumExpModeAllReduce) {
             workspaceSize = static_cast<size_t>(blockDim + 1U) * 32U;
-        } else if (modeKey == kReduceLogSumExpModeConsecutive && innerSize > 1U) {
-            const uint64_t dtypeBytes = static_cast<uint64_t>(GetDtypeBytes(xDesc->GetDataType()));
-            const uint64_t alignElems = 32U / dtypeBytes;
-            const uint64_t outputsPerCore =
-                (outputCount == 0U) ? 1U
-                                    : ((outputCount + static_cast<uint64_t>(blockDim) - 1U) /
-                                       static_cast<uint64_t>(blockDim));
-            const uint64_t stageChunkElems = AlignUpU64(outputsPerCore, alignElems);
-            workspaceSize = static_cast<size_t>(stageChunkElems * static_cast<uint64_t>(blockDim) * dtypeBytes);
         }
     }
     workspaceSizes[0] = workspaceSize;

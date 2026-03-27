@@ -121,15 +121,10 @@ at::Tensor reduce_log_sum_exp_npu(const at::Tensor &input, const at::Tensor &axe
   }
 
   at::IntArrayRef axes_ref(normalized_axes);
-  if (normalized_axes.size() == static_cast<size_t>(input.dim())) {
-    // full-reduce 直接走原生 ATen 调度，避免额外 contiguous 和 op api 封装开销。
-    return at::logsumexp(input, axes_ref, keep_dims);
-  }
-
   at::Tensor input_contiguous = input.is_contiguous() ? input : input.contiguous();
   const auto out_shape = InferOutputShape(input_contiguous, normalized_axes, keep_dims);
   at::Tensor result = at::empty(out_shape, input_contiguous.options());
-  EXEC_NPU_CMD(aclnnReduceLogSumExp, input_contiguous, axes_ref, keep_dims, result);
+  EXEC_NPU_CMD(aclnnLogSumExp, input_contiguous, axes_ref, keep_dims, result);
   return result;
 }
 

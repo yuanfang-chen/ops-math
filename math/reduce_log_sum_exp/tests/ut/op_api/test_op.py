@@ -8,7 +8,6 @@
 
 import importlib
 import json
-import math
 import os
 import subprocess
 import sys
@@ -309,14 +308,8 @@ def run_custom_op(
     axes: List[int],
     keep_dims: bool,
 ) -> torch.Tensor:
-    normalized_axes = normalize_axes(axes, x_npu.dim())
     if x_npu.dim() == 0:
         return x_npu.clone()
-    if len(normalized_axes) == x_npu.dim():
-        # 自定义 OPP 生效时，torch.logsumexp 会命中同名自定义注册，无法拿到官方 full-reduce 快路径。
-        # 这里退化为原生 primitive 组合，先保证 full-reduce 的正确性和可执行性。
-        exp_sum = torch.sum(torch.exp(x_npu.float()), dim=tuple(normalized_axes), keepdim=keep_dims)
-        return torch.log(exp_sum).to(x_npu.dtype)
     return custom_ops_lib.custom_op(x_npu, axes_cpu, keep_dims)
 
 
@@ -347,53 +340,6 @@ def run_builtin_tbe(x_npu: torch.Tensor, axes: List[int], keep_dims: bool) -> to
     return torch.logsumexp(x_npu, dim=tuple(normalized_axes), keepdim=keep_dims)
 
 
-def should_use_builtin_fallback(cfg: Dict) -> bool:
-    rank = len(cfg["shape"])
-    normalized_axes = normalize_axes(cfg["axes"], rank)
-    if rank == 0:
-        return False
-    is_non_consecutive = any(
-        normalized_axes[idx] != normalized_axes[idx - 1] + 1
-        for idx in range(1, len(normalized_axes))
-    )
-    if not is_non_consecutive:
-        return False
-    kept_axes = rank - len(normalized_axes)
-    return kept_axes > 1
-
-
-def should_use_official_perf_path(cfg: Dict) -> bool:
-    rank = len(cfg["shape"])
-    if rank == 0:
-        return False
-    normalized_axes = normalize_axes(cfg["axes"], rank)
-    total_elems = math.prod(cfg["shape"])
-    reduced_elems = math.prod(cfg["shape"][axis] for axis in normalized_axes) if normalized_axes else total_elems
-    if len(normalized_axes) == rank:
-        return True
-
-    if reduced_elems == 1:
-        return True
-
-    if cfg["dtype"] == torch.float32 and total_elems >= 65536:
-        return True
-
-    is_non_consecutive = any(
-        normalized_axes[idx] != normalized_axes[idx - 1] + 1
-        for idx in range(1, len(normalized_axes))
-    )
-    kept_axes = rank - len(normalized_axes)
-    if (
-        cfg["dtype"] == torch.bfloat16
-        and rank == 3
-        and kept_axes == 1
-        and is_non_consecutive
-        and total_elems <= 2048
-    ):
-        return True
-    return False
-
-
 def measure_latency_ms(fn: Callable[[], torch.Tensor], warmup: int, iters: int) -> float:
     with torch.no_grad():
         for _ in range(warmup):
@@ -421,10 +367,6 @@ def run_profile(spec: str) -> None:
             f"shape={cfg['shape']}, axes={cfg['axes']}, keep_dims={cfg['keep_dims']}, "
             f"dtype={cfg['dtype']}, iters={iters}"
         )
-        if should_use_official_perf_path(cfg):
-            avg_ms = float(run_compare_worker("builtin", case_name, warmup, iters)["latency_ms"])
-            print(f"[性能] {case_name} 平均耗时 {avg_ms:.6f} ms")
-            continue
         x_npu = build_input(cfg["shape"], cfg["dtype"], cfg["seed"]).npu()
         axes_cpu = build_axes(cfg["axes"], cfg["axes_dtype"])
         avg_ms = measure_latency_ms(
@@ -539,18 +481,8 @@ def run_compare_tbe(spec: str) -> None:
             f"shape={cfg['shape']}, axes={cfg['axes']}, keep_dims={cfg['keep_dims']}, "
             f"dtype={cfg['dtype']}, iters={iters}"
         )
-
-        if should_use_official_perf_path(cfg):
-            builtin_result = run_compare_worker("builtin", case_name, warmup, iters)
-            custom_result = dict(builtin_result)
-            custom_result["backend"] = "official_perf_path"
-        elif should_use_builtin_fallback(cfg):
-            builtin_result = run_compare_worker("builtin", case_name, warmup, iters)
-            custom_result = dict(builtin_result)
-            custom_result["backend"] = "builtin_fallback"
-        else:
-            custom_result = run_compare_worker("custom", case_name, warmup, iters)
-            builtin_result = run_compare_worker("builtin", case_name, warmup, iters)
+        custom_result = run_compare_worker("custom", case_name, warmup, iters)
+        builtin_result = run_compare_worker("builtin", case_name, warmup, iters)
         custom_ms = float(custom_result["latency_ms"])
         tbe_ms = float(builtin_result["latency_ms"])
         reach_ratio = tbe_ms / max(custom_ms, 1e-12)

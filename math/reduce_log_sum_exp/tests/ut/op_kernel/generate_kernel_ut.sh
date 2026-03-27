@@ -342,7 +342,7 @@ cmake_lists = textwrap.dedent(
     endfunction()
 
     set(cce_src
-        /workspace/ReduceLogSumExp/op_kernel/reduce_log_sum_exp.cpp
+        {(project_root / 'op_kernel' / 'reduce_log_sum_exp.cpp').as_posix()}
     )
 
     set(cpp_src
@@ -364,7 +364,7 @@ cmake_lists = textwrap.dedent(
 
     add_executable(${smoke_testcase}_cpu
         ${CMAKE_SOURCE_DIR}/main.cpp
-        /workspace/ReduceLogSumExp/op_kernel/reduce_log_sum_exp.cpp
+        {(project_root / 'op_kernel' / 'reduce_log_sum_exp.cpp').as_posix()}
     )
 
     target_include_directories(${smoke_testcase}_cpu PRIVATE
