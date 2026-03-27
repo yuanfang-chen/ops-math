@@ -1,0 +1,36 @@
+digraph ReduceStdWithMeanAscendCFlow {
+  rankdir=TB;
+  graph [fontname="Noto Sans CJK SC", bgcolor="white", nodesep="0.35", ranksep="0.45"];
+  node [shape=box, style="rounded,filled", fontname="Noto Sans CJK SC", fontsize=12, margin="0.18,0.12",
+        color="#7A5B9A", fillcolor="#FCF8FF"];
+  edge [color="#7A5B9A", arrowsize=0.8, penwidth=1.1];
+
+  entry [label="框架调用\naclnnReduceStdWithMeanCustomGetWorkspaceSize /\naclnnReduceStdWithMeanCustom"];
+  host [label="Host / Tiling 阶段\nNormalizeDims\nshape / stride / reduceMask\noutputElems / reduceElems / outerElems / innerElems\n选择 tilingKey / usedCoreNum\n回填 tiling 数据"];
+  launch [label="启动单一 Ascend C kernel\nreduce_std_with_mean<<<blockDim>>>"];
+  init [label="Kernel Init\n绑定 xGm / meanGm / yGm\n初始化 xBuf / meanBuf / outBuf / calcBuf0/1/2"];
+  range [label="当前核输出分片\nblockIdx = GetBlockIdx()\nchunk = ceil(outputElems / usedCoreNum)\nbegin / end"];
+  dispatch [shape=diamond, style="filled", fillcolor="#FFF3D6", color="#C08A00",
+            label="按布局进入路径"];
+  contiguous [label="ProcessContiguous\n连续后缀规约\nDMA + ReduceSum<float>"];
+  prefix [label="ProcessPrefix\n前缀规约\n按输出块流式累加"];
+  middle [label="ProcessMiddleContiguous\n中间连续区间\nsmall-inner 专门分支"];
+  generic_tail [label="ProcessGenericTail\n优先尝试小分组尾维连续路径"];
+  generic [label="ProcessGeneric\n全量坐标展开\n标量兜底"];
+  finalize [label="公共收尾\nvar = sum * invDenom\nsqrt(var) 或 rsqrt(var + epsilon)\nFloatToScalar<T>"];
+  store [label="写回 y\n对齐块优先 DMA\n非对齐尾块按 cache line / 标量写回"];
+  finish [label="kernel 结束"];
+
+  entry -> host -> launch -> init -> range -> dispatch;
+  dispatch -> contiguous [label="isContiguous"];
+  dispatch -> middle [label="isReduceMiddleContiguous"];
+  dispatch -> prefix [label="isReducePrefix"];
+  dispatch -> generic_tail [label="reduceStride[last] == 1"];
+  dispatch -> generic [label="其他"];
+  contiguous -> finalize;
+  prefix -> finalize;
+  middle -> finalize;
+  generic_tail -> finalize;
+  generic -> finalize;
+  finalize -> store -> finish;
+}

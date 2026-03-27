@@ -1,0 +1,27 @@
+digraph ReduceStdWithMeanTbeFlow {
+  rankdir=TB;
+  graph [fontname="Noto Sans CJK SC", bgcolor="white", nodesep="0.35", ranksep="0.45"];
+  node [shape=box, style="rounded,filled", fontname="Noto Sans CJK SC", fontsize=12, margin="0.18,0.12",
+        color="#5B7FA3", fillcolor="#F7FBFF"];
+  edge [color="#5B7FA3", arrowsize=0.8, penwidth=1.1];
+
+  input [label="前端输入\nx / mean / dim / unbiased / keepdim /\ninvert / epsilon / correction"];
+  register [label="TBE Python 注册入口\n读取原型 / attrs / shape / dtype / format\n完成基础合法性校验"];
+  normalize [label="前处理与维度规范化\n空 dim -> 全维规约\n负维转正\n排序去重\n推导 keepdim / 非 keepdim 输出形状"];
+  denom [label="数值策略确定\nreduceElems / outputElems\nunbiased ? max(reduceElems-correction, 1) : reduceElems\nfloat16 / bfloat16 提升到 float32"];
+  dsl [label="构建 TBE DSL 计算图\ndiff = vsub(x, mean)\nsquare = vmul(diff, diff)\nscaled = vmuls(square, inv_denom)"];
+  reduce [label="归约图构建\n沿规范化 dim 执行 reduce_sum\n保留或删除规约维"];
+  branch [shape=diamond, style="filled", fillcolor="#FFF3D6", color="#C08A00", label="invert ?"];
+  sqrt_path [label="标准差路径\nstd = vsqrt(var)"];
+  rsqrt_path [label="倒标准差路径\ntmp = vadds(var, epsilon)\nstd = vrsqrt(tmp)"];
+  cast_back [label="结果收尾\nCast 回原始 dtype\n保持输出 shape / format"];
+  build [label="TBE 调度与代码生成\n生成 schedule / kernel / 元数据"];
+  output [label="运行时执行并写回 y"];
+
+  input -> register -> normalize -> denom -> dsl -> reduce -> branch;
+  branch -> sqrt_path [label="false"];
+  branch -> rsqrt_path [label="true"];
+  sqrt_path -> cast_back;
+  rsqrt_path -> cast_back;
+  cast_back -> build -> output;
+}

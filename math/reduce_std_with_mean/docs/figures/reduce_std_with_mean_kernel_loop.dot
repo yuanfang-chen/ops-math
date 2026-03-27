@@ -1,0 +1,22 @@
+digraph ReduceStdWithMeanKernelLoopFlow {
+  rankdir=TB;
+  graph [fontname="Noto Sans CJK SC", bgcolor="white", nodesep="0.35", ranksep="0.45"];
+  node [shape=box, style="rounded,filled", fontname="Noto Sans CJK SC", fontsize=12, margin="0.18,0.12",
+        color="#8A6A3C", fillcolor="#FFFDF7"];
+  edge [color="#8A6A3C", arrowsize=0.8, penwidth=1.1];
+
+  entry [label="Kernel 入口\nInit + 读取 usedCoreNum / tileElems / alignElems"];
+  split [label="计算当前核输出区间\nchunk = ceil(outputElems / usedCoreNum)\nbegin / end"];
+  route [shape=diamond, style="filled", fillcolor="#FFF3D6", color="#C08A00", label="路径分发"];
+  tile [label="单输出块处理\n计算当前输出的 GM 基地址 / 坐标"];
+  load [label="LoadLocal / DataCopyPad\n连续主体优先 DMA\n非对齐头尾标量补齐"];
+  compute [label="计算主路径\nCast -> Sub -> Mul\nReduceSum<float> 或标量累加\nbf16 场景补偿求和"];
+  finalize [label="Finalize\nsum * invDenom\nsqrt 或 rsqrt(var + epsilon)\nFloatToScalar<T>"];
+  writeback [label="StoreOutputTile\n对齐块 DMA 写回\n非对齐尾块按 cache line / 标量落盘"];
+  loop [shape=diamond, style="filled", fillcolor="#EAF4FF", color="#5B7FA3", label="本核还有剩余输出块?"];
+  done [label="本核结束"];
+
+  entry -> split -> route -> tile -> load -> compute -> finalize -> writeback -> loop;
+  loop -> tile [label="是"];
+  loop -> done [label="否"];
+}
