@@ -82,7 +82,7 @@ __aicore__ inline void DropOutV3Impl<T, U>::Init(GM_ADDR p, GM_ADDR mask, GM_ADD
     pipe_->InitBuffer(maskInQueue_, NUM_2, queSize_);
     pipe_->InitBuffer(maskOutQueue_, NUM_2, queSize_);
 
-    prob_ = 1.0f - prob_;
+    // prob_ = 1.0f - prob_;
 }
 
 template <typename T, int32_t VEC>
