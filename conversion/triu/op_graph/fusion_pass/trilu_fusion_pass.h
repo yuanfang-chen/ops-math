@@ -10,8 +10,8 @@
 
 #include "ge/fusion/pass/pattern_fusion_pass.h"
 
-#ifndef TRILU_FUSION_PASS_H
-#define TRILU_FUSION_PASS_H
+#ifndef MATH_TRILU_FUSION_PASS_H
+#define MATH_TRILU_FUSION_PASS_H
 
 namespace ops {
 using namespace ge;
@@ -26,5 +26,10 @@ protected:
     std::unique_ptr<Graph> Replacement(const std::unique_ptr<MatchResult>& match_result) override;
 };
 
+static void GetInputsInfo(const std::vector<SubgraphInput>& subGraphInputs, std::vector<Shape>& inputShapes,
+    std::vector<DataType>& inputDtypes, std::vector<Format>& inputFormats);
+
+static Status InferShape(const GraphUniqPtr& replaceGraph, const std::vector<SubgraphInput>& subGraphInputs);
+
 } // namespace ops
-#endif // TRILU_FUSION_PASS_H
+#endif // MATH_TRILU_FUSION_PASS_H
