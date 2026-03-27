@@ -994,59 +994,14 @@ parse_changed_files() {
   COMPUTE_UNIT=$soc_info
 
   if [[ "$related_ut" == "set()" ]]; then
-    # 当设置了默认算子时，自动检测并触发对应的 UT
+    # 默认算子时，固定触发 op_api UT 和 op_kernel UT
     if [[ "$DEFAULT_OP_SET" == "TRUE" ]]; then
-      echo "Default op set, checking UT files for: $COMPILED_OPS"
-      local op_base_path=""
-      if [[ "$ENABLE_EXPERIMENTAL" == "TRUE" ]]; then
-        op_base_path="experimental"
-      fi
-
-      local has_ut=FALSE
-      # 检测各类型测试文件是否存在
-      for op_name in ${COMPILED_OPS//,/ }; do
-        local op_dir=""
-        for domain in math conversion random; do
-          if [[ -n "$op_base_path" && -d "$op_base_path/$domain/$op_name" ]]; then
-            op_dir="$op_base_path/$domain/$op_name"
-            break
-          elif [[ -z "$op_base_path" && -d "$domain/$op_name" ]]; then
-            op_dir="$domain/$op_name"
-            break
-          fi
-        done
-
-        if [[ -n "$op_dir" ]]; then
-          # 默认算子时，自动检测并触发所有存在的 UT 类型
-          if [[ -d "$op_dir/tests/ut/op_host" ]]; then
-            echo "Found op_host UT for $op_name"
-            OP_HOST_UT=TRUE
-            OP_KERNEL_UT=TRUE
-            OP_KERNEL=TRUE
-            OP_GRAPH=TRUE
-            ENABLE_CUSTOM=TRUE
-            has_ut=TRUE
-          fi
-          if [[ -d "$op_dir/tests/ut/op_api" ]]; then
-            echo "Found op_api UT for $op_name"
-            OP_API_UT=TRUE
-            ENABLE_CUSTOM=TRUE
-            has_ut=TRUE
-          fi
-          if [[ -d "$op_dir/tests/ut/op_kernel" ]]; then
-            echo "Found op_kernel UT for $op_name"
-            OP_KERNEL_UT=TRUE
-            ENABLE_CUSTOM=TRUE
-            has_ut=TRUE
-          fi
-        fi
-      done
-
-      if [[ "$has_ut" == "TRUE" ]]; then
-        ENABLE_TEST=TRUE
-        echo "Default op UT is triggered!"
-        return
-      fi
+      echo "Default op $COMPILED_OPS set, trigger op_api UT and op_kernel UT"
+      OP_API_UT=TRUE
+      OP_KERNEL_UT=TRUE
+      ENABLE_CUSTOM=TRUE
+      ENABLE_TEST=TRUE
+      return
     fi
 
     ENABLE_TEST=FALSE
