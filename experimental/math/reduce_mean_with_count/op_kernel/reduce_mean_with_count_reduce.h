@@ -197,14 +197,27 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessGatherReduce(
         }
 
         for(int i=0; i<4; i++) {
-            const int64_t k = AscendC::ScalarGetSFFValue<1>(maskA[i]);
-            if(k>0) {
-                const uint64_t inv_k = 64 - k;
-                maskR[3] = (maskR[3] << k) | (maskR[2] >> inv_k) ;
-                maskR[2] = (maskR[2] << k) | (maskR[1] >> inv_k) ;
-                maskR[1] = (maskR[1] << k) | (maskR[0] >> inv_k) ;
-                maskR[0] = (maskR[0] << k);
+            uint64_t k_local = AscendC::ScalarGetSFFValue<1>(maskA[i]);
+            if(k_local>0) {
+                uint64_t k = i*64 + k_local;
+
                 maskA[i] = (maskA[i] >> k) ^ 1;
+
+                uint64_t k_blocks = k/64;
+                uint64_t k_rem = k%64;
+                uint64_t inv_k = 64 - k_rem;
+
+                for(unsigned j=3; j>=0; j--) {
+                    uint64_t new_mask=0;
+                    if(j>=k_blocks) {
+                            new_mask = maskR[j-k_blocks] << k_rem;
+                    }
+                    if(j>=k_blocks+1 && k_rem>0) {
+                            new_mask |= maskR[j-k_blocks-1] >> inv_k;
+                    }
+                    maskR[j] = new_mask;
+                }
+
                 break;
             }
         }
