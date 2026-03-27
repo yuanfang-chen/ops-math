@@ -198,7 +198,7 @@ public:
     UNSIGNED_TYPE histDataMask = 0;
     UNSIGNED_TYPE highBitMask = 0;
     bool needSortWithIndex_ = false;
-
+    bool inBlockDimRange_ = true;
     uint64_t oneBlock_ = Ops::Base::GetUbBlockSize();
 };
 
@@ -306,6 +306,7 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
     topkAcApiTmpBufferSize_ = tilingData->topkAcApiTmpBufferSize;
     topkValueInput_ = tilingData->topKRealValue;
     topkValueInitInput_ = tilingData->topKRealValue;
+    inBlockDimRange_ = GetBlockIdx() < lastDimTileNum_ * unsortedDimParallel_;
     inputValueGm_.SetGlobalBuffer((__gm__ T*)(inputValue));
     topkValueGm_.SetGlobalBuffer((__gm__ T*)(value));
     topkValueIndexGm_.SetGlobalBuffer((__gm__ T_INDEX_TO*)(indices));
@@ -430,16 +431,18 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
     uint32_t unsortedAxisId = GetBlockIdx() / lastDimRealCore_;
     uint32_t tileTopkValueIndex = (tileId / platformCoreNum_);
     T_INDEX tilePrevCusumValue = ((boundaryBin >= 1) ? tileCusumBuffer(boundaryBin - 1) : 0);
-    CopyDataToGm(tileTopkValueGm_[oneRowGmOffset], tileTopkValue_[tileTopkValueIndex], tileId, 1);
-    if (topkValueInput_ > 0) {
-        remainTileTopkValue_(tileTopkValueIndex) =
-            tileCusumBuffer(boundaryBin) - tilePrevCusumValue;
-        CopyDataToGm(tileTopkRemainValueGm_[oneRowGmOffset], remainTileTopkValue_[tileTopkValueIndex], tileId, 1);
+    if (inBlockDimRange_) {
+        CopyDataToGm(tileTopkValueGm_[oneRowGmOffset], tileTopkValue_[tileTopkValueIndex], tileId, 1);
+        if (topkValueInput_ > 0) {
+            remainTileTopkValue_(tileTopkValueIndex) =
+                tileCusumBuffer(boundaryBin) - tilePrevCusumValue;
+            CopyDataToGm(tileTopkRemainValueGm_[oneRowGmOffset], remainTileTopkValue_[tileTopkValueIndex], tileId, 1);
+        }
     }
     // core sync
     PipeBarrier<PIPE_ALL>();
     SyncAll();
-    if (topkValueInput_ > 0) {
+    if (inBlockDimRange_ && topkValueInput_ > 0) {
         // get tile offset
         // get cusum and store to tileTopkRemainValueGm_
         uint32_t cumSumValue = GetTileTopkValueOffset(tileTopkRemainValueGm_, tileId, tileCount, oneRowGmOffset);
@@ -450,7 +453,9 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
     // core sync
     PipeBarrier<PIPE_ALL>();
     SyncAll();
-    StoreFinalAnswer2Gm(inputLocalTensor, tileId, tileCount, oneRowGmOffset);
+    if (inBlockDimRange_) {
+        StoreFinalAnswer2Gm(inputLocalTensor, tileId, tileCount, oneRowGmOffset);
+    }
 }
 
 template <typename T_INDEX, typename T_INDEX_TO>
@@ -510,7 +515,7 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
     Duplicate(tileTopkValue_, topkV2::CLEAR_UB_VALUE, lastDimTileNumTimes_);
     // get global hist
     for(int32_t round = (NUM_PASS - 1); round >= 0; round--) {
-        if (topkValueInput_ > 0) {
+        if (inBlockDimRange_ && topkValueInput_ > 0) {
             // clear ub buffer
             Duplicate(tileCusumBuffer, static_cast<int32_t>(topkV2::CLEAR_UB_VALUE), topkV2::RADIX_SORT_BIN_NUM * lastDimTileNumTimes_);
             // clear gm buffer
@@ -528,7 +533,7 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
         }
         PipeBarrier<PIPE_ALL>();
         SyncAll();
-        if (topkValueInput_ > 0) {
+        if (inBlockDimRange_ && topkValueInput_ > 0) {
             for(uint32_t tileId = startTileId; tileId < tileCount; tileId += lastDimRealCore_) {
                 T_INDEX tileTopkValueIndex = (tileId / platformCoreNum_);
                 // tile top ub offset
@@ -607,7 +612,7 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
         }
         PipeBarrier<PIPE_ALL>();
         SyncAll();
-        if (topkValueInput_ > 0) {
+        if (inBlockDimRange_ && topkValueInput_ > 0) {
             // find bucket boundary
             // scalar calc
             FindBoundary(boundaryBin, boundaryBinPrev, boundaryBinCuSum,
@@ -646,14 +651,16 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
     }
     PipeBarrier<PIPE_ALL>();
     SyncAll();
-    if (IS_SORT && (startTileId == 0) && !needSortWithIndex_) { 
-         if (NUM_PASS != topkV2::B64_BITE_SIZE) { 
-            SortTopKRes(xLocal); 
-         } else if (NUM_PASS == topkV2::B64_BITE_SIZE && topkValueInitInput_ <= (SUPPORT_SORT_MAX_SIZE / 2)) { 
-            SortTopKRes(xLocal); 
-         } 
-     }
-    inQueueX_.FreeTensor(xLocal);
+    if (inBlockDimRange_) {
+        if (IS_SORT && (startTileId == 0) && !needSortWithIndex_) { 
+            if (NUM_PASS != topkV2::B64_BITE_SIZE) { 
+               SortTopKRes(xLocal); 
+            } else if (NUM_PASS == topkV2::B64_BITE_SIZE && topkValueInitInput_ <= (SUPPORT_SORT_MAX_SIZE / 2)) { 
+               SortTopKRes(xLocal); 
+            } 
+        }
+        inQueueX_.FreeTensor(xLocal);
+    }
 }
 
 template <typename T, typename UNSIGNED_TYPE, int32_t NUM_PASS, bool IS_LARGEST, bool IS_SORT, typename T_INDEX, typename T_INDEX_TO>
@@ -748,23 +755,25 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
     UpdateTileRealTopK(startTileId, tileCount,
                         tileCusumBuffer, boundaryBin,
                         oneRowTopKValueOffset);
-    // copy data
-    for(uint32_t tileId = startTileId; tileId < tileCount; tileId += lastDimRealCore_) {
-        uint32_t tileTopkValueIndex = (tileId / platformCoreNum_);
-        uint64_t tileTopkOffsetInUb = tileTopkValueIndex * topkV2::RADIX_SORT_BIN_NUM;
-        // offset
-        uint64_t tileOffset = tileId * numTileData_;
-        int32_t tileDataStart = tileId * numTileData_;
-        int32_t remainTileDataNum = totalDataNum_ - tileDataStart;
-        if (remainTileDataNum < 0) {
-            break;
+    if (inBlockDimRange_) {
+        // copy data
+        for(uint32_t tileId = startTileId; tileId < tileCount; tileId += lastDimRealCore_) {
+            uint32_t tileTopkValueIndex = (tileId / platformCoreNum_);
+            uint64_t tileTopkOffsetInUb = tileTopkValueIndex * topkV2::RADIX_SORT_BIN_NUM;
+            // offset
+            uint64_t tileOffset = tileId * numTileData_;
+            int32_t tileDataStart = tileId * numTileData_;
+            int32_t remainTileDataNum = totalDataNum_ - tileDataStart;
+            if (remainTileDataNum < 0) {
+                break;
+            }
+            int32_t currTileNum = TopkGetMin<int32_t>(remainTileDataNum, static_cast<int32_t>(numTileData_));
+            // copy gm to ub
+            CopyDataInWithReuseBuffer(inputX[inputXUnsortedAxisOffset], xLocal,
+                                      tileOffset, currTileNum);
+            xLocal = inQueueX_.DeQue<T>();
+            StoreFinalAnswer2Gm(xLocal, tileId, tileCount, oneRowTopKValueOffset);
         }
-        int32_t currTileNum = TopkGetMin<int32_t>(remainTileDataNum, static_cast<int32_t>(numTileData_));
-        // copy gm to ub
-        CopyDataInWithReuseBuffer(inputX[inputXUnsortedAxisOffset], xLocal,
-                                  tileOffset, currTileNum);
-        xLocal = inQueueX_.DeQue<T>();
-        StoreFinalAnswer2Gm(xLocal, tileId, tileCount, oneRowTopKValueOffset);
     }
 }
 
@@ -776,45 +785,49 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
     T_INDEX boundaryBin,
     uint64_t oneRowGmOffset)
 {
-    LocalTensor<uint32_t> reuseBuffer2Copy = topkSrcIndexTbuf_.Get<uint32_t>();
-    for(uint32_t tileId = startTileId; tileId < tileCount; tileId += lastDimRealCore_) {
-        T_INDEX tileTopkValueIndex = (tileId / platformCoreNum_);
-        uint64_t tileTopkOffsetInUb = tileTopkValueIndex * topkV2::RADIX_SORT_BIN_NUM;
-        uint32_t tilePrevCusumValue = ((boundaryBin >= 1) ? tileCusumBuffer[tileTopkOffsetInUb](boundaryBin - 1) : 0);
-        CopyUb2Ub(reuseBuffer2Copy, tileTopkValue_, tileTopkValueIndex);
-        event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
-        SetFlag<HardEvent::V_MTE3>(eventId);
-        WaitFlag<HardEvent::V_MTE3>(eventId);
-        CopyDataToGm(tileTopkValueGm_[oneRowGmOffset], reuseBuffer2Copy, tileId, 1);
-        if (topkValueInput_ > 0) {
-            event_t eventMet3VecId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
-            SetFlag<HardEvent::MTE3_V>( eventMet3VecId);
-            WaitFlag<HardEvent::MTE3_V>( eventMet3VecId);
-            remainTileTopkValue_(tileTopkValueIndex) =
-                tileCusumBuffer[tileTopkOffsetInUb](boundaryBin) - tilePrevCusumValue;
-            CopyUb2Ub(reuseBuffer2Copy, remainTileTopkValue_, tileTopkValueIndex);
-            event_t eventIdWaitV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
-            SetFlag<HardEvent::V_MTE3>(eventIdWaitV);
-            WaitFlag<HardEvent::V_MTE3>(eventIdWaitV);
-            CopyDataToGm(tileTopkRemainValueGm_[oneRowGmOffset], reuseBuffer2Copy, tileId, 1);
+    if (inBlockDimRange_) {
+        LocalTensor<uint32_t> reuseBuffer2Copy = topkSrcIndexTbuf_.Get<uint32_t>();
+        for(uint32_t tileId = startTileId; tileId < tileCount; tileId += lastDimRealCore_) {
+            T_INDEX tileTopkValueIndex = (tileId / platformCoreNum_);
+            uint64_t tileTopkOffsetInUb = tileTopkValueIndex * topkV2::RADIX_SORT_BIN_NUM;
+            uint32_t tilePrevCusumValue = ((boundaryBin >= 1) ? tileCusumBuffer[tileTopkOffsetInUb](boundaryBin - 1) : 0);
+            CopyUb2Ub(reuseBuffer2Copy, tileTopkValue_, tileTopkValueIndex);
+            event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+            SetFlag<HardEvent::V_MTE3>(eventId);
+            WaitFlag<HardEvent::V_MTE3>(eventId);
+            CopyDataToGm(tileTopkValueGm_[oneRowGmOffset], reuseBuffer2Copy, tileId, 1);
+            if (topkValueInput_ > 0) {
+                event_t eventMet3VecId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
+                SetFlag<HardEvent::MTE3_V>( eventMet3VecId);
+                WaitFlag<HardEvent::MTE3_V>( eventMet3VecId);
+                remainTileTopkValue_(tileTopkValueIndex) =
+                    tileCusumBuffer[tileTopkOffsetInUb](boundaryBin) - tilePrevCusumValue;
+                CopyUb2Ub(reuseBuffer2Copy, remainTileTopkValue_, tileTopkValueIndex);
+                event_t eventIdWaitV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+                SetFlag<HardEvent::V_MTE3>(eventIdWaitV);
+                WaitFlag<HardEvent::V_MTE3>(eventIdWaitV);
+                CopyDataToGm(tileTopkRemainValueGm_[oneRowGmOffset], reuseBuffer2Copy, tileId, 1);
+            }
+            event_t eventIdWaitMte3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
+            SetFlag<HardEvent::MTE3_V>(eventIdWaitMte3);
+            WaitFlag<HardEvent::MTE3_V>(eventIdWaitMte3);
         }
-        event_t eventIdWaitMte3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_V));
-        SetFlag<HardEvent::MTE3_V>(eventIdWaitMte3);
-        WaitFlag<HardEvent::MTE3_V>(eventIdWaitMte3);
     }
     PipeBarrier<PIPE_ALL>();
     SyncAll();
-    for(uint32_t tileId = startTileId; tileId < tileCount; tileId += lastDimRealCore_) {
-        uint32_t tileTopkValueIndex = (tileId / platformCoreNum_);
-        uint64_t tileTopkOffsetInUb = tileTopkValueIndex * topkV2::RADIX_SORT_BIN_NUM;
-        T_INDEX tilePrevCusumValue = ((boundaryBin >= 1) ? tileCusumBuffer[tileTopkOffsetInUb](boundaryBin - 1) : 0);
-        if (topkValueInput_ > 0) {
-            // get tile offset
-            // get cusum and store to tileTopkRemainValueGm_
-            T_INDEX cumSumValue = GetTileTopkValueOffset(tileTopkRemainValueGm_, tileId, tileCount, oneRowGmOffset);
-            // update tileTopkValue
-            UpdateTileTopkValue(tileCusumBuffer[tileTopkOffsetInUb], cumSumValue, boundaryBin,
-                                tilePrevCusumValue, tileId, oneRowGmOffset);
+    if (inBlockDimRange_) {
+        for(uint32_t tileId = startTileId; tileId < tileCount; tileId += lastDimRealCore_) {
+            uint32_t tileTopkValueIndex = (tileId / platformCoreNum_);
+            uint64_t tileTopkOffsetInUb = tileTopkValueIndex * topkV2::RADIX_SORT_BIN_NUM;
+            T_INDEX tilePrevCusumValue = ((boundaryBin >= 1) ? tileCusumBuffer[tileTopkOffsetInUb](boundaryBin - 1) : 0);
+            if (topkValueInput_ > 0) {
+                // get tile offset
+                // get cusum and store to tileTopkRemainValueGm_
+                T_INDEX cumSumValue = GetTileTopkValueOffset(tileTopkRemainValueGm_, tileId, tileCount, oneRowGmOffset);
+                // update tileTopkValue
+                UpdateTileTopkValue(tileCusumBuffer[tileTopkOffsetInUb], cumSumValue, boundaryBin,
+                                    tilePrevCusumValue, tileId, oneRowGmOffset);
+            }
         }
     }
     PipeBarrier<PIPE_ALL>();
