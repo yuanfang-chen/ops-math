@@ -17,6 +17,8 @@ constexpr uint32_t BLOCK_BYTES = 32;
 constexpr uint32_t CACHE_LINE_BYTES = 64;
 constexpr uint32_t MAX_VECTOR_TILE_ELEMS = 4096;
 constexpr uint64_t MIDDLE_SMALL_WORKSPACE_MAX_OUTPUT = 1024;
+constexpr uint32_t GENERIC_TAIL_FINE_GRAIN_MIN_REDUCE_ELEMS = 64;
+constexpr uint32_t GENERIC_TAIL_FINE_GRAIN_MIN_CHUNK_ELEMS = 5;
 constexpr uint32_t TILING_KEY_CONTIGUOUS_SMALL = 1;
 constexpr uint32_t TILING_KEY_CONTIGUOUS_STREAM = 2;
 constexpr uint32_t TILING_KEY_GENERIC_TAIL = 3;
@@ -323,6 +325,10 @@ static ge::graphStatus TilingFunc(gert::TilingContext *context)
     const bool useMiddleSmallParallel = isReduceMiddleContiguous && innerElems <= 16U && outputElems > 1U;
     const bool useMiddleSmallWorkspace =
         useMiddleSmallParallel && outputElems <= detail::MIDDLE_SMALL_WORKSPACE_MAX_OUTPUT;
+    const bool useGenericTailFineGrainedParallel =
+        tilingKey == detail::TILING_KEY_GENERIC_TAIL &&
+        reduceElems >= detail::GENERIC_TAIL_FINE_GRAIN_MIN_REDUCE_ELEMS &&
+        outputElems >= static_cast<uint64_t>(cacheLineElems) * 2ULL;
 
     const uint64_t coreWorkElems = outputElems;
     uint32_t usedCoreNum =
@@ -336,7 +342,19 @@ static ge::graphStatus TilingFunc(gert::TilingContext *context)
             const bool chunkAligned = (chunkElems % cacheLineElems) == 0U;
             const bool enoughOutput = chunkElems >= cacheLineElems;
             const bool enoughReduce = !isFastContiguous || reduceElems >= alignElems;
-            if (chunkAligned && enoughOutput && enoughReduce) {
+            // 连续后缀规约每个输出元素完全独立，允许分块不按 cache line 对齐，
+            // 只要每核仍有至少一个对齐块规模的输出工作量即可充分摊平启动开销。
+            if (isFastContiguous) {
+                if (chunkElems >= alignElems) {
+                    break;
+                }
+            } else if (useGenericTailFineGrainedParallel) {
+                // generic-tail 标量路径每个输出的规约深度较大时，计算量远高于写回量，
+                // 允许把每核输出块进一步压到 5 个元素，避免被 cache line 对齐约束错误压成单核。
+                if (chunkElems >= detail::GENERIC_TAIL_FINE_GRAIN_MIN_CHUNK_ELEMS) {
+                    break;
+                }
+            } else if (chunkAligned && enoughOutput && enoughReduce) {
                 break;
             }
             --usedCoreNum;
@@ -347,8 +365,14 @@ static ge::graphStatus TilingFunc(gert::TilingContext *context)
     }
     if (useMiddleSmallWorkspace && reduceElems <= alignElems) {
         usedCoreNum = 1U;
-    } else if (useMiddleSmallWorkspace && outputElems <= 8U && reduceElems <= 4096U && usedCoreNum > 2U) {
-        usedCoreNum = 2U;
+    } else if (useMiddleSmallWorkspace && outputElems <= 8U && usedCoreNum > 2U) {
+        if (reduceElems <= 1024U) {
+            usedCoreNum = 2U;
+        } else if (reduceElems <= 4096U && usedCoreNum > 4U) {
+            usedCoreNum = 4U;
+        } else if (usedCoreNum > outputElems) {
+            usedCoreNum = static_cast<uint32_t>(outputElems);
+        }
     }
     const bool forceMaxCore = detail::IsEnvEnabled(detail::FORCE_MAX_CORE_ENV);
     // 仅在无核间同步且输出切分足够覆盖全部核时强制全核，避免验证开关改变默认正确性边界。
