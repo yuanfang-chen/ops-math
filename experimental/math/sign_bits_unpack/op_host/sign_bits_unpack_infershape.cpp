@@ -6,20 +6,20 @@
  * All Rights Reserved.
  *
  * Authors (accounts):
- * 
+ *
  * This program is free software: you can redistribute it and/or modify it.
  * Licensed under the CANN Open Software License Agreement Version 2.0 (the "License").
  * You may not use this file except in compliance with the License.
- * See the LICENSE file in the root of the repository for the full text of the License.
+ * See the LICENSE file at the root of the repository for the full text of the License.
  *
- * THE SOFTWARE IS PROVIDED "AS IS" WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED,
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  */
 
 /*!
  * \file sign_bits_unpack_infershape.cpp
- * \brief 
- */
+ * \brief
+*/
 #include "register/op_impl_registry.h"
 #include "log/log.h"
 
@@ -32,20 +32,20 @@ static ge::graphStatus InferShapeSignBitsUnpack(gert::InferShapeContext* context
 {
     OP_LOGD(context->GetNodeName(), "Begin to do InferShapeSignBitsUnpack");
 
-    const gert::Shape* xShape = context->GetInputShape(IDX_0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, xShape);
+    const gert::Shape* inputShape = context->GetInputShape(IDX_0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, inputShape);
 
-    gert::Shape* yShape = context->GetOutputShape(IDX_0);
-    OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
+    gert::Shape* outputShape = context->GetOutputShape(IDX_0);
+    OP_CHECK_NULL_WITH_CONTEXT(context, outputShape);
 
-    auto xShapeSize = xShape->GetDimNum();
-    yShape->SetDimNum(xShapeSize);
-    for (size_t i = 0; i < xShapeSize; i++) {
-        int64_t dim = xShape->GetDim(i);
-        if (i == xShapeSize - 1) {
-            yShape->SetDim(i, dim * 8);
+    auto inputShapeSize = inputShape->GetDimNum();
+    outputShape->SetDimNum(inputShapeSize);
+    for (size_t i = 0; i < inputShapeSize; i++) {
+        int64_t dim = inputShape->GetDim(i);
+        if (i == inputShapeSize - 1) {
+            outputShape->SetDim(i, dim * 8);
         } else {
-            yShape->SetDim(i, dim);
+            outputShape->SetDim(i, dim);
         }
     }
 
@@ -54,4 +54,4 @@ static ge::graphStatus InferShapeSignBitsUnpack(gert::InferShapeContext* context
 }
 
 IMPL_OP_INFERSHAPE(SignBitsUnpack).InferShape(InferShapeSignBitsUnpack);
-}
+} // namespace ops
