@@ -800,7 +800,7 @@ static inline int64_t CalcC(
     denominator += 4 * elementSizeT * sfa_aligned;
 
     // 预留25%
-    return Ops::Base::FloorDiv(ubSize/4*3, denominator);
+    return Ops::Base::FloorDiv(ubSize, denominator);
 }
 
 /**
@@ -940,6 +940,7 @@ std::cerr << "TilingFuncBegin:" << __LINE__ << std::endl;
         smallBlockInfo.s*smallBlockInfo.f, smallBlockInfo.sfa, smallBlockInfo.sfr
     );
 
+    std::cerr << "###coreNum=" << coreNum << std::endl;
     std::cerr << "### ubSize=" << ubSize << std::endl;
     std::cerr << "### C=" << C << std::endl;
 
@@ -948,10 +949,6 @@ std::cerr << "TilingFuncBegin:" << __LINE__ << std::endl;
     BigBlockInfo bigBlockInfo = SearchBigBlockInfo(
         C, coreNum, smallBlockInfo, optimalMethod
     );
-
-    coreNum = static_cast<int32_t>(std::min(bigBlockInfo.n_r, static_cast<size_t>(coreNum)));
-
-    context->SetBlockDim(coreNum);
 
     
 std::cerr << "TilingFuncBegin:" << __LINE__ << std::endl;
@@ -973,8 +970,12 @@ std::cerr << "TilingFuncBegin:" << __LINE__ << std::endl;
             OP_LOGE(context, "AllocateWorkSpace error"); std::cerr<<"error:" << __LINE__ << std::endl,
             return ge::GRAPH_FAILED
         );
+        coreNum = static_cast<int32_t>(std::min(bigBlockInfo.n_r, static_cast<size_t>(coreNum)));
+    } else {
+        coreNum = static_cast<int32_t>(std::min(bigBlockInfo.n_a, static_cast<size_t>(coreNum)));
     }
 
+    context->SetBlockDim(coreNum);
     tiling->method = optimalMethod;
 
     // tilingKey

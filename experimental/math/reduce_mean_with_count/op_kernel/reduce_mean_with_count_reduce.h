@@ -166,14 +166,14 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessGatherReduce(
             for (int32_t a = 0; a < block.snA; a++) {
                 uint64_t gathered_cnt;
                 if constexpr(std::is_same<DTYPE, float>::value) {
-                    AscendC::GatherMask(gatheredTempTensor, x_count_sum[smallBlockOffset], gatherMaskTensor.ReinterpretCast<uint32_t>(), true, static_cast<uint32_t>(tilingData->sfr), GatherMaskParams{1, 1, 0, 0}, gathered_cnt);
+                    AscendC::GatherMask(gatheredTempTensor, x_count_sum[smallBlockOffset], gatherMaskTensor.ReinterpretCast<uint32_t>(), true, static_cast<uint32_t>(tilingData->sf[0]), GatherMaskParams{1, 1, 0, 0}, gathered_cnt);
                 } else if constexpr(std::is_same<DTYPE, half>::value || std::is_same<DTYPE, bfloat16_t>::value) {
-                    AscendC::GatherMask(gatheredTempTensor, x_count_sum[smallBlockOffset], gatherMaskTensor.ReinterpretCast<uint16_t>(), true, static_cast<uint32_t>(tilingData->sfr), GatherMaskParams{1, 1, 0, 0}, gathered_cnt);
+                    AscendC::GatherMask(gatheredTempTensor, x_count_sum[smallBlockOffset], gatherMaskTensor.ReinterpretCast<uint16_t>(), true, static_cast<uint32_t>(tilingData->sf[0]), GatherMaskParams{1, 1, 0, 0}, gathered_cnt);
                 }
 
                 PRINTF("gatherMaskTensor\n");
                 DumpTensor(gatherMaskTensor, __LINE__+20000, 4);
-                PRINTF("gatheredMaskTensor A=%lu, R=%lu, A+snA=%lu, R+snR=%lu\n", block.A, block.R, block.A+a, block.R+r);
+                PRINTF("gatheredTempTensor A=%lu, R=%lu, A+snA=%lu, R+snR=%lu\n", block.A, block.R, block.A+a, block.R+r);
                 DumpTensor(gatheredTempTensor, __LINE__+20000, gathered_cnt);
 
                 constexpr int32_t kVectorOpDataBlockLen = VECTOR_OP_MASK_LENGTH / sizeof(DTYPE) * 2;
@@ -198,17 +198,23 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessGatherReduce(
         }
 
         for(int i=0; i<4; i++) {
-            uint64_t k_local = AscendC::ScalarGetSFFValue<1>(maskA[i]);
+            int64_t k_local = static_cast<int64_t>(AscendC::ScalarGetSFFValue<1>(maskA[i]));
             if(k_local>0) {
                 uint64_t now = i*64 + k_local;
                 uint64_t k = now-lastk;
                 lastk = now;
 
-                maskA[i] = (maskA[i] >> k_local) ^ 1;
+                PRINTF("maskA = %lx|%lx|%lx|%lx A=%lu, R=%lu\n", maskA[3], maskA[2], maskA[1], maskA[0], block.A, block.R);
+                PRINTF("SHIFT LEFT %lu A=%lu, R=%lu\n", k, block.A, block.R);
+
+                maskA[i] ^= 1ull << k_local;
+                PRINTF("xored maskA = %lx|%lx|%lx|%lx A=%lu, R=%lu\n", maskA[3], maskA[2], maskA[1], maskA[0], block.A, block.R);
 
                 uint64_t k_blocks = k/64;
                 uint64_t k_rem = k%64;
                 uint64_t inv_k = 64 - k_rem;
+                uint32_t maxLen = tilingData->sf[0];
+
 
                 for(unsigned j=4; 0<j--; ) {
                     uint64_t new_mask=0;
@@ -218,7 +224,9 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessGatherReduce(
                     if(j>=k_blocks+1 && k_rem>0) {
                             new_mask |= maskR[j-k_blocks-1] >> inv_k;
                     }
-                    maskR[j] = new_mask;
+                    uint64_t mask2 = maxLen<64 ? (maxLen>0 ? (1ULL << maxLen)-1 : 0ULL) : -1ULL;
+                    maxLen-=64;
+                    maskR[j] = new_mask & mask2;
                 }
 
                 break;
