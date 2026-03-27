@@ -346,8 +346,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduce(const WorkBlock &
         // DumpTensor(firstRow, __LINE__+20000, sfa_aligned);
         for(int r=1; r<block.snR; r++) {
             AscendC::LocalTensor<DTYPE> x = reducedTempTensor[a* sfa_aligned + r*block.snA * sfa_aligned];
-            PRINTF("bigReduce x[r=%d][a=%d], A=%lu, R=%lu, block.snA=%lu, block.snR=%lu\n", r, a, block.A, block.R, block.snA, block.snR);
-            DumpTensor(x, __LINE__+20000, sfa_aligned);
+            // PRINTF("bigReduce x[r=%d][a=%d], A=%lu, R=%lu, block.snA=%lu, block.snR=%lu\n", r, a, block.A, block.R, block.snA, block.snR);
+            // DumpTensor(x, __LINE__+20000, sfa_aligned);
             AscendC::Sub(x, x, lastError, length);
             AscendC::Add(nextSum, firstRow, x, length);
 

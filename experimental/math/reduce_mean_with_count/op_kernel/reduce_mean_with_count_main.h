@@ -111,7 +111,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessA()
         block.snA = AscendC::Std::min(N_a, A+sn_a)-A;
 
         ClearAccumulatedSum(block);
-        for (uint64_t j = 0, R=workBegin; j < workLen; j++, R+=sn_r) {
+        for (uint64_t j = 0, R=workBegin*sn_r; j < workLen; j++, R+=sn_r) {
             block.R = R;
             block.snR = AscendC::Std::min(N_r, R+sn_r)-R;
 
@@ -143,7 +143,9 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessB()
     const uint64_t workLen = tilingData->smallTileLen + 
         (AscendC::GetBlockIdx() < tilingData->bigCores ? 1 : 0);
 
-    for (uint64_t i=0, A=workBegin; i < workLen; i++, A+=sn_a) {
+    PRINTF("CORE %ld, workBegin=%lu, workLen=%lu\n", GetBlockIdx(), workBegin, workLen);
+
+    for (uint64_t i=0, A=workBegin*sn_a; i < workLen; i++, A+=sn_a) {
         block.A = A;
         block.snA = AscendC::Std::min(N_a, A+sn_a)-A;
         

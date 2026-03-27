@@ -1061,6 +1061,8 @@ std::cerr << "TilingFuncBegin:" << __LINE__ << std::endl;
     std::cerr << "  sn_r: " << tiling->sn_r << std::endl;
     std::cerr << "  sn_a: " << tiling->sn_a << std::endl;
     std::cerr << "  ylen: " << tiling->ylen << std::endl;
+    std::cerr << "  smallTileLen: " << tiling->smallTileLen << std::endl;
+    std::cerr << "  bigCores: " << tiling->bigCores << std::endl;
     std::cerr << "method == " << optimalMethod << std::endl;
     std::cerr << "coreNum == " << coreNum << std::endl;
     printf("  maskA = %08lx%08lx%08lx%08lx\n", tiling->maskA[3], tiling->maskA[2], tiling->maskA[1], tiling->maskA[0]);
