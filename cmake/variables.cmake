@@ -87,6 +87,7 @@ else()
   set(OPGRAPH_INC_INSTALL_DIR         ${OPP_PREFIX}/built-in/op_graph/inc)
   set(OPGRAPH_LIB_INSTALL_DIR         ${OPP_PREFIX}/built-in/op_graph/lib/linux/${CMAKE_SYSTEM_PROCESSOR})
   set(ONNX_PLUGIN_LIB_INSTALL_DIR     ${OPP_PREFIX}/built-in/framework/onnx)
+  set(TF_PLUGIN_LIB_INSTALL_DIR       ${OPP_PREFIX}/built-in/framework/tensorflow)
   set(COMMON_INC_INSTALL_DIR          ${CMAKE_SYSTEM_PROCESSOR}-linux/include)
   set(COMMON_LIB_INSTALL_DIR          ops_math/lib)
   set(VERSION_INFO_INSTALL_DIR        ${CMAKE_SYSTEM_PROCESSOR}-linux)
@@ -192,6 +193,14 @@ set(ONNX_PLUGIN_COMMON_INCLUDE
   ${OPS_MATH_DIR}/common/stub/inc/framework
 )
 
+set(TF_PLUGIN_NAME optf_plugin_${PKG_NAME})
+set(TF_PLUGIN_COMMON_INCLUDE
+  ${OPS_MATH_DIR}
+  ${OPS_MATH_DIR}/common/inc/framework
+  ${OPS_MATH_DIR}/common/inc/op_graph
+  ${OPS_MATH_DIR}/common/stub/inc/framework
+)
+
 set(AICPU_DEFINITIONS
   -O2
   -std=c++14
@@ -218,4 +227,4 @@ set(OPS_CATEGORY_LIST
 
 # mapping of soc full name and short name
 set(SHORT_NAME_LIST "ascend910_93" "ascend950" "ascend910b" "ascend910" "ascend310p")
-set(FULL_NAME_LIST "ascend910_9391" "ascend910PR_9599" "ascend910B1" "ascend910A" "ascend310P1")
+set(FULL_NAME_LIST "ascend910_9391" "ascend950PR_9599" "ascend910B1" "ascend910A" "ascend310P1")

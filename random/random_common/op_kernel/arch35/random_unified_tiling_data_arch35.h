@@ -31,6 +31,7 @@ public:
     float keepProb = 0;
     uint32_t uniformV3ScaleMode = 0;
     uint32_t isRandom = {0};
+    uint32_t reserved = 0;
 
     std::ostringstream DumpTilingInfo() {
         std::ostringstream info;

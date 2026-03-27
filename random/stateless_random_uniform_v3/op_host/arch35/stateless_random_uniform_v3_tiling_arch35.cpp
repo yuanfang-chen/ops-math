@@ -61,9 +61,11 @@ OpTilingConfig StatelessRandomUniformV3Tiling::BuildOpConfig()
         return ge::GRAPH_SUCCESS;
     };
 
-    // 获取 key[2] 和 counter[4]：从输入 tensor 中解析 Philox 状态
-    config.getKeyAndCounter = [](gert::TilingContext* ctx, uint32_t key[2], uint32_t counter[4]) -> ge::graphStatus {
-        return RandomUtils::GetKeyAndCounterFromTensor<INPUT_IDX_KEY, INPUT_IDX_COUNTER>(ctx, key, counter);
+    // key/counter 现在由 kernel 从 GM 直接读取，tiling 不再负责
+    config.getKeyAndCounter = []([[maybe_unused]] gert::TilingContext* ctx, uint32_t key[2], uint32_t counter[4]) -> ge::graphStatus {
+        key[0] = 0; key[1] = 0;
+        counter[0] = 0; counter[1] = 0; counter[2] = 0; counter[3] = 0;
+        return ge::GRAPH_SUCCESS;
     };
 
     // 获取 bufNum：每个输出元素所需的 UB 字节数
@@ -113,7 +115,6 @@ static ge::graphStatus TilingStatelessRandomUniformV3(gert::TilingContext* tilin
 
 IMPL_OP_OPTILING(StatelessRandomUniformV3)
     .Tiling(TilingStatelessRandomUniformV3)
-    .TilingParse<RandomOperatorCompileInfo>(TilingPrepare4StatelessRandomUniformV3Tiling)
-    .TilingInputsDataDependency({INPUT_IDX_KEY, INPUT_IDX_COUNTER});
+    .TilingParse<RandomOperatorCompileInfo>(TilingPrepare4StatelessRandomUniformV3Tiling);
 
 } // namespace optiling

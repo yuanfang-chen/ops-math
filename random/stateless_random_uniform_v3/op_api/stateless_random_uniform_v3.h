@@ -15,8 +15,15 @@
 
 namespace l0op {
 
+// 原标量接口（保留，向后兼容）
 const aclTensor* StatelessRandomUniformV3(
     const aclTensor* self, uint64_t seed, uint64_t offset,
+    float from, float to, int32_t uniformV3ScaleMode, aclOpExecutor* executor);
+
+// 新增：tensor 接口（seed/offset 以 device tensor 形式传入）
+const aclTensor* StatelessRandomUniformV3(
+    const aclTensor* self,
+    const aclTensor* seedTensor, const aclTensor* offsetTensor,
     float from, float to, int32_t uniformV3ScaleMode, aclOpExecutor* executor);
 
 } // namespace l0op
