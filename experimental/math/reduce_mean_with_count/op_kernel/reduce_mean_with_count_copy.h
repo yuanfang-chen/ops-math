@@ -36,7 +36,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyIn(const WorkBlock &bl
     for (uint64_t r = 0; r < block.snR; r++) {
         for (uint64_t a = 0; a < block.snA; a++) {
             inputAddressBlock = ToPhysicalAddressBlockInput(ARPos{block.A+a, block.R+r}, tilingData);
-            local_offset =  (r * block.snA + a) * tilingData->sf_AlignedToVectorW;
+            local_offset =  (r * tilingData->sn_a + a) * tilingData->sf_AlignedToVectorW;
 
             CopyInSmallBlock(
                 xLocal,
@@ -97,19 +97,16 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOut(const WorkBlock &b
 
     LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
 
-    // PRINTF("accumulatedResult A=%lu, R=%lu\n", block.A, block.R);
-    // DumpTensor(accumulatedResult, __LINE__+20000, block.snA * tilingData->sfa_AlignedToVectorW);
-
     AscendC::LocalTensor<T> outputLocal = outputQueueY_.AllocTensor<T>();
     if constexpr(std::is_same<T,DTYPE>::value) {
-        AscendC::DataCopy(outputLocal, accumulatedResult, block.snA * tilingData->sfa_AlignedToVectorW);
+        AscendC::DataCopy(outputLocal, accumulatedResult, tilingData->sn_a * tilingData->sfa_AlignedToVectorW);
     } else if constexpr (std::is_same<T, bfloat16_t>::value) {
         // bfloat16特殊处理
         LocalTensor<float> outputCast = calcTmp1.Get<float>();
-        AscendC::Cast(outputCast, accumulatedResult, RoundMode::CAST_NONE, block.snA * tilingData->sfa_AlignedToVectorW);
-        AscendC::Cast(outputLocal, outputCast, RoundMode::CAST_RINT, block.snA * tilingData->sfa_AlignedToVectorW);
+        AscendC::Cast(outputCast, accumulatedResult, RoundMode::CAST_NONE, tilingData->sn_a * tilingData->sfa_AlignedToVectorW);
+        AscendC::Cast(outputLocal, outputCast, RoundMode::CAST_RINT, tilingData->sn_a * tilingData->sfa_AlignedToVectorW);
     } else {
-        AscendC::Cast(outputLocal, accumulatedResult, RoundMode::CAST_RINT, block.snA * tilingData->sfa_AlignedToVectorW);
+        AscendC::Cast(outputLocal, accumulatedResult, RoundMode::CAST_RINT, tilingData->sn_a * tilingData->sfa_AlignedToVectorW);
     }
     outputQueueY_.EnQue<T>(outputLocal);
 
