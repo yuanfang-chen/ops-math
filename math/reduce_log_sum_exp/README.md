@@ -1,38 +1,46 @@
-# ReduceLogSumExp 工程说明
+# ReduceLogSumExp
 
-这是 `ReduceLogSumExp` 的 Ascend C 工程，当前目录已经按 `SampleCode/ops-math/math/reduce_log_sum_exp` 的职责划分做了第一轮对齐，保留独立构建脚手架的同时，将算子源码、图描述和测试入口重新归位。
+## 产品支持情况
 
-当前主要目录如下：
+| 产品 | 是否支持 |
+| ---- | :------: |
+| Atlas A2 训练系列产品 / Atlas A2 推理系列产品 | √ |
 
-- `docs/`：文档和任务说明。
-- `examples/`：对齐 `ops-math` 的示例目录，后续承载最小 `aclnn` 调用样例。
-- `op_api/`：对齐 `ops-math` 的接口封装目录，后续承载正式 `aclnn` 接口源码。
-- `op_graph/`：算子图描述与元数据。
-- `framework/`：框架侧适配代码。
-- `op_host/`：tiling / host 侧实现。
-- `op_kernel/`：Ascend C kernel 实现。
-- `tests/`：统一测试目录，其中 `tests/ut/op_api`、`tests/ut/op_host`、`tests/ut/op_kernel`、`tests/st` 分别对应接口验证、host 单测预留、kernel 单测和脚本驱动 ST。
-- `BuildInstall.sh`、`runtests.sh`：当前独立工程保留的统一构建与回归入口。
+当前版本已在 Ascend 910B3 本地环境完成功能与性能回归。
 
-其中 `build_out/`、`install_out/`、`tests/st/out/`、`tests/ut/op_kernel/out/` 以及 `tests/ut/op_api` 下的 wheel / so / PROF 目录都属于本地生成物，不属于最终提交到 `SampleCode/ops-math` 的源码结构。
+## 功能说明
 
-当前已完成：
+- 算子功能：返回输入 Tensor 在指定维度上的 `log(sum(exp(x)))` 结果。
+- 计算公式：
 
-- 基于 `msopgen` 的 910B 工程实例化。
-- 与内置 TBE 对齐的原型 `json`。
-- `tests/ut/op_api`：正确性比对、压力 case、`msprof` 解析。
-- `op_host` / `op_kernel`：标准化脚本入口。
-- 根目录统一构建脚本 `BuildInstall.sh` 与测试脚本 `runtests.sh`。
+$$
+\mathrm{ReduceLogSumExp}(x) = \log\left(\sum \exp(x)\right)
+$$
 
-常用命令：
+## 参数说明
 
-```bash
-bash BuildInstall.sh
-bash runtests.sh smoke
-bash runtests.sh op_api
-bash runtests.sh profile
-bash runtests.sh op_host run
-bash runtests.sh op_kernel generate
-```
+- `x`：输入 Tensor，当前实现支持 `FLOAT16 / FLOAT / BFLOAT16`，数据格式为 `ND`。
+- `axes`：规约维度输入，支持 `INT32 / INT64`，支持空轴、负轴和重复轴去重。
+- `keep_dims`：是否保留被规约维度。
+- `y`：输出 Tensor，数据类型与 `x` 保持一致。
 
-当前工程已进入实装阶段，`op_kernel/reduce_log_sum_exp.cpp` 包含泛化兜底路径以及针对全维规约、末轴连续规约的性能路径，后续可继续基于本地 PROF 做专项调优。
+## 约束说明
+
+- 当前提交以 `ND` 格式为主。
+- 当前实现重点覆盖全维规约、连续规约轴和非连续规约轴泛化场景。
+- 输入输出语义与内置 `ReduceLogSumExp` 保持一致，不扩展广播语义。
+
+## 调用说明
+
+| 调用方式 | 调用样例 | 说明 |
+| ---- | ---- | ---- |
+| `aclnn` 最小调用 | [test_aclnn_logsumexp.cpp](examples/test_aclnn_logsumexp.cpp) | 演示 `aclnnLogSumExp` 两段式接口的最小调用链路。 |
+| Python 正确性与性能验证 | [test_op.py](tests/ut/op_api/test_op.py) | 通过 PyTorch NPU extension 间接调用自定义算子，覆盖正确性和 profiling 场景。 |
+| Host infershape 单测 | [test_reduce_log_sum_exp_infershape.cpp](tests/ut/op_host/test_reduce_log_sum_exp_infershape.cpp) | 覆盖负轴、空轴、重复轴去重和 `keep_dims` 推导。 |
+| Host / 图模式验证 | [run_msopst_host.sh](tests/st/run_msopst_host.sh) | 通过 `msopst` 渲染并执行图模式 ST 用例。 |
+
+## 贡献说明
+
+| 贡献者 | 贡献方 | 贡献算子 | 贡献时间 | 贡献内容 |
+| ---- | ---- | ---- | ---- | ---- |
+| KaranocaVe | 个人开发者 | ReduceLogSumExp | 2026/03/27 | ReduceLogSumExp 社区实现、设计文档和本地测试链路整理 |
