@@ -28,8 +28,6 @@
   \right.
   $$
 
-
-
 ## 函数原型
 
 每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnOneHotGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnOneHot”接口执行计算。
@@ -165,7 +163,6 @@ aclnnStatus aclnnOneHot(
 
   - <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：不支持UINT8数据类型。
 
-
 - **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
@@ -268,11 +265,6 @@ aclnnStatus aclnnOneHot(
 
 - 确定性计算：
   - aclnnOneHot默认确定性实现。
-- <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>、<term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：
-  - 当offValue的数据类型为INT64时，其首元素取值仅支持0或1。
-  - 输入self大小为selfSize，输出out大小为outSize，ub大小为ubSize，当axis取值为0，满足下列条件的场景暂不支持：
-    - selfSize * 3 < ubSize - 16K < outSize * 3 / 2
-
 
 ## 调用示例
 
