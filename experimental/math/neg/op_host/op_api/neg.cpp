@@ -34,9 +34,9 @@ static const std::initializer_list<op::DataType> AICORE_DTYPE_SUPPORT_LIST_AFTER
 // 根据芯片类型、dtype判断算子是否支持走aicore
 static inline bool IsAiCoreSupport(DataType inputDtype)
 {
-    auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-    if (socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93 ||
-        socVersion == SocVersion::ASCEND950) {
+    auto socVersion = GetCurrentPlatformInfo().GetCurNpuArch();
+    if (socVersion == NpuArch::DAV_2201 || socVersion == NpuArch::DAV_3510)
+    {
         return CheckType(inputDtype, AICORE_DTYPE_SUPPORT_LIST_AFTER_910B);
     }
     return CheckType(inputDtype, AICORE_DTYPE_SUPPORT_LIST);
