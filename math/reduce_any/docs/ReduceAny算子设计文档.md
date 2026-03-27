@@ -59,29 +59,28 @@
 
 ##### 1.2.2.2 TBE 算子实现描述
 
-结合内置参考实现与当前工程，本算子的核心流程可以概括为：
+结合内置参考实现，TBE 侧链路可以概括为：
 
-1. host 侧解析输入 shape、axes 和 `keep_dims`。
-2. 对 `axes` 执行负轴归一化、去重和排序。
-3. 推导输出 shape。
-4. 根据归约轴是否连续、`inner` 是否为 `1`、UB 容量是否满足条件，选择执行路径。
-5. 将路径选择结果、tile 大小和分核参数写入 tiling。
-6. kernel 侧按路径执行 copy、空归约、连续 tail 归约、连续 generic 归约或非连续 generic 归约。
+1. Python 动态入口解析输入、属性和动态 shape 信息。
+2. 对 `axes` 执行负轴归一化、去重和排序，并推导输出 shape。
+3. 调度层根据 reduce 轴形态、`inner` 与 UB 条件选择 copy、连续归约或 generic 模板。
+4. 调度层写出 tiling、blockDim 和 kernel 所需元信息。
+5. runtime 下发内置 AscendC kernel。
+6. 内置 kernel 按路径执行 copy、空归约、连续 tail、连续 generic 或非连续 generic。
 
-##### 1.2.2.3 TBE/AscendC 实现流程图
+##### 1.2.2.3 TBE 算子实现流程图
 
-![TBE/AscendC 实现流程图](./fig/reduce_any_tbe_ascendc_flow.svg)
+![TBE 实现流程图](./fig/reduce_any_tbe_flow.svg)
 
-图源码见 [reduce_any_tbe_ascendc_flow.dot](./fig/reduce_any_tbe_ascendc_flow.dot)。
+图源码见 [reduce_any_tbe_flow.dot](./fig/reduce_any_tbe_flow.dot)。
 
-这张图对应的是“参考 TBE 思路 + 当前 AscendC host 实现”的整体决策链。与内置参考相比，当前工程把路径分类、tile 枚举和回退逻辑显式写在 `op_host/arch35/reduce_any_tiling_arch35.cpp` 中，便于针对竞赛 case 做可控调优。
+这张图描述的是内置 TBE 参考链路。前半段由动态 Python/TBE 入口负责参数校验、`axes` 规范化与输出 shape 推导，后半段由 APT/调度层生成 tiling，再落到内置 AscendC kernel 执行。
 
-几个容易忽略但对实现正确性很关键的点如下：
+几个关键点如下：
 
-1. `axes` 为空时，host 不再继续做归约路径选择，而是直接编码成 `copy` 语义。
-2. `reduce_num == 0` 不是单独的 `path_id`，它作为元信息保留在 tiling 中，由 kernel 入口统一拦截并转到 `ProcessEmptyReduce`。
-3. `contiguous_generic` 必须同时满足“归约轴连续”和“`inner >= ub_block_size`”，否则即便逻辑上连续，也会回退到 `generic` 路径。
-4. `generic` 的向量化只是“按 inner 段批量搬运并累积”，并不改变多轴枚举本身；它解决的是 UB 内一段输出的吞吐问题，而不是把非连续归约改写成真正的连续访存。
+1. `axes` 的归一化和 `keep_dims` 语义在进入内置 kernel 前已经确定。
+2. TBE 参考链路最终仍落到内置 AscendC kernel，只是路径选择和 tiling 由前置调度层生成。
+3. `axes=()` 的 copy 语义和零尺寸归约语义都在前置调度信息中显式编码，kernel 入口只做统一分发。
 
 ## 二、需求分析
 

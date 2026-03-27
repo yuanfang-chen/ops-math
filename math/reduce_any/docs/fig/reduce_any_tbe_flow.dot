@@ -1,0 +1,21 @@
+digraph ReduceAnyTbeFlow {
+    graph [rankdir=TB, labelloc="t", nodesep="0.5", ranksep="0.7", splines=polyline, fontname="Noto Sans CJK SC"];
+    node [shape=box, style="rounded,filled", fillcolor="#F8FAFC", color="#475569", fontname="Noto Sans CJK SC", fontsize=10];
+    edge [color="#64748B", arrowsize=0.7, fontname="Noto Sans CJK SC", fontsize=9];
+
+    input [label="输入 x / axes / keep_dims"];
+    dynamic_entry [label="TBE 动态入口\nreduce_any.py"];
+    check_sig [label="校验 dtype / format / rank\n读取动态 shape 信息"];
+    normalize_axes [label="Normalize axes\n负轴归一化 + 去重 + 排序"];
+    infer_shape [label="推导输出 shape\n处理 keep_dims 语义"];
+    schedule_entry [label="进入 APT / 调度层\nreduce_any_apt.py"];
+    path_select [label="根据 reduce 轴形态、inner、UB 容量\n选择 copy / contiguous / generic 模板"];
+    tiling_build [label="生成 tiling / launch 参数\n写入 dims / strides / axes / tile"];
+    runtime_launch [label="runtime 下发\nworkspace / tiling / blockDim"];
+    builtin_kernel [label="内置 AscendC kernel\nreduce_any.cpp / reduce_any_operator.h"];
+    kernel_dispatch [label="Kernel 路径分发\ncopy / empty / contiguous_tail /\ncontiguous_generic / generic"];
+    output [label="输出 y"];
+
+    input -> dynamic_entry -> check_sig -> normalize_axes -> infer_shape -> schedule_entry;
+    schedule_entry -> path_select -> tiling_build -> runtime_launch -> builtin_kernel -> kernel_dispatch -> output;
+}
