@@ -1,388 +1,360 @@
 # ReduceAll 算子设计文档
 
-## 1. 设计目标
+## 一、需求背景
 
-`ReduceAll` 的目标是在昇腾 NPU 上提供与内置语义一致的 Ascend C 实现，并整理为可向 `SampleCode/ops-math/math/reduce_all` 提交的目录形态。
+### 1.1 需求来源
 
-本轮设计文档重点不再只是说明“目录里有什么”，而是要说明清楚：
+本需求来源于社区任务，目标是在昇腾 NPU 上使用 Ascend C 实现与内置 `ReduceAll` 语义对齐的自定义算子，并最终以 `math/reduce_all` 目录形态提交到 `SampleCode/ops-math`。
 
-- TBE 参考实现到底做了什么
-- 当前 Ascend C 方案怎样把语义落地
-- Host / Kernel 如何分工
-- 连续热路径与泛化 fallback 如何兼顾
+### 1.2 背景介绍
 
-## 2. 当前实现范围
+#### 1.2.1 TBE 算子参考路径
 
-### 2.1 输入输出与属性
+当前设计严格以本机 CANN 8.5.1 环境中的内置实现为参考，关键路径如下：
 
-- `self`：`bool`
-- `dim`：`int32/int64`
-- `keepdim`：`bool`
-- `out`：`bool`
-- `format`：`ND`
+- TBE 动态实现：
+  - `/usr/local/Ascend/cann-8.5.1/opp/built-in/op_impl/ai_core/tbe/impl/ops_legacy/dynamic/reduce_all.py`
+  - `/usr/local/Ascend/cann-8.5.1/opp/built-in/op_impl/ai_core/tbe/impl/ops_legacy/dynamic/reduce_all_apt.py`
+- Ascend C 参考 kernel：
+  - `/usr/local/Ascend/cann-8.5.1/opp/built-in/op_impl/ai_core/tbe/impl/ops_legacy/ascendc/reduce_all/reduce_all.cpp`
+- 内置算子原型：
+  - `/usr/local/Ascend/cann-8.5.1/opp/built-in/op_graph/inc/reduce_ops.h`
+- 算子信息库：
+  - `/usr/local/Ascend/cann-8.5.1/opp/built-in/op_impl/ai_core/tbe/config/ascend910b/aic-ascend910b-ops-info-legacy.json`
 
-### 2.2 当前真实约束
+#### 1.2.2 ReduceAll 算子现状分析
 
-- 最大 `rank` 为 `25`
-- 支持负轴
-- 支持空轴 `dim=[]`
-- 重复轴在 host 侧直接报错
-- 连续归约优先走 fast path
-- 非连续轴或运行时轴场景回退到 generic path
+##### 1.2.2.1 TBE 算子支持的数据类型和数据格式
 
-## 3. TBE 参考实现拆解
+根据 `reduce_ops.h` 与 `aic-ascend910b-ops-info-legacy.json`，内置 `ReduceAll` 的核心约束为：
 
-### 3.1 数学语义
+- 输入 `x`：`bool`
+- 输入 `axes`：`int32 / int64`
+- 输出 `y`：`bool`
+- 数据格式：`ND`
+- 属性：`keep_dims: bool = false`
+- 支持动态 shape、动态 rank 和动态 axes
 
-`ReduceAll` 的数学语义是逻辑与归约：
+当前 `ReduceAll` 提交面的实际实现范围与上述语义保持一致，同时保留以下工程约束：
 
-- 只要归约范围内存在任意一个 `False/0`，输出就是 `False`
-- 只有所有参与归约的元素都为 `True/1`，输出才为 `True`
+- 当前只实现 `BOOL + ND`
+- `axes` 支持 `INT32 / INT64`
+- 当前最大 `rank` 为 `25`
+- 支持空轴、负轴、重复轴拦截
+- 连续归约优先走 fast path，非连续归约回退到 generic path
 
-### 3.2 TBE 实现思路
+##### 1.2.2.2 TBE 算子实现描述
 
-从内置参考资料可以将 TBE 路径抽象为：
+从内置 TBE 动态实现可以抽象出如下核心语义：
 
-1. 读取并规范化 `dim`
-2. 将 `bool/int8` 输入转换到可参与数值 reduce 的 dtype
-3. 对输入执行 `abs`
-4. 沿目标轴执行 `reduce_min`
-5. 将结果 cast 回输出 dtype
+1. 读取并规范化 `axes`
+2. 对负轴做归一化，对非法轴和重复轴做拦截
+3. 根据 `keep_dims` 推导输出 shape
+4. 将布尔值映射到可归约的数值语义
+5. 沿目标轴执行逻辑与归约
+6. 将结果按原型要求写回 `bool`
 
-它的工程表达虽然不是显式逻辑与，但语义等价：
+对 `ReduceAll` 而言，数学语义非常直接：
 
-- `False -> 0`
-- `True -> 1`
-- `reduce_min` 会把任意一个 `0` 保留下来
+- 归约范围中只要存在任意一个 `False/0`，结果就是 `False`
+- 只有全部元素都为 `True/1`，结果才为 `True`
 
-### 3.3 TBE 详细计算流程图
+当前 Ascend C 方案与 TBE 的差异主要在于：
 
-```dot
-digraph reduce_all_tbe_flow {
-    rankdir=LR;
-    graph [fontname="Helvetica"];
-    node [shape=box, style="rounded", fontname="Helvetica"];
-    dim_empty [shape=diamond, label="dim 是否为空"];
-    input [label="输入 self / dim / keepdim"];
-    copy_semantics [label="按全维或 copy 语义处理 dim"];
-    read_dim [label="读取 dim Tensor"];
-    normalize_axis [label="负轴归一化"];
-    check_axis [label="轴范围检查"];
-    build_axes [label="生成规范化 reduce 轴集合"];
-    map_dtype [label="将输入映射为 TBE reduce 可处理的数值类型"];
-    cast_dtype [label="bool / int8 -> float16"];
-    abs_value [label="执行 abs"];
-    reduce_args [label="按 keepdim 组装 reduce_min 参数"];
-    reduce_min [label="沿 dim 执行 reduce_min"];
-    cast_back [label="cast 回输出 dtype"];
-    output [label="输出 out"];
+- TBE 倾向于通过通用 reduce 图表达逻辑与
+- 当前 Ascend C 直接保留布尔 `0/1` 语义，在连续路径上使用 `ReduceAll + And`
+- 当前 Ascend C 显式划分 `copy / contiguous_tail / contiguous_generic / generic` 四条路径，便于控制性能与泛化取舍
 
-    input -> dim_empty;
-    dim_empty -> copy_semantics [label="是"];
-    dim_empty -> read_dim [label="否"];
-    read_dim -> normalize_axis -> check_axis -> build_axes -> map_dtype;
-    copy_semantics -> map_dtype;
-    map_dtype -> cast_dtype -> abs_value -> reduce_args -> reduce_min -> cast_back -> output;
+##### 1.2.2.3 TBE / Ascend C 实现流程图
+
+TBE 流程图：
+
+![ReduceAll TBE 流程图](assets/reduce_all_tbe_flow.svg)
+
+Ascend C 流程图：
+
+![ReduceAll AscendC 流程图](assets/reduce_all_ascendc_flow.svg)
+
+## 二、需求分析
+
+### 2.1 外部组件依赖
+
+- CANN 编译工具链与运行时
+- `register/op_def_registry.h`、`register/op_impl_registry.h`
+- Ascend C `ReduceSch` / `ReduceAllDag` 调度模板
+- `aclnn` 两段式接口生成与加载机制
+- 社区仓 `ops-math` 的 `math/reduce_all` 目录组织规范
+
+### 2.2 内部适配模块
+
+当前提交面中的核心模块如下：
+
+- [README.md](../README.md)：算子总览与提交面说明
+- [op_host/reduce_all_def.cpp](../op_host/reduce_all_def.cpp)：Ascend C 算子原型注册
+- [op_host/reduce_all_infershape.cpp](../op_host/reduce_all_infershape.cpp)：InferShape 注册
+- [op_host/arch35/reduce_all_tiling_arch35.cpp](../op_host/arch35/reduce_all_tiling_arch35.cpp)：tiling 入口
+- [op_graph/reduce_all_proto.h](../op_graph/reduce_all_proto.h)：图模式原型定义
+- [op_graph/reduce_all_graph_infer.cpp](../op_graph/reduce_all_graph_infer.cpp)：图模式 dtype 推导注册
+- [op_kernel/reduce_all_apt.cpp](../op_kernel/reduce_all_apt.cpp)：kernel 入口
+- [op_kernel/arch35/reduce_all_dag.h](../op_kernel/arch35/reduce_all_dag.h)：算子 DAG 描述
+- [op_kernel/arch35/reduce_all_tiling_key.h](../op_kernel/arch35/reduce_all_tiling_key.h)：tilingKey 定义
+- [op_api/reduce_all.cpp](../op_api/reduce_all.cpp)：`l0op::ReduceAll`
+- [op_api/aclnn_all.cpp](../op_api/aclnn_all.cpp)：`aclnnAll`
+- [docs/aclnnAll.md](aclnnAll.md)：接口说明
+- [tests/README.md](../tests/README.md)：提交面测试说明
+
+### 2.3 需求模块设计
+
+#### 2.3.1 Ascend C 算子原型
+
+当前提交面已经同时补齐了 Host 原型注册与图模式原型定义，不再存在“只定义 Host、不定义 IR”或“只给 proto、不注册 graph infer”的缺口。
+
+1. Host 侧原型注册位于 [op_host/reduce_all_def.cpp](../op_host/reduce_all_def.cpp)
+2. 图模式原型位于 [op_graph/reduce_all_proto.h](../op_graph/reduce_all_proto.h)
+3. 图模式数据类型推导注册位于 [op_graph/reduce_all_graph_infer.cpp](../op_graph/reduce_all_graph_infer.cpp)
+
+当前提交面的原型设计可概括为：
+
+- 输入 `x`：`BOOL`、`ND`
+- 输入 `axes`：`INT32 / INT64`、`ND`
+- 输出 `y`：`BOOL`、`ND`
+- 属性 `keep_dims`：可选 `BOOL`，默认 `false`
+
+Host 侧原型注册的关键代码如下：
+
+```cpp
+static const std::vector<ge::DataType> dataType = {ge::DT_BOOL, ge::DT_BOOL};
+static const std::vector<ge::Format> format = {ge::FORMAT_ND, ge::FORMAT_ND};
+static const std::vector<ge::DataType> axesDataType = {ge::DT_INT32, ge::DT_INT64};
+
+this->Input("x").ParamType(REQUIRED).DataType(dataType).Format(format).UnknownShapeFormat(format);
+this->Input("axes")
+    .ParamType(REQUIRED)
+    .ValueDepend(OPTIONAL)
+    .DataType(axesDataType)
+    .Format(format)
+    .UnknownShapeFormat(format);
+this->Output("y").ParamType(REQUIRED).DataType(dataType).Format(format).UnknownShapeFormat(format);
+this->Attr("keep_dims").AttrType(OPTIONAL).Bool(false);
+```
+
+图模式原型定义的关键代码如下：
+
+```cpp
+REG_OP(ReduceAll)
+    .INPUT(x, TensorType({DT_BOOL}))
+    .INPUT(axes, TensorType::IndexNumberType())
+    .OUTPUT(y, TensorType({DT_BOOL}))
+    .ATTR(keep_dims, Bool, false)
+    .OP_END_FACTORY_REG(ReduceAll)
+```
+
+图模式 dtype 推导当前保持最小闭环：
+
+```cpp
+static ge::graphStatus InferDataType4ReduceAll(gert::InferDataTypeContext* context)
+{
+    context->SetOutputDataType(0, ge::DT_BOOL);
+    return ge::GRAPH_SUCCESS;
 }
 ```
 
-### 3.4 TBE 与当前 Ascend C 的差异
+#### 2.3.2 Ascend C 算子相关约束
 
-- TBE 通过“类型转换 + `abs` + `reduce_min`”表达逻辑与。
-- 当前 Ascend C 直接保持布尔 0/1 语义，在连续热路径上使用 `ReduceAll + And` 执行归约。
-- TBE 调度成熟，Ascend C 方案则更容易针对连续场景手工优化搬运和 tile。
+当前实现与社区任务要求对齐的同时，保留以下明确约束：
 
-## 4. Host 侧设计
+- 当前只支持 `BOOL + ND`
+- 当前不扩展 `ReduceAllD`
+- 当前 `axes` 必须为 `INT32 / INT64`
+- 当前最大 `rank` 为 `25`
+- 当前性能优化重点在连续归约路径
+- 非连续轴场景以泛化正确性优先
 
-当前 Host 侧主要由以下文件组成：
+## 三、需求详细设计
 
-- `op_host/reduce_all_def.cpp`
-- `op_host/reduce_all_infershape.cpp`
-- `op_host/arch35/reduce_all_tiling_arch35.cpp`
+### 3.1 使能方式
 
-比赛阶段主工程中的 Host 逻辑，可以抽象为一个统一的 `ReduceAllMeta` 构建过程。
+当前 `ReduceAll` 提交面保留两类接口入口：
 
-### 4.1 `ReduceAllMeta` 的职责
+1. `aclnn` 调用
+   - `aclnnAllGetWorkspaceSize`
+   - `aclnnAll`
+2. 图模式调用
+   - `REG_OP(ReduceAll)` 对应的 `op_graph/reduce_all_proto.h`
+   - `IMPL_OP(ReduceAll).InferDataType(...)` 对应的 `op_graph/reduce_all_graph_infer.cpp`
 
-`ReduceAllMeta` 负责统一描述：
+### 3.2 需求总体设计
+
+#### 3.2.1 Host 侧设计
+
+##### 3.2.1.1 路径分类与分核策略
+
+当前 Host 侧将 `ReduceAll` 分为四条执行路径：
+
+- `copy`
+  - `axes=[]`
+  - 不做归约，直接搬运输入到输出
+- `contiguous_tail`
+  - 归约轴连续
+  - 且 `inner == 1`
+  - 是当前重点热路径
+- `contiguous_generic`
+  - 归约轴连续
+  - 但 `inner != 1`
+  - 可以改写为二维批量归约
+- `generic`
+  - 非连续轴
+  - 或运行时轴场景
+  - 保证泛化正确性
+
+分核策略按输出工作量执行，核心点如下：
+
+- `copy` 路径以输入元素数作为工作量
+- 归约路径以输出元素数作为工作量
+- 工作量先折算为 `64B cache line`
+- `block_dim = min(core_num, work_cache_lines)`
+
+这样可以避免小输出场景无意义拉满核数导致固定开销放大。
+
+##### 3.2.1.2 数据分块和内存优化策略
+
+当前 tiling 搜索围绕三类 tile 展开：
+
+- `linear_tile`
+  - 面向 `copy` 与 `generic`
+  - 控制单次线性处理长度
+- `tail_rows_tile / tail_reduce_tile`
+  - 面向 `contiguous_tail`
+  - 兼顾 `src / dst / tmp` 的 UB 占用
+- `generic_inner_tile / generic_reduce_tile`
+  - 面向 `contiguous_generic`
+  - 保证连续段仍可用向量归约
+
+UB 规划遵循以下原则：
+
+- `src_buf` 优先按 `32B` 对齐
+- `dst_buf` 为结果与累积缓冲双份预留
+- `tmp_buf` 按 Ascend C reduce API 返回的临时空间需求预留
+- 若 fast path tile 不可落入 UB，则自动回退到 `generic`
+
+##### 3.2.1.3 tilingKey 规划策略
+
+当前提交面保留标准 `tilingKey` 头文件 [reduce_all_tiling_key.h](../op_kernel/arch35/reduce_all_tiling_key.h)，用于与 `ops-math` 的 `arch35` 组织方式保持一致。
+
+当前实现中的真实路径分发仍主要依赖元信息和 reduce 调度模板，而不是在 kernel 入口上拆成过多分支。这样做的原因是：
+
+- 提交面需要保持结构规范
+- kernel 模板实例数量不能无节制膨胀
+- 当前工程重点是先保证语义闭环、泛化正确性和性能稳定性
+
+#### 3.2.2 Kernel 侧设计
+
+##### 3.2.2.1 整体执行路径
+
+Kernel 初始化阶段会恢复如下元信息：
 
 - `rank / dims / strides`
-- 规范化后的 `axes`
-- `reduce_mask`
-- `output_numel`
-- `reduce_numel`
+- `axes / reduce_mask`
+- `output_numel / reduce_numel`
 - `outer / inner`
 - `path_id`
-- `block_dim`
-- 线性 tile 和 fast path tile
+- tile 参数
 
-这样做的价值在于，把：
+之后根据 `path_id` 进入 `copy / contiguous_tail / contiguous_generic / generic` 四条路径之一。
 
-- 轴合法性校验
-- 输出 shape 推导
-- 路径分类
-- tile 搜索
-- kernel 初始化参数
+##### 3.2.2.2 各执行路径说明
 
-全部收敛到一个中间表示。
+`copy` 路径：
 
-### 4.2 路径分类
-
-当前实现按四条路径执行：
-
-1. `copy`
-   - `dim=[]`
-   - 不做归约，直接搬运
-
-2. `contiguous_tail`
-   - 归约轴连续
-   - 且 `inner == 1`
-   - 这是主要热路径
-
-3. `contiguous_generic`
-   - 归约轴连续
-   - 但 `inner != 1`
-   - 仍可改写成二维批量归约
-
-4. `generic`
-   - 非连续轴
-   - 或运行时轴场景
-   - 优先保证泛化正确性
-
-### 4.3 Host 路径选择流程图
-
-```dot
-digraph reduce_all_host_flow {
-    rankdir=LR;
-    graph [fontname="Helvetica"];
-    node [shape=box, style="rounded", fontname="Helvetica"];
-    dim_known [shape=diamond, label="dim 值在 host 是否可直接获取"];
-    dim_empty [shape=diamond, label="dim 是否为空"];
-    dim_contiguous [shape=diamond, label="dim 是否连续"];
-    inner_is_one [shape=diamond, label="inner == 1"];
-    input [label="读取输入 shape / dim / keepdim"];
-    build_meta [label="构建 ReduceAllMeta"];
-    runtime_axes [label="进入运行时 axes fallback 元信息"];
-    normalize_dim [label="规范化 dim"];
-    copy_path [label="path = copy"];
-    calc_ranges [label="计算 output_numel / reduce_numel / outer / inner"];
-    generic_path [label="path = generic"];
-    tail_path [label="path = contiguous_tail"];
-    generic_contiguous_path [label="path = contiguous_generic"];
-    runtime_tile [label="搜索运行时路径 tile"];
-    linear_tile [label="选择 block_dim / linear_tile"];
-    tail_tile [label="搜索 tail fast path tile"];
-    generic_tile [label="搜索 generic contiguous tile"];
-    fill_tiling [label="填充 ReduceAllTilingData"];
-    write_tiling [label="写入 raw tiling buffer"];
-
-    input -> build_meta -> dim_known;
-    dim_known -> runtime_axes [label="否"];
-    dim_known -> normalize_dim [label="是"];
-    normalize_dim -> dim_empty;
-    dim_empty -> copy_path [label="是"];
-    dim_empty -> calc_ranges [label="否"];
-    calc_ranges -> dim_contiguous;
-    dim_contiguous -> generic_path [label="否"];
-    dim_contiguous -> inner_is_one [label="是"];
-    inner_is_one -> tail_path [label="是"];
-    inner_is_one -> generic_contiguous_path [label="否"];
-    runtime_axes -> runtime_tile -> linear_tile;
-    copy_path -> linear_tile;
-    generic_path -> linear_tile;
-    tail_path -> tail_tile -> linear_tile;
-    generic_contiguous_path -> generic_tile -> linear_tile;
-    linear_tile -> fill_tiling -> write_tiling;
-}
-```
-
-### 4.4 Tiling 策略
-
-当前 tiling 搜索分为几类：
-
-- `SelectLinearTile`
-  - 面向 `copy` 和 `generic`
-  - 控制单次线性处理长度
-
-- `SelectTailTile`
-  - 面向 `contiguous_tail`
-  - 搜索 `rows_tile / reduce_tile / tmp_size`
-
-- `SelectGenericTile`
-  - 面向 `contiguous_generic`
-  - 搜索 `inner_tile / reduce_tile / tmp_size`
-
-- `SelectRuntimeTailTile / SelectRuntimeGenericTile`
-  - 针对运行时轴场景预留保守 tile
-
-多核切分按输出 `64B cache line` 进行，优先保证不同 core 不会写同一条输出 cache line。
-
-## 5. Kernel 侧设计
-
-Kernel 主体位于：
-
-- `op_kernel/reduce_all_apt.cpp`
-- `op_kernel/arch35/reduce_all_dag.h`
-- `op_kernel/arch35/reduce_all_tiling_key.h`
-
-比赛主工程中的 Ascend C kernel 方案可以抽象为以下层次。
-
-### 5.1 Kernel 初始化阶段
-
-Kernel 初始化依次完成：
-
-1. 读取 tiling data
-2. 恢复 `path_id / rank / tile / runtime_axes`
-3. 重建本地 `dims / strides`
-4. 如为运行时轴场景，则从 GM 读取 `axes`
-5. 构建规约计划
-6. 按路径修正 tile
-7. 初始化 `x_gm / y_gm`
-8. 计算当前 core 的 `work_begin / work_end`
-9. 初始化 UB buffer
-
-### 5.2 Ascend C 详细计算流程图
-
-```dot
-digraph reduce_all_ascendc_flow {
-    rankdir=LR;
-    graph [fontname="Helvetica"];
-    node [shape=box, style="rounded", fontname="Helvetica"];
-    runtime_axes [shape=diamond, label="是否为运行时 axes"];
-    path_switch [shape=diamond, label="path_id"];
-    start [label="Kernel 启动"];
-    load_tiling [label="读取 tiling_data"];
-    restore_meta [label="恢复 path_id / rank / tile / runtime_axes 信息"];
-    read_axes [label="从 GM 读取 axes"];
-    normalize_axes [label="负轴归一化 / 越界检查 / 去重检查"];
-    use_mask [label="直接使用 host 编码的 reduce_mask"];
-    build_plan [label="BuildReductionPlan"];
-    calc_meta [label="计算 output_numel / reduce_numel / outer / inner"];
-    calc_work [label="按 blockDim 和 cache line 计算本 core 工作区间"];
-    process_copy [label="ProcessCopy"];
-    copy_in [label="GM -> UB 搬运"];
-    copy_out [label="UB -> GM 回写"];
-    process_tail [label="ProcessContiguousTail"];
-    tail_tile [label="按 rows_tile / reduce_tile 分块"];
-    tail_copy [label="GM -> UB 带 padding 搬运"];
-    tail_reduce [label="ReduceAll AR 归约"];
-    tail_and [label="partial 与 accum 做向量 And 累积"];
-    tail_out [label="输出写回"];
-    process_generic_contiguous [label="ProcessContiguousGeneric"];
-    generic_tile [label="按 inner_tile / reduce_tile 分块"];
-    generic_copy [label="GM -> UB 带 padding 搬运"];
-    generic_reduce [label="ReduceAll RA 归约"];
-    generic_and [label="向量 And 累积"];
-    generic_out [label="输出写回"];
-    process_generic [label="ProcessGeneric"];
-    build_offset [label="逐输出位置构造 base_offset"];
-    scalar_walk [label="按 axes 做标量遍历"];
-    early_stop [label="遇到 0 立即提前退出"];
-    write_value [label="写回 0/1"];
-
-    start -> load_tiling -> restore_meta -> runtime_axes;
-    runtime_axes -> read_axes [label="是"];
-    runtime_axes -> use_mask [label="否"];
-    read_axes -> normalize_axes -> build_plan;
-    use_mask -> build_plan;
-    build_plan -> calc_meta -> calc_work -> path_switch;
-    path_switch -> process_copy [label="copy"];
-    process_copy -> copy_in -> copy_out;
-    path_switch -> process_tail [label="contiguous_tail"];
-    process_tail -> tail_tile -> tail_copy -> tail_reduce -> tail_and -> tail_out;
-    path_switch -> process_generic_contiguous [label="contiguous_generic"];
-    process_generic_contiguous -> generic_tile -> generic_copy -> generic_reduce -> generic_and -> generic_out;
-    path_switch -> process_generic [label="generic"];
-    process_generic -> build_offset -> scalar_walk -> early_stop -> write_value;
-}
-```
-
-### 5.3 各路径实现重点
-
-#### 5.3.1 `copy`
-
-- 直接搬运输入到输出
-- 适用于 `dim=[]`
+- 直接搬运 `x -> y`
+- 用于空轴 `axes=[]`
 - 目标是把无归约场景的固定开销压到最低
 
-#### 5.3.2 `contiguous_tail`
+`contiguous_tail` 路径：
 
-- 把每个输出位置视为一整段连续 `reduce_numel`
-- 以 `rows_tile + reduce_tile` 为块批量搬运
+- 将每个输出位置视为一整段连续 `reduce_numel`
 - 使用 `Pattern::Reduce::AR`
-- 用 `And` 将 partial 结果归并到 `accum`
+- 通过 `ReduceAll + And` 完成分块归并
+- 是当前最重要的性能热路径
 
-这是当前最重要的性能热路径。
+`contiguous_generic` 路径：
 
-#### 5.3.3 `contiguous_generic`
-
-- 把连续归约但 `inner != 1` 的场景改写成二维批量归约
+- 将连续归约但 `inner != 1` 的场景改写成二维归约
 - 使用 `Pattern::Reduce::RA`
 - 仍保留向量化 reduce 能力
 
-#### 5.3.4 `generic`
+`generic` 路径：
 
-- 先把非归约轴压紧成 `output_dims_compact / output_strides_compact`
-- 同步把归约轴压紧成 `reduce_dims / reduce_strides`
-- 再根据非归约轴反推 `base_offset`
-- 通过 `reduce_indices` 对归约轴做笛卡尔遍历
-- 一旦读到 `0` 立即提前退出
+- 用于非连续轴或运行时轴场景
+- 通过 `base_offset + reduce_indices` 做笛卡尔遍历
+- 一旦读到 `0` 就提前退出
+- 以泛化正确性优先
 
-这条路径主要负责泛化正确性兜底，不以极致性能为首要目标。
+##### 3.2.2.3 generic path 轻量优化
 
-## 6. 性能与泛化策略
+本轮针对 `generic` 路径补充的轻量优化点为：
 
-### 6.1 当前性能策略
+- 将非归约轴压紧为 `output_dims_compact / output_strides_compact`
+- 将归约轴压紧为 `reduce_dims / reduce_strides`
+- 输出推进改为顺序增量更新 `base_offset`
 
-当前实现把优化重点放在最有收益的路径上：
+这样可以减少循环内对原始轴号和 `dims / strides` 的二次间接访问，降低高 rank 非连续归约的索引开销。
 
-- `copy`：规避无意义的归约开销
-- `contiguous_tail`：重点优化
-- `contiguous_generic`：次热点优化
-- `generic`：正确性优先
+#### 3.2.3 README / 接口 / 测试提交面对齐
 
-### 6.2 当前泛化策略
+当前提交面对齐情况如下：
 
-当前重点保证：
+- `README.md` 已补充目录结构、调用方式、性能摘要和贡献说明
+- `docs/aclnnAll.md` 提供 `aclnnAll` 接口说明
+- `op_graph/` 已同时具备 proto 与 graph infer
+- `tests/` 保留 `ut / st` 入口，满足社区仓最小提交面要求
 
-- `rank` 扩展到 `25`
-- 支持 `int32/int64 dim`
-- 支持负轴
-- 支持空轴
-- 支持高 rank 小 shape
-- 支持含零维输入
-- 支持运行时轴 fallback
-- `generic path` 已改为顺序输出增量推进 base offset，降低高 rank 非连续归约的索引开销
-- `generic path` 已预压紧输出轴与归约轴的维度/步长，减少循环内二次索引开销
+## 四、测试验证与结论
 
-## 7. 测试与结论
+### 4.1 正确性与泛化覆盖
 
-比赛阶段主工程已经覆盖：
+本地独立工程已经完成以下验证：
 
-- 固定 correctness
-- 随机 correctness
-- 高 rank 泛化
+- `op_host / op_kernel / op_api` 脚手架验证
+- `aclnn` eager smoke
+- 固定 correctness case
+- 随机泛化 case
+- `rank=25` 高 rank 泛化
 - `>8` 维、零归约轴、NPU fastpath 固定回归
-- 非法输入
-- 图模式
-- `profile_suite.py` 性能统计
-- `msprof` 采样
+- 图模式固定样例
+- 非法输入拦截
 
-在当前可比本地样本上，最近一轮自验证结果为：
+### 4.2 最新性能口径
 
-- `custom/TBE` 平均比值：`0.575`
-- `custom/TBE` `p90`：`0.925`
-- `custom/TBE` 最差：`0.934`
-- `rank=25` 交错归约 generic-path 定向样本 `fixed15`：NPU 平均 `0.045 ms`
+最近一轮本地 `RUN_E2E=1 ./runtests.sh` 汇总如下：
 
-说明当前方案已经具备：
+- 样本数：`20`
+- 平均耗时：`0.031 ms`
+- 中位数：`0.037 ms`
+- 最小值：`0.005 ms`
+- 最大值：`0.047 ms`
 
-- 明确的 TBE 对照关系
-- 完整的 Host / Kernel 分层设计
-- 可提交的正确性与性能基础
+可比基线样本的 `custom / TBE` 比值摘要如下：
 
-后续继续优化时，重点会放在：
+- 平均：`0.575`
+- `p90`：`0.925`
+- 最差：`0.934`
 
-- `contiguous_generic` 的 tile 搜索收益
-- `generic` 路径的高 rank 早停效率
-- 更细粒度的 profile case 分类与 msprof 热点对照
+补充定向 case：
+
+- `fixed15` 的 `rank=25` 交错归约 generic-path 在 NPU 上平均 `0.045 ms`
+
+### 4.3 当前风险与后续优化方向
+
+当前剩余风险和后续优化重点主要为：
+
+- 非连续轴 `generic` 路径仍不是最强性能路径
+- 运行时轴场景的 tile 仍偏保守
+- `contiguous_generic` 的 tile 搜索空间仍可继续细化
+- 高 rank 泛化虽然已覆盖到 `25`，但仍需要结合更多社区验收 case 继续观察
+
+综上，当前 `ReduceAll` 已经具备：
+
+- 与内置 TBE 对齐的原型与语义边界
+- 社区任务设计文档所要求的背景、分析、原型和详细设计章节
+- 可提交的本地正确性、性能与泛化验证基础
