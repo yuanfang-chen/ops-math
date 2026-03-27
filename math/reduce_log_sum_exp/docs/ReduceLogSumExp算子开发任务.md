@@ -71,31 +71,12 @@ CANN 版本：开源仓指定 CANN 版本
 
 # TBE 整体计算流程图
 
-```mermaid
-flowchart TD
-    A[输入 x / axes / keep_dims] --> B[解析 axes: 空轴转全维, 负轴转正, 重复轴去重]
-    B --> C[检查输入 shape / dtype / format]
-    C --> D{输入是否连续 / ND}
-    D -->|否| E[执行 Contiguous 与格式规整]
-    D -->|是| F[直接进入计算]
-    E --> G{是否需要升精度}
-    F --> G
-    G -->|fp16 / bf16| H[Cast 到 fp32]
-    G -->|fp32| I[保留原 dtype]
-    H --> J[ReduceMax over axes]
-    I --> J
-    J --> K[Broadcast max 到输入形状]
-    K --> L[Sub: x - max]
-    L --> M[Exp]
-    M --> N[ReduceSum over axes]
-    N --> O[Ln]
-    O --> P[Add: max + ln(sum)]
-    P --> Q{keep_dims 与全维规约}
-    Q -->|false 且全维规约| R[输出标量]
-    Q -->|其他| S[按 keep_dims 整理输出 shape]
-    R --> T[必要时 ViewCopy 到目标输出]
-    S --> T
-```
+以下流程图使用 Graphviz 重绘，渲染产物见 [figures](./figures/) 目录。
+
+图 1 TBE 整体计算流程图
+源文件：[reduce_log_sum_exp_tbe_flow.dot](./figures/reduce_log_sum_exp_tbe_flow.dot)
+
+![ReduceLogSumExp TBE 整体计算流程图](./figures/reduce_log_sum_exp_tbe_flow.svg)
 
 TBE 参考链路说明：
 
@@ -105,59 +86,10 @@ TBE 参考链路说明：
 
 # AscendC 整体计算流程图
 
-```mermaid
-flowchart TD
-    A[Host: 读取 storage shape / axes tensor / keep_dims] --> B[axes 归一化: 空轴转全维, 负轴转正, 重复轴去重]
-    B --> C[填充 dims[16] / strides[16]]
-    C --> D[推导 total_numel / output_count / reduce_count / outer_size / inner_size]
-    D --> E[构造 reduced_mask]
-    E --> F{模式选择}
-    F -->|全部维度规约| G[mode = AllReduce]
-    F -->|连续规约轴且 inner_size = 1| H[mode = ConsecutiveLastAxis]
-    F -->|连续规约轴且 inner_size > 1| I[mode = ConsecutiveInnerAxis]
-    F -->|其余泛化场景| J[mode = Generic]
-    G --> K[依据 mode / output_count / reduce_count 决定 blockDim]
-    H --> K
-    I --> K
-    J --> K
-    K --> L[保存 tiling, 设置 workspaceSize, 下发 blockDim]
-    L --> M[Kernel Init: 绑定 GM, 推导逻辑 block, 初始化 TPipe/TBuf]
-    M --> N{mode_key}
+图 2 AscendC 整体计算流程图
+源文件：[reduce_log_sum_exp_ascendc_flow.dot](./figures/reduce_log_sum_exp_ascendc_flow.dot)
 
-    subgraph AllReduce[AllReduce 路径]
-        N --> O[每个核处理 total_numel 的一个连续 chunk]
-        O --> P[对 chunk 做稳定规约, 产出 partial_max / partial_sum]
-        P --> Q[通过 workspace + WaitPreBlock / NotifyNextBlock 串行合并]
-        Q --> R[最后一个参与核写回标量输出]
-    end
-
-    subgraph LastAxis[ConsecutiveLastAxis 路径]
-        N --> S[按输出 row 切核]
-        S --> T[每轮取一批 row, 对每个 row 扫描 reduce_count]
-        T --> U[连续加载 tile]
-        U --> V[ReduceMax -> x-max -> Exp -> ReduceSum]
-        V --> W[Ln(sum) + max]
-        W --> X[按对齐情况 DataCopy 或标量尾写回]
-    end
-
-    subgraph InnerAxis[ConsecutiveInnerAxis 路径]
-        N --> Y[按 output_linear 连续区间切核]
-        Y --> Z[由 output_linear 反解 row_idx / inner_offset]
-        Z --> AA[逐 reduce slice 加载连续 inner tile]
-        AA --> AB[第一遍: max_local = max(max_local, current_slice)]
-        AB --> AC[第二遍: sum_local += exp(current_slice - max_local)]
-        AC --> AD[Ln(sum_local) + max_local]
-        AD --> AE[cast 到目标 dtype 并写回]
-    end
-
-    subgraph Generic[Generic 泛化路径]
-        N --> AF[按 output_linear 解码所有非规约坐标]
-        AF --> AG[对每个 reduce_linear 反解规约坐标]
-        AG --> AH[利用 strides 计算输入偏移]
-        AH --> AI[执行稳定规约 UpdateStableLogSumExp]
-        AI --> AJ[FinalizeStableLogSumExp 后写回]
-    end
-```
+![ReduceLogSumExp AscendC 整体计算流程图](./figures/reduce_log_sum_exp_ascendc_flow.svg)
 
 AscendC 设计要点：
 

@@ -36,9 +36,10 @@ $$
 | 调用方式 | 调用样例 | 说明 |
 | ---- | ---- | ---- |
 | `aclnn` 最小调用 | [test_aclnn_logsumexp.cpp](examples/test_aclnn_logsumexp.cpp) | 演示 `aclnnLogSumExp` 两段式接口的最小调用链路。 |
+| 图模式原型与推导 | [reduce_log_sum_exp_proto.h](op_graph/reduce_log_sum_exp_proto.h) / [reduce_log_sum_exp_graph_infer.cpp](op_graph/reduce_log_sum_exp_graph_infer.cpp) | 提供图模式 `IR` 原型定义与 dtype 推导注册，供 `msopst`/图模式链路识别 `ReduceLogSumExp`。 |
 | Python 正确性与性能验证 | [test_op.py](tests/ut/op_api/test_op.py) | 通过 PyTorch NPU extension 间接调用自定义算子，覆盖正确性和 profiling 场景。 |
 | Host infershape 单测 | [test_reduce_log_sum_exp_infershape.cpp](tests/ut/op_host/test_reduce_log_sum_exp_infershape.cpp) | 覆盖负轴、空轴、重复轴去重和 `keep_dims` 推导。 |
-| Host / 图模式验证 | [run_msopst_host.sh](tests/st/run_msopst_host.sh) | 通过 `msopst` 渲染并执行图模式 ST 用例。 |
+| 图模式 ST 验证 | [run_msopst_host.sh](tests/st/run_msopst_host.sh) | 通过 `msopst` 渲染并执行图模式 ST 用例，验证 `op_graph` 与 Host 推导链路。 |
 
 ## 实现摘要
 

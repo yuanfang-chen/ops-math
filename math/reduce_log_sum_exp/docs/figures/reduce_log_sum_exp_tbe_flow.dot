@@ -1,0 +1,92 @@
+digraph ReduceLogSumExpTBEFlow {
+    graph [
+        rankdir=TB,
+        splines=polyline,
+        nodesep=0.35,
+        ranksep=0.45,
+        pad=0.2,
+        fontname="WenQuanYi Micro Hei",
+        fontsize=18,
+        labelloc=t,
+        label="ReduceLogSumExp TBE 参考链路流程图"
+    ];
+    node [
+        shape=box,
+        style="rounded,filled",
+        color="#4C78A8",
+        fillcolor="#F7FBFF",
+        fontname="WenQuanYi Micro Hei",
+        fontsize=10,
+        margin="0.08,0.05"
+    ];
+    edge [
+        color="#6B7280",
+        penwidth=1.2,
+        arrowsize=0.8,
+        fontname="WenQuanYi Micro Hei",
+        fontsize=9
+    ];
+
+    subgraph cluster_prepare {
+        label="前处理与输入整理";
+        color="#BFDFFF";
+        fillcolor="#F5FAFF";
+        style="rounded,filled";
+
+        p0 [label="输入 self / axes / keepDim"];
+        p1 [label="解析 axes\n- 空轴转全维\n- 负轴转正\n- 重复轴去重"];
+        p2 [label="检查 shape / dtype / format"];
+        p3 [shape=diamond, fillcolor="#FFF7E6", color="#F59E0B", label="输入是否连续 ND？"];
+        p4 [label="Contiguous + Format Canonicalize\n规整到复合链路可接受布局"];
+        p5 [label="直接沿用原输入"];
+        p6 [shape=diamond, fillcolor="#FFF7E6", color="#F59E0B", label="是否需要升精度？"];
+        p7 [label="fp16 / bf16 -> Cast 到 fp32\n扩大稳定计算动态范围"];
+        p8 [label="保持 fp32 直接进入数值主体"];
+    }
+
+    subgraph cluster_core {
+        label="稳定公式数值主体";
+        color="#D6D0FF";
+        fillcolor="#F7F5FF";
+        style="rounded,filled";
+
+        c0 [label="ReduceMax over axes"];
+        c1 [label="Broadcast max 到输入形状"];
+        c2 [label="Sub：x - max"];
+        c3 [label="Exp"];
+        c4 [label="ReduceSum over axes"];
+        c5 [label="Ln"];
+        c6 [label="Add：max + ln(sum)"];
+    }
+
+    subgraph cluster_post {
+        label="输出整理与回写";
+        color="#CFE7D2";
+        fillcolor="#F4FBF5";
+        style="rounded,filled";
+
+        o0 [shape=diamond, fillcolor="#FFF7E6", color="#F59E0B", label="keepDim / 全维规约组合？"];
+        o1 [label="false 且全维规约\n压缩为标量输出"];
+        o2 [label="其余场景\n保留 keepDim 或压缩规约维"];
+        o3 [label="必要时 ViewCopy 到 out\n恢复用户期望视图"];
+    }
+
+    n0 [shape=note, color="#9C6ADE", fillcolor="#F8F3FF", label="核心策略\n先求 max，再做 exp(x - max)\n最后回加 max，保证数值稳定"];
+
+    p0 -> p1 -> p2 -> p3;
+    p3 -> p4 [label="否"];
+    p3 -> p5 [label="是"];
+    p4 -> p6;
+    p5 -> p6;
+    p6 -> p7 [label="是"];
+    p6 -> p8 [label="否"];
+    p7 -> c0;
+    p8 -> c0;
+    c0 -> c1 -> c2 -> c3 -> c4 -> c5 -> c6;
+    c2 -> n0 [style=dashed, arrowhead=none];
+    c6 -> o0;
+    o0 -> o1 [label="标量"];
+    o0 -> o2 [label="非标量"];
+    o1 -> o3;
+    o2 -> o3;
+}

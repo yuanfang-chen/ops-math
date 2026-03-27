@@ -1,0 +1,140 @@
+digraph ReduceLogSumExpAscendCFlow {
+    graph [
+        rankdir=TB,
+        splines=polyline,
+        nodesep=0.35,
+        ranksep=0.55,
+        pad=0.2,
+        fontname="WenQuanYi Micro Hei",
+        fontsize=18,
+        labelloc=t,
+        label="ReduceLogSumExp AscendC 自定义实现流程图"
+    ];
+    node [
+        shape=box,
+        style="rounded,filled",
+        color="#4C78A8",
+        fillcolor="#F7FBFF",
+        fontname="WenQuanYi Micro Hei",
+        fontsize=10,
+        margin="0.08,0.05"
+    ];
+    edge [
+        color="#6B7280",
+        penwidth=1.2,
+        arrowsize=0.8,
+        fontname="WenQuanYi Micro Hei",
+        fontsize=9
+    ];
+
+    subgraph cluster_host {
+        label="Host / Tiling 阶段";
+        color="#BFDFFF";
+        fillcolor="#F5FAFF";
+        style="rounded,filled";
+
+        h0 [label="读取 storage shape / axes tensor / keep_dims"];
+        h1 [label="axes 归一化\n- 空轴转全维\n- 负轴转正\n- 重复轴去重"];
+        h2 [label="构造 reduced_mask\n并填充 dims[16] / strides[16]"];
+        h3 [label="推导 total_numel / output_count\nreduce_count / outer_size / inner_size"];
+        h4 [shape=diamond, fillcolor="#FFF7E6", color="#F59E0B", label="模式判定"];
+        h5 [label="AllReduce\n全部维度规约"];
+        h6 [label="ConsecutiveLastAxis\n连续规约轴且 inner_size = 1"];
+        h7 [label="ConsecutiveInnerAxis\n连续规约轴且 inner_size > 1"];
+        h8 [label="Generic\n其余泛化场景"];
+        h9 [label="规划 blockDim / workspace / tile_elems\n写入 tiling 数据并下发 kernel"];
+    }
+
+    subgraph cluster_kernel {
+        label="Kernel 执行阶段";
+        color="#CFE7D2";
+        fillcolor="#F4FBF5";
+        style="rounded,filled";
+
+        k0 [label="Init\n绑定 GM / 输出地址\n推导逻辑 block 区间\n初始化 TPipe / TBuf"];
+        k1 [shape=diamond, fillcolor="#FFF7E6", color="#F59E0B", label="mode_key"];
+    }
+
+    subgraph cluster_allreduce {
+        label="AllReduce 热路径";
+        color="#FFD8A8";
+        fillcolor="#FFF8F0";
+        style="rounded,filled";
+
+        a0 [label="每核处理 total_numel 的一段连续 chunk"];
+        a1 [label="本核稳定规约\n得到 partial_max / partial_sum"];
+        a2 [label="借助 workspace\n通过 WaitPreBlock / NotifyNextBlock\n串行合并稳定对"];
+        a3 [label="最后一个参与核写回标量输出"];
+    }
+
+    subgraph cluster_lastaxis {
+        label="ConsecutiveLastAxis 热路径";
+        color="#FFD6E7";
+        fillcolor="#FFF4F8";
+        style="rounded,filled";
+
+        l0 [label="按输出 row 切核"];
+        l1 [label="分 tile 加载连续尾轴数据"];
+        l2 [label="ReduceMax"];
+        l3 [label="x - max -> Exp -> ReduceSum"];
+        l4 [label="Ln(sum) + max"];
+        l5 [label="按对齐条件\nDataCopy 或标量尾写回"];
+    }
+
+    subgraph cluster_inneraxis {
+        label="ConsecutiveInnerAxis 热路径";
+        color="#E8D9FF";
+        fillcolor="#F9F5FF";
+        style="rounded,filled";
+
+        i0 [label="按 output_linear 连续区间切核"];
+        i1 [label="反解 row_idx / inner_offset\n映射输入起点"];
+        i2 [label="逐 reduce slice 加载连续 inner tile"];
+        i3 [label="第一遍扫描\nmax_local = max(max_local, current_slice)"];
+        i4 [label="第二遍扫描\nsum_local += exp(current_slice - max_local)"];
+        i5 [label="Ln(sum_local) + max_local"];
+        i6 [label="cast 到目标 dtype 并写回"];
+    }
+
+    subgraph cluster_generic {
+        label="Generic 泛化路径";
+        color="#D8EAFE";
+        fillcolor="#F6FBFF";
+        style="rounded,filled";
+
+        g0 [label="按 output_linear 解码非规约坐标"];
+        g1 [label="遍历 reduce_linear\n反解规约维坐标"];
+        g2 [label="利用 strides 计算输入偏移并加载标量"];
+        g3 [label="执行稳定规约 UpdateStableLogSumExp"];
+        g4 [label="FinalizeStableLogSumExp 后写回"];
+    }
+
+    n0 [shape=note, color="#9C6ADE", fillcolor="#F8F3FF", label="统一数值核心\nmax + log(sum(exp(x - max)))\n四条路径共享稳定规约逻辑"];
+    n1 [shape=note, color="#2E8B57", fillcolor="#F1FFF4", label="性能策略\n优先命中连续热路径\nGeneric 仅承担泛化兜底"];
+
+    h0 -> h1 -> h2 -> h3 -> h4;
+    h4 -> h5;
+    h4 -> h6;
+    h4 -> h7;
+    h4 -> h8;
+    h5 -> h9;
+    h6 -> h9;
+    h7 -> h9;
+    h8 -> h9;
+    h9 -> k0 -> k1;
+
+    k1 -> a0 [label="AllReduce"];
+    k1 -> l0 [label="LastAxis"];
+    k1 -> i0 [label="InnerAxis"];
+    k1 -> g0 [label="Generic"];
+
+    a0 -> a1 -> a2 -> a3;
+    l0 -> l1 -> l2 -> l3 -> l4 -> l5;
+    i0 -> i1 -> i2 -> i3 -> i4 -> i5 -> i6;
+    g0 -> g1 -> g2 -> g3 -> g4;
+
+    a1 -> n0 [style=dashed, arrowhead=none];
+    i4 -> n0 [style=dashed, arrowhead=none];
+    g3 -> n0 [style=dashed, arrowhead=none];
+    h9 -> n1 [style=dashed, arrowhead=none];
+}
