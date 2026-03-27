@@ -1373,7 +1373,7 @@ int run_case_Test_009(const std::string& timestamp, const std::map<std::string, 
     { // Scope for input 'x'
         std::string finalDataPath;
         finalDataPath = defaultDataDir + "/input/x.bin";
-        std::vector<int64_t> xShape = {27, 8, 1, 13};
+        std::vector<int64_t> xShape = {27, 8, 2, 13};
         if (outputShapes.count("x") > 0) {
             xShape = outputShapes.at("x");
             INFO_LOG("Output Shape Override applied for input x");
@@ -1388,7 +1388,7 @@ int run_case_Test_009(const std::string& timestamp, const std::map<std::string, 
     { // Scope for input 'count'
         std::string finalDataPath;
         finalDataPath = defaultDataDir + "/input/count.bin";
-        std::vector<int64_t> countShape = {27, 8, 1, 13};
+        std::vector<int64_t> countShape = {27, 8, 2, 13};
         if (outputShapes.count("count") > 0) {
             countShape = outputShapes.at("count");
             INFO_LOG("Output Shape Override applied for input count");
@@ -1403,7 +1403,7 @@ int run_case_Test_009(const std::string& timestamp, const std::map<std::string, 
     { // Scope for input 'count_sum'
         std::string finalDataPath;
         finalDataPath = defaultDataDir + "/input/count_sum.bin";
-        std::vector<int64_t> count_sumShape = {27, 8, 1, 13};
+        std::vector<int64_t> count_sumShape = {27, 8, 2, 13};
         if (outputShapes.count("count_sum") > 0) {
             count_sumShape = outputShapes.at("count_sum");
             INFO_LOG("Output Shape Override applied for input count_sum");
@@ -1419,7 +1419,7 @@ int run_case_Test_009(const std::string& timestamp, const std::map<std::string, 
 
     // Prepare Outputs
     { // Scope for output 'y'
-        std::vector<int64_t> yShape = {27};
+        std::vector<int64_t> yShape = {54};
         if (outputShapes.count("y") > 0) {
             yShape = outputShapes.at("y");
             INFO_LOG("Output Shape Override applied for output y");
@@ -1443,7 +1443,7 @@ int run_case_Test_009(const std::string& timestamp, const std::map<std::string, 
     { // Scope for retrieving output 'y'
         std::string finalOutputPath;
         finalOutputPath = defaultDataDir + "/output/y.bin";
-        std::vector<int64_t> yShape = {27};
+        std::vector<int64_t> yShape = {54};
         if (outputShapes.count("y") > 0) { yShape = outputShapes.at("y"); }
         size_t ySize = GetShapeSize(yShape);
         std::vector<int16_t> yResultData(ySize);

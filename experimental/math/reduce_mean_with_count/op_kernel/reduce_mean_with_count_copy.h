@@ -113,15 +113,27 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOut(const WorkBlock &b
     // 搬出
 
     outputLocal = outputQueueY_.DeQue<T>();
+    //DumpTensor(outputLocal, __LINE__+90000, tilingData->sn_a * tilingData->sfa_AlignedToVectorW);
 
     uint64_t local_begin = 0;
     PhysicalAddressBlock out;
     DataCopyExtParams dataCopyExtParams{1, 0, 0, 0, 0};
-
+    
     for (int64_t core_a = 0; core_a < block.snA; core_a++) {
         out = ToPhysicalAddressBlockOutput(block.A+core_a, tilingData);
         dataCopyExtParams.blockLen = out.len*sizeof(T);
-        AscendC::DataCopyPad(yGM[out.begin], outputLocal[local_begin], dataCopyExtParams);
+
+        // 清空多余数据
+        if(out.len < tilingData->sfa_AlignedToVectorW) {
+            uint64_t mask[2] = {(1ul<<(VECTOR_SIZE_W/sizeof(T)))-(1ul<<(out.len%(VECTOR_SIZE_W/sizeof(T)))), 0};
+            AscendC::Duplicate<T>(outputLocal[local_begin + tilingData->sfa_AlignedToVectorW - VECTOR_SIZE_W], 0, mask, 1, 1, 1);
+        }
+        
+        AscendC::SetAtomicAdd<T>();
+        AscendC::DataCopy(yGM[out.begin], outputLocal[local_begin], tilingData->sfa_AlignedToVectorW);
+        AscendC::SetAtomicNone();
+
+        PRINTF("%lu, %lu\n", out.begin, out.begin+out.len);
         
         local_begin += tilingData->sfa_AlignedToVectorW;
     }

@@ -77,6 +77,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::Init(
     pipe_.InitBuffer(outputQueueY_, DOUBLE_BUFFER_NUM, reduce1BlockLen * sizeof(T));
 
     this->tilingData = tilingData;
+    AscendC::SyncAll();
 }
 
 
