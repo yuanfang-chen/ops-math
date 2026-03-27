@@ -61,7 +61,7 @@ static bool CheckDtypeValid(const aclTensor* input, const aclTensor* out)
     bool isAscend910BSocVersion =
         (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
          GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
-         GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95);
+         GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950);
     const std::initializer_list<op::DataType> CURRENT_INPUT_DTYPE_SUPPORT_LIST =
         isAscend910BSocVersion ? ASCEND910B_INPUT_DTYPE_SUPPORT_LIST : ASCEND910_INPUT_DTYPE_SUPPORT_LIST;
     const std::initializer_list<op::DataType> CURRENT_OUTPUT_DTYPE_SUPPORT_LIST =
