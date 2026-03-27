@@ -1,0 +1,48 @@
+[
+  {
+    "op": "ReduceAny",
+    "input_desc": [
+      {
+        "name": "x",
+        "param_type": "required",
+        "format": [
+          "ND"
+        ],
+        "type": [
+          "bool"
+        ]
+      },
+      {
+        "name": "axes",
+        "param_type": "required",
+        "format": [
+          "ND"
+        ],
+        "type": [
+          "int32",
+          "int64"
+        ]
+      }
+    ],
+    "output_desc": [
+      {
+        "name": "y",
+        "param_type": "required",
+        "format": [
+          "ND"
+        ],
+        "type": [
+          "bool"
+        ]
+      }
+    ],
+    "attr": [
+      {
+        "name": "keep_dims",
+        "param_type": "optional",
+        "type": "bool",
+        "default_value": false
+      }
+    ]
+  }
+]

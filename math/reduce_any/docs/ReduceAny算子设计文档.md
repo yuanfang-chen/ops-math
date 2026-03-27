@@ -95,7 +95,7 @@
 
 ### 2.2 内部适配模块
 
-- [reduce_any_proto.h](../op_graph/reduce_any_proto.h)：图模式算子原型声明
+- [ReduceAny.json](../ReduceAny.json)：算子原型 json 描述
 - [reduce_any_def.cpp](../op_host/reduce_any_def.cpp)：host 原型定义
 - [reduce_any_infershape.cpp](../op_host/reduce_any_infershape.cpp)：InferShape 与 InferDataType
 - [reduce_any_tiling_arch35.cpp](../op_host/arch35/reduce_any_tiling_arch35.cpp)：tiling 主逻辑
@@ -112,7 +112,7 @@
 
 #### 2.3.1 AscendC 算子原型
 
-当前工程在 [reduce_any_proto.h](../op_graph/reduce_any_proto.h) 中声明图模式原型，并在 [reduce_any_def.cpp](../op_host/reduce_any_def.cpp) 中注册 host 侧定义：
+文档提交面附带 [ReduceAny.json](../ReduceAny.json) 作为算子原型描述，其定义与代码提交面中的 host 注册保持一致：
 
 - `x`：`bool`、`ND`
 - `axes`：`int32/int64`、`ND`
