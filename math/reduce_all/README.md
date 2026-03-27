@@ -30,7 +30,7 @@
 ## 当前约束
 
 - 当前提交面按 `BOOL + ND` 进行实现与验证。
-- `dim` 支持 `int32/int64`，支持负轴，host 侧会先做归一化、去重和排序。
+- `dim` 支持 `int32/int64` 和负轴；host 侧会做归一化、越界检查和重复轴检查，重复轴直接报错。
 - 当前 host/kernel 的最大 rank 为 `25`。
 - 连续归约场景优先走 fast path；非连续或运行时轴场景回退到 generic path。
 - 当前不扩展 `ReduceAllD` 等其它变体。

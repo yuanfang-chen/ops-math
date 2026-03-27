@@ -32,6 +32,10 @@
 using namespace op;
 using std::bitset;
 
+namespace {
+constexpr size_t kDimBitsLen = 64;
+}
+
 static const aclIntArray* getAllDims(const aclTensor* self, aclOpExecutor* executor)
 {
     auto input_shape = self->GetViewShape();
@@ -84,9 +88,9 @@ int64_t make_wrap_dim(int64_t dim, int64_t dim_post_expr)
     return dim;
 }
 
-static bitset<DIM_BITS_LEN> make_dim_mask(const op::FVector<int64_t, op::MAX_DIM_NUM>& dims, int64_t ndim)
+static bitset<kDimBitsLen> make_dim_mask(const op::FVector<int64_t, op::MAX_DIM_NUM>& dims, int64_t ndim)
 {
-    bitset<DIM_BITS_LEN> mask = bitset<DIM_BITS_LEN>();
+    bitset<kDimBitsLen> mask = bitset<kDimBitsLen>();
     if (dims.empty()) {
         mask.flip();
     } else {
@@ -102,7 +106,7 @@ static op::FVector<int64_t, op::MAX_DIM_NUM> reduce_ops_npu_output_size(
 {
     auto self_shape = self->GetViewShape();
     int64_t ndim = self->GetViewShape().GetDimNum();
-    bitset<DIM_BITS_LEN> mask = make_dim_mask(dim, ndim);
+    bitset<kDimBitsLen> mask = make_dim_mask(dim, ndim);
     op::FVector<int64_t, op::MAX_DIM_NUM> shape;
     for (size_t i = 0; i < self_shape.GetDimNum(); i++) {
         shape.push_back(self_shape.GetDim(i));
@@ -203,7 +207,7 @@ static bool CheckDim(const aclTensor* self, const aclIntArray* dim)
     if (input_dim_num == 0) {
         input_dim_num = 1;
     }
-    bitset<DIM_BITS_LEN> dimMask = bitset<DIM_BITS_LEN>();
+    bitset<kDimBitsLen> dimMask = bitset<kDimBitsLen>();
     for (size_t idx = 0; idx < dim->Size(); idx++) {
         if ((*dim)[idx] < -(input_dim_num) || (*dim)[idx] >= input_dim_num) {
             OP_LOGE(

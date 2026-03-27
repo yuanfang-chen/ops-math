@@ -488,18 +488,34 @@ TEST_F(l2_all_test, case_29_NonContiguous) {
   // ut.TestPrecision();
 }
 
-// 测试超过8维tensor
+// 测试9维tensor
 TEST_F(l2_all_test, case_30_dim_9) {
-  auto tensor_desc = TensorDesc({1, 2, 3, 4, 5, 6, 7, 8, 9}, ACL_BOOL, ACL_FORMAT_ND);
-  auto out_tensor_desc = TensorDesc({1, 2, 3, 4, 5, 6, 7, 8, 9}, ACL_BOOL, ACL_FORMAT_ND);
-  auto dim_desc = IntArrayDesc(vector<int64_t>{0});
-  bool keepdim = true;
+  auto tensor_desc = TensorDesc({2, 1, 2, 1, 2, 1, 2, 1, 2}, ACL_BOOL, ACL_FORMAT_ND);
+  auto out_tensor_desc = TensorDesc({2, 2, 2, 2, 2}, ACL_BOOL, ACL_FORMAT_ND);
+  auto dim_desc = IntArrayDesc(vector<int64_t>{1, 3, 5, 7});
+  bool keepdim = false;
   auto ut = OP_API_UT(aclnnAll, INPUT(tensor_desc, dim_desc, keepdim), OUTPUT(out_tensor_desc));
 
   // SAMPLE: only test GetWorkspaceSize
   uint64_t workspace_size = 0;
   aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
-  EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
+  EXPECT_EQ(aclRet, ACL_SUCCESS);
+}
+
+// 测试25维tensor
+TEST_F(l2_all_test, case_35_dim_25) {
+  auto tensor_desc = TensorDesc(
+      {2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2},
+      ACL_BOOL,
+      ACL_FORMAT_ND);
+  auto out_tensor_desc = TensorDesc({2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2}, ACL_BOOL, ACL_FORMAT_ND);
+  auto dim_desc = IntArrayDesc(vector<int64_t>{1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23});
+  bool keepdim = false;
+  auto ut = OP_API_UT(aclnnAll, INPUT(tensor_desc, dim_desc, keepdim), OUTPUT(out_tensor_desc));
+
+  uint64_t workspace_size = 0;
+  aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
+  EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
 
 // 空进非空出

@@ -5,7 +5,7 @@
 当前提交面中的测试内容包括：
 
 - `tests/ut/op_api/test_aclnn_all.cpp`
-  覆盖 `aclnnAll` 对外接口的基础行为。
+  覆盖 `aclnnAll` 对外接口的基础行为、高 rank 输入以及重复轴等非法输入拦截。
 - `tests/st/aclnnAll/all_aclnnAll.json`
   保留 `aclnnAll` 的标准 ST JSON 样例集合。
 

@@ -18,9 +18,6 @@
 extern "C" {
 #endif
 
-#define ACLNN_MAX_SHAPE_RANK 8
-#define DIM_BITS_LEN 64
-
 /**
  * @brief aclnnAll的第一段接口，根据具体的计算流程，计算workspace大小。
  * @domain aclnn_math
