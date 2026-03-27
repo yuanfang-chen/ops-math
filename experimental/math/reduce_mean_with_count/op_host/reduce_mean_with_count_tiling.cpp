@@ -426,7 +426,7 @@ static SmallBlockInfo SearchSmallBlockInfo(
 // ============================================================================
 
 struct BigBlockInfo {
-    size_t sn_r, sn_a;
+    int64_t sn_r, sn_a;
 };
 
 static uint64_t CeilLog2(uint64_t x) {
@@ -501,15 +501,15 @@ static BigBlockInfo SearchBigBlockInfo(
             next_sn_r = GoNext(N_r, sn_r);
         }
         if(sn_r < C) {
-            next_sn_r = std::min(next_n_r, GoNext(C, sn_r));
+            next_sn_r = std::min(next_sn_r, GoNext(C, sn_r));
         }
         sn_r = next_sn_r;
     }
     
     optimalMethod = currentMethod;
 
-    res.sn_r = best_n_r;
-    res.sn_a = Ops::Base::FloorDiv(C, best_n_r);
+    res.sn_r = best_sn_r;
+    res.sn_a = Ops::Base::FloorDiv(C, best_sn_r);
     return res;
 }
 
@@ -807,8 +807,8 @@ static ge::graphStatus AllocateWorkSpaceForMethodA(
     }
 
     // 归约临时内存 sn_A×sn_R×sfa_Aligned × floor(coreNum/2)
-    constexpr size_t sna = data->sn_a;
-    constexpr size_t snr = data->sn_r;
+    size_t sna = data->sn_a;
+    size_t snr = data->sn_r;
 
     size_t sfa_alignedD = Ops::Base::CeilAlign<size_t>(smallBlockInfo.sfa, VECTOR_SIZE_W/elementSizeD);
     size_t tmp = sna * snr * sfa_alignedD * Ops::Base::CeilDiv(coreNum, 2) * elementSizeD;
@@ -948,16 +948,29 @@ std::cerr << "TilingFuncBegin:" << __LINE__ << std::endl;
 
     FillTilingInfo(elementSizeT, smallBlockInfo, bigBlockInfo, mergedDimInfo, tiling);
 std::cerr << "TilingFuncBegin:" << __LINE__ << std::endl;
-    // 分配GlobalMemory
+
     if(optimalMethod == REDUCE_MEAN_WITH_COUNT_MEHOD_0) {
         OP_CHECK_IF(
             AllocateWorkSpaceForMethodA(context, coreNum, elementSizeD, smallBlockInfo, tiling) != ge::GRAPH_SUCCESS,
             OP_LOGE(context, "AllocateWorkSpace error"); std::cerr<<"error:" << __LINE__ << std::endl,
             return ge::GRAPH_FAILED
         );
-        coreNum = static_cast<int32_t>(std::min(Ops::Base::CeilDiv(smallBlockInfo.N_r, bigBlockInfo.sn_r), static_cast<size_t>(coreNum)));
+        
+        int64_t work = Ops::Base::CeilDiv(smallBlockInfo.N_r, bigBlockInfo.sn_r);
+        coreNum = std::min(
+            work,
+            static_cast<int64_t>(coreNum)
+        );
+        tiling->smallTileLen = Ops::Base::FloorDiv(work, static_cast<int64_t>(coreNum));
+        tiling->bigCores = work % coreNum;
     } else {
-        coreNum = static_cast<int32_t>(std::min(Ops::Base::CeilDiv(smallBlockInfo.N_a, bigBlockInfo.sn_a), static_cast<size_t>(coreNum)));
+        int64_t work = Ops::Base::CeilDiv(smallBlockInfo.N_a, bigBlockInfo.sn_a);
+        coreNum = std::min(
+            work,
+            static_cast<int64_t>(coreNum)
+        );
+        tiling->smallTileLen = Ops::Base::FloorDiv(work, static_cast<int64_t>(coreNum));
+        tiling->bigCores = work % coreNum;
     }
 
     context->SetBlockDim(coreNum);

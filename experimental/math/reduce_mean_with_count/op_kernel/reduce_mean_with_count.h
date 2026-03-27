@@ -33,15 +33,11 @@ class ReduceMeanWithCount {
 public:
     __aicore__ inline ReduceMeanWithCount(){};
 
-    __aicore__ inline void InitA(
+    __aicore__ inline void Init(
         GM_ADDR x, GM_ADDR count, GM_ADDR count_sum, GM_ADDR y, GM_ADDR workspace,
         const ReduceMeanWithCountTilingData* tilingData);
 
     __aicore__ inline void ProcessA();
-
-    __aicore__ inline void InitB(
-        GM_ADDR x, GM_ADDR count, GM_ADDR count_sum, GM_ADDR y, GM_ADDR workspace,
-        const ReduceMeanWithCountTilingData* tilingData);
 
     __aicore__ inline void ProcessB();
 
@@ -50,30 +46,30 @@ private:
         GM_ADDR x, GM_ADDR count, GM_ADDR count_sum, GM_ADDR y, GM_ADDR workspace,
         const ReduceMeanWithCountTilingData* tilingData, uint64_t sna, uint64_t snr);
 
-    __aicore__ inline void CopyIn(const Method1Block &block);
-    __aicore__ inline void CopyOut(const Method1Block &block);
+    __aicore__ inline void CopyIn(const WorkBlock &block);
+    __aicore__ inline void CopyOut(const WorkBlock &block);
 
-    __aicore__ inline void ClearAccumulatedSum(const Method1Block &block);
+    __aicore__ inline void ClearAccumulatedSum(const WorkBlock &block);
 
-    __aicore__ inline void ReduceInsideCore(const Method1Block &block);
+    __aicore__ inline void ReduceInsideCore(const WorkBlock &block);
 
-    __aicore__ inline void CalcMeanWithCount(const Method1Block &block);
-    __aicore__ inline void SmallReduce(const Method1Block &block);
-    __aicore__ inline void BigReduce(const Method1Block &block);
-    __aicore__ inline void ReduceBetweenCore(const Method1Block &block);
+    __aicore__ inline void CalcMeanWithCount(const WorkBlock &block);
+    __aicore__ inline void SmallReduce(const WorkBlock &block);
+    __aicore__ inline void BigReduce(const WorkBlock &block);
+    __aicore__ inline void ReduceBetweenCore(const WorkBlock &block);
 
-    __aicore__ inline void Accumulate(const Method1Block &block);
+    __aicore__ inline void Accumulate(const WorkBlock &block);
 
 
     // SmallReduce的辅助方法
     __aicore__ inline void ProcessSingleReduce(
-        int32_t fa, int32_t faAligned, int32_t sfAligned, const Method1Block &block);
+        int32_t fa, int32_t faAligned, int32_t sfAligned, const WorkBlock &block);
     
     __aicore__ inline void ProcessDoubleReduce(
-        int32_t fa, int32_t faAligned, int32_t sfAligned, const Method1Block &block);
+        int32_t fa, int32_t faAligned, int32_t sfAligned, const WorkBlock &block);
 
     __aicore__ inline void ProcessGatherReduce(
-        int32_t fa, int32_t faAligned, int32_t sfAligned, const Method1Block &block);
+        int32_t fa, int32_t faAligned, int32_t sfAligned, const WorkBlock &block);
 
 private:
     __aicore__ inline void CopyInSmallBlock(

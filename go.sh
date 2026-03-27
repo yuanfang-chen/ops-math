@@ -160,4 +160,6 @@ elif [ "1$NEWTEST" == "1msdebug" ]; then
 else
     aclnn_op/build/execute_reduce_mean_with_count_op --case_name "Test_$TESTCASE" --timestamp $TESTTIME
     [ -t 1 ] && python3 -i dump.py "$max_dir/Test_$TESTCASE.json"
+
+    exit 0
 fi

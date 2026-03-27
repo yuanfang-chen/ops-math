@@ -23,7 +23,7 @@ namespace NsReduceMeanWithCount {
 // 搬入数据按 R 为行 A 为列进行存储，便于单个核心Add
 // 每行 s_nA 个大块，每个块对齐至 sF_AlignedToVectorW
 template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyIn(const Method1Block &block)
+__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyIn(const WorkBlock &block)
 {
     AscendC::LocalTensor<T> xLocal = inputQueueX_.AllocTensor<T>();
     AscendC::LocalTensor<T> countLocal = inputQueueCount_.AllocTensor<T>();
@@ -91,7 +91,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInSmallBlock(
 }
 
 template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOut(const Method1Block &block)
+__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOut(const WorkBlock &block)
 {
     // 转换
 

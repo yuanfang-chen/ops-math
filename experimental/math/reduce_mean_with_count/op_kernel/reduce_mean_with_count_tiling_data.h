@@ -45,9 +45,10 @@ struct ReduceMeanWithCountTilingData {
     bool isAIncomplete;
     bool isRIncomplete;
 
-    uint64_t N_r, N_a;
-    uint64_t smallTileLen;
-    uint64_t bigCores;
+    int64_t N_r, N_a;
+    int64_t sn_r, sn_a;
+    int64_t smallTileLen;
+    int64_t bigCores;
     int64_t ylen;
     int method;
 };

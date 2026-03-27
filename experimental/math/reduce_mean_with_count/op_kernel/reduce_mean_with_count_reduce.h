@@ -23,7 +23,7 @@ namespace NsReduceMeanWithCount {
 
 // 归约单个核心中的UB块，结果存放在reducedTempTensor中
 template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceInsideCore(const Method1Block &block)
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceInsideCore(const WorkBlock &block)
 {
     // 计算mean_with_count
     CalcMeanWithCount(block);
@@ -36,7 +36,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceInsideCore(const Meth
 }
 
 template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::CalcMeanWithCount(const Method1Block &block)
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::CalcMeanWithCount(const WorkBlock &block)
 {
     AscendC::LocalTensor<T> xLocal = inputQueueX_.DeQue<T>();
     AscendC::LocalTensor<T> countLocal = inputQueueCount_.DeQue<T>();
@@ -107,7 +107,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::CalcMeanWithCount(const Met
 // 当sF <= VECTOR_OP_MASK_LENGTH时，使用单次WholeReduceSum
 // 否则使用两次WholeReduceSum处理512字节数据块
 template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::SmallReduce(const Method1Block &block)
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::SmallReduce(const WorkBlock &block)
 {
     const size_t outlen = block.snR * block.snA * tilingData->sfa_AlignedToVectorW;
     constexpr int32_t kVectorOpDataBlockLen = VECTOR_OP_MASK_LENGTH / sizeof(DTYPE) * 2;
@@ -140,7 +140,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::SmallReduce(const Method1Bl
 // 先Gather后reduce
 template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessGatherReduce(
-    int32_t sfa, int32_t sfa_Aligned, int32_t sf_Aligned, const Method1Block &block)
+    int32_t sfa, int32_t sfa_Aligned, int32_t sf_Aligned, const WorkBlock &block)
 {
     AscendC::LocalTensor<DTYPE> x_count_sum = calcTmp5.Get<DTYPE>();
     AscendC::LocalTensor<DTYPE> reducedTempTensor = calcTmp6.Get<DTYPE>();
@@ -239,7 +239,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessGatherReduce(
 // 单次WholeReduceSum处理路径
 template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessSingleReduce(
-    int32_t sfa, int32_t sfa_Aligned, int32_t sf_Aligned, const Method1Block &block)
+    int32_t sfa, int32_t sfa_Aligned, int32_t sf_Aligned, const WorkBlock &block)
 {
     AscendC::LocalTensor<DTYPE> x_count_sum = calcTmp5.Get<DTYPE>();
     AscendC::LocalTensor<DTYPE> reducedTempTensor = calcTmp6.Get<DTYPE>();
@@ -274,7 +274,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessSingleReduce(
 // 双次WholeReduceSum处理路径（处理512字节数据块）
 template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
-    int32_t sfa, int32_t sfa_Aligned, int32_t sf_Aligned, const Method1Block &block)
+    int32_t sfa, int32_t sfa_Aligned, int32_t sf_Aligned, const WorkBlock &block)
 {
     AscendC::LocalTensor<DTYPE> x_count_sum = calcTmp5.Get<DTYPE>();
     AscendC::LocalTensor<DTYPE> reducedTempTensor = calcTmp6.Get<DTYPE>();
@@ -335,7 +335,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
 
 // 归约掉核内小块间的R
 template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduce(const Method1Block &block)
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduce(const WorkBlock &block)
 {
     LocalTensor<DTYPE> reducedTempTensor = calcTmp6.Get<DTYPE>();
     LocalTensor<DTYPE> lastError = calcTmp4.Get<DTYPE>();
@@ -365,7 +365,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduce(const Method1Bloc
 
 // 结果存放在reducedTempTensor中，长度为n_a * tilingData->innerACntAligned
 template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore(const Method1Block &block)
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore(const WorkBlock &block)
 {
     const size_t N_A = tilingData->N_a;
     const size_t blockIdx = GetBlockIdx();
@@ -428,7 +428,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore(const Met
 }
 
 template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::Accumulate(const Method1Block &block) {
+__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::Accumulate(const WorkBlock &block) {
     LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
     LocalTensor<DTYPE> lastError = calcTmp9.Get<DTYPE>();
     LocalTensor<DTYPE> nextSum = calcTmp10.Get<DTYPE>();

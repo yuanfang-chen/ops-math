@@ -25,8 +25,8 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::Init(
     GM_ADDR x, GM_ADDR count, GM_ADDR count_sum, GM_ADDR y, GM_ADDR workspace,
     const ReduceMeanWithCountTilingData* tilingData)
 {
-    constexpr int64_t sn_r = tilingData->sn_r;
-    constexpr int64_t sn_a = tilingData->sn_a;
+    const int64_t sn_r = tilingData->sn_r;
+    const int64_t sn_a = tilingData->sn_a;
 
     const int64_t fullInputBlockLen = sn_a * sn_r * tilingData->sf_AlignedToVectorW;
     const int64_t reduce1BlockLen = sn_a * sn_r * tilingData->sfa_AlignedToVectorW;
@@ -96,13 +96,13 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessA()
 {
     WorkBlock block;
 
-    constexpr uint64_t sn_a = tilingData->sn_a;
-    constexpr uint64_t sn_r = tilingData->sn_r;
-    constexpr uint64_t N_a = tilingData->N_a;
-    constexpr uint64_t N_r = tilingData->N_r;
+    const uint64_t sn_a = tilingData->sn_a;
+    const uint64_t sn_r = tilingData->sn_r;
+    const uint64_t N_a = tilingData->N_a;
+    const uint64_t N_r = tilingData->N_r;
 
     const uint64_t workBegin = tilingData->smallTileLen * AscendC::GetBlockIdx() + 
-        AscendC::Std::min(static_cast<uint64_t>(AscendC::GetBlockIdx()), tilingData->bigCores);
+        AscendC::Std::min(AscendC::GetBlockIdx(), tilingData->bigCores);
     const uint64_t workLen = tilingData->smallTileLen + 
         (AscendC::GetBlockIdx() < tilingData->bigCores ? 1 : 0);
     
@@ -114,8 +114,6 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessA()
         for (uint64_t j = 0, R=workBegin; j < workLen; j++, R+=sn_r) {
             block.R = R;
             block.snR = AscendC::Std::min(N_r, R+sn_r)-R;
-
-            AscendC::Assert(block.snR>0);
 
             CopyIn(block);
             ReduceInsideCore(block);
@@ -135,13 +133,13 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessB()
 {
     WorkBlock block;
 
-    constexpr uint64_t sn_a = tilingData->sn_a;
-    constexpr uint64_t sn_r = tilingData->sn_r;
-    constexpr uint64_t N_a = tilingData->N_a;
-    constexpr uint64_t N_r = tilingData->N_r;
+    const uint64_t sn_a = tilingData->sn_a;
+    const uint64_t sn_r = tilingData->sn_r;
+    const uint64_t N_a = tilingData->N_a;
+    const uint64_t N_r = tilingData->N_r;
 
     const uint64_t workBegin = tilingData->smallTileLen * AscendC::GetBlockIdx() + 
-        AscendC::Std::min(static_cast<uint64_t>(AscendC::GetBlockIdx()), tilingData->bigCores);
+        AscendC::Std::min(AscendC::GetBlockIdx(), tilingData->bigCores);
     const uint64_t workLen = tilingData->smallTileLen + 
         (AscendC::GetBlockIdx() < tilingData->bigCores ? 1 : 0);
 
@@ -158,7 +156,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessB()
             ReduceInsideCore(block);
             Accumulate(block);
         }
-        CopyOut(method1Block);
+        CopyOut(block);
     }
 }
 

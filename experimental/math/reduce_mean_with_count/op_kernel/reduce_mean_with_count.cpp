@@ -24,7 +24,7 @@ __global__ __aicore__ void reduce_mean_with_count(GM_ADDR x, GM_ADDR count, GM_A
     if (tilingData.method == REDUCE_MEAN_WITH_COUNT_MEHOD_0) {
         if constexpr(std::is_same<D_T_X, float>::value) {
             NsReduceMeanWithCount::ReduceMeanWithCount<float, float> op;
-            op.InitA(x, count, count_sum, y, workspace, &tilingData);
+            op.Init(x, count, count_sum, y, workspace, &tilingData);
             op.ProcessA();
         } else if constexpr(std::is_same<D_T_X, half>::value) {
 #if defined(HIGH_PERFORMANCE) && HIGH_PERFORMANCE==1
@@ -32,18 +32,18 @@ __global__ __aicore__ void reduce_mean_with_count(GM_ADDR x, GM_ADDR count, GM_A
 #else
             NsReduceMeanWithCount::ReduceMeanWithCount<half, float> op;
 #endif
-            op.InitA(x, count, count_sum, y, workspace, &tilingData);
+            op.Init(x, count, count_sum, y, workspace, &tilingData);
             op.ProcessA();
         } else if constexpr(std::is_same<D_T_X, bfloat16_t>::value) {
             // 不能转half
             NsReduceMeanWithCount::ReduceMeanWithCount<bfloat16_t, half> op;
-            op.InitA(x, count, count_sum, y, workspace, &tilingData);
+            op.Init(x, count, count_sum, y, workspace, &tilingData);
             op.ProcessA();
         }
     } else if (tilingData.method == REDUCE_MEAN_WITH_COUNT_MEHOD_1) {
         if constexpr(std::is_same<D_T_X, float>::value) {
             NsReduceMeanWithCount::ReduceMeanWithCount<float, float> op;
-            op.InitB(x, count, count_sum, y, workspace, &tilingData);
+            op.Init(x, count, count_sum, y, workspace, &tilingData);
             op.ProcessB();
         } else if constexpr(std::is_same<D_T_X, half>::value) {
 #if defined(HIGH_PERFORMANCE) && HIGH_PERFORMANCE==1
@@ -51,12 +51,12 @@ __global__ __aicore__ void reduce_mean_with_count(GM_ADDR x, GM_ADDR count, GM_A
 #else
             NsReduceMeanWithCount::ReduceMeanWithCount<half, float> op;
 #endif
-            op.InitB(x, count, count_sum, y, workspace, &tilingData);
+            op.Init(x, count, count_sum, y, workspace, &tilingData);
             op.ProcessB();
         } else if constexpr(std::is_same<D_T_X, bfloat16_t>::value) {
             // 不能转half
             NsReduceMeanWithCount::ReduceMeanWithCount<bfloat16_t, half> op;
-            op.InitB(x, count, count_sum, y, workspace, &tilingData);
+            op.Init(x, count, count_sum, y, workspace, &tilingData);
             op.ProcessB();
         }
     }
