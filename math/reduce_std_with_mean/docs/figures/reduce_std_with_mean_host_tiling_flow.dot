@@ -1,0 +1,39 @@
+digraph ReduceStdWithMeanHostTilingFlow {
+  rankdir=TB;
+  graph [fontname="Noto Sans CJK SC", bgcolor="white", nodesep="0.35", ranksep="0.45"];
+  node [shape=box, style="rounded,filled", fontname="Noto Sans CJK SC", fontsize=12, margin="0.18,0.12",
+        color="#4F7F5B", fillcolor="#F6FFF7"];
+  edge [color="#4F7F5B", arrowsize=0.8, penwidth=1.1];
+
+  entry [label="aclnnReduceStdWithMeanCustomGetWorkspaceSize"];
+  attrs [label="读取输入与属性\nx / mean 的 storage shape\n dim / unbiased / keepdim / invert /\n epsilon / correction / dtype"];
+  validate [label="基础合法性校验\nrank 一致\nshape 一致\nrank <= 16\ndtype ∈ {fp16, fp32, bf16}"];
+  dims [label="NormalizeDims\n空 dim -> 全维规约\n负维转正\n排序 / 去重"];
+  geometry [label="构造几何信息\nshape / stride / reduceMask\nkeepShape / keepStride\nreduceShape / reduceStride"];
+  stats [label="统计关键规模\ntotalElems / outputElems / reduceElems\nouterElems / innerElems"];
+  layout [label="布局与路径判定\nIsReduceSuffix\nIsReducePrefix\nIsReduceContiguousInterval\nisFastContiguous"];
+  ub [label="搬运与数值参数\n denom / invDenom\ndtypeBytes / alignElems\navailableUb / tileElems / tailElems"];
+  tiling_key [shape=diamond, style="filled", fillcolor="#FFF3D6", color="#C08A00",
+              label="选择 tilingKey"];
+  contiguous [label="CONTIGUOUS_SMALL /\nCONTIGUOUS_STREAM"];
+  prefix [label="PREFIX_STREAM"];
+  middle [label="MIDDLE_STREAM"];
+  generic_tail [label="GENERIC_TAIL"];
+  generic_scalar [label="GENERIC_SCALAR"];
+  core [label="选择分核策略\nAIV / AIC 核类型\nusedCoreNum 上界\n热路径放核\nmiddle-small 防过度分核"];
+  pack [label="回填 tiling 数据结构\nusedCoreNum / blockDim / tilingKey\ntotalElems / outputElems / reduceElems\nouterElems / innerElems / shape / stride\ninvDenom / epsilon / dtypeKey"];
+  launch [label="输出给运行时\nSetBlockDim / SetTilingKey(0)\nworkspaceSize = 0\n返回 executor"];
+
+  entry -> attrs -> validate -> dims -> geometry -> stats -> layout -> ub -> tiling_key;
+  tiling_key -> contiguous [label="连续后缀"];
+  tiling_key -> prefix [label="前缀连续"];
+  tiling_key -> middle [label="中间连续区间"];
+  tiling_key -> generic_tail [label="尾维仍连续或小 generic"];
+  tiling_key -> generic_scalar [label="其他复杂布局"];
+  contiguous -> core;
+  prefix -> core;
+  middle -> core;
+  generic_tail -> core;
+  generic_scalar -> core;
+  core -> pack -> launch;
+}
