@@ -45,7 +45,7 @@ struct ARBlock {
     ARPos pos, length;
 };
 
-struct Method1Block : ARPos {
+struct WorkBlock : ARPos {
     uint64_t snA; //<当前轮计算的A数量
     uint64_t snR; //<当前轮当前核心计算的R数量
 };

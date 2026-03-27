@@ -119,9 +119,9 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::SmallReduce(const Method1Bl
     const int32_t sfa_Aligned = tilingData->sfa_AlignedToVectorW;
     const int32_t sf_Aligned = tilingData->sf_AlignedToVectorW;
     
-    PRINTF("sf_Aligned=%d, kVectorOpDataBlockLen=%d, small_reduce_count=%d sizeof(bfloat16_t)==%u\n", sf_Aligned, kVectorOpDataBlockLen, sf_Aligned<=kVectorOpDataBlockLen?1:2, sizeof(bfloat16_t));
-    PRINTF("x_count_sum A=%lu, R=%lu\n", block.A, block.R);
-    DumpTensor(x_count_sum, __LINE__+20000, sf_Aligned);
+    // PRINTF("sf_Aligned=%d, kVectorOpDataBlockLen=%d, small_reduce_count=%d sizeof(bfloat16_t)==%u\n", sf_Aligned, kVectorOpDataBlockLen, sf_Aligned<=kVectorOpDataBlockLen?1:2, sizeof(bfloat16_t));
+    // PRINTF("x_count_sum A=%lu, R=%lu\n", block.A, block.R);
+    // DumpTensor(x_count_sum, __LINE__+20000, sf_Aligned);
     if(sfa==1) {
         if (sf_Aligned <= kVectorOpDataBlockLen) {
             ProcessSingleReduce(sfa, sfa_Aligned, sf_Aligned, block);
@@ -131,8 +131,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::SmallReduce(const Method1Bl
     } else {
         ProcessGatherReduce(sfa, sfa_Aligned, sf_Aligned, block);
     }
-    PRINTF("reducedTempTensor A=%lu, R=%lu\n", block.A, block.R);
-    DumpTensor(reducedTempTensor, __LINE__+20000, sfa_Aligned);
+    // PRINTF("reducedTempTensor A=%lu, R=%lu\n", block.A, block.R);
+    // DumpTensor(reducedTempTensor, __LINE__+20000, block.snR * block.snA * sfa_Aligned);
     
 }
 
@@ -159,10 +159,10 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessGatherReduce(
         gatherMaskTensor.SetValue(2, maskR[2]);
         gatherMaskTensor.SetValue(3, maskR[3]);
 
+        size_t reducedTempTensorOffset = innerA;
         for (int32_t r = 0; r < block.snR; r++) {
 
             size_t smallBlockOffset = 0;
-            size_t reducedTempTensorOffset = innerA;
             for (int32_t a = 0; a < block.snA; a++) {
                 uint64_t gathered_cnt;
                 if constexpr(std::is_same<DTYPE, float>::value) {
@@ -171,10 +171,10 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessGatherReduce(
                     AscendC::GatherMask(gatheredTempTensor, x_count_sum[smallBlockOffset], gatherMaskTensor.ReinterpretCast<uint16_t>(), true, static_cast<uint32_t>(tilingData->sf[0]), GatherMaskParams{1, 1, 0, 0}, gathered_cnt);
                 }
 
-                PRINTF("gatherMaskTensor\n");
-                DumpTensor(gatherMaskTensor, __LINE__+20000, 4);
-                PRINTF("gatheredTempTensor A=%lu, R=%lu, A+snA=%lu, R+snR=%lu\n", block.A, block.R, block.A+a, block.R+r);
-                DumpTensor(gatheredTempTensor, __LINE__+20000, gathered_cnt);
+                // PRINTF("gatherMaskTensor\n");
+                // DumpTensor(gatherMaskTensor, __LINE__+20000, 4);
+                // PRINTF("gatheredTempTensor A=%lu, R=%lu, A+snA=%lu, R+snR=%lu\n", block.A, block.R, block.A+a, block.R+r);
+                // DumpTensor(gatheredTempTensor, __LINE__+20000, gathered_cnt);
 
                 constexpr int32_t kVectorOpDataBlockLen = VECTOR_OP_MASK_LENGTH / sizeof(DTYPE) * 2;
 
@@ -187,14 +187,15 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessGatherReduce(
                     1,                                           // srcBlkStride
                     1                                            // srcRepStride
                 );
-                PRINTF("gatheredSum(reducedTempTensor) A=%lu, R=%lu, A+snA=%lu, R+snR=%lu\n", block.A, block.R, block.A+a, block.R+r);
-                DumpTensor(reducedTempTensor[reducedTempTensorOffset-innerA], __LINE__+20000, sfa_Aligned);
+                // PRINTF("gatheredSum(reducedTempTensor) A=%lu, R=%lu, A+snA=%lu, R+snR=%lu, innerA=%u\n", block.A, block.R, block.A+a, block.R+r, innerA);
+                // DumpTensor(reducedTempTensor[reducedTempTensorOffset-innerA], __LINE__+20000, sfa_Aligned);
                 
 
                 // 更新偏移量
-                reducedTempTensorOffset += sfa_Aligned;
                 smallBlockOffset += sf_Aligned;
+                reducedTempTensorOffset += sfa_Aligned;
             }
+            reducedTempTensorOffset += 1ull * block.snA * sfa_Aligned;
         }
 
         for(int i=0; i<4; i++) {
@@ -204,11 +205,11 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessGatherReduce(
                 uint64_t k = now-lastk;
                 lastk = now;
 
-                PRINTF("maskA = %lx|%lx|%lx|%lx A=%lu, R=%lu\n", maskA[3], maskA[2], maskA[1], maskA[0], block.A, block.R);
-                PRINTF("SHIFT LEFT %lu A=%lu, R=%lu\n", k, block.A, block.R);
+                // PRINTF("maskA = %lx|%lx|%lx|%lx A=%lu, R=%lu\n", maskA[3], maskA[2], maskA[1], maskA[0], block.A, block.R);
+                // PRINTF("SHIFT LEFT %lu A=%lu, R=%lu\n", k, block.A, block.R);
 
                 maskA[i] ^= 1ull << k_local;
-                PRINTF("xored maskA = %lx|%lx|%lx|%lx A=%lu, R=%lu\n", maskA[3], maskA[2], maskA[1], maskA[0], block.A, block.R);
+                // PRINTF("xored maskA = %lx|%lx|%lx|%lx A=%lu, R=%lu\n", maskA[3], maskA[2], maskA[1], maskA[0], block.A, block.R);
 
                 uint64_t k_blocks = k/64;
                 uint64_t k_rem = k%64;
@@ -358,8 +359,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduce(const Method1Bloc
         }
     }
 
-    PRINTF("bigReduce A=%lu, R=%lu\n", block.A, block.R);
-    DumpTensor(reducedTempTensor, __LINE__+20000, block.snA*tilingData->sfa_AlignedToVectorW);
+    // PRINTF("bigReduce A=%lu, R=%lu, block.snA=%lu\n", block.A, block.R, block.snA);
+    // DumpTensor(reducedTempTensor, __LINE__+20000, block.snA*tilingData->sfa_AlignedToVectorW);
 }
 
 // 结果存放在reducedTempTensor中，长度为n_a * tilingData->innerACntAligned

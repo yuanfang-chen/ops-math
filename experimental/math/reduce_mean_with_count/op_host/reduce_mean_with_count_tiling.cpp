@@ -426,41 +426,25 @@ static SmallBlockInfo SearchSmallBlockInfo(
 // ============================================================================
 
 struct BigBlockInfo {
-    size_t n_r, n_a;
+    size_t sn_r, sn_a;
 };
 
-/**
- * @brief 计算方法A的损失（并行算R，二叉树归约）
- * @param K 核心数
- * @param N_r R轴数量
- * @param N_a A轴数量
- * @param C 容量
- * @param n_r 每轮R数量
- * @return 损失值
- */
-static double LossA(uint64_t K, uint64_t N_r, uint64_t N_a, uint64_t C, uint64_t n_r) {
-    uint64_t n_a = Ops::Base::FloorDiv(C, n_r);
-    return (Ops::Base::CeilDiv(n_r, K) + log2(K)) *
-        Ops::Base::CeilDiv(N_r, n_r) *
-        Ops::Base::CeilDiv(N_a, n_a) *
-        n_a;
+static uint64_t CeilLog2(uint64_t x) {
+    return x>0 ? 64 - __builtin_clzll(x) : 1;
 }
 
-/**
- * @brief 计算方法B的损失（顺序算R）
- * @param K 核心数
- * @param N_r R轴数量
- * @param N_a A轴数量
- * @param C 容量
- * @param n_r 每轮R数量
- * @return 损失值
- */
-static double LossB(uint64_t K, uint64_t N_r, uint64_t N_a, uint64_t C, uint64_t n_r) {
-    uint64_t n_a = Ops::Base::FloorDiv(C, n_r);
-    return static_cast<double>(n_r) *
-        Ops::Base::CeilDiv(N_r, n_r)  *
-        Ops::Base::CeilDiv(N_a, n_a) *
-        Ops::Base::CeilDiv(n_a, K);
+static double LossA(uint64_t K, uint64_t N_r, uint64_t N_a, uint64_t C, uint64_t sn_r) {
+    uint64_t sn_a = Ops::Base::FloorDiv(C, sn_r);
+    return 1.0 * (sn_r*sn_a + CeilLog2(K)) *
+        Ops::Base::CeilDiv(N_r, sn_r*K) *
+        Ops::Base::CeilDiv(N_a, sn_a);
+}
+
+static double LossB(uint64_t K, uint64_t N_r, uint64_t N_a, uint64_t C, uint64_t sn_r) {
+    uint64_t sn_a = Ops::Base::FloorDiv(C, sn_r);
+    return static_cast<double>(sn_r*sn_a) *
+        Ops::Base::CeilDiv(N_r, sn_r) *
+        Ops::Base::CeilDiv(N_a, sn_a*K);
 }
 
 /**
@@ -475,7 +459,7 @@ static inline int64_t GoNext(int64_t k, int64_t x) {
 
 
 /**
- * 搜索最优n_r和计算方法
+ * 搜索最优sn_r
  */
 static BigBlockInfo SearchBigBlockInfo(
     int64_t C,
@@ -486,46 +470,46 @@ static BigBlockInfo SearchBigBlockInfo(
 {
     BigBlockInfo res;
 
-    int64_t n_r = 1, best_n_r=1;
+    int64_t sn_r = 1, best_sn_r=1;
     int64_t N_r=smallBlockInfo.N_r, N_a=smallBlockInfo.N_a;
     uint32_t currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_1;
     double lossA, lossB, minLoss = std::numeric_limits<double>::max();
 
     C = std::min(C, N_r*N_a);
 
-    while(n_r<=C && n_r<=N_r) {
-        lossA = LossA(coreNum, N_r, N_a, C, n_r);
-        lossB = LossB(coreNum, N_r, N_a, C, n_r);
+    while(sn_r<=C && sn_r<=N_r) {
+        lossA = LossA(coreNum, N_r, N_a, C, sn_r);
+        lossB = LossB(coreNum, N_r, N_a, C, sn_r);
 
         if(lossA < lossB) {
             if(lossA < minLoss) {
                 minLoss = lossA;
                 currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_0;
-                best_n_r = n_r;
+                best_sn_r = sn_r;
             }
         } else {
             // 相同情况用B，因为归约核心利用率低
             if(lossB < minLoss) {
                 minLoss = lossB;
                 currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_1;
-                best_n_r = n_r;
+                best_sn_r = sn_r;
             }
         }
 
-        int64_t next_n_r = n_r + 1;
-        if(n_r < N_r) {
-            next_n_r = GoNext(N_r, n_r);
+        int64_t next_sn_r = sn_r + 1;
+        if(sn_r < N_r) {
+            next_sn_r = GoNext(N_r, sn_r);
         }
-        if(n_r < C) {
-            next_n_r = std::min(next_n_r, GoNext(C, n_r));
+        if(sn_r < C) {
+            next_sn_r = std::min(next_n_r, GoNext(C, sn_r));
         }
-        n_r = next_n_r;
+        sn_r = next_sn_r;
     }
     
     optimalMethod = currentMethod;
 
-    res.n_r = best_n_r;
-    res.n_a = Ops::Base::FloorDiv(C, best_n_r);
+    res.sn_r = best_n_r;
+    res.sn_a = Ops::Base::FloorDiv(C, best_n_r);
     return res;
 }
 
@@ -720,8 +704,8 @@ static void FillTilingInfo(
 
         out->N_r = smallBlockInfo.N_r;
         out->N_a = smallBlockInfo.N_a;
-        out->n_r = bigBlockInfo.n_r;
-        out->n_a = bigBlockInfo.n_a;
+        out->sn_r = bigBlockInfo.sn_r;
+        out->sn_a = bigBlockInfo.sn_a;
 
 
     } else { //static_cast<uint64_t>(dim_e) >= dimInfo.dimSize
@@ -745,8 +729,8 @@ static void FillTilingInfo(
 
         out->N_r = 1;
         out->N_a = 1;
-        out->n_r = 1;
-        out->n_a = 1;
+        out->sn_r = 1;
+        out->sn_a = 1;
 
     }
     out->ylen = dimInfo.ylen;
@@ -823,8 +807,9 @@ static ge::graphStatus AllocateWorkSpaceForMethodA(
     }
 
     // 归约临时内存 sn_A×sn_R×sfa_Aligned × floor(coreNum/2)
-    size_t sna = data->n_a;
-    size_t snr = data->n_r / coreNum;
+    constexpr size_t sna = data->sn_a;
+    constexpr size_t snr = data->sn_r;
+
     size_t sfa_alignedD = Ops::Base::CeilAlign<size_t>(smallBlockInfo.sfa, VECTOR_SIZE_W/elementSizeD);
     size_t tmp = sna * snr * sfa_alignedD * Ops::Base::CeilDiv(coreNum, 2) * elementSizeD;
     
@@ -970,9 +955,9 @@ std::cerr << "TilingFuncBegin:" << __LINE__ << std::endl;
             OP_LOGE(context, "AllocateWorkSpace error"); std::cerr<<"error:" << __LINE__ << std::endl,
             return ge::GRAPH_FAILED
         );
-        coreNum = static_cast<int32_t>(std::min(bigBlockInfo.n_r, static_cast<size_t>(coreNum)));
+        coreNum = static_cast<int32_t>(std::min(Ops::Base::CeilDiv(smallBlockInfo.N_r, bigBlockInfo.sn_r), static_cast<size_t>(coreNum)));
     } else {
-        coreNum = static_cast<int32_t>(std::min(bigBlockInfo.n_a, static_cast<size_t>(coreNum)));
+        coreNum = static_cast<int32_t>(std::min(Ops::Base::CeilDiv(smallBlockInfo.N_a, bigBlockInfo.sn_a), static_cast<size_t>(coreNum)));
     }
 
     context->SetBlockDim(coreNum);
@@ -991,8 +976,8 @@ std::cerr << "TilingFuncBegin:" << __LINE__ << std::endl;
               << ", N_r=" << smallBlockInfo.N_r 
               << ", N_a=" << smallBlockInfo.N_a << std::endl;
     
-    std::cerr << "BigBlockInfo: n_r=" << bigBlockInfo.n_r 
-              << ", n_a=" << bigBlockInfo.n_a << std::endl;
+    std::cerr << "BigBlockInfo: sn_r=" << bigBlockInfo.sn_r 
+              << ", sn_a=" << bigBlockInfo.sn_a << std::endl;
     std::cerr << "MergedDimInfo:" << std::endl;
     std::cerr << "  dimSize: " << mergedDimInfo.dimSize << std::endl;
     std::cerr << "  totalLen: " << mergedDimInfo.totalLen << std::endl;
@@ -1060,8 +1045,8 @@ std::cerr << "TilingFuncBegin:" << __LINE__ << std::endl;
     std::cerr << "--- Other members ---" << std::endl;
     std::cerr << "  N_r: " << tiling->N_r << std::endl;
     std::cerr << "  N_a: " << tiling->N_a << std::endl;
-    std::cerr << "  n_r: " << tiling->n_r << std::endl;
-    std::cerr << "  n_a: " << tiling->n_a << std::endl;
+    std::cerr << "  sn_r: " << tiling->sn_r << std::endl;
+    std::cerr << "  sn_a: " << tiling->sn_a << std::endl;
     std::cerr << "  ylen: " << tiling->ylen << std::endl;
     std::cerr << "method == " << optimalMethod << std::endl;
     std::cerr << "coreNum == " << coreNum << std::endl;
