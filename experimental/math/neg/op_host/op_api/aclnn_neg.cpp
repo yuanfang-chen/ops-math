@@ -22,6 +22,7 @@
 #include "opdev/shape_utils.h"
 #include "opdev/tensor_view_utils.h"
 #include "opdev/platform.h"
+#include "platform/soc_spec.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -48,9 +49,8 @@ static bool CheckNotNull(const aclTensor* self, const aclTensor* out)
 static bool CheckDtypeValid(const aclTensor* self)
 {
     bool isAfterV200 =
-        (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-         GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
-         GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950);
+        (GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_2201 ||
+         GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_3510);
     bool isSupport = isAfterV200 ? CheckType(self->GetDataType(), dtype_support_list_afterV200) :
                                    CheckType(self->GetDataType(), dtype_support_list);
     if (!isSupport) {
