@@ -18,6 +18,7 @@
 #include "concat_base.h"
 #include "kernel_operator.h"
 #include "kernel_operator_list_tensor_intf.h"
+#include "../common/op_kernel/simt_apt.h"
 
 namespace Concat {
 
@@ -44,8 +45,7 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(MAX_THREAD_NUM) inline void ConcatSimt(
     GM_ADDR x, GM_ADDR y, uint32_t tensorIdx, uint32_t colsSize, uint32_t colsOffset, uint32_t m, uint32_t n,
     uint32_t magic, uint32_t shift)
 {
-    ListTensorDesc tensorList = ListTensorDesc(reinterpret_cast<__gm__ void*>(x));
-    auto src = tensorList.GetDataPtr<T>(tensorIdx);
+    auto src = Ops::Math::OpKernel::GetTensorSimtAddr<T>(tensorIdx, x);
     __gm__ T* dst = (__gm__ T*)y;
     for (uint32_t i = Simt::GetThreadIdx(); i < m * colsSize; i += Simt::GetThreadNum()) {
         uint32_t t1 = Simt::MulHi(i, magic);
