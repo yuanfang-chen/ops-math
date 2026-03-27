@@ -973,7 +973,7 @@ parse_changed_files() {
 
   if [[ -z $COMPILED_OPS ]]; then
     if [[ "$ENABLE_EXPERIMENTAL" == "TRUE" ]]; then
-      COMPILED_OPS='log'
+      COMPILED_OPS='acos'
     else
       COMPILED_OPS='is_finite'
     fi
