@@ -705,8 +705,8 @@ static void FillTilingInfo(
         out->sfr = smallBlockInfo.sfr;
         out->sfa_AlignedToVectorW = Ops::Base::CeilAlign(out->sfa[kComplete],
             VECTOR_SIZE_W / elementSizeT);
-        out->sfr_AlignedToVectorW = Ops::Base::smallBlockInfo.sfr,
-            VECTOR_SIZE_W / elementSizeT);
+        out->sfr_AlignedToVectorW = Ops::Base::CeilAlign(smallBlockInfo.sfr,
+            static_cast<int64_t>(VECTOR_SIZE_W / elementSizeT));
         out->f = smallBlockInfo.f;
         out->e = dimInfo.dim[smallBlockInfo.dim_e];
         out->s = smallBlockInfo.s;
@@ -730,7 +730,7 @@ static void FillTilingInfo(
         out->sf_AlignedToVectorW = Ops::Base::CeilAlign(dimInfo.totalLen, static_cast<size_t>(VECTOR_SIZE_W / elementSizeT));
         out->sfa[kComplete] = dimInfo.ylen;
         out->sfa[kIncomplete] = dimInfo.ylen;
-        out->sfa_AlignedToVectorW = Ops::Base::CeilAlign(dimInfo.ylen), static_cast<size_t>(VECTOR_SIZE_W / elementSizeT));
+        out->sfa_AlignedToVectorW = Ops::Base::CeilAlign(dimInfo.ylen, static_cast<size_t>(VECTOR_SIZE_W / elementSizeT));
         out->sfr = smallBlockInfo.sfr;
         out->sfr_AlignedToVectorW = Ops::Base::CeilAlign(static_cast<size_t>(smallBlockInfo.sfr), static_cast<size_t>(VECTOR_SIZE_W / elementSizeT));
         out->f = dimInfo.totalLen;
