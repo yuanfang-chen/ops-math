@@ -68,7 +68,7 @@ const aclTensor* StatelessRandomNormalV3(
     auto keyTensor = executor->ConvertToTensor(key, op::ToOpDataType(ACL_UINT64));
     auto counterTensor = executor->ConvertToTensor(counter, op::ToOpDataType(ACL_UINT64));
 
-    return StatelessRandomNormalV3AiCore(result, shapeTensor, key, counter, mean, stdev, outTensor, executor);
+    return StatelessRandomNormalV3AiCore(result, shapeTensor, keyTensor, counterTensor, mean, stdev, outTensor, executor);
 }
 
 } // namespace l0op
