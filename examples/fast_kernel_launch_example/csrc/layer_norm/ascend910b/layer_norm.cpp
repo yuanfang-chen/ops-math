@@ -257,17 +257,28 @@ private:
         auto beta     = betaBuf_.template Get<float>();
 
         int64_t n = alignedHidden_;
-        int64_t padCount = n - hiddenSize_;
 
+        // ReduceSum sums all n elements including alignment padding.
+        // Subtract the actual padding values (which may be garbage, not zero)
+        // to get the correct sum over only the real hiddenSize_ elements.
         AscendC::ReduceSum(reduce, x, centered, n);
-        float mean = reduce.GetValue(0) * invHiddenSize_;
+        float sum = reduce.GetValue(0);
+        for (int64_t i = hiddenSize_; i < n; ++i) {
+            sum -= x.GetValue(i);
+        }
+        float mean = sum * invHiddenSize_;
 
         AscendC::Adds(centered, x, -mean, n);
         AscendC::PipeBarrier<PIPE_V>();
         AscendC::Mul(y, centered, centered, n);
         AscendC::PipeBarrier<PIPE_V>();
+        // y[i] = (x[i]-mean)^2 for all i including padding.
+        // ReduceSum(y) uses x as workspace (destroys x), but y is untouched.
         AscendC::ReduceSum(reduce, y, x, n);
-        float varSum = reduce.GetValue(0) - static_cast<float>(padCount) * mean * mean;
+        float varSum = reduce.GetValue(0);
+        for (int64_t i = hiddenSize_; i < n; ++i) {
+            varSum -= y.GetValue(i);
+        }
         float invStd = 1.0f / std::sqrt(varSum * invHiddenSize_ + epsilon_);
 
         AscendC::Muls(y, centered, invStd, n);
@@ -307,12 +318,21 @@ private:
 
                 auto scratch = gammaBuf_.template Get<float>();
                 AscendC::ReduceSum(reduce, xBuf, scratch, n);
-                sum += reduce.GetValue(0);
+                float tileSum = reduce.GetValue(0);
+                // Correct for alignment padding garbage in tail tile
+                for (int64_t i = len; i < n; ++i) {
+                    tileSum -= xBuf.GetValue(i);
+                }
+                sum += tileSum;
 
                 AscendC::Mul(scratch, xBuf, xBuf, n);
                 AscendC::PipeBarrier<PIPE_V>();
                 AscendC::ReduceSum(reduce, scratch, betaBuf_.template Get<float>(), n);
-                sumSq += reduce.GetValue(0);
+                float tileSumSq = reduce.GetValue(0);
+                for (int64_t i = len; i < n; ++i) {
+                    tileSumSq -= scratch.GetValue(i);
+                }
+                sumSq += tileSumSq;
             }
 
             float mean = sum * invHiddenSize_;
@@ -374,15 +394,32 @@ __global__ __aicore__ __vector__ void layer_norm_fp16(
 int64_t compute_tile_hidden(int64_t hiddenSize, uint64_t ubSize, bool fp16)
 {
     int64_t ub = static_cast<int64_t>(ubSize);
+    int64_t t;
     if (fp16) {
-        int64_t t = (ub - BLOCK_BYTES) / FP16_TILED_BYTES_PER_ELEM;
-        return t / 16 * 16;
+        t = (ub - BLOCK_BYTES) / FP16_TILED_BYTES_PER_ELEM;
+        t = t / 16 * 16;
+        t = std::max(t, static_cast<int64_t>(32));
+        if (hiddenSize <= t) return hiddenSize;
+        return t;
+    } else {
+        // Check if whole-row path (7 float buffers + reduceBuf) fits in UB
+        int64_t bufSize = (hiddenSize * static_cast<int64_t>(sizeof(float)) + BLOCK_BYTES - 1)
+                          / BLOCK_BYTES * BLOCK_BYTES;
+        int64_t wholeRowTotal = 7 * bufSize + BLOCK_BYTES;
+        if (wholeRowTotal <= ub) {
+            return hiddenSize;  // whole-row path fits
+        }
+        // Tiled path (5 float buffers + reduceBuf)
+        t = (ub - BLOCK_BYTES) / FP32_TILED_BYTES_PER_ELEM;
+        t = t / 8 * 8;
+        t = std::max(t, static_cast<int64_t>(32));
+        // Must return < hiddenSize to ensure Init picks tiled path (isTiled_ = tileHidden < hiddenSize)
+        // since whole-row path doesn't fit in UB
+        if (t >= hiddenSize) {
+            t = hiddenSize - 1;
+        }
+        return t;
     }
-    int64_t maxWhole = (ub - BLOCK_BYTES) / FP32_WHOLE_ROW_BYTES_PER_ELEM;
-    maxWhole = maxWhole / 8 * 8;
-    if (hiddenSize <= maxWhole) return hiddenSize;
-    int64_t t = (ub - BLOCK_BYTES) / FP32_TILED_BYTES_PER_ELEM;
-    return t / 8 * 8;
 }
 
 torch::Tensor layer_norm_npu(const torch::Tensor &x, const torch::Tensor &gamma, const torch::Tensor &beta, double eps)
@@ -412,11 +449,6 @@ torch::Tensor layer_norm_npu(const torch::Tensor &x, const torch::Tensor &gamma,
 
     bool isFp16 = (x.scalar_type() == torch::kFloat16);
     int64_t tileHidden = compute_tile_hidden(hiddenSize, ubSize, isFp16);
-    
-    std::cout << "DEBUG: totalRows=" << totalRows << ", hiddenSize=" << hiddenSize 
-              << ", coreNum=" << coreNum << ", ubSize=" << ubSize 
-              << ", rowsPerBlock=" << rowsPerBlock << ", blockNum=" << blockNum 
-              << ", tileHidden=" << tileHidden << ", epsilon=" << epsilon << std::endl;
 
     auto x_ptr = (GM_ADDR)x.data_ptr();
     auto gamma_ptr = (GM_ADDR)gamma.data_ptr();
