@@ -2,7 +2,7 @@
 
 ## 1. 设计目标
 
-按照 [ReduceAll算子开发任务.md](/workspace/ReduceAll/ReduceAll算子开发任务.md) 要求，实现与内置 `ReduceAll` 对齐的 Ascend C 算子工程，并在 910B3 环境下具备：
+按照 `ReduceAll算子开发任务.md` 要求，实现与内置 `ReduceAll` 对齐的 Ascend C 算子工程，并在 910B3 环境下具备：
 
 - 正确的原型定义
 - 完整的 host tiling 和 kernel 实现
@@ -20,10 +20,10 @@
 - `y: TensorType({DT_BOOL})`
 - `keep_dims: Bool = false`
 
-对应本工程：
+对应本工程的源工程文件：
 
-- [ReduceAll.json](/workspace/ReduceAll/ReduceAll.json)
-- [reduce_all.cpp](/workspace/ReduceAll/op_host/reduce_all.cpp)
+- `ReduceAll.json`：`/workspace/ReduceAll/ReduceAll.json`
+- `reduce_all.cpp`：`/workspace/ReduceAll/op_host/reduce_all.cpp`
 
 ### 2.2 值依赖输入
 
@@ -97,7 +97,7 @@ bool/int8 输入转为 float16
 
 ## 3.1 元信息构建
 
-[reduce_all.cpp](/workspace/ReduceAll/op_host/reduce_all.cpp) 中构建 `ReduceAllMeta`，统一描述：
+源工程 `reduce_all.cpp`（`/workspace/ReduceAll/op_host/reduce_all.cpp`）中构建 `ReduceAllMeta`，统一描述：
 
 - rank / dims / strides
 - 归约轴集合
@@ -131,7 +131,7 @@ bool/int8 输入转为 float16
 
 ## 4. Kernel 侧设计
 
-[reduce_all.cpp](/workspace/ReduceAll/op_kernel/reduce_all.cpp) 当前实现思路：
+源工程 `reduce_all.cpp`（`/workspace/ReduceAll/op_kernel/reduce_all.cpp`）当前实现思路：
 
 - 对 `bool` 数据按 `uint16` 视角组织
 - 连续归约热路径使用 `AscendC::And`
@@ -155,8 +155,8 @@ bool/int8 输入转为 float16
 
 CANN 8.5.1 下，`IndexNumberType + ValueDepend` 会导致 `opbuild` 自动生成物损坏。为保证工程可构建、可安装、可测试，引入本地后处理：
 
-- [func.cmake](/workspace/ReduceAll/cmake/func.cmake)
-- [postprocess_reduceall_autogen.py](/workspace/ReduceAll/cmake/util/postprocess_reduceall_autogen.py)
+- `func.cmake`：`/workspace/ReduceAll/cmake/func.cmake`
+- `postprocess_reduceall_autogen.py`：`/workspace/ReduceAll/cmake/util/postprocess_reduceall_autogen.py`
 
 兼容层职责：
 
@@ -167,7 +167,7 @@ CANN 8.5.1 下，`IndexNumberType + ValueDepend` 会导致 `opbuild` 自动生�
 
 ## 6. 测试工程设计
 
-测试目录位于 [Tests](/workspace/ReduceAll/Tests)。
+测试目录位于源工程 `/workspace/ReduceAll/Tests`。
 
 覆盖维度：
 

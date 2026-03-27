@@ -37,7 +37,7 @@
       <tr>
         <td>self</td>
         <td>输入</td>
-        <td>输入tenor。</td>
+        <td>输入tensor。</td>
         <td>BOOL、UINT8、INT8、INT16、INT32、INT64、FLOAT、FLOAT16、BFLOAT16、DOUBLE</td>
         <td>ND</td>
       </tr>
@@ -90,3 +90,9 @@
 | 调用方式   | 样例代码                                                                         | 说明                                               |
 | ---------------- |------------------------------------------------------------------------------|--------------------------------------------------|
 | aclnn接口  | [test_aclnn_all.cpp](examples/test_aclnn_all.cpp) | 通过[aclnnAll](docs/aclnnAll.md)接口方式调用ReduceAll算子。 |
+
+## 贡献说明
+
+| 贡献者 | 贡献方 | 贡献算子 | 贡献时间 | 贡献内容 |
+| ---- | ---- | ---- | ---- | ---- |
+| KaranocaVe | 个人开发者 | ReduceAll | 2026/03/27 | ReduceAll 算子设计文档与 README 对齐开源仓要求 |
