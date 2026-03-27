@@ -43,7 +43,7 @@
 - `op_kernel/`：Ascend C kernel 入口与 tiling 数据。
 - `op_kernel/arch35/`：架构相关 kernel 辅助头文件。
 - `op_api/`：`l0op::ReduceAll` 与 `aclnnAll` 接口。
-- `op_graph/`：图模式原型声明。
+- `op_graph/`：图模式原型声明与图推导注册。
 - `docs/`：接口文档与设计文档。
 - `examples/`：`aclnn` 调用样例。
 - `tests/`：提交面保留的 `ut/st` 测试。

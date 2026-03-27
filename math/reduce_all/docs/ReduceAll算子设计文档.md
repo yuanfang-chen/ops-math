@@ -57,22 +57,33 @@
 
 ### 3.3 TBE 详细计算流程图
 
-```mermaid
-flowchart TD
-    A[输入 self / dim / keepdim] --> B{dim 是否为空}
-    B -- 是 --> C[按全维或 copy 语义处理 dim]
-    B -- 否 --> D[读取 dim Tensor]
-    D --> E[负轴归一化]
-    E --> F[轴范围检查]
-    F --> G[生成规范化 reduce 轴集合]
-    C --> H[将输入映射为 TBE reduce 可处理的数值类型]
-    G --> H
-    H --> I[bool / int8 -> float16]
-    I --> J[执行 abs]
-    J --> K[按 keepdim 组装 reduce_min 参数]
-    K --> L[沿 dim 执行 reduce_min]
-    L --> M[cast 回输出 dtype]
-    M --> N[输出 out]
+```dot
+digraph reduce_all_tbe_flow {
+    rankdir=LR;
+    graph [fontname="Helvetica"];
+    node [shape=box, style="rounded", fontname="Helvetica"];
+    dim_empty [shape=diamond, label="dim 是否为空"];
+    input [label="输入 self / dim / keepdim"];
+    copy_semantics [label="按全维或 copy 语义处理 dim"];
+    read_dim [label="读取 dim Tensor"];
+    normalize_axis [label="负轴归一化"];
+    check_axis [label="轴范围检查"];
+    build_axes [label="生成规范化 reduce 轴集合"];
+    map_dtype [label="将输入映射为 TBE reduce 可处理的数值类型"];
+    cast_dtype [label="bool / int8 -> float16"];
+    abs_value [label="执行 abs"];
+    reduce_args [label="按 keepdim 组装 reduce_min 参数"];
+    reduce_min [label="沿 dim 执行 reduce_min"];
+    cast_back [label="cast 回输出 dtype"];
+    output [label="输出 out"];
+
+    input -> dim_empty;
+    dim_empty -> copy_semantics [label="是"];
+    dim_empty -> read_dim [label="否"];
+    read_dim -> normalize_axis -> check_axis -> build_axes -> map_dtype;
+    copy_semantics -> map_dtype;
+    map_dtype -> cast_dtype -> abs_value -> reduce_args -> reduce_min -> cast_back -> output;
+}
 ```
 
 ### 3.4 TBE 与当前 Ascend C 的差异
@@ -140,30 +151,49 @@ flowchart TD
 
 ### 4.3 Host 路径选择流程图
 
-```mermaid
-flowchart TD
-    A[读取输入 shape / dim / keepdim] --> B[构建 ReduceAllMeta]
-    B --> C{dim 值在 host 是否可直接获取}
-    C -- 否 --> D[进入运行时 axes fallback 元信息]
-    C -- 是 --> E[规范化 dim]
-    E --> F{dim 是否为空}
-    F -- 是 --> G[path = copy]
-    F -- 否 --> H[计算 output_numel / reduce_numel / outer / inner]
-    H --> I{dim 是否连续}
-    I -- 否 --> J[path = generic]
-    I -- 是 --> K{inner == 1}
-    K -- 是 --> L[path = contiguous_tail]
-    K -- 否 --> M[path = contiguous_generic]
-    D --> N[搜索运行时路径 tile]
-    G --> O[选择 block_dim / linear_tile]
-    J --> O
-    L --> P[搜索 tail fast path tile]
-    M --> Q[搜索 generic contiguous tile]
-    N --> O
-    P --> O
-    Q --> O
-    O --> R[填充 ReduceAllTilingData]
-    R --> S[写入 raw tiling buffer]
+```dot
+digraph reduce_all_host_flow {
+    rankdir=LR;
+    graph [fontname="Helvetica"];
+    node [shape=box, style="rounded", fontname="Helvetica"];
+    dim_known [shape=diamond, label="dim 值在 host 是否可直接获取"];
+    dim_empty [shape=diamond, label="dim 是否为空"];
+    dim_contiguous [shape=diamond, label="dim 是否连续"];
+    inner_is_one [shape=diamond, label="inner == 1"];
+    input [label="读取输入 shape / dim / keepdim"];
+    build_meta [label="构建 ReduceAllMeta"];
+    runtime_axes [label="进入运行时 axes fallback 元信息"];
+    normalize_dim [label="规范化 dim"];
+    copy_path [label="path = copy"];
+    calc_ranges [label="计算 output_numel / reduce_numel / outer / inner"];
+    generic_path [label="path = generic"];
+    tail_path [label="path = contiguous_tail"];
+    generic_contiguous_path [label="path = contiguous_generic"];
+    runtime_tile [label="搜索运行时路径 tile"];
+    linear_tile [label="选择 block_dim / linear_tile"];
+    tail_tile [label="搜索 tail fast path tile"];
+    generic_tile [label="搜索 generic contiguous tile"];
+    fill_tiling [label="填充 ReduceAllTilingData"];
+    write_tiling [label="写入 raw tiling buffer"];
+
+    input -> build_meta -> dim_known;
+    dim_known -> runtime_axes [label="否"];
+    dim_known -> normalize_dim [label="是"];
+    normalize_dim -> dim_empty;
+    dim_empty -> copy_path [label="是"];
+    dim_empty -> calc_ranges [label="否"];
+    calc_ranges -> dim_contiguous;
+    dim_contiguous -> generic_path [label="否"];
+    dim_contiguous -> inner_is_one [label="是"];
+    inner_is_one -> tail_path [label="是"];
+    inner_is_one -> generic_contiguous_path [label="否"];
+    runtime_axes -> runtime_tile -> linear_tile;
+    copy_path -> linear_tile;
+    generic_path -> linear_tile;
+    tail_path -> tail_tile -> linear_tile;
+    generic_contiguous_path -> generic_tile -> linear_tile;
+    linear_tile -> fill_tiling -> write_tiling;
+}
 ```
 
 ### 4.4 Tiling 策略
@@ -213,39 +243,58 @@ Kernel 初始化依次完成：
 
 ### 5.2 Ascend C 详细计算流程图
 
-```mermaid
-flowchart TD
-    A[Kernel 启动] --> B[读取 tiling_data]
-    B --> C[恢复 path_id / rank / tile / runtime_axes 信息]
-    C --> D{是否为运行时 axes}
-    D -- 是 --> E[从 GM 读取 axes]
-    E --> F[负轴归一化 / 越界检查 / 去重检查]
-    D -- 否 --> G[直接使用 host 编码的 reduce_mask]
-    F --> H[BuildReductionPlan]
-    G --> H
-    H --> I[计算 output_numel / reduce_numel / outer / inner]
-    I --> J[按 blockDim 和 cache line 计算本 core 工作区间]
-    J --> K{path_id}
-    K -- copy --> L[ProcessCopy]
-    K -- contiguous_tail --> M[ProcessContiguousTail]
-    K -- contiguous_generic --> N[ProcessContiguousGeneric]
-    K -- generic --> O[ProcessGeneric]
-    L --> P[GM->UB 搬运]
-    P --> Q[UB->GM 回写]
-    M --> R[按 rows_tile / reduce_tile 分块]
-    R --> S[GM->UB 带 padding 搬运]
-    S --> T[ReduceAll AR 归约]
-    T --> U[partial 与 accum 做向量 And 累积]
-    U --> V[输出写回]
-    N --> W[按 inner_tile / reduce_tile 分块]
-    W --> X[GM->UB 带 padding 搬运]
-    X --> Y[ReduceAll RA 归约]
-    Y --> Z[向量 And 累积]
-    Z --> AA[输出写回]
-    O --> AB[逐输出位置构造 base_offset]
-    AB --> AC[按 axes 做标量遍历]
-    AC --> AD[遇到 0 立即提前退出]
-    AD --> AE[写回 0/1]
+```dot
+digraph reduce_all_ascendc_flow {
+    rankdir=LR;
+    graph [fontname="Helvetica"];
+    node [shape=box, style="rounded", fontname="Helvetica"];
+    runtime_axes [shape=diamond, label="是否为运行时 axes"];
+    path_switch [shape=diamond, label="path_id"];
+    start [label="Kernel 启动"];
+    load_tiling [label="读取 tiling_data"];
+    restore_meta [label="恢复 path_id / rank / tile / runtime_axes 信息"];
+    read_axes [label="从 GM 读取 axes"];
+    normalize_axes [label="负轴归一化 / 越界检查 / 去重检查"];
+    use_mask [label="直接使用 host 编码的 reduce_mask"];
+    build_plan [label="BuildReductionPlan"];
+    calc_meta [label="计算 output_numel / reduce_numel / outer / inner"];
+    calc_work [label="按 blockDim 和 cache line 计算本 core 工作区间"];
+    process_copy [label="ProcessCopy"];
+    copy_in [label="GM -> UB 搬运"];
+    copy_out [label="UB -> GM 回写"];
+    process_tail [label="ProcessContiguousTail"];
+    tail_tile [label="按 rows_tile / reduce_tile 分块"];
+    tail_copy [label="GM -> UB 带 padding 搬运"];
+    tail_reduce [label="ReduceAll AR 归约"];
+    tail_and [label="partial 与 accum 做向量 And 累积"];
+    tail_out [label="输出写回"];
+    process_generic_contiguous [label="ProcessContiguousGeneric"];
+    generic_tile [label="按 inner_tile / reduce_tile 分块"];
+    generic_copy [label="GM -> UB 带 padding 搬运"];
+    generic_reduce [label="ReduceAll RA 归约"];
+    generic_and [label="向量 And 累积"];
+    generic_out [label="输出写回"];
+    process_generic [label="ProcessGeneric"];
+    build_offset [label="逐输出位置构造 base_offset"];
+    scalar_walk [label="按 axes 做标量遍历"];
+    early_stop [label="遇到 0 立即提前退出"];
+    write_value [label="写回 0/1"];
+
+    start -> load_tiling -> restore_meta -> runtime_axes;
+    runtime_axes -> read_axes [label="是"];
+    runtime_axes -> use_mask [label="否"];
+    read_axes -> normalize_axes -> build_plan;
+    use_mask -> build_plan;
+    build_plan -> calc_meta -> calc_work -> path_switch;
+    path_switch -> process_copy [label="copy"];
+    process_copy -> copy_in -> copy_out;
+    path_switch -> process_tail [label="contiguous_tail"];
+    process_tail -> tail_tile -> tail_copy -> tail_reduce -> tail_and -> tail_out;
+    path_switch -> process_generic_contiguous [label="contiguous_generic"];
+    process_generic_contiguous -> generic_tile -> generic_copy -> generic_reduce -> generic_and -> generic_out;
+    path_switch -> process_generic [label="generic"];
+    process_generic -> build_offset -> scalar_walk -> early_stop -> write_value;
+}
 ```
 
 ### 5.3 各路径实现重点

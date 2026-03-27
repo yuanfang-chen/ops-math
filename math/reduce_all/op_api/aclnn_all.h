@@ -25,14 +25,23 @@ extern "C" {
 
  *
  * 计算图：
- * ```mermaid
- * graph LR
- *   A[(self)] -->B([l0::Contiguous])
- *   B --> E([l0::ReduceAll])
- *   C[(dim)] --> E
- *   D[(keepdim)] --> E
- *   E --> G([l0::ViewCopy])
- *   G --> H[(out)]
+ * ```dot
+ * digraph aclnn_all_flow {
+ *   rankdir=LR;
+ *   graph [fontname="Helvetica"];
+ *   node [shape=box, style="rounded", fontname="Helvetica"];
+ *   self [shape=oval, label="self"];
+ *   dim [shape=oval, label="dim"];
+ *   keepdim [shape=oval, label="keepdim"];
+ *   contiguous [label="l0::Contiguous"];
+ *   reduce_all [label="l0::ReduceAll"];
+ *   view_copy [label="l0::ViewCopy"];
+ *   out [shape=oval, label="out"];
+ *
+ *   self -> contiguous -> reduce_all -> view_copy -> out;
+ *   dim -> reduce_all;
+ *   keepdim -> reduce_all;
+ * }
  * ```
  *
  * @param [in] self: 待进行all计算的入参。npu device侧的aclTensor，
