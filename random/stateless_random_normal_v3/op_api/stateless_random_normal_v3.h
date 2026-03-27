@@ -17,6 +17,10 @@ namespace l0op {
 const aclTensor* StatelessRandomNormalV3(
     const aclTensor* result, const aclTensor* key, const aclTensor* counter,
     const aclTensor* mean, const aclTensor* stdev, aclOpExecutor* executor);
+
+const aclTensor* StatelessRandomNormalV3(
+    const aclTensor* result, const aclIntArray* key, const aclIntArray* counter,
+    const aclTensor* mean, const aclTensor* stdev, aclOpExecutor* executor);
 }
 
 #endif // PTA_NPU_OP_API_INC_LEVEL0_OP_STATELESS_OP_H_
