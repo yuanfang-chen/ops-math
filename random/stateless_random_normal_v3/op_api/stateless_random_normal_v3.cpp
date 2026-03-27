@@ -50,9 +50,6 @@ const aclTensor* StatelessRandomNormalV3(
     auto sizeV = op::ToShapeVector(result->GetViewShape());
     auto shapeTensor = executor->ConvertToTensor(sizeV.data(), sizeV.size(), op::ToOpDataType(ACL_INT64));
 
-    // auto keyTensor = executor->ConvertToTensor(key, op::ToOpDataType(ACL_UINT64));
-    // auto counterTensor = executor->ConvertToTensor(counter, op::ToOpDataType(ACL_UINT64));
-
     return StatelessRandomNormalV3AiCore(result, shapeTensor, key, counter, mean, stdev, outTensor, executor);
 }
 

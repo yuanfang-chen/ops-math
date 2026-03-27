@@ -87,9 +87,9 @@ __aicore__ inline void StatelessRandomNormalV3<T>::Init(
     // 从 GM 直接读取 key/counter，覆盖基类 key_[]/counter_[] 的零值
     keyGm_.SetGlobalBuffer(reinterpret_cast<__gm__ uint64_t*>(key), 1);
     counterGm_.SetGlobalBuffer(reinterpret_cast<__gm__ uint64_t*>(counter), 2);
-    uint64_t keyVal = keyGm_(0);
-    uint64_t counterVal0 = counterGm_(0);
-    uint64_t counterVal1 = counterGm_(1);
+    uint64_t keyVal = keyGm_.GetValue(0);
+    uint64_t counterVal0 = counterGm_.GetValue(0);
+    uint64_t counterVal1 = counterGm_.GetValue(1);
 
     constexpr uint32_t SHIFT_BITS = 32;
     key_[0] = static_cast<uint32_t>(keyVal);
