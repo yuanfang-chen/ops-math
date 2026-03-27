@@ -500,10 +500,14 @@ private:
         uint32_t instrideBSW = instrideBS[rank_ - 2];
         uint32_t instrideBSH = instrideBS[rank_ - 3];
 
-        // 计算三段拷贝长度
-        uint32_t leftCopyLen = (cropLeft == 0) ? 0 : remainToBoundary(cropLeft, BSW);
-        uint32_t rightCopyLen = (cropRight == 0) ? 0 : remainToBoundary(cropRight, BSW);
-        uint32_t middleCopyLen = safeSubU32(outW, leftCopyLen + rightCopyLen);
+        uint32_t leftCopyLen = 0, rightCopyLen = 0, middleCopyLen = 0;
+        if (inW == 1) {
+            middleCopyLen = BSW - cropLeft - cropRight;
+        } else {
+            leftCopyLen   = (cropLeft == 0) ? 0 : remainToBoundary(cropLeft, BSW);
+            rightCopyLen  = (cropRight == 0) ? 0 : remainToBoundary(cropRight, BSW);
+            middleCopyLen = safeSubU32(outW, leftCopyLen + rightCopyLen);
+        }
 
         uint32_t ubAddr = 0;
 
