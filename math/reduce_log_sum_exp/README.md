@@ -47,7 +47,7 @@
 
 - keepDim（bool, 计算输入）：决定reduce轴的维度是否保留，HOST侧的BOOL常量。
 
-- out（aclTensor*, 计算输入）：公式中的$logsumexp(x)$，Device侧的aclTensor。shape支持0-8维。若keepDim为true，除dim指定维度上的size为1以外，其余维度的shape需要与self保持一致；若keepDim为false，reduce轴的维度不保留，其余维度shape需要与self一致。数据类型需要可转换成self数据类型（参见[互转换关系](../../docs/zh/context/互转换关系.md)）。支持[非连续的Tensor](../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../docs/zh/context/数据格式.md)支持ND。
+- out（aclTensor*, 计算输出）：公式中的$logsumexp(x)$，Device侧的aclTensor。shape支持0-8维。若keepDim为true，除dim指定维度上的size为1以外，其余维度的shape需要与self保持一致；若keepDim为false，reduce轴的维度不保留，其余维度shape需要与self一致。数据类型需要可转换成self数据类型（参见[互转换关系](../../docs/zh/context/互转换关系.md)）。支持[非连续的Tensor](../../docs/zh/context/非连续的Tensor.md)，[数据格式](../../docs/zh/context/数据格式.md)支持ND。
     - <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：数据类型支持FLOAT、FLOAT16。
     - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>、<term>Ascend 950PR/Ascend 950DT</term> ：数据类型支持FLOAT、FLOAT16、BFLOAT16。
 
@@ -64,3 +64,9 @@
 | 调用方式   | 样例代码                                                                         | 说明                                                                                 |
 | ---------------- |------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
 | aclnn接口  | [test_aclnn_logsumexp.cpp](examples/test_aclnn_logsumexp.cpp) | 通过[aclnnLogSumExp](docs/aclnnLogSumExp.md)接口方式调用ReduceLogSumExp算子。 |
+
+## 贡献说明
+
+| 贡献者 | 贡献方 | 贡献算子 | 贡献时间 | 贡献内容 |
+| ---- | ---- | ---- | ---- | ---- |
+| KaranocaVe | 个人开发者 | ReduceLogSumExp | 2026/03/27 | ReduceLogSumExp 算子设计文档与 README 对齐开源仓要求 |

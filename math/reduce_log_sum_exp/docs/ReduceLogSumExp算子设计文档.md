@@ -27,6 +27,8 @@
 
 #### 1.2.2 内置算子现状分析
 
+##### 1.2.2.1 内置接口与语义分析
+
 根据 `reduce_ops.h` 与 `aic-ascend910b-ops-info-legacy.json`，内置 `ReduceLogSumExp` 的公开语义为：
 
 - 输入：
@@ -142,7 +144,7 @@ float16 路径回补常数 9
 
 ### 2.3 算子原型与当前约束
 
-当前工程原型位于 [reduce_log_sum_exp.json](/workspace/ReduceLogSumExp/MetaData/reduce_log_sum_exp.json)，对外定义为：
+当前工程原型文件为 `reduce_log_sum_exp.json`，源工程路径为 `/workspace/ReduceLogSumExp/MetaData/reduce_log_sum_exp.json`，对外定义为：
 
 - 输入：`x`、`axes`
 - 输出：`y`
@@ -171,7 +173,7 @@ float16 路径回补常数 9
 
 #### 3.2.1 Host 侧设计
 
-Host 主体位于 [reduce_log_sum_exp.cpp](/workspace/ReduceLogSumExp/op_host/reduce_log_sum_exp.cpp)。
+Host 主体文件为 `reduce_log_sum_exp.cpp`，源工程路径为 `/workspace/ReduceLogSumExp/op_host/reduce_log_sum_exp.cpp`。
 
 Host 侧承担以下职责：
 
@@ -229,7 +231,7 @@ Host 只在确有必要时申请 workspace：
 
 #### 3.2.2 Kernel 侧设计
 
-Kernel 主体位于 [reduce_log_sum_exp.cpp](/workspace/ReduceLogSumExp/op_kernel/reduce_log_sum_exp.cpp)，当前重点是先建立稳定、可扩展的数值路径。
+Kernel 主体文件为 `reduce_log_sum_exp.cpp`，源工程路径为 `/workspace/ReduceLogSumExp/op_kernel/reduce_log_sum_exp.cpp`，当前重点是先建立稳定、可扩展的数值路径。
 
 核心实现点如下：
 
