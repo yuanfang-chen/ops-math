@@ -71,7 +71,7 @@ __aicore__ inline static PhysicalAddressBlock ToPhysicalAddressBlockOutput(
 
     bool isAIncomplete = 
         (tiling->isAIncomplete) &&
-        (pos.A % tiling->A_QAxis.len[0] + 1 == pos.A % tiling->A_QAxis.len[0]);
+        (pos.A / tiling->A_QAxis.out_stride[0] % tiling->A_QAxis.len[0] + 1 == tiling->A_QAxis.len[0]);
     res.len = tiling->sfa[isAIncomplete];
     return res;
 }
