@@ -2,207 +2,161 @@
 
 ## 1. 设计目标
 
-按照 `ReduceAll算子开发任务.md` 要求，实现与内置 `ReduceAll` 对齐的 Ascend C 算子工程，并在 910B3 环境下具备：
+`ReduceAll` 的目标是在昇腾 NPU 上提供与内置语义一致的 Ascend C 实现，并将比赛阶段的独立工程整理为可向 `SampleCode/ops-math/math/reduce_all` 提交的目录形态。
 
-- 正确的原型定义
-- 完整的 host tiling 和 kernel 实现
-- 完整的 aclnn 调用验证
-- 可扩展的性能 profiling 能力
+当前整理后的提交面重点包括：
 
-## 2. 原型设计
+- 算子定义、InferShape、tiling 与 kernel 路径清晰拆分。
+- `aclnnAll` 对外接口可用。
+- `ut/st` 提交面测试可保留。
+- 文档、目录结构与当前真实实现范围一致。
 
-### 2.1 内置对齐
+## 2. 当前实现范围
 
-对齐内置原型：
+当前提交面的实现范围如下：
 
-- `x: TensorType({DT_BOOL})`
-- `axes: TensorType::IndexNumberType()`
-- `y: TensorType({DT_BOOL})`
-- `keep_dims: Bool = false`
+- `self`：`bool`
+- `dim`：`int32/int64`
+- `out`：`bool`
+- `format`：`ND`
+- `keepdim`：`bool`
 
-对应本工程的源工程文件：
+当前约束：
 
-- `ReduceAll.json`：`/workspace/ReduceAll/ReduceAll.json`
-- `reduce_all.cpp`：`/workspace/ReduceAll/op_host/reduce_all.cpp`
+- 最大 rank 为 `25`。
+- 支持负轴与重复轴，host 侧会先做归一化、去重和排序。
+- `dim=[]` 时走 copy path。
+- 连续归约场景优先使用 fast path，非连续或运行时轴场景回退到 generic path。
 
-### 2.2 值依赖输入
+## 3. 参考实现与语义分析
 
-`axes` 在 `InferShape/Tiling` 中都参与结果形状与路径选择，因此注册为：
+内置 `ReduceAll` 的参考主要来自以下几类资料：
 
-```cpp
-.ValueDepend(REQUIRED)
-```
+- `dynamic/reduce_all.py`
+- `ascendc/reduce_all/reduce_all.cpp`
+- `reduce_ops.h`
+- `aic-ascend910b-ops-info-legacy.json`
 
-这保证 host 侧可以根据 `axes` 的真实值计算：
+从内置实现可以归纳出两点：
 
-- 输出 shape
-- 归约 mask
-- fast path / generic path 选择
-- block dim 与 tile 参数
+1. 数学语义是逻辑与归约。
+2. 工程实现会先规范化 `dim`，再根据 shape、axes 与连续性决定不同执行路径。
 
-### 2.3 TBE 算子实现描述
+## 4. Host 侧设计
 
-当前内置 `ReduceAll` 的参考路径为：
+当前 host 侧提交面拆分为三个文件：
 
-- 动态 TBE：
-  - `/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/impl/ops_legacy/dynamic/reduce_all.py`
-- 内置 Ascend C：
-  - `/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/impl/ops_legacy/ascendc/reduce_all/reduce_all.cpp`
-- 算子原型：
-  - `/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_proto/inc/reduce_ops.h`
-- 算子信息库：
-  - `/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/config/ascend910b/aic-ascend910b-ops-info-legacy.json`
+- `op_host/reduce_all_def.cpp`
+- `op_host/reduce_all_infershape.cpp`
+- `op_host/arch35/reduce_all_tiling_arch35.cpp`
 
-从 `dynamic/reduce_all.py` 可以看出，TBE 的核心语义为：
+其中核心设计点如下。
 
-1. 规范化 `axes`，支持空轴、负维和动态输入。
-2. 将 `bool` 输入按 `int8` 口径接入。
-3. 先将输入转成 `float16`。
-4. 对输入做 `abs`。
-5. 在指定轴上执行 `reduce_min`。
-6. 将结果回写为原始 dtype。
+### 4.1 元信息构建
 
-这种实现等价于逻辑“全为真”判定：
+host 侧统一构建 `ReduceAllMeta`，描述：
 
-- 只要规约范围内存在 `0/False`，`reduce_min(abs(x))` 就会得到 `0`
-- 只有所有元素都为真时，结果才保持为 `1`
-
-因此 TBE 的数学本质虽然是逻辑与，但在实现上落成了“类型转换 + 绝对值 + 最小值归约”。
-
-### 2.4 TBE 算子实现流程图
-
-```text
-输入 x / axes / keep_dims
-         |
-         v
-规范化 axes
-         |
-         v
-bool/int8 输入转为 float16
-         |
-         v
-对输入执行 abs
-         |
-         v
-沿 axes 执行 reduce_min
-         |
-         v
-结果 cast 回输出 dtype
-         |
-         v
-输出 y
-```
-
-## 3. Host 侧设计
-
-## 3.1 元信息构建
-
-源工程 `reduce_all.cpp`（`/workspace/ReduceAll/op_host/reduce_all.cpp`）中构建 `ReduceAllMeta`，统一描述：
-
-- rank / dims / strides
+- `rank / dims / strides`
 - 归约轴集合
-- 输出维度
 - `outer / reduce_numel / inner`
-- 路径类型
+- 输出元素数
+- 运行路径 `path_id`
 - 多核 `block_dim`
-- fast path tile 参数
+- fast path 与运行时轴 fallback 所需 tile 参数
 
-## 3.2 路径划分
+### 4.2 路径划分
 
-当前划分为三类：
+当前按以下路径执行：
 
 1. `copy`
-- `axes=[]` 时不做归约，直接搬运
+   `dim=[]` 时不做归约，直接搬运。
 
-2. `contiguous`
-- 归约轴连续
-- 按 `inner == 1` 进一步区分 tail / generic contiguous
-- 优先走 UB 分块 + 向量逻辑与
+2. `contiguous_tail`
+   归约轴连续且 `inner == 1`，优先面向尾轴热路径优化。
 
-3. `generic`
-- 非连续归约
-- 以泛化正确性优先
+3. `contiguous_generic`
+   归约轴连续但 `inner != 1`，按二维批量切分执行。
 
-## 3.3 tiling 关键策略
+4. `generic`
+   非连续归约或运行时轴场景，优先保证泛化正确性。
 
-- 基于 UB 容量动态选择 `rows_tile/reduce_tile/inner_tile`
-- 基于输出工作量与 cache line 粒度选择 `block_dim`
-- 通过 `AscendC::GetReduceAllMaxMinTmpSize` 查询归约临时空间
+### 4.3 tiling 策略
 
-## 4. Kernel 侧设计
+tiling 的关键策略包括：
 
-源工程 `reduce_all.cpp`（`/workspace/ReduceAll/op_kernel/reduce_all.cpp`）当前实现思路：
+- 基于 UB 容量选择 `tile_major / tile_minor / tmp_size`。
+- 基于输出工作量和 cache line 粒度选择 `block_dim`。
+- 针对运行时轴 fallback 单独准备 `runtime_tail_tile` 与 `runtime_generic_tile`。
 
-- 对 `bool` 数据按 `uint16` 视角组织
-- 连续归约热路径使用 `AscendC::And`
-- 搬运侧对齐主体走 `DataCopy`
-- 尾块走少量标量修正
-- 二维批量搬运场景引入整批 `GM -> UB`
+## 5. Kernel 侧设计
 
-设计目标是先建立“安全多核基线 + 连续归约优化路径”，再持续向内置 TBE 性能逼近。
+kernel 侧入口和核心辅助文件包括：
 
-## 5. 单算子 API 设计
+- `op_kernel/reduce_all_apt.cpp`
+- `op_kernel/reduce_all_tiling_data.h`
+- `op_kernel/arch35/reduce_all_tiling_key.h`
+- `op_kernel/arch35/reduce_all_dag.h`
 
-### 5.1 生成物
+比赛阶段独立工程中的 kernel 热路径设计可以概括为：
 
-最终对外导出：
+- copy path 直接搬运输入。
+- contiguous 路径优先使用向量化逻辑与与成块 `DataCopy`。
+- generic 路径以泛化正确性为优先目标。
+- 小 shape、空归约和运行时轴场景尽量压低固定开销。
 
-- `aclnnReduceAllGetWorkspaceSize`
-- `aclnnReduceAllTensorGetWorkspaceSize`
-- `aclnnReduceAll`
+## 6. API 与工具链兼容
 
-### 5.2 工具链兼容层
+提交面对外提供：
 
-CANN 8.5.1 下，`IndexNumberType + ValueDepend` 会导致 `opbuild` 自动生成物损坏。为保证工程可构建、可安装、可测试，引入本地后处理：
+- `l0op::ReduceAll`
+- `aclnnAllGetWorkspaceSize`
+- `aclnnAll`
 
-- `func.cmake`：`/workspace/ReduceAll/cmake/func.cmake`
-- `postprocess_reduceall_autogen.py`：`/workspace/ReduceAll/cmake/util/postprocess_reduceall_autogen.py`
+比赛阶段独立工程中还存在针对 CANN 8.5.1 自动生成问题的本地后处理脚本，用于修正 `IndexNumberType + ValueDepend` 相关生成物。提交到 `ops-math` 时，核心目标是保留算子实现和提交面结构，不把本地比赛脚本直接带入算子子目录。
 
-兼容层职责：
+## 7. 测试与性能结论
 
-- 修复 `ops-info.ini`
-- 修复 `op_proto`
-- 修复 `aclnn` 头/源签名
-- 保证二进制编译配置可继续走通
+本地独立工程已完成以下验证：
 
-## 6. 测试工程设计
+- 本地独立工程构建安装成功。
+- 本地端到端验证成功。
+- 图模式固定样例 `7` 组通过。
+- 固定 correctness、随机 correctness、非法输入拦截均通过。
 
-测试目录位于源工程 `/workspace/ReduceAll/Tests`。
+性能方面，最近一轮自验证对可比基线样本得到的摘要为：
 
-覆盖维度：
+- `custom/TBE` 平均比值：`0.647`
+- `custom/TBE` `p90`：`0.914`
+- `custom/TBE` 最差：`0.933`
 
-- `op_host` 脚手架验证
-- `op_kernel` 产物验证
-- `op_api` 符号与 eager smoke
-- 固定 correctness case
-- 随机 correctness case
-- 非法输入 case
-- 图模式 case
-- 性能基线与 msprof
+这些结果说明：在当前可比样本上，`ReduceAll` 已达到可提交的性能状态，后续重点转为提交面整理而非基础可用性修复。
 
-### 6.1 tensor axes 的测试策略
+## 8. 提交面目录说明
 
-由于 `axes` 是 `ValueDepend` 输入，host 一阶段必须能直接读取其值。测试侧对 NPU `axes` 采用“保留 tensor 入口，但先镜像到 CPU 再做 `TensorGetWorkspaceSize`”的策略，以保证：
+当前提交面采用 `ops-math` 目录形态：
 
-- 仍覆盖 tensor 入口
-- 不退化为 `IntArray` 入口
-- 避免 host 侧直接解引用 device 地址
+- `README.md`
+- `docs/`
+- `examples/`
+- `op_api/`
+- `op_graph/`
+- `op_host/`
+- `op_kernel/`
+- `tests/`
 
-## 7. 当前结论
+其中：
 
-当前工程已经满足：
+- `docs/reduce_all_design` 分支只保留设计文档，便于先提交设计说明。
+- `stack/reduce_all-code` 分支保留完整代码、样例和测试，用于后续代码 PR。
 
-- 原型对齐
-- 工程可构建/安装
-- 正确性链路完整
-- profiling 链路完整
+## 9. 当前结论
 
-当前尚未完全满足：
+`ReduceAll` 当前已经具备：
 
-- “所有核下性能不低于内置 TBE 95%”
+- 正确的算子语义实现
+- 完整的 host/kernel 路径设计
+- 可用的 `aclnn` 对外接口
+- 可复现的本地正确性与性能验证结果
+- 向 `ops-math` 提交所需的目录与文档基础
 
-后续优化重点：
-
-- 连续归约场景进一步做更强的 UB 分块与向量化
-- 降低小 shape 与单轴场景的固定开销
-- 针对比值明显劣化的 case 做专项 profiling
+后续工作以提交面收口和分支整理为主，不再是基础功能补齐。
