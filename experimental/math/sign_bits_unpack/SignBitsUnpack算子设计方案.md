@@ -127,23 +127,78 @@ SignBitsUnpack算子主要用于深度学习训练过程中Adam优化器状态�
 - 充分使用UB空间的原则
 - 需要考虑不同硬件的UB大小不同、是否开启double buffer、kernel侧API实现过程中是否需要临时数据的储存，综合考虑单核内切分的大小
 - UB内存大小获取：通过GetCoreMemSize函数获取UB内存的大小，用于后续的数据切分计算
-- Tile块计算：根据UB内存大小和预定义的BLOCK_SIZE及BUFFER_NUM，计算出每个Tile块的数据数量
-- 数据切分：将输入数据按照计算出的Tile块大小进行切分，计算出每个core需要处理的数据块数量和最后一个block的剩余数据量
-- 设置切分参数：将计算出的切分参数（如每个core的数据量、Tile块大小等）设置到SignBitsUnpackTilingData对象中
+
+**精确的UB内存分配计算：**
+```cpp
+// UB使用比例：80%用于数据，20%预留
+constexpr int32_t UB_USAGE_RATIO = 80;
+constexpr int32_t DOUBLE_BUFFER_NUM = 2;  // 双缓冲
+constexpr int32_t VECTORIZE_LEN = 64;      // 向量化长度
+
+// 输入UB占用：uint8, 每个元素1字节
+int32_t inputUbSize = tileDataNum * sizeof(uint8_t) * DOUBLE_BUFFER_NUM;
+
+// 输出UB占用：float32占4字节，float16占2字节
+int32_t outputElemSize = (tilingKey == 0) ? sizeof(uint16_t) : sizeof(float);
+int32_t outputUbSize = tileDataNum * 8 * outputElemSize * DOUBLE_BUFFER_NUM;
+
+// 临时存储空间（用于位操作查表或中间结果）
+int32_t tempUbSize = tileDataNum * 8 * sizeof(int32_t);
+
+// 总UB需求
+int32_t totalUbNeed = inputUbSize + outputUbSize + tempUbSize;
+```
+
+**Tile块计算：**
+- 根据UB内存大小和预定义的BLOCK_SIZE及BUFFER_NUM，计算出每个Tile块的数据数量
+- 确保tileDataNum是向量化长度的整数倍：
+```cpp
+tileDataNum = (tileDataNum / VECTORIZE_LEN) * VECTORIZE_LEN;
+tileDataNum = std::max(tileDataNum, VECTORIZE_LEN);  // 至少处理一个向量
+```
+
+**数据切分：**
+- 将输入数据按照计算出的Tile块大小进行切分
+- 计算出每个core需要处理的数据块数量和最后一个block的剩余数据量
+- 明确尾块处理策略：
+```cpp
+bool hasTail = (totalDataNum % tileDataNum) != 0;
+int32_t tailDataNum = totalDataNum % tileDataNum;
+```
+
+**设置切分参数：**
+- 将计算出的切分参数（如每个core的数据量、Tile块大小等）设置到SignBitsUnpackTilingData对象中
 
 **Tilingkey规划策略：**
 需要tilingkey的情况：需要感知host侧信息对kernel侧走不同分支。在host侧获取dtype参数，如果dtype为ACL_FLOAT16则tilingkey为0，如果dtype为ACL_FLOAT则tilingkey为1。
+
+**Tilingkey枚举定义：**
+```cpp
+enum class DtypeTilingKey : int32_t {
+    kFloat16 = 0,
+    kFloat32 = 1
+};
+```
 
 **数据检测：**
 - 检测输入self的数据类型是否为UINT8
 - 检测输出out的数据类型是否为FLOAT16或FLOAT
 - 检测size参数是否大于0
 - 对不支持的数据类型返回相应错误码
+- 空tensor处理：
+```cpp
+if (inputNum == 0) {
+    return ACL_SUCCESS;
+}
+if (size <= 0) {
+    return ACL_ERROR_INVALID_PARAM;
+}
+```
 
 #### 3.2.2 Kernel侧设计
 
 **计算阶段划分：**
-进行Init和Process两个阶段，其中Process包括数据搬入（CopyIn）、计算（Compute）、搬出（CopyOut）三个阶段。
+进行Init和Process两个阶段，其中Process包括数据搬入（CopyIn）、计算（Compute）、搬出（CopyOut）三个阶段，采用双缓冲流水线优化。
 
 **数据类型处理策略：**
 - 输入数据为UINT8，直接处理
@@ -151,49 +206,135 @@ SignBitsUnpack算子主要用于深度学习训练过程中Adam优化器状态�
   - tilingkey为0：输出为FLOAT16
   - tilingkey为1：输出为FLOAT
 - 在kernel侧完成位提取和类型转换
+- 使用模板化避免代码重复：
+```cpp
+template <typename OutputT>
+class SignBitsUnpackKernel {
+public:
+    __aicore__ void Process() {
+        // 通用的计算逻辑
+    }
+};
+```
 
-**核心计算逻辑：**
-1. **位提取**：从每个uint8字节中提取8个独立的位
-   - 使用位掩码操作提取每一位
-   - 支持little-endian或big-endian位序（根据实际需求确定）
+**核心计算逻辑 - 查表法加速：**
+1. **预定义查找表**：
+```cpp
+// 查表大小：256个条目，每个条目对应8个float值
+// 在Init阶段初始化或使用__constant__
+__constant__ float lookupTable[256][8] = {
+    // 值0: 0b00000000 → [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+    // 值1: 0b00000001 → [-1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+    // ... 以此类推
+};
+```
 
-2. **数值转换**：将提取的位值转换为float
+2. **查表法使用**：
+```cpp
+uint8_t byte = input[i];
+float* outputs = lookupTable[byte];  // 一次查表得到8个float值
+```
+
+3. **数值转换规则**：
    - 位值0 → +1.0
    - 位值1 → -1.0（Adam优化器常用表示方式）
 
-3. **向量化处理**：利用Ascend C的Vector单元进行批量处理
+4. **向量化处理**：
+   - 利用Ascend C的Vector单元进行批量处理
    - 一次处理多个uint8字节
-   - 使用查表法加速转换过程
+   - 使用Vector API进行批量位提取和转换
+
+**双缓冲Pipeline实现：**
+```cpp
+using namespace AscendC;
+constexpr int32_t BUFFER_NUM = 2;
+
+// 输入队列
+GlobalTensor<uint8_t> inputGm;
+LocalTensor<uint8_t> inputUb[BUFFER_NUM];
+Queue queueIn("queueIn", BUFFER_NUM);
+
+// 输出队列
+GlobalTensor<OutputT> outputGm;
+LocalTensor<OutputT> outputUb[BUFFER_NUM];
+Queue queueOut("queueOut", BUFFER_NUM);
+
+// 流水线处理
+for (int32_t i = 0; i < tileBlockNum + BUFFER_NUM - 1; ++i) {
+    if (i < tileBlockNum) {
+        // CopyIn 阶段
+        DataCopy(inputUb[i % BUFFER_NUM], inputGm.Slice(...));
+        queueIn.EnQue(inputUb[i % BUFFER_NUM]);
+    }
+    
+    if (i >= BUFFER_NUM - 1 && i < tileBlockNum + BUFFER_NUM - 1) {
+        // Compute 阶段
+        auto currentIn = queueIn.DeQue<LocalTensor<uint8_t>>();
+        UnpackBits(currentIn, outputUb[(i - BUFFER_NUM + 1) % BUFFER_NUM]);
+        queueOut.EnQue(outputUb[(i - BUFFER_NUM + 1) % BUFFER_NUM]);
+    }
+    
+    if (i >= 2 * (BUFFER_NUM - 1)) {
+        // CopyOut 阶段
+        auto currentOut = queueOut.DeQue<LocalTensor<OutputT>>();
+        DataCopy(outputGm.Slice(...), currentOut);
+    }
+}
+```
 
 **CopyIn阶段：**
 - 将uint8输入数据从Global Memory搬入Unified Buffer
-- 考虑使用double buffer优化数据搬运
+- 使用double buffer优化数据搬运
+- 确保Global Memory访问对齐到32/64字节边界：
+```cpp
+constexpr int32_t GM_ALIGN_SIZE = 32;
+int32_t alignedOffset = (offset / GM_ALIGN_SIZE) * GM_ALIGN_SIZE;
+```
 
 **Compute阶段：**
 - 根据tilingkey选择不同的输出数据类型分支
-- 实现位提取和数值转换
-- 优化位操作性能
+- 实现位提取和数值转换，优先使用查表法
+- Kernel侧边界检查：
+```cpp
+__aicore__ void Process() {
+    int32_t coreId = GetCoreId();
+    int32_t startIdx = coreId * tileDataNum * tileBlockNumPerCore;
+    int32_t endIdx = std::min(startIdx + tileDataNum * tileBlockNumPerCore, totalDataNum);
+    
+    for (int32_t i = startIdx; i < endIdx; i += tileDataNum) {
+        int32_t currentCount = std::min(tileDataNum, endIdx - i);
+        ProcessBlock(i, currentCount);
+    }
+}
+```
 
 **CopyOut阶段：**
 - 将float16/float32输出数据从Unified Buffer搬出到Global Memory
 - 确保数据格式正确
+- 考虑使用DataPrefetch预取下一个块
 
 **根据不同的tilingkey执行不同的核函数：**
-- tilingkey = 0：输出FLOAT16
-- tilingkey = 1：输出FLOAT
+```cpp
+if (tilingKey == static_cast<int32_t>(DtypeTilingKey::kFloat16)) {
+    SignBitsUnpackKernel<half>::Process();
+} else {
+    SignBitsUnpackKernel<float>::Process();
+}
+```
 
 **Ascend C的SignBitsUnpack算子流程：**
 
 ```
 Init阶段
+  └─ 初始化查找表（可选）
   ↓
 Process阶段
-  ├─ CopyIn：uint8输入数据从GM→UB
+  ├─ CopyIn：uint8输入数据从GM→UB（双缓冲）
   ├─ Compute：
-  │   ├─ 位提取（从uint8提取8个位）
-  │   ├─ 数值转换（位→float）
+  │   ├─ 查表法：uint8 → 8个float值
+  │   ├─ 数值转换（位→float：0→+1.0, 1→-1.0）
   │   └─ 类型转换（根据tilingkey选择float16或float32）
-  └─ CopyOut：float输出数据从UB→GM
+  └─ CopyOut：float输出数据从UB→GM（双缓冲）
 ```
 
 ### 3.3 支持硬件
@@ -223,3 +364,74 @@ Process阶段
 
 ### 3.8 兼容性分析
 新算子，不涉及兼容性分析。
+
+---
+
+## 四、测试用例设计
+
+### 4.1 边界测试用例
+
+| 测试用例 | 描述 | 预期结果 |
+|---------|------|---------|
+| test_empty_input | 空tensor输入 | 返回成功，输出为空 |
+| test_single_element | 单个uint8输入 | 正确输出8个float值 |
+| test_aligned_boundary | 刚好对齐向量化边界 | 正确处理所有数据 |
+| test_unaligned_boundary | 非对齐边界 | 正确处理尾块数据 |
+| test_all_zeros | 全0输入（0x00） | 输出8个+1.0 |
+| test_all_ones | 全1输入（0xFF） | 输出8个-1.0 |
+| test_alternating_pattern | 交替模式（0xAA, 0x55） | 正确输出交替的+1.0/-1.0 |
+| test_large_data | 大数据量（>1MB） | 性能达标，功能正确 |
+
+### 4.2 数据类型测试
+
+| 测试用例 | 描述 |
+|---------|------|
+| test_float16_output | 输出为float16 |
+| test_float32_output | 输出为float32 |
+
+### 4.3 性能对比测试
+
+| 测试场景 | 数据量 | 预期性能（vs TBE） |
+|---------|--------|-------------------|
+| 小核测试 | 64KB | ≥100% |
+| 中核测试 | 1MB | ≥100% |
+| 大核测试 | 16MB | ≥100% |
+| 满核测试 | 128MB | ≥95% |
+
+---
+
+## 五、性能优化设计决策
+
+### 5.1 设计决策记录
+
+#### 决策1：为什么使用查表法？
+- **原因**：位操作是顺序依赖的，查表法可以一次获取8个结果，显著提高并行度
+- **对比**：逐位提取需要8次操作，查表法只需1次内存访问
+- **查表大小**：256条目 × 8 float = 2048 float ≈ 8KB，非常小
+
+#### 决策2：为什么使用双缓冲？
+- **原因**：掩盖数据搬运延迟，计算和搬运并行执行
+- **预期收益**：性能提升30%-50%
+
+#### 决策3：为什么暂不支持广播？
+- **原因**：任务书明确要求暂不支持
+- **后续规划**：后续版本可考虑支持广播操作
+
+### 5.2 性能预期指标
+
+| 场景 | 数据量 | 预期吞吐 | 预期延迟 |
+|------|--------|---------|---------|
+| 小核 | 64KB | ≥TBE的100% | ≤TBE的100% |
+| 中核 | 1MB | ≥TBE的100% | ≤TBE的100% |
+| 大核 | 16MB | ≥TBE的100% | ≤TBE的100% |
+| 满核 | 128MB | ≥TBE的95% | ≤TBE的105% |
+
+### 5.3 关键优化点清单
+
+- [x] 查表法加速位操作
+- [x] 双缓冲流水线
+- [x] 向量化处理
+- [x] 精确UB内存管理
+- [x] Global Memory访问对齐
+- [ ] DataPrefetch预取（可选）
+- [ ] 异步Copy与计算重叠（可选）
