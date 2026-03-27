@@ -55,6 +55,71 @@ $$
 - 泛化非连续规约轴
 - `axes` 为空、负维、重复维等运行时输入情况
 
+##### 1.2.2.2 TBE 算子实现描述
+
+从 `dynamic/reduce_log_sum_exp.py` 可以看出，内置 TBE 的实现并不是直接按数学公式“裸算” `exp -> sum -> log`，而是先围绕目标平台可用指令能力选择兼容 dtype：
+
+1. 优先检查 `tbe.dsl.vexp` 是否支持 `float32`。
+2. 若支持，则以 `float32` 作为中间计算 dtype。
+3. 若不支持，则退化到 `float16` 路径。
+4. 当输入 dtype 与兼容 dtype 不一致时，先执行一次 `cast`。
+
+在实际计算阶段，TBE 的主路径为：
+
+1. 规范化 `axes`，并把 `keep_dims` 直接传入归约算子。
+2. 若当前兼容 dtype 为 `float16`，先对输入整体减去常数 `9`。
+3. 对张量执行 `vexp`。
+4. 沿目标轴执行 `reduce_sum`。
+5. 对规约结果执行 `vlog`。
+6. 若前面走的是 `float16` 路径，则在 `log` 结果上再加回常数 `9`。
+7. 若输出 dtype 与兼容 dtype 不一致，再 `cast` 回原始 dtype。
+
+其中“先减 9、后加 9”本质上是：
+
+$$
+\log\left(\sum e^{x}\right) = 9 + \log\left(\sum e^{x - 9}\right)
+$$
+
+这一步主要用于 `float16` 路径下压缩指数输入范围，降低直接 `exp(x)` 带来的溢出风险。也就是说，TBE 的核心实现语义可以概括为“兼容 dtype 选择 + 必要 cast + 稳定化 `exp/sum/log` 链路”。
+
+##### 1.2.2.3 TBE 算子实现流程图
+
+```text
+输入 x / axes / keep_dims
+         |
+         v
+规范化 axes
+         |
+         v
+选择兼容 dtype
+float32 可用 -> float32
+否则 -> float16
+         |
+         v
+必要时将 x cast 到兼容 dtype
+         |
+         v
+float16 路径预减常数 9
+         |
+         v
+执行 vexp
+         |
+         v
+沿 axes 执行 reduce_sum
+         |
+         v
+执行 vlog
+         |
+         v
+float16 路径回补常数 9
+         |
+         v
+必要时 cast 回输出 dtype
+         |
+         v
+输出 y
+```
+
 ## 二、需求分析
 
 ### 2.1 外部组件依赖
