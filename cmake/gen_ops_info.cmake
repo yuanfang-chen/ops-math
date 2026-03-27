@@ -504,6 +504,11 @@ function(gen_ops_info_and_python)
     return()
   endif()
 
+  add_custom_target(common_copy
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/tbe/ascendc/common/op_kernel
+    COMMAND cp -r ${PROJECT_SOURCE_DIR}/common/inc/op_kernel/* ${CMAKE_BINARY_DIR}/tbe/ascendc/common/op_kernel
+  )
+
   kernel_src_copy(
     TARGET ascendc_kernel_src_copy OP_LIST ${COMPILED_OPS} IMPL_DIR ${COMPILED_OP_DIRS} DST_DIR
     ${ASCEND_KERNEL_SRC_DST}
@@ -515,6 +520,7 @@ function(gen_ops_info_and_python)
     )
 
   set(ascendc_impl_gen_depends ascendc_kernel_src_copy opbuild_custom_gen_aclnn_all)
+  set(ascendc_impl_gen_depends ascendc_kernel_src_copy common_copy)
   foreach(compute_unit ${ASCEND_ALL_COMPUTE_UNIT})
     # generate aic-${compute_unit}-ops-info.json, operator infos
     if(ENABLE_CUSTOM)
