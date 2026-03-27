@@ -9,125 +9,223 @@
  */
 
 #include <iostream>
-#include <fstream>
-#include <vector>
 #include <gtest/gtest.h>
-#include "log/log.h"
-#include "../../../../op_host/reduce_nansum_tiling.h"
-#include "kernel_run_context_facker.h"
-#include "test_cube_util.h"
-#include "exe_graph/runtime/storage_format.h"
-#include "exe_graph/runtime/storage_shape.h"
-#include "platform/platform_infos_def.h"
-#include "register/op_impl_registry.h"
-#include "ut_op_util.h"
+#include "reduce_nansum_tiling.h"
+#include "../../../op_kernel/reduce_nansum_tiling_data.h"
+#include "../../../op_kernel/reduce_nansum_tiling_key.h"
+#include "tiling_context_faker.h"
+#include "tiling_case_executor.h"
 
-using namespace ut_util;
 using namespace std;
-using namespace ge;
+using namespace optiling;
 
 class ReduceNansumTiling : public testing::Test {
 protected:
     static void SetUpTestCase()
     {
-        std::cout << "ReduceNansumTiling SetUp" << std::endl;
+        cout << "ReduceNansumTiling SetUp" << endl;
     }
 
     static void TearDownTestCase()
     {
-        std::cout << "ReduceNansumTiling TearDown" << std::endl;
+        cout << "ReduceNansumTiling TearDown " << endl;
     }
 };
 
-static string TilingData2Str(const gert::TilingData* tiling_data)
+TEST_F(ReduceNansumTiling, test_tiling_fp32_axes0_keepdim_true)
 {
-    auto data = tiling_data->GetData();
-    string result;
-    for (size_t i = 0; i < tiling_data->GetDataSize(); i += sizeof(int64_t)) {
-        result += std::to_string((reinterpret_cast<const int64_t*>(tiling_data->GetData())[i / sizeof(int64_t)]));
-        result += " ";
-    }
+    optiling::ReduceNansumCompileInfo compileInfo = {};
+    gert::TilingContextPara tilingContextPara(
+        "ReduceNansum",
+        {
+            {{{2, 3}, {2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{1, 3}, {1, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        &compileInfo);
 
-    return result;
+    // 设置属性
+    tilingContextPara.attrs.SetAttr("axes", 0);
+    tilingContextPara.attrs.SetAttr("keepdims", 1);
+
+    uint64_t expectTilingKey = 0;
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, "", expectWorkspaces);
 }
 
-TEST_F(ReduceNansumTiling, test_reduce_nansum_tiling_basic_float)
+TEST_F(ReduceNansumTiling, test_tiling_fp32_axes1_keepdim_true)
 {
-    size_t M = 4;
-    size_t N = 128;
+    optiling::ReduceNansumCompileInfo compileInfo = {};
+    gert::TilingContextPara tilingContextPara(
+        "ReduceNansum",
+        {
+            {{{2, 3}, {2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{2, 1}, {2, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        &compileInfo);
 
-    gert::StorageShape x_shape = {{M, N}, {M, N}};
-    gert::StorageShape y_shape = {{M, N}, {M, N}};
+    // 设置属性
+    tilingContextPara.attrs.SetAttr("axes", 1);
+    tilingContextPara.attrs.SetAttr("keepdims", 1);
 
-    string compile_info_string = R"({
-        "hardware_info": {"BT_SIZE": 0, "load3d_constraints": "1",
-                          "Intrinsic_fix_pipe_l0c2out": false, "Intrinsic_data_move_l12ub": true, "Intrinsic_data_move_l0c2ub": true, "Intrinsic_data_move_out2l1_nd2nz": false,
-                          "UB_SIZE": 196608, "L2_SIZE": 33554432, "L1_SIZE": 524288,
-                          "L0A_SIZE": 65536, "L0B_SIZE": 65536, "L0C_SIZE": 131072,
-                          "CORE_NUM": 40}
-                          })";
-    map<string, string> soc_infos;
-    map<string, string> aicore_spec;
-    map<string, string> intrinsics;
-    GetPlatFormInfos(compile_info_string.c_str(), soc_infos, aicore_spec, intrinsics);
+    uint64_t expectTilingKey = 0;
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, "", expectWorkspaces);
+}
 
-    // platform info
-    fe::PlatFormInfos platform_info;
-    platform_info.Init();
-    // compile info
-    optiling::ReduceNansumCompileInfo compile_info;
+TEST_F(ReduceNansumTiling, test_tiling_fp32_axes_all_keepdim_true)
+{
+    optiling::ReduceNansumCompileInfo compileInfo = {};
+    gert::TilingContextPara tilingContextPara(
+        "ReduceNansum",
+        {
+            {{{2, 3}, {2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{1, 1}, {1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        &compileInfo);
 
-    std::string op_type("ReduceNansum");
-    ASSERT_NE(gert::OpImplRegistry::GetInstance().GetOpImpl(op_type.c_str()), nullptr);
-    auto tiling_func = gert::OpImplRegistry::GetInstance().GetOpImpl(op_type.c_str())->tiling;
-    auto tiling_parse_func = gert::OpImplRegistry::GetInstance().GetOpImpl(op_type.c_str())->tiling_parse;
+    // 设置属性
+    tilingContextPara.attrs.SetAttr("axes", -1);
+    tilingContextPara.attrs.SetAttr("keepdims", 1);
 
-    // tilingParseFunc simulate
-    auto kernel_holder =
-        gert::KernelRunContextFaker()
-            .KernelIONum(2, 1)
-            .Inputs({const_cast<char*>(compile_info_string.c_str()), reinterpret_cast<void*>(&platform_info)})
-            .Outputs({&compile_info})
-            .Build();
+    uint64_t expectTilingKey = 0;
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, "", expectWorkspaces);
+}
 
-    ASSERT_TRUE(kernel_holder.GetContext<gert::TilingParseContext>()->GetPlatformInfo()->Init());
-    kernel_holder.GetContext<gert::TilingParseContext>()->GetPlatformInfo()->SetPlatformRes("SoCInfo", soc_infos);
-    kernel_holder.GetContext<gert::TilingParseContext>()->GetPlatformInfo()->SetPlatformRes("AICoreSpec", aicore_spec);
-    kernel_holder.GetContext<gert::TilingParseContext>()->GetPlatformInfo()->SetCoreNumByCoreType("AICore");
-    kernel_holder.GetContext<gert::TilingParseContext>()->GetPlatformInfo()->SetPlatformRes(
-        "AICoreintrinsicDtypeMap", intrinsics);
+TEST_F(ReduceNansumTiling, test_tiling_fp16_axes0_keepdim_true)
+{
+    optiling::ReduceNansumCompileInfo compileInfo = {};
+    gert::TilingContextPara tilingContextPara(
+        "ReduceNansum",
+        {
+            {{{2, 3}, {2, 3}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+        },
+        {
+            {{{1, 3}, {1, 3}}, ge::DT_FLOAT16, ge::FORMAT_ND},
+        },
+        &compileInfo);
 
-    ASSERT_EQ(tiling_parse_func(kernel_holder.GetContext<gert::KernelContext>()), ge::GRAPH_SUCCESS);
+    // 设置属性
+    tilingContextPara.attrs.SetAttr("axes", 0);
+    tilingContextPara.attrs.SetAttr("keepdims", 1);
 
-    // tilingFunc simulate
-    auto param = gert::TilingData::CreateCap(4096);
-    auto workspace_size_holer = gert::ContinuousVector::Create<size_t>(4096);
-    auto ws_size = reinterpret_cast<gert::ContinuousVector*>(workspace_size_holer.get());
-    ASSERT_NE(param, nullptr);
+    uint64_t expectTilingKey = 1;
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, "", expectWorkspaces);
+}
 
-    auto holder = gert::TilingContextFaker()
-                      .NodeIoNum(1, 1)
-                      .IrInstanceNum({1})
-                      .InputShapes({&x_shape})
-                      .OutputShapes({&y_shape})
-                      .CompileInfo(&compile_info)
-                      .PlatformInfo(reinterpret_cast<char*>(&platform_info))
-                      .NodeInputTd(0, ge::DT_FLOAT, ge::FORMAT_ND, ge::FORMAT_ND)
-                      .NodeOutputTd(0, ge::DT_FLOAT, ge::FORMAT_ND, ge::FORMAT_ND)
-                      .TilingData(param.get())
-                      .Workspace(ws_size)
-                      .Build();
+TEST_F(ReduceNansumTiling, test_tiling_bf16_axes1_keepdim_true)
+{
+    optiling::ReduceNansumCompileInfo compileInfo = {};
+    gert::TilingContextPara tilingContextPara(
+        "ReduceNansum",
+        {
+            {{{2, 3}, {2, 3}}, ge::DT_BF16, ge::FORMAT_ND},
+        },
+        {
+            {{{2, 1}, {2, 1}}, ge::DT_BF16, ge::FORMAT_ND},
+        },
+        &compileInfo);
 
-    gert::TilingContext* tiling_context = holder.GetContext<gert::TilingContext>();
-    ASSERT_NE(tiling_context->GetPlatformInfo(), nullptr);
-    holder.GetContext<gert::TilingContext>()->GetPlatformInfo()->SetPlatformRes("SoCInfo", soc_infos);
-    holder.GetContext<gert::TilingContext>()->GetPlatformInfo()->SetPlatformRes("AICoreSpec", aicore_spec);
-    holder.GetContext<gert::TilingContext>()->GetPlatformInfo()->SetCoreNumByCoreType("AICore");
-    holder.GetContext<gert::TilingContext>()->GetPlatformInfo()->SetPlatformRes("AICoreintrinsicDtypeMap", intrinsics);
+    // 设置属性
+    tilingContextPara.attrs.SetAttr("axes", 1);
+    tilingContextPara.attrs.SetAttr("keepdims", 1);
 
-    // workspaces nullptr return failed
-    EXPECT_EQ(tiling_func(tiling_context), ge::GRAPH_SUCCESS);
+    uint64_t expectTilingKey = 2;
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, "", expectWorkspaces);
+}
 
-    auto tiling_key = tiling_context->GetTilingKey();
-    ASSERT_EQ(tiling_key, 0);
+TEST_F(ReduceNansumTiling, test_tiling_fp32_axes0_keepdim_false)
+{
+    optiling::ReduceNansumCompileInfo compileInfo = {};
+    gert::TilingContextPara tilingContextPara(
+        "ReduceNansum",
+        {
+            {{{2, 3}, {2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{3}, {3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        &compileInfo);
+
+    // 设置属性
+    tilingContextPara.attrs.SetAttr("axes", 0);
+    tilingContextPara.attrs.SetAttr("keepdims", 0);
+
+    uint64_t expectTilingKey = 0;
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, "", expectWorkspaces);
+}
+
+TEST_F(ReduceNansumTiling, test_tiling_fp32_axes1_keepdim_false)
+{
+    optiling::ReduceNansumCompileInfo compileInfo = {};
+    gert::TilingContextPara tilingContextPara(
+        "ReduceNansum",
+        {
+            {{{2, 3}, {2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{2}, {2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        &compileInfo);
+
+    // 设置属性
+    tilingContextPara.attrs.SetAttr("axes", 1);
+    tilingContextPara.attrs.SetAttr("keepdims", 0);
+
+    uint64_t expectTilingKey = 0;
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, "", expectWorkspaces);
+}
+
+TEST_F(ReduceNansumTiling, test_tiling_fp32_axes_all_keepdim_false)
+{
+    optiling::ReduceNansumCompileInfo compileInfo = {};
+    gert::TilingContextPara tilingContextPara(
+        "ReduceNansum",
+        {
+            {{{2, 3}, {2, 3}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{1}, {1}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        &compileInfo);
+
+    // 设置属性
+    tilingContextPara.attrs.SetAttr("axes", -1);
+    tilingContextPara.attrs.SetAttr("keepdims", 0);
+
+    uint64_t expectTilingKey = 0;
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, "", expectWorkspaces);
+}
+
+TEST_F(ReduceNansumTiling, test_tiling_fp32_large_shape)
+{
+    optiling::ReduceNansumCompileInfo compileInfo = {};
+    gert::TilingContextPara tilingContextPara(
+        "ReduceNansum",
+        {
+            {{{1024, 1024}, {1024, 1024}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        {
+            {{{1, 1024}, {1, 1024}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        },
+        &compileInfo);
+
+    // 设置属性
+    tilingContextPara.attrs.SetAttr("axes", 0);
+    tilingContextPara.attrs.SetAttr("keepdims", 1);
+
+    uint64_t expectTilingKey = 0;
+    std::vector<size_t> expectWorkspaces = {16777216};
+    ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, "", expectWorkspaces);
 }

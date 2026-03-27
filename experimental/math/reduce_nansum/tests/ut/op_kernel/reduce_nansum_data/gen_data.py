@@ -9,49 +9,71 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------
-
 import sys
 import os
+import re
 import numpy as np
 
 
 def parse_str_to_shape_list(shape_str):
     shape_str = shape_str.strip('(').strip(')')
     shape_list = [int(x) for x in shape_str.split(",")]
-    return np.array(shape_list), shape_list
+    return np.array(shape_list)
 
-def gen_data_and_golden(input_shape_str, axes, keepdims, d_type="float32"):
+
+def gen_data_and_golden(shape_str, d_type="float32", axes=0, keepdims=True):
     d_type_dict = {
         "float32": np.float32,
         "float16": np.float16,
-        "bfloat16_t": np.float32
     }
     np_type = d_type_dict[d_type]
-    input_shape, _ = parse_str_to_shape_list(input_shape_str)
+    shape = parse_str_to_shape_list(shape_str)
+    size = np.prod(shape)
 
-    size = np.prod(input_shape)
+    # 生成包含NaN的随机数据
+    input_self = np.random.uniform(-10, 10, shape).astype(np_type)
 
-    # 生成随机输入数据（范围 -1 到 1）
-    tmp_input_x = np.random.uniform(-1, 1, size).reshape(input_shape).astype(np_type)
+    # 随机设置一些元素为NaN
+    num_nans = max(1, size // 10)  # 约10%的元素为NaN
+    nan_indices = np.random.choice(size, num_nans, replace=False)
+    input_self_flat = input_self.flatten()
+    for idx in nan_indices:
+        input_self_flat[idx] = np.nan
+    input_self = input_self_flat.reshape(shape)
 
-    # 随机注入 NaN 值（约 5% 的位置）
-    num_elements = tmp_input_x.size
-    num_nan = max(1, num_elements // 20)  # 约 5%
-    nan_indices = np.random.choice(num_elements, num_nan, replace=False)
-    tmp_input_x.flat[nan_indices] = np.nan
+    # 计算golden值：将NaN替换为0后进行reduce sum
+    input_no_nan = np.nan_to_num(input_self, nan=0.0, posinf=0.0, neginf=0.0)
 
-    # 使用 np.nansum 计算 Golden 结果（忽略 NaN）
-    tmp_golden = np.nansum(tmp_input_x, axis=axes, keepdims=keepdims)
+    if axes == -1:  # reduce all axes
+        golden = np.sum(input_no_nan)
+        if keepdims:
+            golden = np.array([[golden]])
+        else:
+            golden = np.array([golden])
+    elif axes == 0:
+        golden = np.sum(input_no_nan, axis=axes, keepdims=keepdims)
+    elif axes == 1:
+        golden = np.sum(input_no_nan, axis=axes, keepdims=keepdims)
+    else:
+        raise ValueError(f"Unsupported axes value: {axes}")
 
-    tmp_input_x.tofile(f"{d_type}_input_x.bin")
-    tmp_golden.tofile(f"{d_type}_golden_reduce_nansum.bin")
+    golden = golden.astype(np_type)
 
-    print(f"Generated: {d_type}_input_x.bin, {d_type}_golden_reduce_nansum.bin")
+    input_self.astype(np_type).tofile(f"{d_type}_input_self_reduce_nansum.bin")
+    golden.astype(np_type).tofile(f"{d_type}_golden_reduce_nansum.bin")
+
 
 if __name__ == "__main__":
-    if len(sys.argv) != 5:
-        print("Param num must be 5, actually is ", len(sys.argv))
+    if len(sys.argv) < 3:
+        print("Param num must be at least 3.")
+        print("Usage: python gen_data.py <shape> <dtype> [axes] [keepdims]")
         exit(1)
     # 清理bin文件
     os.system("rm -rf *.bin")
-    gen_data_and_golden(sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4])
+
+    shape_str = sys.argv[1]
+    d_type = sys.argv[2]
+    axes = int(sys.argv[3]) if len(sys.argv) > 3 else 0
+    keepdims = sys.argv[4].lower() == 'true' if len(sys.argv) > 4 else True
+
+    gen_data_and_golden(shape_str, d_type, axes, keepdims)
