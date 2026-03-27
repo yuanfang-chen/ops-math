@@ -23,27 +23,6 @@ extern "C" {
  * @domain aclnn_math
  * 算子功能：对Tensor中的所有元素进行与运算。
 
- *
- * 计算图：
- * ```dot
- * digraph aclnn_all_flow {
- *   rankdir=LR;
- *   graph [fontname="Helvetica"];
- *   node [shape=box, style="rounded", fontname="Helvetica"];
- *   self [shape=oval, label="self"];
- *   dim [shape=oval, label="dim"];
- *   keepdim [shape=oval, label="keepdim"];
- *   contiguous [label="l0::Contiguous"];
- *   reduce_all [label="l0::ReduceAll"];
- *   view_copy [label="l0::ViewCopy"];
- *   out [shape=oval, label="out"];
- *
- *   self -> contiguous -> reduce_all -> view_copy -> out;
- *   dim -> reduce_all;
- *   keepdim -> reduce_all;
- * }
- * ```
- *
  * @param [in] self: 待进行all计算的入参。npu device侧的aclTensor，
  * 数据类型支持BOOL，数据格式支持ND，支持非连续的Tensor。
  * @param [in] dim: 需要压缩的维度，值需要在输入Tensor范围内，支持负数，数据类型支持INT
