@@ -50,19 +50,9 @@ ACLNN_API aclnnStatus aclnnLogSumExpGetWorkspaceSize(
  * @brief aclnnLogSumExp 的第二段接口，用于执行第一段接口生成的计算计划。
  * 功能描述：执行稳定形式 `max + log(sum(exp(x - max)))` 的规约计算。
  * @domain aclnn_math
- * 实现说明：
- * ```mermaid
- * flowchart TD
- *     A[self / dim / keepDim / out] --> B[参数校验: 空指针、dtype、format、shape]
- *     B --> C{self 是否为空 Tensor}
- *     C -->|是| D[Fill(-INF) 并 ViewCopy 到 out]
- *     C -->|否| E[l0op::Contiguous(self)]
- *     E --> F[l0op::ReduceLogSumExp]
- *     F --> G[CheckShapeAndScalarSame]
- *     G --> H[l0op::ViewCopy(result, out)]
- *     H --> I[CommonOpExecutorRun]
- *     D --> I
- * ```
+ * 实现说明：先完成参数校验；空 Tensor 场景直接填充 `-INF` 并回写输出；
+ * 非空场景先执行 `l0op::Contiguous(self)`，再调用 `l0op::ReduceLogSumExp`，
+ * 最后经 `ViewCopy` 与 `CommonOpExecutorRun` 完成执行。
  * @param [in] workspace
  * 在 NPU device 侧申请的 workspace 首地址。
  * @param [in] workspaceSize
