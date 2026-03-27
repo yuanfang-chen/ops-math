@@ -40,6 +40,59 @@
 - fast path / generic path 选择
 - block dim 与 tile 参数
 
+### 2.3 TBE 算子实现描述
+
+当前内置 `ReduceAll` 的参考路径为：
+
+- 动态 TBE：
+  - `/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/impl/ops_legacy/dynamic/reduce_all.py`
+- 内置 Ascend C：
+  - `/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/impl/ops_legacy/ascendc/reduce_all/reduce_all.cpp`
+- 算子原型：
+  - `/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_proto/inc/reduce_ops.h`
+- 算子信息库：
+  - `/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/config/ascend910b/aic-ascend910b-ops-info-legacy.json`
+
+从 `dynamic/reduce_all.py` 可以看出，TBE 的核心语义为：
+
+1. 规范化 `axes`，支持空轴、负维和动态输入。
+2. 将 `bool` 输入按 `int8` 口径接入。
+3. 先将输入转成 `float16`。
+4. 对输入做 `abs`。
+5. 在指定轴上执行 `reduce_min`。
+6. 将结果回写为原始 dtype。
+
+这种实现等价于逻辑“全为真”判定：
+
+- 只要规约范围内存在 `0/False`，`reduce_min(abs(x))` 就会得到 `0`
+- 只有所有元素都为真时，结果才保持为 `1`
+
+因此 TBE 的数学本质虽然是逻辑与，但在实现上落成了“类型转换 + 绝对值 + 最小值归约”。
+
+### 2.4 TBE 算子实现流程图
+
+```text
+输入 x / axes / keep_dims
+         |
+         v
+规范化 axes
+         |
+         v
+bool/int8 输入转为 float16
+         |
+         v
+对输入执行 abs
+         |
+         v
+沿 axes 执行 reduce_min
+         |
+         v
+结果 cast 回输出 dtype
+         |
+         v
+输出 y
+```
+
 ## 3. Host 侧设计
 
 ## 3.1 元信息构建
