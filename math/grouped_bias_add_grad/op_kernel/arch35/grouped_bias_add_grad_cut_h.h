@@ -30,7 +30,7 @@ class GroupedBiasAddGradSplitH
 {
 using PromoteDataT = float;                                             // DataType in compute
 
-constexpr static int64_t BLOCK_BYTE = 128;                              // Processed block: 128B
+constexpr static int64_t BLOCK_BYTE = 256;                              // Processed block: 128B
 constexpr static uint64_t ALIGN_BYTE = 32;
 constexpr static int64_t BLOCK_SIZE = BLOCK_BYTE / sizeof(T);           // Processed block length: 128B
 constexpr static uint64_t BLOCK_UB_SIZE = ALIGN_BYTE / sizeof(T);       // Aligned block length
