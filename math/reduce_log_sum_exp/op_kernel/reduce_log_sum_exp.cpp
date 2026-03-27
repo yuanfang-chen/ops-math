@@ -468,6 +468,9 @@ public:
       pipe_.InitBuffer(work_buf_, work_elems_ * sizeof(float));
     }
     if (is_last_axis || is_inner_axis) {
+      if (is_inner_axis) {
+        pipe_.InitBuffer(max_buf_, tile_elems_ * sizeof(float));
+      }
       pipe_.InitBuffer(sum_buf_, tile_elems_ * sizeof(float));
       pipe_.InitBuffer(tmp_buf_, tile_elems_ * sizeof(float));
       pipe_.InitBuffer(out_buf_, tile_elems_ * sizeof(T));
@@ -629,8 +632,10 @@ public:
           out_local.SetValue(local_idx, x_gm_.GetValue(gm_offset));
           continue;
         }
-        const float row_sum = ComputeContiguousRangeExpSum(gm_offset, row_elems);
-        out_local.SetValue(local_idx, FromFloat<T>(ApplyLnScalar(row_sum)));
+        float current_max = NegInfinity();
+        float current_sum = 0.0f;
+        AccumulateStableContiguousRange(gm_offset, row_elems, current_max, current_sum);
+        out_local.SetValue(local_idx, FinalizeStableLogSumExp<T>(current_max, current_sum));
       }
       AscendC::PipeBarrier<PIPE_ALL>();
 
@@ -928,6 +933,7 @@ private:
     }
 
     AscendC::LocalTensor<T> in_local = in_buf_.Get<T>(tile_elems_);
+    AscendC::LocalTensor<float> max_local = max_buf_.Get<float>(tile_elems_);
     AscendC::LocalTensor<float> sum_local = sum_buf_.Get<float>(tile_elems_);
     AscendC::LocalTensor<float> tmp_local = tmp_buf_.Get<float>(tile_elems_);
 
@@ -946,19 +952,43 @@ private:
       return;
     }
 
+    for (uint64_t reduce_idx = 0U; reduce_idx < tiling_data_->reduce_count; ++reduce_idx) {
+      const uint64_t input_offset = first_offset + reduce_idx * tiling_data_->inner_size;
+      const uint32_t aligned_elems = LoadContiguousTile(in_local, input_offset, elem_count);
+      ConvertTileToFloat(tmp_local, in_local, aligned_elems);
+      if (reduce_idx == 0U) {
+        AscendC::DataCopy(max_local, tmp_local, aligned_elems);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        continue;
+      }
+      AscendC::Max(max_local, max_local, tmp_local, elem_count);
+      AscendC::PipeBarrier<PIPE_V>();
+    }
+
     AscendC::Duplicate(sum_local, 0.0f, elem_count);
     AscendC::PipeBarrier<PIPE_V>();
     for (uint64_t reduce_idx = 0U; reduce_idx < tiling_data_->reduce_count; ++reduce_idx) {
       const uint64_t input_offset = first_offset + reduce_idx * tiling_data_->inner_size;
       const uint32_t aligned_elems = LoadContiguousTile(in_local, input_offset, elem_count);
       ConvertTileToFloat(tmp_local, in_local, aligned_elems);
+      AscendC::Sub(tmp_local, tmp_local, max_local, elem_count);
+      AscendC::PipeBarrier<PIPE_V>();
       AscendC::Exp(tmp_local, tmp_local, elem_count);
+      AscendC::PipeBarrier<PIPE_V>();
       AscendC::Add(sum_local, sum_local, tmp_local, elem_count);
       AscendC::PipeBarrier<PIPE_V>();
     }
 
     AscendC::Ln(sum_local, sum_local, elem_count);
     AscendC::PipeBarrier<PIPE_V>();
+    AscendC::Add(sum_local, sum_local, max_local, elem_count);
+    AscendC::PipeBarrier<PIPE_V>();
+    for (uint32_t idx = 0U; idx < elem_count; ++idx) {
+      if (max_local.GetValue(idx) == NegInfinity()) {
+        sum_local.SetValue(idx, NegInfinity());
+      }
+    }
+    AscendC::PipeBarrier<PIPE_ALL>();
     StoreOutputTile(sum_local, out_offset, elem_count);
   }
 

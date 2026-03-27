@@ -296,7 +296,7 @@ static ge::graphStatus Tiling4ReduceLogSumExp(gert::TilingContext* context)
     if (taskCount < static_cast<uint64_t>(blockDim)) {
         blockDim = static_cast<uint32_t>(taskCount);
     }
-    if (modeKey == kReduceLogSumExpModeAllReduce || modeKey == kReduceLogSumExpModeGeneric) {
+    if (modeKey == kReduceLogSumExpModeAllReduce) {
         blockDim = 1U;
     } else if (modeKey == kReduceLogSumExpModeConsecutive && innerSize > 1U && reduceCount > 1U &&
                outputCount <= 512U) {
