@@ -13,7 +13,6 @@
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn/aclnn_base.h"
-#include "common/op_api_def.h"
 #include "aclnn_kernels/common/op_error_check.h"
 #include "opdev/common_types.h"
 #include "opdev/data_type_utils.h"
@@ -23,7 +22,8 @@
 #include "opdev/op_log.h"
 #include "opdev/platform.h"
 #include "opdev/tensor_view_utils.h"
-#include "common/level2_base.h"
+#include "common/inc/op_api/op_api_def.h"
+#include "common/inc/op_api/level2_base.h"
 
 using namespace op;
 #ifdef __cplusplus
@@ -59,9 +59,8 @@ static bool CheckDtypeValid(const aclTensor* input, const aclTensor* out)
 {
     // 获取芯片类型，判断芯片是否为Ascend910B
     bool isAscend910BSocVersion =
-        (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-         GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
-         GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950);
+        (GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_2201 ||
+         GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_3510);
     const std::initializer_list<op::DataType> CURRENT_INPUT_DTYPE_SUPPORT_LIST =
         isAscend910BSocVersion ? ASCEND910B_INPUT_DTYPE_SUPPORT_LIST : ASCEND910_INPUT_DTYPE_SUPPORT_LIST;
     const std::initializer_list<op::DataType> CURRENT_OUTPUT_DTYPE_SUPPORT_LIST =
