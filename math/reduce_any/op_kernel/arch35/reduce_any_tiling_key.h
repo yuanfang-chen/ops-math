@@ -1,25 +1,11 @@
-/**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+#ifndef REDUCE_ANY_ARCH35_TILING_KEY_H
+#define REDUCE_ANY_ARCH35_TILING_KEY_H
 
 /*!
- * \file reduce_any_tiling_key.h
- * \brief reduce_any tiling key
+ * 面向 `SampleCode/ops-math/math/reduce_any/op_kernel/arch35` 的迁移占位头文件。
+ *
+ * 当前独立工程的路径选择信息由 `ReduceAnyTilingData` 里的 `path_id` 直接表达，
+ * 暂未拆分为 `ops-math` 中更细的 arch35 tiling key 声明。
  */
-
-#ifndef _REDUCE_ANY_TILING_KEY_H_
-#define _REDUCE_ANY_TILING_KEY_H_
-
-#include "atvoss/reduce/reduce_tiling_key_decl.h"
-#include "atvoss/reduce/reduce_tiling_key_decl_non_contiguous.h"
-#include "atvoss/reduce/reduce_tiling_key_sel_non_contiguous.h"
-
-ASCENDC_TPL_ARGS_DECL(ReduceAny, REDUCE_TPL_KEY_DECL_NON_CONTIGUOUS());
 
 #endif
