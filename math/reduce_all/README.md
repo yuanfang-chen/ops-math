@@ -2,91 +2,71 @@
 
 ## 产品支持情况
 
-| 产品                                                         | 是否支持 |
-| :----------------------------------------------------------- | :------: |
-| <term>Ascend 950PR/Ascend 950DT</term>                           |    √     |
-| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
-| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
-| <term>Atlas 200I/500 A2 推理产品</term>                      |    √     |
-| <term>Atlas 推理系列产品 </term>                             |    √     |
-| <term>Atlas 训练系列产品</term>                              |    √     |
+当前实现的自验证环境如下：
+
+| 项目 | 情况 |
+| --- | --- |
+| NPU | Ascend 910B3 |
+| CANN | 8.5.1 |
+| 目标提交目录 | `SampleCode/ops-math/math/reduce_all` |
 
 ## 功能说明
 
-- 接口功能：对于给定维度`dim`中的每一维，如果输入Tensor中该维度对应的所有元素计算为True，则返回True，否则返回False。如果`keepdim`为True，则输出Tensor的维度与输入相同，否则，`dim`维将会被压缩，导致输出Tensor减少`len(dim)`个维度。
-- 例如，输入Tensor的shape是：$(A\times B \times C \times D)$，`dim`值为[0, 2]，如果`keepdim`为False，则输出Tensor的shape是：$(B \times D)$，输出Tensor比输入少两维，如果`keepdim`为True，则输出Tensor的shape是：$(1 \times B \times 1 \times D)$，输出Tensor的维度与输入相同。
+- 算子功能：对布尔输入 Tensor 在指定 `dim` 上执行逻辑与归约。
+- 计算语义：仅当归约范围内所有元素都为 `True` 时输出 `True`，否则输出 `False`。
+- 当 `keepdim=false` 时，被归约维度从输出 shape 中移除。
+- 当 `keepdim=true` 时，被归约维度在输出中保留为 `1`。
+- 当 `dim=[]` 时，当前实现走 copy path，输出与输入保持一致。
 
 ## 参数说明
 
- <table style="undefined;table-layout: fixed; width: 1499px"><colgroup>
-    <col style="width: 153px">
-    <col style="width: 120px">
-    <col style="width: 269px">
-    <col style="width: 283px">
-    <col style="width: 119px">
-    </colgroup>
-    <thead>
-      <tr>
-        <th>参数名</th>
-        <th>输入/输出</th>
-        <th>描述</th>
-        <th>数据类型</th>
-        <th>数据格式</th>
-      </tr></thead>
-    <tbody>
-      <tr>
-        <td>self</td>
-        <td>输入</td>
-        <td>输入tenor。</td>
-        <td>BOOL、UINT8、INT8、INT16、INT32、INT64、FLOAT、FLOAT16、BFLOAT16、DOUBLE</td>
-        <td>ND</td>
-      </tr>
-      <tr>
-        <td>dim</td>
-        <td>输入</td>
-        <td>需要reduce的维度。</td>
-        <td>INT</td>
-        <td>-</td>
-      </tr>
-      <tr>
-        <td>keepdim</td>
-        <td>输入</td>
-        <td>reduce轴的维度是否保留。</td>
-        <td>BOOL</td>
-        <td>-</td>
-      </tr>
-      <tr>
-        <td>out</td>
-        <td>输出</td>
-        <td>输出tensor。</td>
-        <td>BOOL、UINT8</td>
-        <td>ND</td>
-      </tr>
-      <tr>
-        <td>workspaceSize</td>
-        <td>输出</td>
-        <td>返回需要在Device侧申请的workspace大小。</td>
-        <td>-</td>
-        <td>-</td>
-      </tr>
-      <tr>
-        <td>executor</td>
-        <td>输出</td>
-        <td>返回op执行器，包含了算子计算流程。</td>
-        <td>-</td>
-        <td>-</td>
-      </tr>
-    </tbody>
-    </table>
+| 参数名 | 输入/输出/属性 | 描述 | 当前实现类型 | 数据格式 |
+| --- | --- | --- | --- | --- |
+| `self` | 输入 | 待归约输入 Tensor | `BOOL` | `ND` |
+| `dim` | 输入 | 归约轴张量 | `INT32`、`INT64` | `ND` |
+| `keepdim` | 属性 | 是否保留归约维度 | `BOOL` | - |
+| `out` | 输出 | 归约结果 Tensor | `BOOL` | `ND` |
 
-- <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>、<term>Atlas 200I/500 A2 推理产品</term>：不支持BFLOAT16数据类型。
+## 当前约束
 
-## 约束说明
+- 当前提交面按 `BOOL + ND` 进行实现与验证。
+- `dim` 支持 `int32/int64` 和负轴；host 侧会做归一化、越界检查和重复轴检查，重复轴直接报错。
+- 当前 host/kernel 的最大 rank 为 `25`。
+- 连续归约场景优先走 fast path；非连续或运行时轴场景回退到 generic path。
+- 当前不扩展 `ReduceAllD` 等其它变体。
 
-无
+## 目录结构
+
+- `op_host/`：算子定义、InferShape、tiling。
+- `op_host/arch35/`：`arch35` 目录下的 tiling 入口。
+- `op_host/config/ascend950/`：提交面所需的二进制配置描述。
+- `op_kernel/`：Ascend C kernel 入口与 tiling 数据。
+- `op_kernel/arch35/`：架构相关 kernel 辅助头文件。
+- `op_api/`：`l0op::ReduceAll` 与 `aclnnAll` 接口。
+- `op_graph/`：图模式原型声明。
+- `docs/`：接口文档与设计文档。
+- `examples/`：`aclnn` 调用样例。
+- `tests/`：提交面保留的 `ut/st` 测试。
 
 ## 调用说明
 
-| 调用方式   | 样例代码                                                                         | 说明                                               |
-| ---------------- |------------------------------------------------------------------------------|--------------------------------------------------|
-| aclnn接口  | [test_aclnn_all.cpp](examples/test_aclnn_all.cpp) | 通过[aclnnAll](docs/aclnnAll.md)接口方式调用ReduceAll算子。 |
+| 调用方式 | 调用样例 | 说明 |
+| --- | --- | --- |
+| `aclnn` 调用 | [test_aclnn_all.cpp](examples/test_aclnn_all.cpp) | 通过 [aclnnAll.md](docs/aclnnAll.md) 中的接口调用 `ReduceAll`。 |
+
+## 构建与测试
+
+当前目录作为 `ops-math` 仓中的 `math/reduce_all` 子目录提交，构建与测试由仓库根目录统一驱动。本目录保留 `examples/`、`docs/` 和 `tests/`，用于接口说明、调用样例与提交面回归。
+
+## 当前状态
+
+- 本地独立工程已完成构建、安装和 `RUN_E2E=1` 端到端验证。
+- 图模式固定样例 `7` 组已通过。
+- 可比性能样本中，`custom/TBE` 比值摘要为：平均 `0.536`、`p90` `0.844`、最差 `0.861`。
+- 当前重点已经转为 `ops-math` 提交面结构与文档收口。
+
+## 贡献说明
+
+| 贡献者 | 贡献方 | 贡献算子 | 贡献时间 | 贡献内容 |
+| --- | --- | --- | --- | --- |
+| KaranocaVe | 个人开发者 | ReduceAll | 2026/03/27 | ReduceAll 提交面整理、验证与文档补充 |

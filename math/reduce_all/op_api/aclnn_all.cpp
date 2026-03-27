@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -32,6 +32,10 @@
 using namespace op;
 using std::bitset;
 
+namespace {
+constexpr size_t kDimBitsLen = 64;
+}
+
 static const aclIntArray* getAllDims(const aclTensor* self, aclOpExecutor* executor)
 {
     auto input_shape = self->GetViewShape();
@@ -43,12 +47,12 @@ static const aclIntArray* getAllDims(const aclTensor* self, aclOpExecutor* execu
     return executor->AllocIntArray(dims.data(), input_dim_num);
 }
 
-static const std::initializer_list<DataType> Ascend910_self_dtype_support_list = {
+static const std::initializer_list<DataType> ascend910SelfDtypeSupportList = {
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_UINT8,
     op::DataType::DT_INT8,  op::DataType::DT_INT16,   op::DataType::DT_INT32,
     op::DataType::DT_INT64, op::DataType::DT_BOOL,    op::DataType::DT_DOUBLE};
 
-static const std::initializer_list<DataType> Ascend910B_self_dtype_support_list = {
+static const std::initializer_list<DataType> ascend910BSelfDtypeSupportList = {
     op::DataType::DT_FLOAT,  op::DataType::DT_FLOAT16, op::DataType::DT_UINT8, op::DataType::DT_INT8,
     op::DataType::DT_INT16,  op::DataType::DT_INT32,   op::DataType::DT_INT64, op::DataType::DT_BOOL,
     op::DataType::DT_DOUBLE, op::DataType::DT_BF16};
@@ -57,9 +61,9 @@ static const std::initializer_list<DataType>& GetSelfDtypeSupportList()
 {
     if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
         GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 || IsRegBase()) {
-        return Ascend910B_self_dtype_support_list;
+        return ascend910BSelfDtypeSupportList;
     }
-    return Ascend910_self_dtype_support_list;
+    return ascend910SelfDtypeSupportList;
 }
 
 static const std::initializer_list<DataType> out_dtype_support_list = {op::DataType::DT_UINT8, op::DataType::DT_BOOL};
@@ -84,9 +88,9 @@ int64_t make_wrap_dim(int64_t dim, int64_t dim_post_expr)
     return dim;
 }
 
-static bitset<DIM_BITS_LEN> make_dim_mask(const op::FVector<int64_t, op::MAX_DIM_NUM>& dims, int64_t ndim)
+static bitset<kDimBitsLen> make_dim_mask(const op::FVector<int64_t, op::MAX_DIM_NUM>& dims, int64_t ndim)
 {
-    bitset<DIM_BITS_LEN> mask = bitset<DIM_BITS_LEN>();
+    bitset<kDimBitsLen> mask = bitset<kDimBitsLen>();
     if (dims.empty()) {
         mask.flip();
     } else {
@@ -102,7 +106,7 @@ static op::FVector<int64_t, op::MAX_DIM_NUM> reduce_ops_npu_output_size(
 {
     auto self_shape = self->GetViewShape();
     int64_t ndim = self->GetViewShape().GetDimNum();
-    bitset<DIM_BITS_LEN> mask = make_dim_mask(dim, ndim);
+    bitset<kDimBitsLen> mask = make_dim_mask(dim, ndim);
     op::FVector<int64_t, op::MAX_DIM_NUM> shape;
     for (size_t i = 0; i < self_shape.GetDimNum(); i++) {
         shape.push_back(self_shape.GetDim(i));
@@ -203,7 +207,7 @@ static bool CheckDim(const aclTensor* self, const aclIntArray* dim)
     if (input_dim_num == 0) {
         input_dim_num = 1;
     }
-    bitset<DIM_BITS_LEN> dimMask = bitset<DIM_BITS_LEN>();
+    bitset<kDimBitsLen> dimMask = bitset<kDimBitsLen>();
     for (size_t idx = 0; idx < dim->Size(); idx++) {
         if ((*dim)[idx] < -(input_dim_num) || (*dim)[idx] >= input_dim_num) {
             OP_LOGE(
