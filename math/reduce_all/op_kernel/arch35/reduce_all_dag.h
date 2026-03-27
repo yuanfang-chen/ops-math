@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -25,12 +25,12 @@
 namespace ReduceAll
 {
 using namespace Ops::Base;
-template <typename T, typename PromteT>
+template <typename T, typename PromoteT>
 struct ReduceAllDag {
     using OpCopyIn0 = Bind<Vec::CopyIn<T>, Placeholder::In0<T>>;
-    using Cast0 = Bind<Vec::Cast<PromteT, T, 0>, OpCopyIn0>;
-    using ReduceOp0 = Bind<Vec::ReduceAllOp<PromteT>, Cast0>;
-    using Cast1 = Bind<Vec::Cast<T, PromteT, 1>, ReduceOp0>;
+    using Cast0 = Bind<Vec::Cast<PromoteT, T, 0>, OpCopyIn0>;
+    using ReduceOp0 = Bind<Vec::ReduceAllOp<PromoteT>, Cast0>;
+    using Cast1 = Bind<Vec::Cast<T, PromoteT, 1>, ReduceOp0>;
     using OpCopyOut = Bind<Vec::CopyOut<T>, Placeholder::Out0<T>, Cast1>;
     using Outputs = Elems<OpCopyOut>;
     using MemCfg = MemOptCfg<MemLevel::LEVEL_2>;
