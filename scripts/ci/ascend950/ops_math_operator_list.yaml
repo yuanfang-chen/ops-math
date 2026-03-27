@@ -36,6 +36,7 @@ operator_group_1:
   - cdist
   - ceil
   - cholesky
+  - complex
   - cos
   - cumsum
   - cummin
