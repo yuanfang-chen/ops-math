@@ -33,7 +33,7 @@ protected:
     }
 
     template <typename T>
-    inline T AlignBlockSize(T size)
+    inline T CeilAlignBlockSize(T size)
     {
         return (size + 31) / 32 * 32;
     }
@@ -72,11 +72,12 @@ protected:
         int dSize, B2SNDSmallCTilingData* data, const std::set<size_t>& inner, const std::set<size_t>& outter,
         uint32_t cutAxisFactor, uint32_t otherSideFactor)
     {
+        // 计算内轴，要Block对齐
         uint64_t needBufSize = dSize * cutAxisFactor;
         for (auto i : inner) {
             needBufSize *= data->croppedInShape[i];
         }
-        needBufSize = AlignBlockSize(needBufSize);
+        needBufSize = CeilAlignBlockSize(needBufSize);
         // UB外轴
         needBufSize *= (data->inUbAxis == data->outUbAxis) ? 1 : otherSideFactor;
         for (auto i : outter) {
@@ -126,8 +127,12 @@ protected:
         // 切分轴单独处理，剔除
         xInner.erase(data->inUbAxis);
         xInner.erase(data->outUbAxis);
+        xOutter.erase(data->inUbAxis);
+        xOutter.erase(data->outUbAxis);
         yInner.erase(data->inUbAxis);
         yInner.erase(data->outUbAxis);
+        yOutter.erase(data->inUbAxis);
+        yOutter.erase(data->outUbAxis);
 
         int dSize = ge::GetSizeByDataType(dataType);
         // 计算输入需要bufsize
@@ -336,10 +341,10 @@ TEST_F(BatchToSpaceNDTilingSmallCTest, BatchToSpaceNDTilingSmallCTest_cut_diff)
     EXPECT_EQ(data->coreNum, 63);
     EXPECT_EQ(data->inUbAxis, 3);
     EXPECT_EQ(data->outUbAxis, 0);
-    EXPECT_EQ(data->inUbFactor, 3);
+    EXPECT_EQ(data->inUbFactor, 4);
     EXPECT_EQ(data->outUbFactor, 1);
-    EXPECT_EQ(data->ubTotalCount, 1000);
-    EXPECT_EQ(data->ubPerCount, 16);
+    EXPECT_EQ(data->ubTotalCount, 750);
+    EXPECT_EQ(data->ubPerCount, 12);
     EXPECT_EQ(tilingInfo.blockNum, 63);
     CheckBuffSize(data, blockShapeValues.size(), dataType);
 }
@@ -382,7 +387,7 @@ TEST_F(BatchToSpaceNDTilingSmallCTest, BatchToSpaceNDTilingSmallCTest_cut_n)
     CheckBuffSize(data, blockShapeValues.size(), dataType);
 }
 
-TEST_F(BatchToSpaceNDTilingSmallCTest, BatchToSpaceNDTilingSmallCTest_cut_n_bs0)
+TEST_F(BatchToSpaceNDTilingSmallCTest, BatchToSpaceNDTilingSmallCTest_cut_xs0_bs0)
 {
     auto dataType = ge::DT_INT64;
     std::vector<int32_t> blockShapeValues = {25, 8};
@@ -409,13 +414,13 @@ TEST_F(BatchToSpaceNDTilingSmallCTest, BatchToSpaceNDTilingSmallCTest_cut_n_bs0)
     EXPECT_THAT(Shape2Vec(data->oriInShape, 6), ElementsAreArray({25, 8, 29, 54, 68, 10}));
     EXPECT_THAT(Shape2Vec(data->croppedInShape, 6), ElementsAreArray({25, 8, 29, 3, 68, 10}));
     EXPECT_THAT(Shape2Vec(*data->crops, 4), ElementsAreArray(cropsValues));
-    EXPECT_EQ(data->coreNum, 29);
-    EXPECT_EQ(data->inUbAxis, 2);
-    EXPECT_EQ(data->outUbAxis, 2);
-    EXPECT_EQ(data->inUbFactor, 2);
-    EXPECT_EQ(data->outUbFactor, 2);
-    EXPECT_EQ(data->ubTotalCount, 29);
-    EXPECT_EQ(data->ubPerCount, 1);
-    EXPECT_EQ(tilingInfo.blockNum, 29);
+    EXPECT_EQ(data->coreNum, 64);
+    EXPECT_EQ(data->inUbAxis, 3);
+    EXPECT_EQ(data->outUbAxis, 0);
+    EXPECT_EQ(data->inUbFactor, 1);
+    EXPECT_EQ(data->outUbFactor, 1);
+    EXPECT_EQ(data->ubTotalCount, 2175);
+    EXPECT_EQ(data->ubPerCount, 34);
+    EXPECT_EQ(tilingInfo.blockNum, 64);
     CheckBuffSize(data, blockShapeValues.size(), dataType);
 }
