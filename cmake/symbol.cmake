@@ -188,7 +188,7 @@ function(gen_opgraph_symbol)
  	    ${OPGRAPH_NAME} 
  	    PRIVATE 
  	    ${ASCEND_GRAPH_CONF_DST}/ops_proto_math.cpp 
- 	  )
+ 	    )
  	       
     target_link_libraries(
       ${OPGRAPH_NAME}
