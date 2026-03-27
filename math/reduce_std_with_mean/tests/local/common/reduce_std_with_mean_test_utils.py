@@ -420,6 +420,13 @@ def resolve_profile_cases(value: str | None = None) -> list[ReduceStdWithMeanCas
     return selected
 
 
+def builtin_graph_is_supported(case: ReduceStdWithMeanCase) -> bool:
+    dims = canonicalize_dims(len(case.shape), list(case.dim))
+    if not case.unbiased:
+        return True
+    return reduce_elements(case.shape, dims) > case.correction
+
+
 def measure_callable(fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor], x: torch.Tensor, mean: torch.Tensor, warmup: int, iters: int) -> tuple[torch.Tensor, float]:
     with torch.no_grad():
         result = None
@@ -595,15 +602,19 @@ def run_graph_correctness(case: ReduceStdWithMeanCase) -> tuple[torch.Tensor, to
         case.correction,
     )
     custom_runner = build_graph_runner(case, "custom")
-    builtin_runner = build_graph_runner(case, "builtin")
     with torch.no_grad():
         custom_out = custom_runner(x_npu, mean_npu)
-        builtin_out = builtin_runner(x_npu, mean_npu)
         torch_npu.npu.synchronize()
     custom_cpu = custom_out.cpu()
-    builtin_cpu = builtin_out.cpu()
     if not verify_result(custom_cpu, golden, case.dtype, f"{case.name} graph custom vs CPU参考"):
         raise RuntimeError(f"{case.name} graph custom 正确性失败")
+    if not builtin_graph_is_supported(case):
+        return golden, custom_out, None
+    builtin_runner = build_graph_runner(case, "builtin")
+    with torch.no_grad():
+        builtin_out = builtin_runner(x_npu, mean_npu)
+        torch_npu.npu.synchronize()
+    builtin_cpu = builtin_out.cpu()
     if not verify_result(builtin_cpu, golden, case.dtype, f"{case.name} graph builtin vs CPU参考"):
         raise RuntimeError(f"{case.name} graph builtin 正确性失败")
     if not verify_result(custom_cpu, builtin_cpu, case.dtype, f"{case.name} graph custom vs builtin"):

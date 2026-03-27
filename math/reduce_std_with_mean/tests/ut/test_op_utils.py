@@ -16,6 +16,8 @@ from common.reduce_std_with_mean_test_utils import (
     CASE_LIST,
     DEFAULT_GRAPH_CASES,
     DEFAULT_PROFILE_CASES,
+    CASE_MAP,
+    builtin_graph_is_supported,
     canonicalize_dims,
     random_dynamic_cases,
     resolve_call_modes,
@@ -56,6 +58,11 @@ class TestReduceStdWithMeanOpUtils(unittest.TestCase):
         self.assertGreaterEqual(len(DEFAULT_PROFILE_CASES), 12)
         self.assertIn("case20", DEFAULT_PROFILE_CASES)
         self.assertIn("case24", DEFAULT_PROFILE_CASES)
+
+    def test_builtin_graph_support_detection_handles_reduce_equals_correction(self):
+        self.assertFalse(builtin_graph_is_supported(CASE_MAP["case13"]))
+        self.assertTrue(builtin_graph_is_supported(CASE_MAP["case20"]))
+        self.assertTrue(builtin_graph_is_supported(CASE_MAP["case24"]))
 
 
 if __name__ == "__main__":

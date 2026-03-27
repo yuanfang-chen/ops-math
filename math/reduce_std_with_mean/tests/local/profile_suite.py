@@ -21,6 +21,7 @@ from common.reduce_std_with_mean_test_utils import (
     build_graph_runner,
     measure_callable,
     resolve_profile_cases,
+    builtin_graph_is_supported,
     write_csv,
     write_markdown_summary,
 )
@@ -61,24 +62,30 @@ def main() -> None:
             )
 
         custom_graph_runner = build_graph_runner(case, "custom")
-        builtin_graph_runner = build_graph_runner(case, "builtin")
         iters = int(iters_override or case.profile_iters)
 
         custom_eager_out, custom_eager_us = measure_callable(eager_runner, x_npu, mean_npu, warmup, iters)
         custom_graph_out, custom_graph_us = measure_callable(custom_graph_runner, x_npu, mean_npu, warmup, iters)
-        builtin_graph_out, builtin_graph_us = measure_callable(builtin_graph_runner, x_npu, mean_npu, warmup, iters)
+        builtin_supported = builtin_graph_is_supported(case)
+        if builtin_supported:
+            builtin_graph_runner = build_graph_runner(case, "builtin")
+            builtin_graph_out, builtin_graph_us = measure_callable(builtin_graph_runner, x_npu, mean_npu, warmup, iters)
+        else:
+            builtin_graph_out = None
+            builtin_graph_us = float("nan")
         torch_npu.npu.synchronize()
 
         if not verify_result(custom_eager_out.cpu(), golden, case.dtype, f"{case.name} eager vs CPU参考"):
             raise RuntimeError(f"{case.name} eager 正确性失败")
         if not verify_result(custom_graph_out.cpu(), golden, case.dtype, f"{case.name} graph custom vs CPU参考"):
             raise RuntimeError(f"{case.name} custom graph 正确性失败")
-        if not verify_result(builtin_graph_out.cpu(), golden, case.dtype, f"{case.name} graph builtin vs CPU参考"):
-            raise RuntimeError(f"{case.name} builtin graph 正确性失败")
-        if not verify_result(custom_graph_out.cpu(), builtin_graph_out.cpu(), case.dtype, f"{case.name} graph custom vs builtin"):
-            raise RuntimeError(f"{case.name} custom/builtin graph 不一致")
+        if builtin_supported:
+            if not verify_result(builtin_graph_out.cpu(), golden, case.dtype, f"{case.name} graph builtin vs CPU参考"):
+                raise RuntimeError(f"{case.name} builtin graph 正确性失败")
+            if not verify_result(custom_graph_out.cpu(), builtin_graph_out.cpu(), case.dtype, f"{case.name} graph custom vs builtin"):
+                raise RuntimeError(f"{case.name} custom/builtin graph 不一致")
 
-        ratio = custom_graph_us / builtin_graph_us if builtin_graph_us > 0.0 else 0.0
+        ratio = custom_graph_us / builtin_graph_us if builtin_supported and builtin_graph_us > 0.0 else float("nan")
         rows.append(
             {
                 "case": case.name,
@@ -97,11 +104,18 @@ def main() -> None:
                 "target_ratio": 1.0526315789,
             }
         )
-        print(
-            f"{case.name}: eager={custom_eager_us:.3f}us, "
-            f"custom_graph={custom_graph_us:.3f}us, builtin_graph={builtin_graph_us:.3f}us, "
-            f"custom/builtin={ratio:.4f}"
-        )
+        if builtin_supported:
+            print(
+                f"{case.name}: eager={custom_eager_us:.3f}us, "
+                f"custom_graph={custom_graph_us:.3f}us, builtin_graph={builtin_graph_us:.3f}us, "
+                f"custom/builtin={ratio:.4f}"
+            )
+        else:
+            print(
+                f"{case.name}: eager={custom_eager_us:.3f}us, "
+                f"custom_graph={custom_graph_us:.3f}us, builtin_graph=skip, "
+                f"custom/builtin=skip"
+            )
 
     csv_path = LOG_DIR / "profile_compare.csv"
     md_path = LOG_DIR / "profile_compare.md"
