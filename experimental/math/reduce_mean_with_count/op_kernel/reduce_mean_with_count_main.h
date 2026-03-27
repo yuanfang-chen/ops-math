@@ -40,13 +40,6 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::Init(
     yGM.SetGlobalBuffer((__gm__ T*)y);
     workGlobalMemory.SetGlobalBuffer((__gm__ DTYPE*)workspace);
 
-    if(AscendC::GetBlockIdx()==0) {
-        AscendC::Fill<T>(yGM, tilingData->ylen, 0);
-        AscendC::TEventID eventIdMTE3ToMTE2 = GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE3_MTE2);
-        AscendC::SetFlag<AscendC::HardEvent::MTE3_MTE2>(eventIdMTE3ToMTE2);
-        AscendC::WaitFlag<AscendC::HardEvent::MTE3_MTE2>(eventIdMTE3ToMTE2);
-    }
-
     pipe_.InitBuffer(inputQueueX_, DOUBLE_BUFFER_NUM, fullInputBlockLen * sizeof(T));
     pipe_.InitBuffer(inputQueueCount_, DOUBLE_BUFFER_NUM, fullInputBlockLen * sizeof(T));
     pipe_.InitBuffer(inputQueueCountSum_, DOUBLE_BUFFER_NUM, fullInputBlockLen * sizeof(T));

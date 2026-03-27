@@ -120,7 +120,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::SmallReduce(const WorkBlock
     const int32_t sf_Aligned = tilingData->sf_AlignedToVectorW;
     
     // PRINTF("sf_Aligned=%d, kVectorOpDataBlockLen=%d, small_reduce_count=%d sizeof(bfloat16_t)==%u\n", sf_Aligned, kVectorOpDataBlockLen, sf_Aligned<=kVectorOpDataBlockLen?1:2, sizeof(bfloat16_t));
-    // PRINTF("x_count_sum A=%lu, R=%lu\n", block.A, block.R);
+    // PRINTF("x_count_sum[R=%lu][A=%lu]\n", block.R, block.A);
     // DumpTensor(x_count_sum, __LINE__+20000, sf_Aligned);
     if(sfa==1) {
         if (sf_Aligned <= kVectorOpDataBlockLen) {
@@ -131,7 +131,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::SmallReduce(const WorkBlock
     } else {
         ProcessGatherReduce(sfa, sfa_Aligned, sf_Aligned, block);
     }
-    // PRINTF("reducedTempTensor A=%lu, R=%lu\n", block.A, block.R);
+    // PRINTF("reducedTempTensor[R=%lu:%lu][A=%lu:%lu]\n", block.R, block.R+block.snR, block.A, block.A+block.snA);
     // DumpTensor(reducedTempTensor, __LINE__+20000, block.snR * block.snA * sfa_Aligned);
     
 }
@@ -250,7 +250,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessSingleReduce(
                 AscendC::WholeReduceSum<DTYPE>(
                     reducedTempTensor[reducedTempTensorOffset + innerA],  // dst
                     x_count_sum[smallBlockOffset],                        // src
-                    tilingData->sfr,                // mask
+                    tilingData->sfr,                                 // mask
                     1,                                             // repeatTime
                     1,                                           // dstRepStride
                     1,                                           // srcBlkStride
@@ -259,8 +259,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessSingleReduce(
             }
             
             // 更新偏移量
-            reducedTempTensorOffset += sfa_Aligned;
             smallBlockOffset += sf_Aligned;
+            reducedTempTensorOffset += sfa_Aligned;
         }
     }
 }
@@ -342,12 +342,12 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduce(const WorkBlock &
     for(int a=0; a<block.snA; a++) {
         AscendC::Duplicate(lastError, zero, sfa_aligned);
         LocalTensor<DTYPE> firstRow = reducedTempTensor[a* sfa_aligned];
-        // PRINTF("bigReduce x[0][a=%d], A=%lu, R=%lu, block.snA=%lu, block.snR=%lu\n", a, block.A, block.R, block.snA, block.snR);
-        // DumpTensor(firstRow, __LINE__+20000, sfa_aligned);
+        PRINTF("bigReduce x[0][a=%d], A=%lu, R=%lu, block.snA=%lu, block.snR=%lu\n", a, block.A, block.R, block.snA, block.snR);
+        DumpTensor(firstRow, __LINE__+20000, sfa_aligned);
         for(int r=1; r<block.snR; r++) {
             AscendC::LocalTensor<DTYPE> x = reducedTempTensor[a* sfa_aligned + r*block.snA * sfa_aligned];
-            // PRINTF("bigReduce x[r=%d][a=%d], A=%lu, R=%lu, block.snA=%lu, block.snR=%lu\n", r, a, block.A, block.R, block.snA, block.snR);
-            // DumpTensor(x, __LINE__+20000, sfa_aligned);
+            PRINTF("bigReduce x[r=%d][a=%d], A=%lu, R=%lu, block.snA=%lu, block.snR=%lu\n", r, a, block.A, block.R, block.snA, block.snR);
+            DumpTensor(x, __LINE__+20000, sfa_aligned);
             AscendC::Sub(x, x, lastError, length);
             AscendC::Add(nextSum, firstRow, x, length);
 

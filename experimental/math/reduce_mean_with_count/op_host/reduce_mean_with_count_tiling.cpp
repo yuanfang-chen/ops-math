@@ -434,17 +434,27 @@ static uint64_t CeilLog2(uint64_t x) {
 }
 
 static double LossA(uint64_t K, uint64_t N_r, uint64_t N_a, uint64_t C, uint64_t sn_r) {
-    uint64_t sn_a = Ops::Base::FloorDiv(C, sn_r);
+    uint64_t sn_a = std::min(N_a, Ops::Base::FloorDiv(C, sn_r));
+    uint64_t unbalance = 0;
+    if(sn_r <= N_r / K ) {
+        unbalance = N_r % (sn_r * K);
+    } else {
+        unbalance = N_r;
+    }
+    
     return 1.0 * (sn_r*sn_a + CeilLog2(K)) *
         Ops::Base::CeilDiv(N_r, sn_r*K) *
-        Ops::Base::CeilDiv(N_a, sn_a);
+        Ops::Base::CeilDiv(N_a, sn_a) +
+        1e3*unbalance*sn_r/N_r; //不平衡数据惩罚项
 }
 
 static double LossB(uint64_t K, uint64_t N_r, uint64_t N_a, uint64_t C, uint64_t sn_r) {
-    uint64_t sn_a = Ops::Base::FloorDiv(C, sn_r);
+    uint64_t sn_a = std::min(N_a, Ops::Base::FloorDiv(C, sn_r));
+    uint64_t unbalance = N_r % sn_r;
     return static_cast<double>(sn_r*sn_a) *
         Ops::Base::CeilDiv(N_r, sn_r) *
-        Ops::Base::CeilDiv(N_a, sn_a*K);
+        Ops::Base::CeilDiv(N_a, sn_a*K) +
+        1e3*unbalance*sn_r/N_r; //不平衡数据惩罚项
 }
 
 /**
@@ -509,7 +519,7 @@ static BigBlockInfo SearchBigBlockInfo(
     optimalMethod = currentMethod;
 
     res.sn_r = best_sn_r;
-    res.sn_a = Ops::Base::FloorDiv(C, best_sn_r);
+    res.sn_a = std::min(Ops::Base::FloorDiv(C, best_sn_r), N_a);
     return res;
 }
 
