@@ -108,6 +108,7 @@ TBE 流程图：
 1. Host 侧原型注册位于 `op_host/reduce_all_def.cpp`
 2. 图模式原型位于 `op_graph/reduce_all_proto.h`
 3. 图模式数据类型推导注册位于 `op_graph/reduce_all_graph_infer.cpp`
+4. 原型 JSON 位于 `op_host/config/ascend950/reduce_all_binary.json`
 
 当前提交面的原型设计可概括为：
 
