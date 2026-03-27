@@ -150,6 +150,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessGatherReduce(
 
     uint64_t maskR[4] = {tilingData->maskR[0], tilingData->maskR[1], tilingData->maskR[2], tilingData->maskR[3]};
     uint64_t maskA[4] = {tilingData->maskA[0]^1, tilingData->maskA[1], tilingData->maskA[2], tilingData->maskA[3]};
+    uint64_t lastk=0;
 
     // 遍历R维度和A维度的sf小块
     for (int32_t innerA = 0; innerA < sfa; ++innerA) {
@@ -165,9 +166,9 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessGatherReduce(
             for (int32_t a = 0; a < block.snA; a++) {
                 uint64_t gathered_cnt;
                 if constexpr(std::is_same<DTYPE, float>::value) {
-                    AscendC::GatherMask(gatheredTempTensor, x_count_sum[smallBlockOffset], gatherMaskTensor.ReinterpretCast<uint32_t>(), true, static_cast<uint32_t>(tilingData->sf[0]), GatherMaskParams{1, 1, 0, 0}, gathered_cnt);
+                    AscendC::GatherMask(gatheredTempTensor, x_count_sum[smallBlockOffset], gatherMaskTensor.ReinterpretCast<uint32_t>(), true, static_cast<uint32_t>(tilingData->sfr), GatherMaskParams{1, 1, 0, 0}, gathered_cnt);
                 } else if constexpr(std::is_same<DTYPE, half>::value || std::is_same<DTYPE, bfloat16_t>::value) {
-                    AscendC::GatherMask(gatheredTempTensor, x_count_sum[smallBlockOffset], gatherMaskTensor.ReinterpretCast<uint16_t>(), true, static_cast<uint32_t>(tilingData->sf[0]), GatherMaskParams{1, 1, 0, 0}, gathered_cnt);
+                    AscendC::GatherMask(gatheredTempTensor, x_count_sum[smallBlockOffset], gatherMaskTensor.ReinterpretCast<uint16_t>(), true, static_cast<uint32_t>(tilingData->sfr), GatherMaskParams{1, 1, 0, 0}, gathered_cnt);
                 }
 
                 PRINTF("gatherMaskTensor\n");
@@ -199,15 +200,17 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessGatherReduce(
         for(int i=0; i<4; i++) {
             uint64_t k_local = AscendC::ScalarGetSFFValue<1>(maskA[i]);
             if(k_local>0) {
-                uint64_t k = i*64 + k_local;
+                uint64_t now = i*64 + k_local;
+                uint64_t k = now-lastk;
+                lastk = now;
 
-                maskA[i] = (maskA[i] >> k) ^ 1;
+                maskA[i] = (maskA[i] >> k_local) ^ 1;
 
                 uint64_t k_blocks = k/64;
                 uint64_t k_rem = k%64;
                 uint64_t inv_k = 64 - k_rem;
 
-                for(unsigned j=3; j>=0; j--) {
+                for(unsigned j=4; 0<j--; ) {
                     uint64_t new_mask=0;
                     if(j>=k_blocks) {
                             new_mask = maskR[j-k_blocks] << k_rem;
