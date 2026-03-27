@@ -45,7 +45,7 @@ private:
     int32_t outputTileSize_{0};
     uint64_t originC_, alignC_;
 
-    // tileQueryNums矩阵维度 totalcount/N',切H时用该矩阵来索引。
+    // tileQueryNums矩阵维度 totalCount_/N',切H时用该矩阵来索引。
     int32_t tileQueryNumsDim_{0};
     // 整块切分内部切分矩阵维度
     int32_t innerTileNumsDim_{0};
@@ -55,20 +55,22 @@ private:
 
     uint32_t alignedCLength_{0};
 
-    uint32_t totalCount{0};
-    uint32_t perCoreCount{0};
-
-    constexpr static uint32_t BUFFER_NUM = 2;
-    constexpr static uint32_t UB_BLOCK = Ops::Base::GetUbBlockSize();
-    constexpr static uint32_t BLK_ELEMS = UB_BLOCK / sizeof(T);
-    uint32_t axisPreProduct{1};
-
+    uint64_t totalCount_{0};
+    uint64_t perCoreCount_{0};
+    uint32_t axisPreProduct_{1};
     uint64_t inStride_[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
     uint64_t outStride_[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
     uint64_t instrideBS[MAX_INPUT_RANK] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
-    uint32_t cropHtop = 0;
-    uint32_t cropHbottom = 0;
-    uint32_t BSH = 0;
+    uint32_t cropHtop_{0};
+    uint32_t cropHbottom_{0};
+    uint32_t BSH_{0};
+    uint32_t inH_{0};
+    uint32_t headLenH_{0}; 
+    uint32_t middleLenH_{0};
+    uint32_t tailLenH_{0};
+    constexpr static uint32_t BUFFER_NUM = 2;
+    constexpr static uint32_t UB_BLOCK = Ops::Base::GetUbBlockSize();
+    constexpr static uint32_t BLK_ELEMS = UB_BLOCK / sizeof(T);
 
 public:
     __aicore__ inline BatchToSpaceLargeC(TPipe* pipe)
@@ -91,21 +93,29 @@ public:
         pipe_->InitBuffer(inQueue_, tdPtr_->outputBufferSize);
 
         alignedCLength_ = CeilAlign(static_cast<uint32_t>(tdPtr_->input.outShape[rank_ - 1]), BLK_ELEMS);
-        totalCount = tdPtr_->totalCount;
-        perCoreCount = tdPtr_->perCoreCount;
+        totalCount_ = tdPtr_->totalCount;
+        perCoreCount_ = tdPtr_->perCoreCount;
 
         for (int i = ubAxis_ - 1; i >= 0; i--) {
-            axisPreProduct *= tdPtr_->input.outShape[i];
+            axisPreProduct_ *= tdPtr_->input.outShape[i];
         }
-        tileQueryNumsDim_ = totalCount / axisPreProduct;
+        tileQueryNumsDim_ = totalCount_ / axisPreProduct_;
         if (blockShapeSize_ >= 2) {
-            cropHtop = tdPtr_->input.crops[blockShapeSize_ - 2][0];
-            cropHbottom = tdPtr_->input.crops[blockShapeSize_ - 2][1];
-            BSH = tdPtr_->input.blockShape[blockShapeSize_ - 2];
-            uint32_t headLen = remainToBoundary(cropHtop, BSH);
-            headTilesDim_ = Ops::Base::CeilDiv(headLen, ubFactor_);
-            uint32_t tailLen = remainToBoundary(cropHbottom, BSH);
-            tailTilesDim_ = Ops::Base::CeilDiv(tailLen, ubFactor_);
+            cropHtop_ = tdPtr_->input.crops[blockShapeSize_ - 2][0];
+            cropHbottom_ = tdPtr_->input.crops[blockShapeSize_ - 2][1];
+            BSH_ = tdPtr_->input.blockShape[blockShapeSize_ - 2];
+            inH_ = tdPtr_->input.inShape[rank_ - 3];
+            if (inH_ == 1) {
+                headTilesDim_ = 0;
+                tailTilesDim_ = 0;
+                middleLenH_ = tdPtr_->input.outShape[rank_ - 3];
+            } else {
+                headLenH_ = remainToBoundary(cropHtop_, BSH_);
+                tailLenH_ = remainToBoundary(cropHbottom_, BSH_);
+                middleLenH_ = tdPtr_->input.outShape[rank_ - 3] - headLenH_ % ubFactor_ - tailLenH_ % ubFactor_;
+                headTilesDim_ = Ops::Base::CeilDiv(headLenH_, ubFactor_);
+                tailTilesDim_ = Ops::Base::CeilDiv(tailLenH_, ubFactor_);
+            }
         }
     }
 
@@ -118,8 +128,8 @@ public:
             }
         }
 
-        uint32_t startIdx = blockIdx_ * perCoreCount;
-        if (startIdx >= totalCount) {
+        uint32_t startIdx = blockIdx_ * perCoreCount_;
+        if (startIdx >= totalCount_) {
             return;
         }
 
@@ -142,8 +152,8 @@ public:
         originC_ = tdPtr_->input.inShape[rank_ - 1];
         alignC_ = Ops::Base::CeilAlign(originC_, static_cast<uint64_t>(BLK_ELEMS));
         LocalTensor<T> input = inQueue_.Get<T>();
-        uint32_t endIdx = (blockIdx_ + 1L) * perCoreCount;
-        endIdx = endIdx < totalCount ? endIdx : totalCount;
+        uint32_t endIdx = (blockIdx_ + 1L) * perCoreCount_;
+        endIdx = endIdx < totalCount_ ? endIdx : totalCount_;
 
         if ((rank_ == 4 && ubAxis_ == 1) || (rank_ == 5 && ubAxis_ == 2)) {
             int sum = getTileNumPrefixSum(startIdx);
@@ -462,22 +472,13 @@ private:
     __aicore__ inline void DoCopyInAxisH(
         const LocalTensor<T>& src, uint64_t* curOutIndex, uint64_t* inIndex, uint32_t& ubAxisInCopyNum, uint32_t idx)
     {
-        uint32_t headLen = remainToBoundary(cropHtop, BSH);
-        uint32_t tailLen = remainToBoundary(cropHbottom, BSH);
-
         uint32_t curUbFactor = 0;
-        if (ubFactor_ < BSH) {
-            innerTileNumsDim_ = Ops::Base::CeilDiv(BSH, ubFactor_);
-            curUbFactor = getTileNumByIdx(idx, tileQueryNumsDim_, innerTileNumsDim_, headLen, tailLen, BSH);
+        if (ubFactor_ < BSH_ && middleLenH_ >= BSH_) {
+            innerTileNumsDim_ = Ops::Base::CeilDiv(BSH_, ubFactor_);
+            curUbFactor = getTileNumByIdx(idx, tileQueryNumsDim_, innerTileNumsDim_, headLenH_, tailLenH_, BSH_);
         } else {
             innerTileNumsDim_ = safeSubU32(tileQueryNumsDim_, headTilesDim_ + tailTilesDim_);
-
-            uint32_t validLen = tdPtr_->input.outShape[rank_ - 3];
-            uint32_t cropSum = headLen % ubFactor_ + tailLen % ubFactor_;
-
-            uint32_t innerValidLen = (validLen >= cropSum) ? (validLen - cropSum) : 0;
-
-            curUbFactor = getTileNumByIdx(idx, tileQueryNumsDim_, innerTileNumsDim_, headLen, tailLen, innerValidLen);
+            curUbFactor = getTileNumByIdx(idx, tileQueryNumsDim_, innerTileNumsDim_, headLenH_, tailLenH_, middleLenH_);
         }
 
         ubAxisInCopyNum = curUbFactor;
@@ -498,19 +499,23 @@ private:
         uint32_t outW = tdPtr_->input.outShape[rank_ - 2];
         uint32_t BSW = tdPtr_->input.blockShape[blockShapeSize_ - 1];
         uint32_t instrideBSW = instrideBS[rank_ - 2];
-        uint32_t instrideBSH = instrideBS[rank_ - 3];
+        uint32_t instrideBSH_ = instrideBS[rank_ - 3];
 
-        // 计算三段拷贝长度
-        uint32_t leftCopyLen = (cropLeft == 0) ? 0 : remainToBoundary(cropLeft, BSW);
-        uint32_t rightCopyLen = (cropRight == 0) ? 0 : remainToBoundary(cropRight, BSW);
-        uint32_t middleCopyLen = safeSubU32(outW, leftCopyLen + rightCopyLen);
+        uint32_t leftCopyLen = 0, rightCopyLen = 0, middleCopyLen = 0;
+        if (inW == 1) {
+            middleCopyLen = BSW - cropLeft - cropRight;
+        } else {
+            leftCopyLen   = (cropLeft == 0) ? 0 : remainToBoundary(cropLeft, BSW);
+            rightCopyLen  = (cropRight == 0) ? 0 : remainToBoundary(cropRight, BSW);
+            middleCopyLen = safeSubU32(outW, leftCopyLen + rightCopyLen);
+        }
 
         uint32_t ubAddr = 0;
 
         // 左残块拷贝
         if (leftCopyLen > 0) {
             CopySegment(
-                src, outIndex, inIndex, leftCopyLen, ubAddr, curUbFactor, inW, inC, outW, BSW, instrideBSW, instrideBSH,
+                src, outIndex, inIndex, leftCopyLen, ubAddr, curUbFactor, inW, inC, outW, BSW, instrideBSW, instrideBSH_,
                 true, true);
         }
 
@@ -518,14 +523,14 @@ private:
         if (middleCopyLen > 0) {
             CopySegment(
                 src, outIndex, inIndex, middleCopyLen, ubAddr, curUbFactor, inW, inC, outW, BSW, instrideBSW,
-                instrideBSH, false, true);
+                instrideBSH_, false, true);
         }
 
         // 右残块拷贝
         if (rightCopyLen > 0) {
             CopySegment(
                 src, outIndex, inIndex, rightCopyLen, ubAddr, curUbFactor, inW, inC, outW, BSW, instrideBSW,
-                instrideBSH, true, false);
+                instrideBSH_, true, false);
         }
 
         // 更新索引
@@ -542,33 +547,23 @@ private:
         if (P == 0)
             return 0;
 
-        // 统一 head/tail 计算（与主逻辑一致）
-        uint32_t headLen = (cropHtop == 0) ? 0 : remainToBoundary(cropHtop, BSH);
-        uint32_t tailLen = (cropHbottom == 0) ? 0 : remainToBoundary(cropHbottom, BSH);
-
         uint32_t innerTileNumsDim = 0;
         uint32_t ubRealFactorTotal = 0;
 
-        if (ubFactor_ < BSH) {
-            innerTileNumsDim = Ops::Base::CeilDiv(BSH, ubFactor_);
-            ubRealFactorTotal = BSH;
+        if (ubFactor_ < BSH_ && middleLenH_ >= BSH_) {
+            innerTileNumsDim = Ops::Base::CeilDiv(BSH_, ubFactor_);
+            ubRealFactorTotal = BSH_;
         } else {
-            // 与外部一致：innerTileNumsDim = P - headTilesDim_ - tailTilesDim_
             uint32_t ht = headTilesDim_;
             uint32_t tt = tailTilesDim_;
             innerTileNumsDim = (P >= ht + tt) ? (P - ht - tt) : 0;
-            uint32_t validLen = tdPtr_->input.outShape[rank_ - 3];
-            uint32_t cropSum = headLen % ubFactor_ + tailLen % ubFactor_;
-
-            uint32_t innerValidLen = (validLen >= cropSum) ? (validLen - cropSum) : 0;
-
-            ubRealFactorTotal = (validLen >= cropSum) ? (validLen - cropSum) : 0;
+            ubRealFactorTotal = middleLenH_;
         }
 
         // 每周期总和：必须按 getTileNumByIdx 实际累加（保证一致）
         uint64_t periodTotal = 0;
         for (uint32_t i = 0; i < P; ++i) {
-            periodTotal += getTileNumByIdx(i, P, innerTileNumsDim, headLen, tailLen, ubRealFactorTotal);
+            periodTotal += getTileNumByIdx(i, P, innerTileNumsDim, headLenH_, tailLenH_, ubRealFactorTotal);
         }
 
         uint32_t k = m / P;
@@ -576,7 +571,7 @@ private:
 
         uint64_t rem = 0;
         for (uint32_t i = 0; i < r; ++i) {
-            rem += getTileNumByIdx(i, P, innerTileNumsDim, headLen, tailLen, ubRealFactorTotal);
+            rem += getTileNumByIdx(i, P, innerTileNumsDim, headLenH_, tailLenH_, ubRealFactorTotal);
         }
 
         return (uint64_t)k * periodTotal + rem;
@@ -623,7 +618,7 @@ private:
     }
 
     __aicore__ inline uint32_t getTileNumByIdx(
-        uint32_t idx, uint32_t tileQueryNumsDim, uint32_t innerTileNumsDim, uint32_t headLen, uint32_t tailLen,
+        uint32_t idx, uint32_t tileQueryNumsDim, uint32_t innerTileNumsDim, uint32_t headLenH_, uint32_t tailLenH_,
         uint32_t ubRealFactorTotal)
     {
         if (tileQueryNumsDim == 0) {
@@ -636,7 +631,7 @@ private:
         if (modIdx < headTilesDim_) {
             return getTileNumByInnerModIdx(
                 modIdx, // 0,1,2...
-                headLen, ubFactor_, true);
+                headLenH_, ubFactor_, true);
         }
 
         // 尾部区域：保持原先方向 smallFirst=false
@@ -644,7 +639,7 @@ private:
             uint32_t tailIdx = modIdx - (tileQueryNumsDim - tailTilesDim_);
             return getTileNumByInnerModIdx(
                 tailIdx, // 0,1,2...
-                tailLen, ubFactor_, false);
+                tailLenH_, ubFactor_, false);
         }
 
         // 中间区域：smallFirst=false
@@ -718,7 +713,7 @@ private:
     __aicore__ inline void CopySegment(
         const LocalTensor<T>& src, uint64_t* outIndex, uint64_t* inIndex, uint32_t copyLen, uint32_t& ubAddr,
         uint32_t curUbFactor, uint32_t inW, uint32_t inC, uint32_t outW, uint32_t BSW, uint32_t instrideBSW,
-        uint32_t instrideBSH,
+        uint32_t instrideBSH_,
         bool isResidual, // true: 残块(left/right), false: 中间连续段
         bool updateAddr) // true: 更新ubAddr和outIndex, false: 不更新(右残块)
     {
@@ -754,21 +749,21 @@ private:
 
         // 设置loop2参数
         uint32_t outerLoop = 1;
-        if (curUbFactor <= BSH) {
+        if (curUbFactor <= BSH_) {
             loopParams.loop2Size = curUbFactor;
-            loopParams.loop2SrcStride = instrideBSH * sizeof(T);
+            loopParams.loop2SrcStride = instrideBSH_ * sizeof(T);
             loopParams.loop2DstStride = alignedCLength_ * outW * sizeof(T);
         } else {
-            loopParams.loop2Size = BSH;
-            loopParams.loop2SrcStride = instrideBSH * sizeof(T);
+            loopParams.loop2Size = BSH_;
+            loopParams.loop2SrcStride = instrideBSH_ * sizeof(T);
             loopParams.loop2DstStride = alignedCLength_ * outW * sizeof(T);
-            outerLoop = curUbFactor / BSH;
+            outerLoop = curUbFactor / BSH_;
         }
 
         // 执行拷贝
         for (uint32_t i = 0; i < outerLoop; i++) {
             uint32_t gmOffset = inW * inC * i;
-            uint32_t ubOffset = BSH * outW * alignedCLength_ * i;
+            uint32_t ubOffset = BSH_ * outW * alignedCLength_ * i;
 
             SetLoopModePara(loopParams, DataCopyMVType::OUT_TO_UB);
             DataCopyPad(src[ubAddr + ubOffset], inputGm_[inAddr + gmOffset], copyParams, padParams);
