@@ -9,41 +9,35 @@
  */
 
 /*!
- * \file reduce_all.cpp
+ * \file reduce_all_def.cpp
  * \brief aicore info for reduceAll op
  */
 #include "register/op_def_registry.h"
 
 namespace ops {
-static const std::vector<ge::DataType> dataType = {ge::DT_BOOL, ge::DT_BOOL};
+static const std::vector<ge::DataType> kDataTypes = {ge::DT_BOOL, ge::DT_BOOL};
 
-static const std::vector<ge::Format> format = {ge::FORMAT_ND, ge::FORMAT_ND};
+static const std::vector<ge::Format> kFormats = {ge::FORMAT_ND, ge::FORMAT_ND};
 
-static const std::vector<ge::DataType> axesDataType = {ge::DT_INT32, ge::DT_INT64};
+static const std::vector<ge::DataType> kAxesDataTypes = {ge::DT_INT32, ge::DT_INT64};
 
 class ReduceAll : public OpDef {
 public:
     explicit ReduceAll(const char* name) : OpDef(name)
     {
-        this->Input("x").ParamType(REQUIRED).DataType(dataType).Format(format).UnknownShapeFormat(format);
+        this->Input("x").ParamType(REQUIRED).DataType(kDataTypes).Format(kFormats).UnknownShapeFormat(kFormats);
 
         this->Input("axes")
             .ParamType(REQUIRED)
             .ValueDepend(OPTIONAL)
-            .DataType(axesDataType)
-            .Format(format)
-            .UnknownShapeFormat(format);
+            .DataType(kAxesDataTypes)
+            .Format(kFormats)
+            .UnknownShapeFormat(kFormats);
 
-        this->Output("y").ParamType(REQUIRED).DataType(dataType).Format(format).UnknownShapeFormat(format);
+        this->Output("y").ParamType(REQUIRED).DataType(kDataTypes).Format(kFormats).UnknownShapeFormat(kFormats);
 
         this->Attr("keep_dims").AttrType(OPTIONAL).Bool(false);
-
-        OpAICoreConfig aicoreConfig;
-        aicoreConfig.DynamicCompileStaticFlag(true)
-            .DynamicRankSupportFlag(true)
-            .DynamicShapeSupportFlag(true)
-            .ExtendCfgInfo("opFile.value", "reduce_all_apt");
-        this->AICore().AddConfig("ascend950", aicoreConfig);
+        this->AICore().AddConfig("ascend950");
     }
 };
 

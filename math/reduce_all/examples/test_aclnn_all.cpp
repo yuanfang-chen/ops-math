@@ -10,7 +10,7 @@
 
 #include "acl/acl.h"
 #include "aclnnop/aclnn_all.h"
-#include <iostream>
+#include <cstdint>
 #include <vector>
 
 #define CHECK_RET(cond, return_expr) \
@@ -86,19 +86,20 @@ int main() {
     aclIntArray* dim = nullptr;
     aclTensor* out = nullptr;
 
-    std::vector<int> selfHostData = {0, 1, 2, 3, 4, 5, 6, 7};
-    std::vector<unsigned char> outHostData = {0, 0};
+    // ACL_BOOL 的 host 侧样例数据按 1 字节布尔值构造。
+    std::vector<uint8_t> selfHostData = {1, 1, 0, 1, 1, 1, 1, 1};
+    std::vector<uint8_t> outHostData = {0, 0};
     std::vector<int64_t> dimData = {0};
     bool keepdim = true;
 
     // 创建self aclTensor
-    ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_INT32, &self);
+    ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_BOOL, &self);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
     // 创建dim aclIntArray
     dim = aclCreateIntArray(dimData.data(), 1);
     CHECK_RET(dim != nullptr, return ret);
     // 创建out aclTensor
-    ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_UINT8, &out);
+    ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_BOOL, &out);
     CHECK_RET(ret == ACL_SUCCESS, return ret);
 
     // 3. 调用CANN算子库API，需要修改为具体的API
@@ -121,13 +122,13 @@ int main() {
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
     // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧，需要根据具体API的接口定义修改
     auto size = GetShapeSize(outShape);
-    std::vector<unsigned char> resultData(size, 0);
-    ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, size * sizeof(unsigned char),
+    std::vector<uint8_t> resultData(size, 0);
+    ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outDeviceAddr, size * sizeof(uint8_t),
                       ACL_MEMCPY_DEVICE_TO_HOST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return ret);
 
     for (int64_t i = 0; i < size; i++) {
-        LOG_PRINT("result[%ld] is: %hhu\n", i, resultData[i]);
+        LOG_PRINT("result[%ld] is: %s\n", i, resultData[i] != 0 ? "true" : "false");
     }
 
     // 6. 释放aclTensor和aclScalar，需要根据具体API的接口定义修改

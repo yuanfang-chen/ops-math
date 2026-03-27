@@ -2,12 +2,18 @@
 
 ## 产品支持情况
 
-当前实现的自验证环境如下：
+| 产品 | 是否支持 |
+| ---- | :----: |
+| Ascend 950 | √ |
+
+## 自验证环境
+
+当前实现的本地自验证环境如下：
 
 | 项目 | 情况 |
 | --- | --- |
-| NPU | Ascend 910B3 |
-| CANN | 8.5.1 |
+| 本地 NPU | Ascend 910B3 |
+| 本地 CANN | 8.5.1 |
 | 目标提交目录 | `SampleCode/ops-math/math/reduce_all` |
 
 ## 功能说明
@@ -39,7 +45,6 @@
 
 - `op_host/`：算子定义、InferShape、tiling。
 - `op_host/arch35/`：`arch35` 目录下的 tiling 入口。
-- `op_host/config/ascend950/`：提交面所需的二进制配置描述。
 - `op_kernel/`：Ascend C kernel 入口与 tiling 数据。
 - `op_kernel/arch35/`：架构相关 kernel 辅助头文件。
 - `op_api/`：`l0op::ReduceAll` 与 `aclnnAll` 接口。
@@ -53,6 +58,7 @@
 | 调用方式 | 调用样例 | 说明 |
 | --- | --- | --- |
 | `aclnn` 调用 | [test_aclnn_all.cpp](examples/test_aclnn_all.cpp) | 通过 [aclnnAll.md](docs/aclnnAll.md) 中的接口调用 `ReduceAll`。 |
+| 图模式调用 |  | 当前提交面包含 [reduce_all_proto.h](op_graph/reduce_all_proto.h) 与 [reduce_all_graph_infer.cpp](op_graph/reduce_all_graph_infer.cpp)。 |
 
 ## 构建与测试
 
