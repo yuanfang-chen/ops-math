@@ -486,8 +486,8 @@ ge::graphStatus BatchToSpaceNDTiling::moveAlignTilingBlock(
         ubAxis = i;
         // 尾轴要ub block对齐
         uint64_t dimVal = (i == tailIdx) ? AlignBlockElement(dimValue[i]) : dimValue[i];
-        // 塞得下
-        if (restFactor >= dimVal) {
+        // 塞得下就直接算，但最小维要做对齐处理
+        if (restFactor >= dimVal && i != minIdx) {
             // 剩余空间充足，按维度值对齐后赋值
             ubFactor = static_cast<uint32_t>(dimVal);
             restFactor /= ubFactor;
@@ -501,6 +501,7 @@ ge::graphStatus BatchToSpaceNDTiling::moveAlignTilingBlock(
         head = head == 0 ? 0 : ubFactorAlign[i] - head;
         uint64_t tail = (leftAlign[i] + dimVal) % ubFactorAlign[i];
         uint64_t middle = dimVal - head - tail;
+        restFactor = static_cast<uint32_t>(std::min(static_cast<uint64_t>(restFactor), dimVal));
         if (restFactor >= ubFactorAlign[i]) {
             // 超过对齐值，按对齐值倍数分组
             ubFactor = Ops::Base::FloorAlign(restFactor, static_cast<uint32_t>(ubFactorAlign[i]));
