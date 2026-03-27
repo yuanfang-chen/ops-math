@@ -159,11 +159,10 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessGatherReduce(
         gatherMaskTensor.SetValue(2, maskR[2]);
         gatherMaskTensor.SetValue(3, maskR[3]);
 
-        size_t reducedTempTensorOffset = innerA;
         for (int32_t r = 0; r < block.snR; r++) {
-
-            size_t smallBlockOffset = 0;
             for (int32_t a = 0; a < block.snA; a++) {
+                size_t smallBlockOffset = r*tilingData->sn_a * tilingData->sf_AlignedToVectorW + a * tilingData->sf_AlignedToVectorW;
+                size_t reducedTempTensorOffset = innerA + r*tilingData->sn_a * tilingData->sfa_AlignedToVectorW + a * tilingData->sfa_AlignedToVectorW;
                 uint64_t gathered_cnt;
                 if constexpr(std::is_same<DTYPE, float>::value) {
                     AscendC::GatherMask(gatheredTempTensor, x_count_sum[smallBlockOffset], gatherMaskTensor.ReinterpretCast<uint32_t>(), true, static_cast<uint32_t>(tilingData->sf[0]), GatherMaskParams{1, 1, 0, 0}, gathered_cnt);
@@ -171,9 +170,9 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessGatherReduce(
                     AscendC::GatherMask(gatheredTempTensor, x_count_sum[smallBlockOffset], gatherMaskTensor.ReinterpretCast<uint16_t>(), true, static_cast<uint32_t>(tilingData->sf[0]), GatherMaskParams{1, 1, 0, 0}, gathered_cnt);
                 }
 
-                // PRINTF("gatherMaskTensor\n");
+                // PRINTF("gatherMask[A=%lu][R=%lu][innerA=%d]\n", block.A+a, block.R+r, innerA);
                 // DumpTensor(gatherMaskTensor, __LINE__+20000, 4);
-                // PRINTF("gatheredTempTensor A=%lu, R=%lu, A+snA=%lu, R+snR=%lu\n", block.A, block.R, block.A+a, block.R+r);
+                // PRINTF("gatheredTempTensor[A=%lu][R=%lu][innerA=%d]\n", block.A+a, block.R+r, innerA);
                 // DumpTensor(gatheredTempTensor, __LINE__+20000, gathered_cnt);
 
                 constexpr int32_t kVectorOpDataBlockLen = VECTOR_OP_MASK_LENGTH / sizeof(DTYPE) * 2;
@@ -187,15 +186,10 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessGatherReduce(
                     1,                                           // srcBlkStride
                     1                                            // srcRepStride
                 );
-                // PRINTF("gatheredSum(reducedTempTensor) A=%lu, R=%lu, A+snA=%lu, R+snR=%lu, innerA=%u\n", block.A, block.R, block.A+a, block.R+r, innerA);
+                // PRINTF("gatheredSum(reducedTempTensor[A=%lu][R=%lu][innerA=%d])\n", block.A+a, block.R+r, innerA);
                 // DumpTensor(reducedTempTensor[reducedTempTensorOffset-innerA], __LINE__+20000, sfa_Aligned);
                 
-
-                // 更新偏移量
-                smallBlockOffset += sf_Aligned;
-                reducedTempTensorOffset += sfa_Aligned;
             }
-            reducedTempTensorOffset += 1ull * block.snA * sfa_Aligned;
         }
 
         for(int i=0; i<4; i++) {
@@ -302,8 +296,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
                     1,                                           // srcBlkStride
                     1                                            // srcRepStride
                 );
-            PRINTF("reducedTempTensor1 A=%lu, R=%lu, innerA=%d\n", block.A, block.R, innerA);
-            DumpTensor(reduceTempTensor2, __LINE__+20000, sfa_Aligned);
+            // PRINTF("reducedTempTensor1 A=%lu, R=%lu, innerA=%d\n", block.A, block.R, innerA);
+            // DumpTensor(reduceTempTensor2, __LINE__+20000, sfa_Aligned);
                     // float第二次归约：处理sf_Aligned后256字节，64个元素
                     AscendC::WholeReduceSum(
                         reduceTempTensor2[innerA + sfa_Aligned],                  // dst
@@ -314,8 +308,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(
                         1,                                           // srcBlkStride
                         1                                            // srcRepStride
                     );
-            PRINTF("reducedTempTensor2 A=%lu, R=%lu, innerA=%d\n", block.A, block.R, innerA);
-            DumpTensor(reduceTempTensor2[sfa_Aligned], __LINE__+20000, sfa_Aligned);
+            // PRINTF("reducedTempTensor2 A=%lu, R=%lu, innerA=%d\n", block.A, block.R, innerA);
+            // DumpTensor(reduceTempTensor2[sfa_Aligned], __LINE__+20000, sfa_Aligned);
             }
             
             // 合并两次归约的结果
@@ -342,20 +336,25 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduce(const WorkBlock &
     LocalTensor<DTYPE> nextSum = calcTmp5.Get<DTYPE>();
     
     const auto length = tilingData->sfa[0];
+    const auto sfa_aligned = tilingData->sfa_AlignedToVectorW;
 
     DTYPE zero{0};
     for(int a=0; a<block.snA; a++) {
-        AscendC::Duplicate(lastError, zero, tilingData->sfa_AlignedToVectorW);
-        LocalTensor<DTYPE> firstRow = reducedTempTensor[a* tilingData->sfa_AlignedToVectorW];
+        AscendC::Duplicate(lastError, zero, sfa_aligned);
+        LocalTensor<DTYPE> firstRow = reducedTempTensor[a* sfa_aligned];
+        // PRINTF("bigReduce x[0][a=%d], A=%lu, R=%lu, block.snA=%lu, block.snR=%lu\n", a, block.A, block.R, block.snA, block.snR);
+        // DumpTensor(firstRow, __LINE__+20000, sfa_aligned);
         for(int r=1; r<block.snR; r++) {
-            AscendC::LocalTensor<DTYPE> x = firstRow[r*block.snA * tilingData->sfa_AlignedToVectorW];
+            AscendC::LocalTensor<DTYPE> x = reducedTempTensor[a* sfa_aligned + r*block.snA * sfa_aligned];
+            PRINTF("bigReduce x[r=%d][a=%d], A=%lu, R=%lu, block.snA=%lu, block.snR=%lu\n", r, a, block.A, block.R, block.snA, block.snR);
+            DumpTensor(x, __LINE__+20000, sfa_aligned);
             AscendC::Sub(x, x, lastError, length);
             AscendC::Add(nextSum, firstRow, x, length);
 
             AscendC::Sub(lastError, nextSum, firstRow, length);
             AscendC::Sub(lastError, lastError, x, length);
 
-            AscendC::DataCopy(firstRow, nextSum, length);
+            AscendC::DataCopy(firstRow, nextSum, sfa_aligned);
         }
     }
 
