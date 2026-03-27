@@ -4,7 +4,7 @@
 
 ### 1.1 需求来源
 
-本需求来源于 [ReduceAny算子开发任务.md](/workspace/ReduceAny/ReduceAny算子开发任务.md) 中的社区任务，目标是在昇腾 NPU 上以 Ascend C 实现 `ReduceAny`，并最终向 `SampleCode/ops-math` 提交 PR。
+本需求来源于 `ReduceAny` 的社区实现任务，目标是在昇腾 NPU 上以 Ascend C 实现 `ReduceAny`，并最终向 `SampleCode/ops-math` 提交 PR。
 
 ### 1.2 背景介绍
 
@@ -17,7 +17,7 @@
   - `/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/impl/ops_legacy/dynamic/reduce_any_apt.py`
 - Ascend C 参考 kernel：
   - `/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/impl/ops_legacy/ascendc/reduce_any/reduce_any.cpp`
-  - `/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/impl/ops_legacy/ascendc/reduce_any/reduce_any_dag.h`
+  - `/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/impl/ops_legacy/ascendc/reduce_any/reduce_any_operator.h`
   - `/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_impl/ai_core/tbe/impl/ops_legacy/ascendc/reduce_any/reduce_any_tiling_key.h`
 - 算子原型：
   - `/usr/local/Ascend/ascend-toolkit/latest/opp/built-in/op_proto/inc/reduce_ops.h`
@@ -55,7 +55,7 @@
 其中需要额外说明：
 
 - 根目录提交面保留 `int32/int64` 的 `axes` 定义，用于对齐 `ops-math` 目标仓。
-- 当前 `CustomOp/` 本地竞赛构建层受 `opbuild` 对 `ValueDepend` 输入类型的限制，实际生成链路仍按 `int64` 的 `axes` 适配。
+- 开发阶段的独立工程曾使用兼容包装适配本地模板约束；最终 `ops-math` 提交面统一保留 `int32/int64` 的 `axes` 定义。
 
 ##### 1.2.2.2 TBE 算子实现描述
 
@@ -108,35 +108,29 @@ kernel 路径分发
 
 ### 2.2 内部适配模块
 
-- [ReduceAny.json](/workspace/ReduceAny/ReduceAny.json)：原型描述
-- [reduce_any_def.cpp](/workspace/ReduceAny/op_host/reduce_any_def.cpp)：host 原型、InferShape、tiling 主逻辑
-- [reduce_any_tiling.h](/workspace/ReduceAny/op_host/reduce_any_tiling.h)：tiling 数据结构
-- [reduce_any_apt.cpp](/workspace/ReduceAny/op_kernel/reduce_any_apt.cpp)：kernel 主逻辑
-- [reduce_any.cpp](/workspace/ReduceAny/op_api/reduce_any.cpp)：`l0op::ReduceAny`
-- [aclnn_any.cpp](/workspace/ReduceAny/op_api/aclnn_any.cpp)：`aclnnAny` 兼容包装
-- [test_op.py](/workspace/ReduceAny/Tests/test_op.py)：eager correctness
-- [test_graph.py](/workspace/ReduceAny/Tests/test_graph.py)：graph correctness
-- [test_random.py](/workspace/ReduceAny/Tests/test_random.py)：随机压测
+- [reduce_any_def.cpp](../op_host/reduce_any_def.cpp)：host 原型定义
+- [reduce_any_infershape.cpp](../op_host/reduce_any_infershape.cpp)：InferShape 与 InferDataType
+- [reduce_any_host_util.h](../op_host/reduce_any_host_util.h)：host 侧公共工具
+- [reduce_any_tiling_arch35.cpp](../op_host/arch35/reduce_any_tiling_arch35.cpp)：tiling 主逻辑
+- [reduce_any_tiling_data.h](../op_kernel/reduce_any_tiling_data.h)：tiling 数据结构
+- [reduce_any_apt.cpp](../op_kernel/reduce_any_apt.cpp)：kernel 入口
+- [reduce_any_operator.h](../op_kernel/arch35/reduce_any_operator.h)：kernel 核心实现
+- [reduce_any.cpp](../op_api/reduce_any.cpp)：`l0op::ReduceAny`
+- [aclnn_any.cpp](../op_api/aclnn_any.cpp)：`aclnnAny` 兼容包装
+- [test_aclnn_any_all.cpp](../tests/ut/op_api/test_aclnn_any_all.cpp)：接口 UT
+- [test_aclnn_any_cases.py](../tests/st/aclnnAny/test_aclnn_any_cases.py)：`aclnn` ST
+- [test_reduce_any_graph.py](../tests/st/graph/test_reduce_any_graph.py)：图模式 ST
 
 ### 2.3 需求模块设计
 
 #### 2.3.1 AscendC 算子原型
 
-当前工程在 [ReduceAny.json](/workspace/ReduceAny/ReduceAny.json) 中定义：
-
-- `x`：`bool`、`ND`
-- `axes`：`int32/int64`、`ND`
-- `y`：`bool`、`ND`
-- `keep_dims`：可选 `bool`
-
-host 侧在 [reduce_any_def.cpp](/workspace/ReduceAny/op_host/reduce_any_def.cpp) 中注册：
+当前提交面在 [reduce_any_def.cpp](../op_host/reduce_any_def.cpp) 中定义：
 
 - `Input("x")`
 - `Input("axes").ValueDepend(OPTIONAL)`
 - `Output("y")`
 - `Attr("keep_dims").Bool(false)`
-
-本地构建兼容层 [reduce_any.cpp](/workspace/ReduceAny/CustomOp/op_host/reduce_any.cpp) 会在包含根目录源码前覆写宏，把 `axes` 切换成 `int64 + ValueDepend(REQUIRED)`，以满足当前模板工程的生成约束。
 
 #### 2.3.2 AscendC 算子相关约束
 
@@ -152,15 +146,13 @@ host 侧在 [reduce_any_def.cpp](/workspace/ReduceAny/op_host/reduce_any_def.cpp
 
 ### 3.1 使能方式
 
-当前工程存在两套接口入口：
+当前提交面保留两类接口入口：
 
-1. 当前独立工程真实部署链路  
-   由自动生成和兼容包装共同导出：
-   - `aclnnReduceAnyGetWorkspaceSize`
-   - `aclnnReduceAny`
+1. `l0op::ReduceAny`
+   在 [reduce_any.cpp](../op_api/reduce_any.cpp) 中提供。
 
-2. 面向 `ops-math` 迁移的根目录接口  
-   在 [aclnn_any.cpp](/workspace/ReduceAny/op_api/aclnn_any.cpp) 中提供：
+2. `aclnnAny`
+   在 [aclnn_any.cpp](../op_api/aclnn_any.cpp) 中提供：
    - `aclnnAnyGetWorkspaceSize`
    - `aclnnAny`
 
@@ -170,7 +162,7 @@ host 侧在 [reduce_any_def.cpp](/workspace/ReduceAny/op_host/reduce_any_def.cpp
 
 ##### 3.2.1.1 分核策略
 
-host 侧在 [reduce_any_def.cpp](/workspace/ReduceAny/op_host/reduce_any_def.cpp) 中以输出工作量为主进行分核：
+host 侧在 [reduce_any_tiling_arch35.cpp](../op_host/arch35/reduce_any_tiling_arch35.cpp) 中以输出工作量为主进行分核：
 
 - `work_items = input_num`，用于 copy path
 - `work_items = output_num`，用于归约 path
@@ -218,7 +210,7 @@ host 侧先通过 `GetAvailableUbSize` 查询 UB 容量，再分别为 fast path
 
 ##### 3.2.2.1 kernel 侧实现描述
 
-[reduce_any_apt.cpp](/workspace/ReduceAny/op_kernel/reduce_any_apt.cpp) 以 `KernelReduceAny` 为核心，启动后先读取 tiling，再分发到五类路径：
+[reduce_any_apt.cpp](../op_kernel/reduce_any_apt.cpp) 以 `KernelReduceAny` 为核心，启动后先读取 tiling，再分发到五类路径：
 
 - `ProcessCopy`
 - `ProcessEmptyReduce`
@@ -259,9 +251,8 @@ copy   empty    contig_tail     contig_generic / generic
 
 当前实现与本机 built-in 参考存在以下差异：
 
-- built-in 的 Ascend C 参考 kernel 使用 `ReduceSch + DAG` 模板化调度；当前工程使用手写路径分发，更利于当前竞赛环境快速调优。
-- 当前工程把“根目录提交面”和“`CustomOp/` 本地竞赛兼容层”拆开维护：前者对齐 `ops-math`，后者负责满足当前模板工程的编译约束。
-- built-in `ops-math` 目录会把 `op_host` 拆成 `reduce_any_def.cpp` 与 `reduce_any_infershape.cpp`；当前工程已经对齐文件位点，但核心逻辑仍主要集中在 `reduce_any_def.cpp`。
+- built-in 的 Ascend C 参考 kernel 使用 `ReduceSch + DAG` 模板化调度；当前工程使用手写路径分发，更利于当前场景的针对性调优。
+- 当前提交面已经按 `ops-math` 结构拆成 `reduce_any_def.cpp`、`reduce_any_infershape.cpp`、`reduce_any_tiling_arch35.cpp`，并将 kernel 侧拆成入口、tiling data 与 `arch35` 算子声明文件。
 
 ### 3.3 支持硬件
 
@@ -288,15 +279,15 @@ copy   empty    contig_tail     contig_generic / generic
 当前实现需要同时满足以下几类交叉特性：
 
 - 动态 shape / 动态 rank 语义
-- eager 与 graph 两条调用链
+- `aclnn` 与 graph 两条调用链
 - contiguous 与 non-contiguous 归约路径
-- 当前独立工程与后续 `ops-math` 根目录结构兼容
+- `ops-math` 提交面目录结构约束
 
 对应策略为：
 
 - 用统一 `ReduceAnyMeta` 描述 host 侧所有关键元信息
 - 用 `path_id` 保证 host 与 kernel 的运行路径一致
-- 用根目录标准结构 + `CustomOp` 兼容包装保证当前可跑、后续可迁
+- 用标准 `ops-math` 目录结构保证可集成、可维护
 
 ## 五、可维可测分析
 
@@ -327,7 +318,6 @@ copy   empty    contig_tail     contig_generic / generic
 
 - 根目录结构已对齐 `SampleCode/ops-math/math/reduce_any`
 - `aclnnAny` 命名入口已补齐
-- `CustomOp/` 保留为当前独立工程构建兼容层
-- `Tests/` 保留为当前竞赛环境验证入口
+- `ut/st` 提交测试已补齐
 
-因此当前工程既能继续在本地竞赛环境中构建、安装和验证，也具备后续整理后向 `ops-math` 迁移的基础。
+因此当前提交面已经具备直接向 `ops-math` 发起 PR 的结构基础。
