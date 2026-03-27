@@ -201,203 +201,110 @@ $$
 - 图 2 聚焦 `aclnnLogSumExpGetWorkspaceSize -> aclnnLogSumExp` 两阶段分工，明确 `Contiguous`、`GenerateDimTensor/ConvertToTensor`、`INFER_SHAPE` 与 launcher 入队关系。
 - 图 3 聚焦 `op_graph -> op_host -> tiling -> kernel` 主链路，以及 `AllReduce / Consecutive / Generic` 三类 kernel 路径和最终 `ViewCopy` 回传。
 
-##### 3.2.1.1 Host / Tiling 详细流程图
+##### 3.2.1.1 Host / Tiling 详细流程说明
 
-```text
-Host / Tiling 细化链路
+Host / Tiling 侧详细逻辑如下：
 
-进入 Tiling4ReduceLogSumExp(context)
-          |
-          v
-读取输入描述
-  - GetInputShape(0)
-  - GetInputTensor(1)
-  - GetInputDesc(0)
-  - GetAttrs()
-          |
-          v
-基础合法性校验
-  - context 非空
-  - xShape / axesTensor / xDesc 非空
-  - rank 在 [0, kReduceLogSumExpMaxRank] 内
-          |
-          v
-GetNormalizedAxes
-  - axes dtype 为 int32 / int64
-  - NormalizeAxesFromTensor:
-      空 axes -> 生成 0..rank-1
-      负轴 -> 正轴
-      重复轴 -> 去重
-      最终排序
-          |
-          v
-FillDimsAndStrides(storageShape)
-  - 生成 dims[]
-  - 生成 strides[]
-  - 统计 total_numel
-          |
-          v
-构造几何信息
-  - keepDims = GetKeepDimsAttr(...)
-  - reduced_mask = BuildReducedMask(...)
-  - reduce_count = ProductForAxes(dims, normalizedAxes)
-  - output_count = 非规约维乘积
-  - 全维规约时:
-      output_count = 1
-      reduce_count = total_numel
-          |
-          v
-判定执行模式
-  - normalizedAxes 覆盖全部维 -> AllReduce
-  - IsConsecutiveAxes == true  -> Consecutive
-  - 其他                         -> Generic
-          |
-          v
-仅 Consecutive 额外推导
-  - outer_size = 归约区间前缀乘积
-  - inner_size = 归约区间后缀乘积
-          |
-          v
-读取平台核数
-  - 优先 GetCoreNumAiv()
-  - 否则 GetCoreNum()
-  - 否则 GetCoreNumAic()
-  - 都取不到则退化到 1
-          |
-          v
-按 task_count 收缩 block_dim
-  - AllReduce -> task_count = total_numel
-  - 其余路径   -> task_count = output_count
-  - task_count < block_dim 时主动收敛
-          |
-          v
-按模式做二次修正
-  - AllReduce -> block_dim = 1
-  - Consecutive + inner_size > 1 + reduce_count > 1 + output_count <= 512 -> 1
-  - Consecutive + inner_size > 1 + outer_size < block_dim -> FloorPow2U32(outer_size)
-  - reduce_count == 1 且 block_dim > 8 -> block_dim = 8
-          |
-          v
-写回 tiling 数据
-  - mode_key / dtype_code / keep_dims / rank / block_dim
-  - reduced_mask / total_numel / output_count / reduce_count
-  - outer_size / inner_size
-  - input_dims[] / input_strides[]
-          |
-          v
-设置运行时信息
-  - context->SetBlockDim(block_dim)
-  - context->SetTilingKey(0)
-  - SaveTiling(...)
-          |
-          v
-推导 workspaceSize
-  - block_dim == 1 -> 0
-  - AllReduce -> (block_dim + 1) * 32
-  - Consecutive + inner_size > 1 ->
-      outputs_per_core = ceil(output_count / block_dim)
-      stage_chunk_elems = AlignUpU64(outputs_per_core, align_elems)
-      workspace = stage_chunk_elems * block_dim * dtype_bytes
-  - Generic / LastAxis -> 0
-          |
-          v
-输出给运行时
-```
+- 读取输入描述：依次读取 `GetInputShape(0)`、`GetInputTensor(1)`、`GetInputDesc(0)` 与 `GetAttrs()`。
+- 做基础合法性校验：要求 `context`、`xShape`、`axesTensor`、`xDesc` 均有效，且 `rank` 位于 `[0, kReduceLogSumExpMaxRank]`。
+- 调用 `GetNormalizedAxes` 规范化归约轴：
+  - `axes` dtype 只允许 `int32 / int64`。
+  - 空 `axes` 展开为 `0..rank-1`。
+  - 负轴转正轴，重复轴去重，最终升序排序。
+- 调用 `FillDimsAndStrides(storageShape)` 生成 `dims[]`、`strides[]` 并统计 `total_numel`。
+- 构造几何信息：
+  - `keepDims = GetKeepDimsAttr(...)`
+  - `reduced_mask = BuildReducedMask(...)`
+  - `reduce_count = ProductForAxes(dims, normalizedAxes)`
+  - `output_count = 非规约维乘积`
+  - 若为全维规约，则 `output_count = 1` 且 `reduce_count = total_numel`
+- 判定执行模式：
+  - 归约轴覆盖全部维度时走 `AllReduce`
+  - 连续归约轴走 `Consecutive`
+  - 其余情况走 `Generic`
+- 对 `Consecutive` 模式额外推导：
+  - `outer_size = 归约区间前缀乘积`
+  - `inner_size = 归约区间后缀乘积`
+- 读取平台核数：
+  - 优先 `GetCoreNumAiv()`
+  - 其次 `GetCoreNum()`
+  - 再次 `GetCoreNumAic()`
+  - 都取不到时退化为 `1`
+- 按 `task_count` 收缩 `block_dim`：
+  - `AllReduce` 使用 `total_numel`
+  - 其他路径使用 `output_count`
+  - 当 `task_count < block_dim` 时主动收敛
+- 按模式做二次修正：
+  - `AllReduce` 强制 `block_dim = 1`
+  - `Consecutive + inner_size > 1 + reduce_count > 1 + output_count <= 512` 强制单核
+  - `Consecutive + inner_size > 1 + outer_size < block_dim` 时收敛到 `FloorPow2U32(outer_size)`
+  - `reduce_count == 1` 且 `block_dim > 8` 时收敛到 `8`
+- 写回 tiling 数据：
+  - `mode_key / dtype_code / keep_dims / rank / block_dim`
+  - `reduced_mask / total_numel / output_count / reduce_count`
+  - `outer_size / inner_size`
+  - `input_dims[] / input_strides[]`
+- 设置运行时信息：
+  - `context->SetBlockDim(block_dim)`
+  - `context->SetTilingKey(0)`
+  - `SaveTiling(...)`
+- 推导 `workspaceSize`：
+  - `block_dim == 1` 时为 `0`
+  - `AllReduce` 为 `(block_dim + 1) * 32`
+  - `Consecutive + inner_size > 1` 时按 `outputs_per_core` 和 `stage_chunk_elems` 计算 staging workspace
+  - `Generic / LastAxis` 路径为 `0`
 
-##### 3.2.1.2 Kernel 详细流程图
+##### 3.2.1.2 Kernel 详细流程说明
 
-```text
-Kernel 细化链路
+Kernel 侧详细逻辑如下：
 
-reduce_log_sum_exp<<<blockDim>>>(x, axes, y, workspace, tiling)
-            |
-            v
-GET_TILING_DATA / LoadRawTiling
-  - 读取 mode_key / dtype_code / block_dim / dims / strides
-            |
-            v
-DispatchKernel<T>
-  - 按 dtype_code 选择 half / bfloat16 / float
-            |
-            v
-FastReduceLogSumExpKernel.Init(...)
-  - x_gm / y_gm SetGlobalBuffer
-  - GetLogicalBlockInfo(host_block_dim)
-  - 计算 tile_elems / work_elems
-  - 计算 output_begin / output_end / outputs_per_core
-  - 判定 use_output_staging / use_output_linear_partition
-  - InitBuffer:
-      in_buf / float_buf / max_buf / sum_buf / tmp_buf / out_buf
-      work_buf / scalar_buf / sync_buf
-  - 若有 workspace:
-      绑定 sync_workspace_gm / workspace_float_gm / workspace_out_gm
-            |
-            v
-统一入口分发
-  - reduce_count == 1 -> ProcessIdentityCopy
-  - mode_key == AllReduce -> ProcessAllReduce
-  - mode_key == Consecutive && inner_size == 1 -> ProcessLastAxis
-  - mode_key == Consecutive && inner_size > 1 -> ProcessInnerAxis
-  - mode_key == Generic -> ProcessGeneric
-            |
-            v
-ProcessIdentityCopy
-  - 按输出切分到各核
-  - DataCopy 对齐主体
-  - 标量补齐尾部
-            |
-            +------------------------------------------------------+
-            |                                                      |
-            v                                                      v
-     ProcessAllReduce                                      ProcessLastAxis
-  - total_numel == 0 -> y = -Inf                         - 每核处理若干连续输出行
-  - 单核 -> AccumulateStableContiguousRange              - row_elems == 0 -> -Inf
-  - 多核 -> 每核处理 [begin, end)                        - row_elems == 1 -> 直接拷贝
-  - 得到 partial_max / partial_sum                       - 否则:
-  - 通过 workspace stable pair 串行合并                    current_max/current_sum
-  - 最后一个核写最终结果                                   -> AccumulateStableContiguousRange
-                                                          -> FinalizeStableLogSumExp
-            |                                                      |
-            +---------------------------+--------------------------+
-                                        |
-                                        v
-                                 ProcessInnerAxis
-                              - 行切分或 output_linear 切分
-                              - 对每个 tile 调用 ProcessInnerTile
-                              - 若 use_output_staging:
-                                  先写 workspace_local_out_gm
-                                  再 FinalizeStagedOutput
-                                        |
-                                        v
-                               ProcessInnerTile 两遍扫描
-                              - reduce_count == 0 -> 输出 -Inf
-                              - reduce_count == 1 -> 直接拷贝
-                              - 第一遍:
-                                  LoadContiguousTile
-                                  ConvertTileToFloat
-                                  逐元素 Max 得到 max_local
-                              - 第二遍:
-                                  再次 Load + Convert
-                                  Sub(tmp, tmp, max_local)
-                                  Exp(tmp)
-                                  Add(sum_local, sum_local, tmp)
-                              - 收尾:
-                                  Ln(sum_local)
-                                  Add(sum_local, sum_local, max_local)
-                                  max == -Inf 的位置覆写回 -Inf
-                                  StoreOutputTile
-                                        |
-                                        v
-                                  ProcessGeneric
-                              - 先试 TryProcessSingleKeepAxisGeneric
-                                复用连续 segment 的稳定累加
-                              - 否则逐输出调用 ReduceGenericAt
-                                内部通过 DecodeBaseOffset 反推输入基址
-                                再用 UpdateStableLogSumExp 做标量稳定归约
-                                        |
-                                        v
-                                   输出 y
-```
+- 入口为 `reduce_log_sum_exp<<<blockDim>>>(x, axes, y, workspace, tiling)`。
+- 首先通过 `GET_TILING_DATA / LoadRawTiling` 读取 `mode_key`、`dtype_code`、`block_dim`、`dims`、`strides`。
+- 进入 `DispatchKernel<T>`，按 `dtype_code` 选择 `half / bfloat16 / float` 模板实例。
+- 在 `FastReduceLogSumExpKernel.Init(...)` 中完成初始化：
+  - 为 `x_gm / y_gm` 绑定全局内存
+  - 调用 `GetLogicalBlockInfo(host_block_dim)`
+  - 计算 `tile_elems / work_elems / output_begin / output_end / outputs_per_core`
+  - 判定 `use_output_staging / use_output_linear_partition`
+  - 初始化 `in_buf / float_buf / max_buf / sum_buf / tmp_buf / out_buf / work_buf / scalar_buf / sync_buf`
+  - 若存在 workspace，则绑定 `sync_workspace_gm / workspace_float_gm / workspace_out_gm`
+- 统一入口分发：
+  - `reduce_count == 1` 走 `ProcessIdentityCopy`
+  - `mode_key == AllReduce` 走 `ProcessAllReduce`
+  - `mode_key == Consecutive && inner_size == 1` 走 `ProcessLastAxis`
+  - `mode_key == Consecutive && inner_size > 1` 走 `ProcessInnerAxis`
+  - `mode_key == Generic` 走 `ProcessGeneric`
+- `ProcessIdentityCopy` 负责直接拷贝路径：
+  - 按输出区间切分到各核
+  - 主体用 `DataCopy`
+  - 尾部用标量补齐
+- `ProcessAllReduce` 负责全维规约：
+  - `total_numel == 0` 时直接输出 `-Inf`
+  - 单核场景调用 `AccumulateStableContiguousRange`
+  - 多核场景先得到各核 `partial_max / partial_sum`
+  - 再通过 workspace 做 stable pair 串行合并
+  - 最后一个核写最终结果
+- `ProcessLastAxis` 负责最后一维连续规约：
+  - 每核处理若干连续输出行
+  - `row_elems == 0` 时输出 `-Inf`
+  - `row_elems == 1` 时直接拷贝
+  - 其余场景调用 `AccumulateStableContiguousRange` 后再 `FinalizeStableLogSumExp`
+- `ProcessInnerAxis` 负责连续但存在 `inner_size > 1` 的场景：
+  - 按行切分或 `output_linear` 切分
+  - 对每个 tile 调用 `ProcessInnerTile`
+  - 若开启 `use_output_staging`，先写 `workspace_local_out_gm` 再 `FinalizeStagedOutput`
+- `ProcessInnerTile` 使用两遍扫描：
+  - `reduce_count == 0` 时输出 `-Inf`
+  - `reduce_count == 1` 时直接拷贝
+  - 第一遍 `LoadContiguousTile -> ConvertTileToFloat -> Max` 得到 `max_local`
+  - 第二遍重新加载数据并执行 `Sub(tmp, tmp, max_local) -> Exp(tmp) -> Add(sum_local, sum_local, tmp)`
+  - 收尾执行 `Ln(sum_local) -> Add(sum_local, sum_local, max_local)`，并把 `max == -Inf` 的位置覆写回 `-Inf`
+- `ProcessGeneric` 负责非连续泛化规约：
+  - 先尝试 `TryProcessSingleKeepAxisGeneric`
+  - 失败则逐输出调用 `ReduceGenericAt`
+  - 内部通过 `DecodeBaseOffset` 回推输入基址
+  - 使用 `UpdateStableLogSumExp` 做标量稳定归约
+- 最终统一输出 `y`。
 
 #### 3.2.2 Host 侧设计
 
