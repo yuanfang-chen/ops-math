@@ -71,6 +71,7 @@ $$
 
 - `CMakeLists.txt`：面向 `ops-math` 的根级 CMake 入口。
 - `op_host/`：host 侧原型注册、shape 推导、tiling 计算。
+- `op_graph/`：图模式原型声明与图模式数据类型推导。
 - `op_kernel/`：Ascend C kernel 实现。
 - `docs/`：接口文档、设计文档、测试用例文档、自验证报告、验收交付清单。
 - `tests/ut/`：按 `op_api / op_host / op_kernel` 分层的 UT。

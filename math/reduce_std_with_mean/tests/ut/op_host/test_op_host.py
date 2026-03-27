@@ -17,6 +17,8 @@ from common.reduce_std_with_mean_test_utils import infer_output_shape
 class TestReduceStdWithMeanOpHost(unittest.TestCase):
     def setUp(self) -> None:
         self.host_file = ROOT_DIR / "op_host" / "reduce_std_with_mean.cpp"
+        self.graph_proto_file = ROOT_DIR / "op_graph" / "reduce_std_with_mean_proto.h"
+        self.graph_infer_file = ROOT_DIR / "op_graph" / "reduce_std_with_mean_graph_infer.cpp"
         self.json_file = ROOT_DIR / "build_backend" / "spec" / "ReduceStdWithMean.json"
 
     def test_proto_json_matches_official_signature(self):
@@ -50,6 +52,26 @@ class TestReduceStdWithMeanOpHost(unittest.TestCase):
         self.assertIn("workspaceSize[0] = 0;", source)
         self.assertIn("TILING_KEY_CONTIGUOUS_STREAM", source)
         self.assertIn("invDenom", source)
+
+    def test_graph_mode_files_exist_and_match_signature(self):
+        proto = self.graph_proto_file.read_text(encoding="utf-8")
+        infer = self.graph_infer_file.read_text(encoding="utf-8")
+
+        self.assertIn("REG_OP(ReduceStdWithMeanCustom)", proto)
+        self.assertIn(".INPUT(x, TensorType({DT_FLOAT, DT_FLOAT16, DT_BF16}))", proto)
+        self.assertIn(".INPUT(mean, TensorType({DT_FLOAT, DT_FLOAT16, DT_BF16}))", proto)
+        self.assertIn(".OUTPUT(y, TensorType({DT_FLOAT, DT_FLOAT16, DT_BF16}))", proto)
+        self.assertIn(".ATTR(dim, ListInt, {})", proto)
+        self.assertIn(".ATTR(unbiased, Bool, true)", proto)
+        self.assertIn(".ATTR(keepdim, Bool, false)", proto)
+        self.assertIn(".ATTR(invert, Bool, false)", proto)
+        self.assertIn(".ATTR(epsilon, Float, 0.001)", proto)
+        self.assertIn(".ATTR(correction, Int, 1)", proto)
+        self.assertIn(".OP_END_FACTORY_REG(ReduceStdWithMeanCustom)", proto)
+
+        self.assertIn("IMPL_OP(ReduceStdWithMeanCustom)", infer)
+        self.assertIn("GetInputDataType(0)", infer)
+        self.assertIn("SetOutputDataType(0, xDataType)", infer)
 
     def test_python_shape_reference_matches_semantics(self):
         self.assertEqual(infer_output_shape((2, 3), (1,), False), (2,))
