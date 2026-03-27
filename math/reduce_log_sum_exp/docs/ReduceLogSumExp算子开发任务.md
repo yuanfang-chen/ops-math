@@ -68,3 +68,37 @@ CANN 版本：开源仓指定 CANN 版本
 文档： TBE 算子开发文档
 文档：算子开发接口文档
 课程： Ascend C 在线课程
+
+# TBE 整体计算流程图
+
+以下流程图使用 Graphviz 重绘，渲染产物见 [figures](./figures/) 目录。
+
+图 1 TBE 整体计算流程图
+源文件：[reduce_log_sum_exp_tbe_flow.dot](./figures/reduce_log_sum_exp_tbe_flow.dot)
+
+![ReduceLogSumExp TBE 整体计算流程图](./figures/reduce_log_sum_exp_tbe_flow.svg)
+
+TBE 参考链路说明：
+
+1. 前处理阶段负责把输入整理到通用复合算子容易处理的连续布局。
+2. 数值主体采用 `max + log(sum(exp(x - max)))` 稳定公式，避免直接 `exp(x)` 时在大值输入上溢出。
+3. 后处理阶段根据 `keep_dims` 决定是否保留规约轴，并把中间结果回写到用户输出。
+
+# AscendC 整体计算流程图
+
+图 2 AscendC 整体计算流程图
+源文件：[reduce_log_sum_exp_ascendc_flow.dot](./figures/reduce_log_sum_exp_ascendc_flow.dot)
+
+![ReduceLogSumExp AscendC 整体计算流程图](./figures/reduce_log_sum_exp_ascendc_flow.svg)
+
+AscendC 设计要点：
+
+1. Host 侧不直接依赖输入是否为连续 `ND`，而是把规约拓扑浓缩成 `mode_key + dims/strides + 计数信息`，让 Kernel 只关心执行形态。
+2. Kernel 侧将热路径拆成 `AllReduce / ConsecutiveLastAxis / ConsecutiveInnerAxis` 三类专门实现，同时保留 `Generic` 兜底，以兼顾性能和泛化。
+3. `ConsecutiveInnerAxis` 采用按输出线性区间切核，而不是仅按 `outer_size` 切分；这对 `outer_size` 较小但 `inner_size * output_count` 较大的场景更有利。
+
+# 当前实现对齐点
+
+1. Host 侧显式完成 axes 归一化、模式判定和 blockDim/workspace 规划，避免 kernel 内部承担过多标量密集逻辑。
+2. Kernel 侧把连续热路径拆为 `AllReduce / ConsecutiveLastAxis / ConsecutiveInnerAxis` 三类专门实现，并保留 `Generic` 泛化兜底。
+3. `profile` 与 `compare_tbe` 场景要求实际解析到自定义 `libcust_opapi.so`，否则测到的是系统 `libopapi.so` 所对应的内置复合链路，不能作为自定义算子性能结论。

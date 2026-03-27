@@ -99,89 +99,19 @@ $$
 
 ##### 1.2.2.3 TBE 算子实现流程图
 
-```text
-TBE 动态实现的编译与运行整体链路
+以下流程图参考 `Cross` 算子设计文档样式，使用 Graphviz 重绘，渲染产物与源文件位于 [figures](./figures/) 目录中。
 
-PyTorch / GE 前端给出 x / axes / y / keep_dims / impl_mode
-                  |
-                  v
-Python 注册入口 reduce_log_sum_exp(...)
-  - 检查 x.dtype / x.shape
-  - 检查 axes.dtype
-  - 标记 x["rel_pos_to_reduce"] = "before"
-  - 标记 axes["rel_pos_to_reduce"] = "axis"
-  - add_compile_info("axes_idx", 1)
-                  |
-                  v
-编译期 axes 处理
-  - axes.const_value 存在 -> 写回 axes["value"]
-  - axes.const_value 不存在 -> 保持 value-dependent 归约轴输入
-                  |
-                  v
-classify([x, axes], REDUCE, {"keepdims": keep_dims is True})
-  - 将动态 reduce 模式拆成一组组 (_x, _axes)
-                  |
-                  v
-遍历每一组 (_x, _axes)
-  |
-  +--> variable_shape([_x, _axes], op_mode="reduce")
-  |     - 建立 x / axes 的动态 shape 占位
-  |
-  +--> tvm.placeholder(shape_x, name="data_input_x", dtype=x.dtype)
-  |     tvm.placeholder(shape_axes, name="data_input_axes", dtype=axes.dtype)
-  |
-  +--> axis_check(len(shape_x), _axes.value)
-  |     - 空轴 -> 全维
-  |     - 负轴 -> 正轴
-  |     - 非法轴 -> 直接报错
-  |
-  '--> reduce_log_sum_exp_compute(...)
-          |
-          +--> 检查 vexp(float32) 是否可用
-          |       - 可用 -> compatible_dtype = float32
-          |       - 不可用 -> compatible_dtype = float16
-          |
-          +--> 必要时 cast(x -> compatible_dtype)
-          |
-          +--> float16 保护分支
-          |       - x = x - 9
-          |
-          +--> res_exp = vexp(x)
-          |
-          +--> reduced = reduce_sum(res_exp, axes_d, keep_dims)
-          |
-          +--> 必要时 cast(reduced -> compatible_dtype)
-          |
-          +--> res = vlog(reduced)
-          |
-          +--> float16 回补分支
-          |       - res = res + 9
-          |
-          '--> 必要时 cast(res -> 原始输入 dtype)
-                  |
-                  v
-为该组结果生成 schedule
-  - with tvm.target.cce()
-  - schedule = tbe.auto_schedule(res)
-                  |
-                  v
-收集 tensors / schedules
-  - tensor_list = [data_input_x, data_input_axes, res]
-                  |
-                  v
-完成全部动态组合后执行 tbe.build
-  - config = {"name": kernel_name, "tensor_list": tensors}
-  - 输出动态 TBE 实现和元数据
-                  |
-                  v
-运行时绑定真实 x / axes
-  - 根据 compile_info 找到 axes 输入位置
-  - 绑定真实 shape
-  - 执行 exp / reduce_sum / log 链路
-                  |
-                  v
-输出 y
-```
+图 1 TBE 动态实现整体流程
+源文件：[reduce_log_sum_exp_tbe_flow.dot](./figures/reduce_log_sum_exp_tbe_flow.dot)
+
+![ReduceLogSumExp TBE 整体计算流程图](./figures/reduce_log_sum_exp_tbe_flow.svg)
+
+图中重点补充了以下评审关注点：
+
+- 编译期 `axes.const_value` 折叠与 `add_compile_info("axes_idx", 1)` 写入链路。
+- `classify -> variable_shape -> tvm.placeholder -> axis_check` 的动态建模过程。
+- `reduce_log_sum_exp_compute` 内部 `cast -> exp -> reduce_sum -> log -> cast back` 的稳定数值路径。
+- `tbe.auto_schedule`、`tbe.build` 以及运行期绑定真实 `axes` 的完整闭环。
 
 ## 二、需求分析
 
@@ -211,7 +141,7 @@ classify([x, axes], REDUCE, {"keepdims": keep_dims is True})
 
 ### 2.3 算子原型与当前约束
 
-当前提交形态下，算子原型由 `op_graph/reduce_log_sum_exp_proto.h` 与 `op_host/reduce_log_sum_exp_def.cpp` 共同定义，对外接口为：
+当前提交形态下，图模式/原型相关交付由 `op_graph/reduce_log_sum_exp_proto.h`、`op_graph/reduce_log_sum_exp_graph_infer.cpp` 与 `op_host/reduce_log_sum_exp_def.cpp` 共同定义，对外接口为：
 
 - 输入：`x`、`axes`
 - 输出：`y`
@@ -223,6 +153,7 @@ classify([x, axes], REDUCE, {"keepdims": keep_dims is True})
 - `x` 仅支持 `float16 / float32 / bfloat16`
 - 不支持 `int64 / double` 数据输入
 - 不涉及广播语义
+- `graph_infer` 当前仅承担输出 dtype 透传，复杂 shape/axes 规范化仍由 host infershape/tiling 路径负责
 - 当前仍处于编码收敛阶段，设计文档先行，用于先发起设计评审
 
 ### 2.4 与代码评审清单的对齐策略
@@ -230,7 +161,7 @@ classify([x, axes], REDUCE, {"keepdims": keep_dims is True})
 针对当前 `/workspace/代码评审清单.md` 中与工程形态最相关的条目，本算子设计按以下原则收敛：
 
 - `op_host` 拆分为 `def.cpp + infershape.cpp + arch35/tiling.cpp`。
-- 保留 `op_graph/reduce_log_sum_exp_proto.h`，使图侧原型与 `ops-math` 目录职责一致。
+- 保留 `op_graph/reduce_log_sum_exp_proto.h`，并补齐 `op_graph/reduce_log_sum_exp_graph_infer.cpp`，使图侧原型注册链路完整。
 - 根目录 `CMakeLists.txt` 按 `add_all_modules_sources(...)` 形式组织，不再带独立工程脚手架。
 - README 使用贡献仓标准格式，并补充贡献说明。
 - `cpp/h/py/sh` 文件统一补齐 2026 年 license 头。
@@ -242,7 +173,7 @@ classify([x, axes], REDUCE, {"keepdims": keep_dims is True})
 
 当前采用标准 `aclnn` 两段式接口链路：
 
-1. `op_graph/reduce_log_sum_exp_proto.h` 定义图侧原型
+1. `op_graph/reduce_log_sum_exp_proto.h` 定义图侧原型，`op_graph/reduce_log_sum_exp_graph_infer.cpp` 注册图模式 infer 逻辑
 2. `op_host/reduce_log_sum_exp_def.cpp` 注册算子定义和 AICore 配置
 3. `op_host/reduce_log_sum_exp_infershape.cpp`、`op_host/arch35/reduce_log_sum_exp_tiling_arch35.cpp` 负责 shape/dtype 推导和 tiling
 4. `op_api/reduce_logsumexp.cpp`、`op_api/aclnn_logsumexp.cpp` 提供 `aclnn` 两段式接口包装
@@ -253,103 +184,22 @@ classify([x, axes], REDUCE, {"keepdims": keep_dims is True})
 
 #### 3.2.1 Ascend C 端到端流程图
 
-```text
-Ascend C 自定义算子整体执行链路
+以下总体流程图使用 Graphviz 重绘，渲染产物与源文件位于 [figures](./figures/) 目录中。
 
-PyTorch / aclnn 调用方
-        |
-        v
-Phase 1: aclnnLogSumExpGetWorkspaceSize
-  - CheckNotNull
-  - CheckDtypeValid
-  - CheckFormatValid
-  - CheckShapeValid
-  - self 为空时走 FillOutputWithNegInf
-  - self 非空时先做 l0op::Contiguous(self)
-        |
-        v
-进入 l0op::ReduceLogSumExp(...)
-  - dim 为空 -> GenerateDimTensor(0..rank-1)
-  - dim 非空 -> ConvertToTensor(dim)
-  - AllocTensor(out)
-  - INFER_SHAPE(ReduceLogSumExp)
-  - ADD_TO_LAUNCHER_LIST_AICORE(...)
-        |
-        v
-op_graph/reduce_log_sum_exp_proto.h
-op_host/reduce_log_sum_exp_def.cpp
-  - 注册输入 / 输出 / 属性
-  - 注册动态 shape / 动态 rank / AICore 能力
-        |
-        v
-op_host/reduce_log_sum_exp_infershape.cpp
-  - GetNormalizedAxes / NormalizeAxesFromTensor
-  - 空 axes -> 全维
-  - 负轴 -> 正轴
-  - 重复轴 -> 去重
-  - keep_dims 决定输出 shape
-  - 输出 dtype = 输入 dtype
-        |
-        v
-op_host/arch35/reduce_log_sum_exp_tiling_arch35.cpp
-  - FillDimsAndStrides
-  - BuildReducedMask
-  - 统计 total_numel / output_count / reduce_count
-  - 识别 mode_key:
-      AllReduce
-      Consecutive
-      Generic
-  - 计算 outer_size / inner_size
-  - 读取平台核数并裁剪 block_dim
-  - 推导 workspace
-  - SaveTiling + SetBlockDim + SetTilingKey(0)
-        |
-        v
-Phase 2: aclnnLogSumExp
-  - CommonOpExecutorRun(workspace, workspaceSize, executor, stream)
-        |
-        v
-Kernel 启动: op_kernel/reduce_log_sum_exp.cpp
-  - GET_TILING_DATA
-  - GetLogicalBlockInfo(host block_dim)
-  - Init in/float/max/sum/tmp/out/work/scalar/sync buffer
-  - 绑定 workspace: sync/stable-pair/output-staging
-        |
-        v
-DispatchKernel 按 dtype_code 分发
-  - fp16
-  - fp32
-  - bf16
-        |
-        v
-DispatchKernel 按 mode_key 分支
-  - reduce_count == 1 -> 直接拷贝
-  - AllReduce -> ProcessAllReduce
-  - Consecutive + inner_size == 1 -> ProcessLastAxis
-  - Consecutive + inner_size > 1 -> ProcessInnerAxis
-  - Generic -> ProcessGeneric
-        |
-        v
-各路径内部的稳定版 log-sum-exp 计算
-  - AllReduce:
-      每核扫一段 contiguous range
-      得到 partial_max / partial_sum
-      通过 workspace 串行合并 stable pair
-  - ProcessLastAxis:
-      行内调用 AccumulateStableContiguousRange
-      再 FinalizeStableLogSumExp
-  - ProcessInnerAxis:
-      ProcessInnerTile 两遍扫描
-      第一遍逐元素求 max
-      第二遍做 exp(x - max) / sum / ln / max 回补
-  - ProcessGeneric:
-      先试 TryProcessSingleKeepAxisGeneric
-      失败则 DecodeBaseOffset + ReduceGenericAt
-  - 必要时 FinalizeStagedOutput 回写
-        |
-        v
-输出 y -> ViewCopy 到用户 out
-```
+图 2 `aclnnLogSumExp` 两段式执行流程
+源文件：[aclnn_log_sum_exp_two_stage_flow.dot](./figures/aclnn_log_sum_exp_two_stage_flow.dot)
+
+![aclnnLogSumExp 两段式执行流程图](./figures/aclnn_log_sum_exp_two_stage_flow.svg)
+
+图 3 AscendC 自定义实现整体流程
+源文件：[reduce_log_sum_exp_ascendc_flow.dot](./figures/reduce_log_sum_exp_ascendc_flow.dot)
+
+![ReduceLogSumExp AscendC 整体计算流程图](./figures/reduce_log_sum_exp_ascendc_flow.svg)
+
+两张图分别覆盖接口层和算子内部主链路：
+
+- 图 2 聚焦 `aclnnLogSumExpGetWorkspaceSize -> aclnnLogSumExp` 两阶段分工，明确 `Contiguous`、`GenerateDimTensor/ConvertToTensor`、`INFER_SHAPE` 与 launcher 入队关系。
+- 图 3 聚焦 `op_graph -> op_host -> tiling -> kernel` 主链路，以及 `AllReduce / Consecutive / Generic` 三类 kernel 路径和最终 `ViewCopy` 回传。
 
 ##### 3.2.1.1 Host / Tiling 详细流程图
 
@@ -685,7 +535,7 @@ $$
 
 - 当前仅覆盖 `ND` 格式
 - 当前以 `ReduceLogSumExp` 单算子为目标，不扩展到其他衍生接口
-- 图模式与完整验收材料仍在后续代码分支继续补齐
+- 图模式文档与原型交付件已补齐，完整图模式运行报告与性能验收材料仍在后续代码分支继续补齐
 - 当前设计文档用于先发起华为设计评审，不代表代码分支已完成最终性能收敛
 
 ## 四、特性交叉分析
@@ -729,7 +579,7 @@ $$
 
 - 更系统的测试用例文档
 - 自验证报告
-- 图模式调用验证
+- 更完整的图模式运行报告
 - 代表性性能 case 与 `msprof` 证据链
 
 ## 六、当前结论
@@ -737,6 +587,7 @@ $$
 `ReduceLogSumExp` 当前已经具备：
 
 - 贡献仓目录形态下的原型定义
+- Graphviz 重绘后的 TBE / `aclnn` / AscendC 总体流程图
 - host 路径拆分与职责划分
 - `aclnn` 包装、最小调用示例与 Host 单测骨架
 - kernel 稳定数值主框架

@@ -1,0 +1,76 @@
+digraph ACLNNLogSumExpTwoStageFlow {
+    graph [
+        rankdir=TB,
+        splines=polyline,
+        nodesep=0.35,
+        ranksep=0.45,
+        pad=0.2,
+        fontname="WenQuanYi Micro Hei",
+        fontsize=18,
+        labelloc=t,
+        label="aclnnLogSumExp 两段式执行流程"
+    ];
+    node [
+        shape=box,
+        style="rounded,filled",
+        color="#4C78A8",
+        fillcolor="#F7FBFF",
+        fontname="WenQuanYi Micro Hei",
+        fontsize=10,
+        margin="0.08,0.05"
+    ];
+    edge [
+        color="#6B7280",
+        penwidth=1.2,
+        arrowsize=0.8,
+        fontname="WenQuanYi Micro Hei",
+        fontsize=9
+    ];
+
+    subgraph cluster_stage1 {
+        label="第一段：aclnnLogSumExpGetWorkspaceSize";
+        color="#BFDFFF";
+        fillcolor="#F5FAFF";
+        style="rounded,filled";
+
+        a0 [label="接口入口\n输入：self / dim / keepDim / out"];
+        a1 [label="基础参数校验\n- 空指针检查\n- dtype 仅支持 fp16 / fp32 / bf16\n- out dtype 与 self 一致"];
+        a2 [label="轴规范化与输出推导\n- 空轴转全维\n- 负轴转正\n- 重复轴去重\n- keepDim / 标量语义判定"];
+        a3 [shape=diamond, fillcolor="#FFF7E6", color="#F59E0B", label="self 是否为空 Tensor？"];
+        a4 [label="空 Tensor 特殊路径\n构造填充 -inf 的执行器\nworkspaceSize 置为 0"];
+        a5 [shape=diamond, fillcolor="#FFF7E6", color="#F59E0B", label="输入是否连续 ND？"];
+        a6 [label="输入规整\nContiguous + 格式归一为 ND\n必要时准备临时张量"];
+        a7 [label="复合执行器准备\n调用 l0op::ReduceLogSumExp\n把稳定公式链路封装进 executor"];
+        a8 [label="输出一致性校验\n- out shape 与推导结果一致\n- 全维规约时标量语义一致"];
+        a9 [shape=diamond, fillcolor="#FFF7E6", color="#F59E0B", label="out 是否需要 ViewCopy / 视图回写？"];
+        a10 [label="记录回写步骤\n在 executor 中挂接 ViewCopy 或 squeeze 结果整理"];
+        a11 [label="返回 workspaceSize 与 executor"];
+    }
+
+    subgraph cluster_stage2 {
+        label="第二段：aclnnLogSumExp";
+        color="#CFE7D2";
+        fillcolor="#F4FBF5";
+        style="rounded,filled";
+
+        b0 [label="接口入口\n输入：workspace / workspaceSize / executor / stream"];
+        b1 [label="执行器解包\n取出 kernel、tiling、workspace 需求\n以及输出回写步骤"];
+        b2 [label="CommonOpExecutorRun\n向目标 stream 提交算子执行"];
+        b3 [label="执行后端链路\n- 自定义 AscendC kernel\n- 或参考 TBE 复合链路"];
+    }
+
+    n0 [shape=note, color="#9C6ADE", fillcolor="#F8F3FF", label="统一数值策略\nmax + log(sum(exp(x - max)))\n避免直接 exp(x) 溢出"];
+
+    a0 -> a1 -> a2 -> a3;
+    a3 -> a4 [label="是"];
+    a3 -> a5 [label="否"];
+    a5 -> a6 [label="否"];
+    a5 -> a7 [label="是"];
+    a6 -> a7 -> a8 -> a9;
+    a9 -> a10 [label="是"];
+    a9 -> a11 [label="否"];
+    a4 -> a11;
+    a10 -> a11;
+    a7 -> n0 [style=dashed, arrowhead=none];
+    a11 -> b0 -> b1 -> b2 -> b3;
+}

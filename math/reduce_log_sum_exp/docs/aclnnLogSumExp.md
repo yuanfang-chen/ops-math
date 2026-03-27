@@ -1,411 +1,123 @@
 # aclnnLogSumExp
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/math/reduce_log_sum_exp)
-
 ## 产品支持情况
 
-| 产品                                                         | 是否支持 |
-| :----------------------------------------------------------- | :------: |
-| <term>Ascend 950PR/Ascend 950DT</term>                             |    √     |
-| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
-| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
-| <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
-| <term>Atlas 推理系列产品</term>                             |    √     |
-| <term>Atlas 训练系列产品</term>                              |    √     |
+| 产品 | 是否支持 |
+| ---- | :------: |
+| Atlas A2 训练系列产品 / Atlas A2 推理系列产品 | √ |
 
+当前版本已在 Ascend 910B3 本地环境完成调用验证。
 
 ## 功能说明
 
-- 接口功能：返回输入tensor指定维度上的指数之和的对数。
-- 计算公式：
-  公式中i为dim指定的维度，j为输入在指定维度上的元素索引。
+- 接口功能：返回输入 Tensor 在指定维度上的指数求和对数结果，即 `log(sum(exp(x)))`。
+- 计算方式：内部采用稳定形式 `max + log(sum(exp(x - max)))`，降低大范围输入时的溢出风险。
+- 轴语义：
+  - `dim` 为空时表示对全部维度做规约。
+  - 支持负轴，内部会归一化到 `[0, rank)`。
+  - 重复轴会自动去重。
 
-  $$
-  logsumexp(x)_i = log\sum_{j} exp(x_{ij} )
-  $$
+## 整体流程图
 
-- 示例
+以下流程图均使用 Graphviz 绘制，渲染产物与源文件一并放在 [figures](./figures/) 目录中。
 
-  ```
-  例1：
-    self: [2, 3, 4]       # self_shape=[2, 3, 4];
-    dim: [2]              # dim_shape=[2], dim_data = {1, 2}, 指定维度;
-    keepDim: false
-    out: [2]              # out_shape=[2];
+### aclnn 两段式流程
 
-  例2：
-    self: [2, 3, 4]       # self_shape=[2, 3, 4];
-    dim: [2]              # dim_shape=[2], dim_data = {1, 2}, 指定维度;
-    keepDim: true
-    out: [2, 1, 1]        # out_shape=[2, 1, 1];
-  ```
+图 1 `aclnnLogSumExp` 两段式执行流程
+源文件：[aclnn_log_sum_exp_two_stage_flow.dot](./figures/aclnn_log_sum_exp_two_stage_flow.dot)
+
+![aclnnLogSumExp 两段式执行流程图](./figures/aclnn_log_sum_exp_two_stage_flow.svg)
+
+### TBE 参考链路
+
+图 2 TBE 参考链路整体流程
+源文件：[reduce_log_sum_exp_tbe_flow.dot](./figures/reduce_log_sum_exp_tbe_flow.dot)
+
+![ReduceLogSumExp TBE 参考链路流程图](./figures/reduce_log_sum_exp_tbe_flow.svg)
+
+### AscendC 自定义链路
+
+图 3 AscendC 自定义实现整体流程
+源文件：[reduce_log_sum_exp_ascendc_flow.dot](./figures/reduce_log_sum_exp_ascendc_flow.dot)
+
+![ReduceLogSumExp AscendC 自定义链路流程图](./figures/reduce_log_sum_exp_ascendc_flow.svg)
 
 ## 函数原型
 
-每个算子分为[两段式接口](../../../docs/zh/context/两段式接口.md)，必须先调用“aclnnLogSumExpGetWorkspaceSize”接口获取计算所需workspace大小以及包含了算子计算流程的执行器，再调用“aclnnLogSumExp”接口执行计算。
+`aclnnLogSumExp` 使用标准两段式接口，先获取工作区大小与执行器，再发起执行。
 
-```Cpp
+```cpp
 aclnnStatus aclnnLogSumExpGetWorkspaceSize(
-  const aclTensor*     self,
-  const aclIntArray*   dim, 
-  bool                 keepDim,
-  aclTensor*           out, 
-  uint64_t*            workspaceSize, 
-  aclOpExecutor**      executor)
+    const aclTensor* self,
+    const aclIntArray* dim,
+    bool keepDim,
+    aclTensor* out,
+    uint64_t* workspaceSize,
+    aclOpExecutor** executor);
 ```
 
-```Cpp
+```cpp
 aclnnStatus aclnnLogSumExp(
-  void*          workspace, 
-  uint64_t       workspaceSize, 
-  aclOpExecutor* executor, 
-  aclrtStream    stream)
+    void* workspace,
+    uint64_t workspaceSize,
+    aclOpExecutor* executor,
+    aclrtStream stream);
 ```
 
-## aclnnLogSumExpGetWorkspaceSize
+## 参数说明
 
-- **参数说明：**
+### aclnnLogSumExpGetWorkspaceSize
 
-  <table class="tg" style="undefined;table-layout: fixed; width: 1445px"><colgroup>
-  <col style="width: 165px">
-  <col style="width: 160px">
-  <col style="width: 150px">
-  <col style="width: 300px">
-  <col style="width: 280px">
-  <col style="width: 115px">
-  <col style="width: 130px">
-  <col style="width: 145px">
-  </colgroup>
-  <thead>
-    <tr>
-      <th class="tg-0pky">参数名</th>
-      <th class="tg-0pky">输入/输出</th>
-      <th class="tg-0pky">描述</th>
-      <th class="tg-0pky">使用说明</th>
-      <th class="tg-0pky">数据类型</th>
-      <th class="tg-0pky">数据格式</th>
-      <th class="tg-0pky">维度(shape)</th>
-      <th class="tg-0pky">非连续Tensor</th>
-    </tr></thead>
-  <tbody>
-    <tr>
-      <td class="tg-0pky">self（aclTensor*）</td>
-      <td class="tg-0pky">输入</td>
-      <td class="tg-0pky">公式中的x。</td>
-      <td class="tg-0pky">数据类型需要可转换成out的数据类型（参见<a href="../../../docs/zh/context/互转换关系.md" target="_blank">互转换关系</a>）。</td>
-      <td class="tg-0pky">FLOAT、FLOAT16、BFLOAT16、INT32、INT64、INT16、INT8、UINT8、BOOL</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">0-8</td>
-      <td class="tg-0pky">√</td>
-    </tr>
-    <tr>
-      <td class="tg-0pky">dim（aclIntArray*）</td>
-      <td class="tg-0pky">输入</td>
-      <td class="tg-0pky">参与计算的维度，公式中的i。</td>
-      <td class="tg-0pky">取值范围为[-self.dim(), self.dim()-1]</td>
-      <td class="tg-0pky">INT64</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-    </tr>
-    <tr>
-      <td class="tg-0pky">keepDim</td>
-      <td class="tg-0pky">输入</td>
-      <td class="tg-0pky">决定reduce轴的维度是否保留。</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">BOOL</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-    </tr>
-    <tr>
-      <td class="tg-0pky">out（aclTensor*）</td>
-      <td class="tg-0pky">输出</td>
-      <td class="tg-0pky">公式中的logsumexp(x)。</td>
-      <td class="tg-0pky">
-        <ul>
-          <li>若keepDim为true，除dim指定维度上的size为1以外，其余维度的shape需要与self保持一致；若keepDim为false，reduce轴的维度不保留，其余维度shape需要与self一致。</li>
-          <li>数据类型需要可转换成self的数据类型（参见<a href="../../../docs/zh/context/互转换关系.md" target="_blank">互转换关系</a>）。</li>
-        </ul>
-      </td>
-      <td class="tg-0pky">FLOAT、FLOAT16、BFLOAT16</td>
-      <td class="tg-0pky">ND</td>
-      <td class="tg-0pky">0-8</td>
-      <td class="tg-0pky">√</td>
-    </tr>
-    <tr>
-      <td class="tg-0pky">workspaceSize（uint64_t*）</td>
-      <td class="tg-0pky">输出</td>
-      <td class="tg-0pky">返回需要在Device侧申请的workspace大小。</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-    </tr>
-    <tr>
-      <td class="tg-0pky">executor（aclOpExecutor**）</td>
-      <td class="tg-0pky">输出</td>
-      <td class="tg-0pky">返回op执行器，包含了算子计算流程。</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-      <td class="tg-0pky">-</td>
-    </tr>
-  </tbody></table>
-  
-  - <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：不支持BFLOAT16数据类型。
+| 参数名 | 输入/输出 | 说明 |
+| ---- | ---- | ---- |
+| `self` | 输入 | 待规约输入 Tensor。当前实现支持 `FLOAT16 / FLOAT / BFLOAT16`；推荐直接传入连续 `ND` 张量，非 `ND`/非连续输入会先被规整为连续 `ND` 临时张量。 |
+| `dim` | 输入 | 规约维度，类型为 `aclIntArray`。支持空轴、负轴和重复轴去重。 |
+| `keepDim` | 输入 | 是否保留被规约维度，保留时对应维度大小置为 `1`。 |
+| `out` | 输出 | 输出 Tensor，数据类型必须与 `self` 完全一致，shape 必须与 `self + dim + keepDim` 推导结果一致。 |
+| `workspaceSize` | 输出 | 返回运行所需的 Device 侧 workspace 大小。 |
+| `executor` | 输出 | 返回包含执行流程的算子执行器。 |
 
+### aclnnLogSumExp
 
-- **返回值：**
+| 参数名 | 输入/输出 | 说明 |
+| ---- | ---- | ---- |
+| `workspace` | 输入 | Device 侧 workspace 首地址。 |
+| `workspaceSize` | 输入 | 第一段接口返回的 workspace 大小。 |
+| `executor` | 输入 | 第一段接口返回的执行器。 |
+| `stream` | 输入 | 执行该算子的流。 |
 
-  aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
-
-  第一段接口完成入参校验，出现以下场景时报错：
-
-  <table style="undefined;table-layout: fixed; width: 1147px"><colgroup>
-  <col style="width: 287px">
-  <col style="width: 124px">
-  <col style="width: 736px">
-  </colgroup>
-  <thead>
-    <tr>
-      <th>返回值</th>
-      <th>错误码</th>
-      <th>描述</th>
-    </tr></thead>
-  <tbody>
-    <tr>
-      <td>ACLNN_ERR_PARAM_NULLPTR</td>
-      <td>161001</td>
-      <td>传入的self、out和dim是空指针。</td>
-    </tr>
-    <tr>
-      <td rowspan="6">ACLNN_ERR_PARAM_INVALID</td>
-      <td rowspan="6">161002</td>
-      <td>self、out和dim的数据类型不在支持的范围内。</td>
-    </tr>
-    <tr>
-      <td>dim数组中的维度超出输入Tensor的维度范围。</td>
-    </tr>
-    <tr>
-      <td>dim数组中元素重复。</td>
-    </tr>
-    <tr>
-      <td>self或out维度超过8维。</td>
-    </tr>
-    <tr>
-      <td>self的数据类型不能转换为out的数据类型。</td>
-    </tr>
-    <tr>
-      <td>out的shape不等于由self，dim，keepDim推导得到的shape。</td>
-    </tr>
-  </tbody>
-  </table>
-
-## aclnnLogSumExp
-
-- **参数说明：**
-
-  <table style="undefined;table-layout: fixed; width: 1149px"><colgroup>
-  <col style="width: 167px">
-  <col style="width: 134px">
-  <col style="width: 848px">
-  </colgroup>
-  <thead>
-    <tr>
-      <th>参数名</th>
-      <th>输入/输出</th>
-      <th>描述</th>
-    </tr></thead>
-  <tbody>
-    <tr>
-      <td>workspace</td>
-      <td>输入</td>
-      <td>在Device侧申请的workspace内存地址。</td>
-    </tr>
-    <tr>
-      <td>workspaceSize</td>
-      <td>输入</td>
-      <td>在Device侧申请的workspace大小，由第一段接口aclnnLogSumExpGetWorkspaceSize获取。</td>
-    </tr>
-    <tr>
-      <td>executor</td>
-      <td>输入</td>
-      <td>op执行器，包含了算子计算流程。</td>
-    </tr>
-    <tr>
-      <td>stream</td>
-      <td>输入</td>
-      <td>指定执行任务的Stream。</td>
-    </tr>
-  </tbody>
-  </table>
-
-
-- **返回值：**
-
-  - aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)
-  
 ## 约束说明
 
-- 确定性计算：
-  - aclnnLogSumExp默认确定性实现。
+- `self` 与 `out` 的数据类型必须相同，当前仅支持 `FLOAT16 / FLOAT / BFLOAT16`。
+- 标量输入仅支持空 `dim`。
+- `dim` 中每个轴的取值范围为 `[-rank, rank - 1]`。
+- 当 `keepDim=false` 且所有维度都被规约时，输出为标量。
+- 当前实现会先将非连续或非 `ND` 输入整理为连续 `ND` Tensor，再执行规约并回写到目标视图，因此功能上支持这类输入，但会引入额外搬运开销。
+- 性能评估时必须确认 `aclnnLogSumExp` 实际解析到自定义 `libcust_opapi.so`；若解析到系统 `libopapi.so`，采到的是内置 TBE 复合调用链，不代表本仓自定义实现。
 
+## 返回值
+
+- `ACLNN_SUCCESS`：调用成功。
+- `ACLNN_ERR_PARAM_NULLPTR`：`self`、`dim`、`out`、`workspaceSize` 或 `executor` 为非法空指针。
+- `ACLNN_ERR_PARAM_INVALID`：输入/输出 dtype、format、轴范围或输出 shape 不符合约束。
+- 其他返回码：参见 CANN `aclnn` 通用错误码定义。
 
 ## 调用示例
 
-示例代码如下，仅供参考，具体编译和执行过程请参考[编译与运行样例](../../../docs/zh/context/编译与运行样例.md)。
+最小调用样例见 [examples/test_aclnn_logsumexp.cpp](../examples/test_aclnn_logsumexp.cpp)。
 
-```Cpp
-#include <iostream>
-#include <vector>
-#include "acl/acl.h"
-#include "aclnnop/aclnn_logsumexp.h"
+典型流程如下：
 
-#define CHECK_RET(cond, return_expr) \
-  do {                               \
-    if (!(cond)) {                   \
-      return_expr;                   \
-    }                                \
-  } while (0)
+```cpp
+uint64_t workspaceSize = 0;
+aclOpExecutor* executor = nullptr;
+aclnnStatus ret = aclnnLogSumExpGetWorkspaceSize(
+    self, dim, keepDim, out, &workspaceSize, &executor);
 
-#define LOG_PRINT(message, ...)     \
-  do {                              \
-    printf(message, ##__VA_ARGS__); \
-  } while (0)
-
-int64_t GetShapeSize(const std::vector<int64_t>& shape) {
-  int64_t shape_size = 1;
-  for (auto i : shape) {
-    shape_size *= i;
-  }
-  return shape_size;
+void* workspace = nullptr;
+if (workspaceSize > 0) {
+    aclrtMalloc(&workspace, workspaceSize, ACL_MEM_MALLOC_NORMAL_ONLY);
 }
 
-int Init(int32_t deviceId, aclrtStream* stream) {
-  // 固定写法，资源初始化
-  auto ret = aclInit(nullptr);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return ret);
-  ret = aclrtSetDevice(deviceId);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSetDevice failed. ERROR: %d\n", ret); return ret);
-  ret = aclrtCreateStream(stream);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtCreateStream failed. ERROR: %d\n", ret); return ret);
-  return 0;
-}
-
-template <typename T>
-int CreateAclTensor(const std::vector<T>& hostData, const std::vector<int64_t>& shape, void** deviceAddr,
-                    aclDataType dataType, aclTensor** tensor) {
-  auto size = GetShapeSize(shape) * sizeof(T);
-  // 调用aclrtMalloc申请device侧内存
-  auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return ret);
-
-  // 调用aclrtMemcpy将host侧数据拷贝到device侧内存上
-  ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return ret);
-
-  // 计算连续tensor的strides
-  std::vector<int64_t> strides(shape.size(), 1);
-  for (int64_t i = shape.size() - 2; i >= 0; i--) {
-    strides[i] = shape[i + 1] * strides[i + 1];
-  }
-
-  // 调用aclCreateTensor接口创建aclTensor
-  *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, strides.data(), 0, aclFormat::ACL_FORMAT_ND,
-                            shape.data(), shape.size(), *deviceAddr);
-  return 0;
-}
-
-template <typename T>
-int CreateAclIntArray(const std::vector<T>& hostData, aclIntArray** intArray) {
-  auto size = GetShapeSize(hostData) * sizeof(T);
-
-  // 调用aclCreateIntArray接口创建aclIntArray
-  *intArray = aclCreateIntArray(hostData.data(), hostData.size());
-  return 0;
-}
-
-int main() {
-  // 1. （固定写法）device/stream初始化，参考acl API手册
-  // 根据自己的实际device填写deviceId
-  int32_t deviceId = 0;
-  aclrtStream stream;
-  auto ret = Init(deviceId, &stream);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return ret);
-
-  // 2. 构造输入与输出，需要根据API的接口自定义构造
-  std::vector<int64_t> selfShape = {2, 2, 2};
-  std::vector<int64_t> outShape = {2};
-
-  void* selfDeviceAddr = nullptr;
-  void* outDeviceAddr = nullptr;
-  aclTensor* self = nullptr;
-  aclIntArray* dim = nullptr;
-  aclTensor* out = nullptr;
-
-  std::vector<float> selfHostData = {2, 3, 5, 8, 4, 12, 6, 7};
-  std::vector<float> outHostData = {2, 3};
-  std::vector<int64_t> dimData = {1, 2};
-  bool keepdim = false;
-
-  // 创建self aclTensor
-  ret = CreateAclTensor(selfHostData, selfShape, &selfDeviceAddr, aclDataType::ACL_FLOAT, &self);
-  CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // 创建dim aclIntArray
-  ret = CreateAclIntArray(dimData, &dim);
-  CHECK_RET(ret == ACL_SUCCESS, return ret);
-  // 创建out aclTensor
-  ret = CreateAclTensor(outHostData, outShape, &outDeviceAddr, aclDataType::ACL_FLOAT, &out);
-  CHECK_RET(ret == ACL_SUCCESS, return ret);
-
-  // 3. 调用CANN算子库API
-  uint64_t workspaceSize = 0;
-  aclOpExecutor* executor;
-  // 调用aclnnLogSumExp第一段接口
-  ret = aclnnLogSumExpGetWorkspaceSize(self, dim, keepdim, out, &workspaceSize, &executor);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnLogSumExpGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
-  // 根据第一段接口计算出的workspaceSize申请device内存
-  void* workspaceAddr = nullptr;
-  if (workspaceSize > 0) {
-    ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
-    CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret;);
-  }
-  // 调用aclnnLogSumExp第二段接口
-  ret = aclnnLogSumExp(workspaceAddr, workspaceSize, executor, stream);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnLogSumExp failed. ERROR: %d\n", ret); return ret);
-
-  // 4. （固定写法）同步等待任务执行结束
-  ret = aclrtSynchronizeStream(stream);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret); return ret);
-
-  // 5. 获取输出的值，将device侧内存上的结果拷贝至host侧
-  auto size = GetShapeSize(outShape);
-  std::vector<float> resultData(size, 0);
-  ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]),
-                    outDeviceAddr, size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
-  CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy resultData from device to host failed. ERROR: %d\n", ret); return ret);
-  for (int64_t i = 0; i < size; i++) {
-    LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
-  }
-
-  // 6. 释放aclTensor
-  aclDestroyTensor(self);
-  aclDestroyIntArray(dim);
-  aclDestroyTensor(out);
-
-  // 7. 释放device资源，需要根据具体API的接口定义修改
-  aclrtFree(selfDeviceAddr);
-  aclrtFree(outDeviceAddr);
-  if (workspaceSize > 0) {
-    aclrtFree(workspaceAddr);
-  }
-  aclrtDestroyStream(stream);
-  aclrtResetDevice(deviceId);
-  aclFinalize();
-  return 0;
-}
+ret = aclnnLogSumExp(workspace, workspaceSize, executor, stream);
 ```
-
