@@ -493,10 +493,17 @@ ge::graphStatus BatchToSpaceNDTiling::moveAlignTilingBlock(
         // 头尾要单独处理
         OP_CHECK_IF(
             ubFactorAlign[i] == 0, OP_LOGE(context_, "the ub factor align must be non-zero"), return ge::GRAPH_FAILED);
-        uint64_t head = leftAlign[i] % ubFactorAlign[i];
-        head = head == 0 ? 0 : ubFactorAlign[i] - head;
-        uint64_t tail = (leftAlign[i] + dimVal) % ubFactorAlign[i];
-        uint64_t middle = dimVal - head - tail;
+        uint64_t lastLeftAlign = leftAlign[i] % ubFactorAlign[i];
+        uint64_t head = 0, tail = 0;
+        if (lastLeftAlign + dimVal > ubFactorAlign[i]) {
+            head = lastLeftAlign == 0 ? 0 : ubFactorAlign[i] - lastLeftAlign;
+            tail = (lastLeftAlign + dimVal) % ubFactorAlign[i];
+        } else {
+            head = dimVal;
+            tail = 0;
+        }
+        uint64_t middle = dimVal > (head + tail) ? dimVal - (head + tail) : 0;
+        OP_LOGI(context_, "split axis %u into head %lu, middle %lu, tail %lu", ubAxis, head, middle, tail);
         restFactor = static_cast<uint32_t>(std::min(static_cast<uint64_t>(restFactor), dimVal));
         if (restFactor >= ubFactorAlign[i]) {
             // 超过对齐值，按对齐值倍数分组
