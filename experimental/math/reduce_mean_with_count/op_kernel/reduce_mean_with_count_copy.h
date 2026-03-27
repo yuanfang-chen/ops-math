@@ -127,6 +127,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOut(const WorkBlock &b
         if(out.len < tilingData->sfa_AlignedToVectorW) {
             uint64_t mask[2] = {(1ul<<(VECTOR_SIZE_W/sizeof(T)))-(1ul<<(out.len%(VECTOR_SIZE_W/sizeof(T)))), 0};
             AscendC::Duplicate<T>(outputLocal[local_begin + tilingData->sfa_AlignedToVectorW - VECTOR_SIZE_W/sizeof(T)], 0, mask, 1, 1, 1);
+            PRINTF("mask == {%lx, %lx}, out.len==%ld\n", mask[0], mask[1], out.len);
         }
         
         AscendC::SetAtomicAdd<T>();
