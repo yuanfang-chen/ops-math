@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file sin.cpp
+ * \file sin_def.cpp
  * \brief
  */
 #include "register/op_def_registry.h"

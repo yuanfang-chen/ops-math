@@ -23,7 +23,6 @@
 namespace optiling {
 
 const uint32_t BLOCK_SIZE = 32;
-const uint32_t BUFFER_NUM = 2;
 
 struct SinCompileInfo {};
 
