@@ -115,7 +115,7 @@ static ge::graphStatus SignBitsUnpackTilingFunc(gert::TilingContext* context)
                 OP_LOGE(context, "GetPlatformInfo error"), return ge::GRAPH_FAILED);
 
     int64_t totalIdx = 0;
-    ge::DataType dataType;
+    ge::DataType dataType = ge::DT_FLOAT;  // 初始化为默认值
     OP_CHECK_IF(GetShapeAttrsInfo(context, totalIdx, dataType) != ge::GRAPH_SUCCESS,
                 OP_LOGE(context, "GetShapeAttrsInfo error"), return ge::GRAPH_FAILED);
 

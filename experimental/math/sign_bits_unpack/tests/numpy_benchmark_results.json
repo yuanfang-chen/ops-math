@@ -1,0 +1,58 @@
+[
+  {
+    "input_size": 1024,
+    "output_size": 8192,
+    "iterations": 1000,
+    "elapsed_ms": 0.022699356079101562,
+    "throughput_gb_s": 0.042013276195277706
+  },
+  {
+    "input_size": 4096,
+    "output_size": 32768,
+    "iterations": 1000,
+    "elapsed_ms": 0.04947352409362793,
+    "throughput_gb_s": 0.0771058325743228
+  },
+  {
+    "input_size": 16384,
+    "output_size": 131072,
+    "iterations": 500,
+    "elapsed_ms": 0.7649054527282715,
+    "throughput_gb_s": 0.019948594964351238
+  },
+  {
+    "input_size": 65536,
+    "output_size": 524288,
+    "iterations": 200,
+    "elapsed_ms": 1.0116124153137207,
+    "throughput_gb_s": 0.06033452666856783
+  },
+  {
+    "input_size": 262144,
+    "output_size": 2097152,
+    "iterations": 100,
+    "elapsed_ms": 7.735741138458252,
+    "throughput_gb_s": 0.031560082043885156
+  },
+  {
+    "input_size": 1048576,
+    "output_size": 8388608,
+    "iterations": 50,
+    "elapsed_ms": 24.054832458496094,
+    "throughput_gb_s": 0.040597351974284115
+  },
+  {
+    "input_size": 4194304,
+    "output_size": 33554432,
+    "iterations": 20,
+    "elapsed_ms": 90.90955257415771,
+    "throughput_gb_s": 0.0429685317922289
+  },
+  {
+    "input_size": 16777216,
+    "output_size": 134217728,
+    "iterations": 10,
+    "elapsed_ms": 356.2805652618408,
+    "throughput_gb_s": 0.04385588640939968
+  }
+]
