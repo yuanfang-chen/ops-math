@@ -31,11 +31,11 @@ namespace ge {
 
 * @attention Constraints:
 * If N is 4 and M is 2: \n
-* The size of the first dimension of input "x" must be divisible by (block_size * block_size). \n
-* "y" is a 4D shape [batch, height, width, depth], batch = x.shape[0] / block_shape[0] * block_shape[1],
+* The size of the first dimension of input "x" must be divisible by the product of all elements in block_shape. \n
+* "y" is a 4D shape [batch, height, width, depth], batch = x.shape[0] / (block_shape[0] * block_shape[1]),
 * depth = x.shape[3], height = height_pad - crop_top - crop_bottom, width = width_pad - crop_left - crop_right
 * where height_pad = x.shape[1] * block_shape[0], width_pad = x.shape[2] * block_shape[1],
-* crop_top = crops[0][0], crop_bottom = crops[0][1], crop_left = crops[1][0], crop_left = crops[1][1]
+* crop_top = crops[0][0], crop_bottom = crops[0][1], crop_left = crops[1][0], crop_right = crops[1][1]
 *@par Third-party framework compatibility
 * Compatible with the TensorFlow operator BatchToSpaceND.
 */
