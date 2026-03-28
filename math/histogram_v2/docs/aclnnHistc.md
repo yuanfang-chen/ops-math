@@ -169,7 +169,7 @@ aclnnStatus aclnnHistc(
       <td>self和out的数据类型和数据格式不在支持的范围之内。</td>
     </tr>
     <tr>
-      <td>self与out的数据类型不满足互推导关系。</td>
+      <td>self与out的数据类型不满足互转换关系。</td>
     </tr>
     <tr>
       <td>传入的bins小于等于0。</td>
