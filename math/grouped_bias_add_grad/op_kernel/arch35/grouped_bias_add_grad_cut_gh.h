@@ -133,7 +133,7 @@ __aicore__ inline void GroupedBiasAddGradCutGH<T, U>::Init(
     if (groupIdxType_) {
         if constexpr (!IsSameType<U, int64_t>::value) {
             // U 为 int32 且需要前缀和：扣除 cast 空间 + cumSum 空间
-            inUbSize_ = tiling_->useUbSize - CS_BUF_SIZE - 2 * groupedIdxSize_;
+            inUbSize_ = tiling_->useUbSize - CS_BUF_SIZE - groupedIdxSize_;
             pipe_.InitBuffer(groupIdxCastBuf_, 2 * groupedIdxSize_);  // int32→int64，空间翻倍
             pipe_.InitBuffer(cumSumBuf_, CS_BUF_SIZE);
             groupIdxCastLocal_ = groupIdxCastBuf_.Get<int64_t>();
