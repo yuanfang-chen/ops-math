@@ -52,7 +52,7 @@ static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST_DEFAULT = {
     op::DataType::DT_UINT8,     op::DataType::DT_INT16,      op::DataType::DT_INT32,  op::DataType::DT_INT64,
     op::DataType::DT_UINT16,    op::DataType::DT_UINT32,     op::DataType::DT_UINT64, op::DataType::DT_BOOL,
     op::DataType::DT_COMPLEX64, op::DataType::DT_COMPLEX128, op::DataType::DT_BF16};
-static const std::initializer_list<op::DataType> ASCEND910_95_DTYPE_SUPPORT_LIST = {
+static const std::initializer_list<op::DataType> ASCEND950_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT16,   op::DataType::DT_FLOAT,       op::DataType::DT_DOUBLE,
     op::DataType::DT_INT8,      op::DataType::DT_UINT8,       op::DataType::DT_INT16,
     op::DataType::DT_INT32,     op::DataType::DT_INT64,       op::DataType::DT_UINT16,
@@ -60,7 +60,7 @@ static const std::initializer_list<op::DataType> ASCEND910_95_DTYPE_SUPPORT_LIST
     op::DataType::DT_COMPLEX64, op::DataType::DT_COMPLEX128,  op::DataType::DT_BF16,
     op::DataType::DT_HIFLOAT8,  op::DataType::DT_FLOAT8_E5M2, op::DataType::DT_FLOAT8_E4M3FN,
     op::DataType::DT_COMPLEX32, op::DataType::DT_FLOAT4_E1M2, op::DataType::DT_FLOAT4_E2M1};
-static const std::initializer_list<op::DataType> ASCEND910_95_SELF_DTYPE_SUPPORT_LIST = {
+static const std::initializer_list<op::DataType> ASCEND950_SELF_DTYPE_SUPPORT_LIST = {
     op::DataType::DT_FLOAT16,   op::DataType::DT_FLOAT,       op::DataType::DT_DOUBLE,
     op::DataType::DT_INT8,      op::DataType::DT_UINT8,       op::DataType::DT_INT16,
     op::DataType::DT_INT32,     op::DataType::DT_INT64,       op::DataType::DT_UINT16,
@@ -81,7 +81,7 @@ static bool CheckDtypeValid(const aclTensor* self, const DataType dtype)
     // 检查self的数据类型是否在算子的支持列表内
     bool isASCEND910B = (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B);
     bool isASCEND910_93 = (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93);
-    bool isASCEND910_95 = (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_95);
+    bool isASCEND950 = (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950);
     bool isAscend910BC = isASCEND910B || isASCEND910_93;
 
     auto supportList = ASCEND910_DTYPE_SUPPORT_LIST;
@@ -89,9 +89,9 @@ static bool CheckDtypeValid(const aclTensor* self, const DataType dtype)
     if (isAscend910BC) {
         supportList = DTYPE_SUPPORT_LIST_DEFAULT;
         selfSupportList = DTYPE_SUPPORT_LIST_DEFAULT;
-    } else if (isASCEND910_95) {
-        supportList = ASCEND910_95_DTYPE_SUPPORT_LIST;
-        selfSupportList = ASCEND910_95_SELF_DTYPE_SUPPORT_LIST;
+    } else if (isASCEND950) {
+        supportList = ASCEND950_DTYPE_SUPPORT_LIST;
+        selfSupportList = ASCEND950_SELF_DTYPE_SUPPORT_LIST;
     }
     OP_CHECK_DTYPE_NOT_SUPPORT(self, selfSupportList, return false);
     bool isSupport = CheckType(dtype, supportList);
