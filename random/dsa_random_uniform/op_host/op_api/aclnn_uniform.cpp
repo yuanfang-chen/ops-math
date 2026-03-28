@@ -290,7 +290,7 @@ aclnnStatus aclnnInplaceUniformTensorGetWorkspaceSize(
         } else {
             // int32_t alg = 1;
             // auto uniformOut =
-            //     l0op::StatelessRandomUniformV2(selfRef, seedTensor, concatTensor, alg, uniqueExecutor.get());
+            //     l0op::StatelessRandomUniformV2(selfRef, seedTensor, resultAddOut, alg, uniqueExecutor.get());
             // CHECK_RET(uniformOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
             // auto mulsOut = l0op::Muls(uniformOut, to - from, uniqueExecutor.get());
             // CHECK_RET(mulsOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
