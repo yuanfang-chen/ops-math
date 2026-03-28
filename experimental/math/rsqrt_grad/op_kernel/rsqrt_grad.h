@@ -124,7 +124,7 @@
      __aicore__ inline void KernelRsqrtGrad<TYPE_Y,TYPE_GRAD_Y,TYPE_GRAD_X>::CopyIn(int32_t progress) {
          AscendC::LocalTensor<TYPE_Y> yLocal = inQueueY.AllocTensor<TYPE_Y>();
          AscendC::LocalTensor<TYPE_GRAD_Y> grad_yLocal = inQueueGradY.AllocTensor<TYPE_GRAD_Y>();
-         uint CurrentDataNum = (progress == this->tileNum - 1) ? this->tailDataNum : this->tileDataNum;
+         uint64_t CurrentDataNum = (progress == this->tileNum - 1) ? this->tailDataNum : this->tileDataNum;
      
          AscendC::DataCopy(yLocal, yGm[progress * this->tileDataNum], CurrentDataNum);
          AscendC::DataCopy(grad_yLocal, gradyGm[progress * this->tileDataNum], CurrentDataNum);
@@ -206,11 +206,7 @@
              
          }
     
-
-   
- 
      }
-     
      
      template <typename TYPE_Y, typename TYPE_GRAD_Y,typename TYPE_GRAD_X>
      __aicore__ inline void KernelRsqrtGrad<TYPE_Y,TYPE_GRAD_Y,TYPE_GRAD_X>::CopyOut(int32_t progress) {

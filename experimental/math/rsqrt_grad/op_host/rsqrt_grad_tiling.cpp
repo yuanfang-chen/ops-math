@@ -59,9 +59,8 @@
  } 
  
  static ge::graphStatus GetDataTypeAndUbNum(
-     gert::TilingContext* context, uint64_t inputNum, uint64_t BLOCK_SIZE, uint64_t coreNum, uint64_t ubSize,uint64_t& buffersign, 
-     uint32_t& typeLength, uint32_t& ubDataNumber, uint64_t& totalLength, uint64_t& inputLengthAlign32, 
-     uint64_t& totalBlockNum) 
+     gert::TilingContext* context, uint64_t inputNum, uint64_t BLOCK_SIZE, uint32_t& typeLength, uint32_t& ubDataNumber, 
+     uint64_t& totalLength, uint64_t& inputLengthAlign32, uint64_t& totalBlockNum) 
  {
      ge::DataType dataType = context->GetInputDesc(0)->GetDataType();
      ge::TypeUtils::GetDataTypeLength(dataType, typeLength);
@@ -73,18 +72,17 @@
      inputLengthAlign32 = ((totalLength + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE;
      totalBlockNum = inputLengthAlign32 / BLOCK_SIZE;
      
-     uint64_t ubAlignedSize = (ubSize / BLOCK_SIZE) * BLOCK_SIZE; 
      ubDataNumber = 0;
  
      //优化：默认双缓冲对小数据类型性能较差,因此要判断
-     if (dataType == ge::DT_FLOAT16 || dataType == ge::DT_BF16) {
+    if (dataType == ge::DT_FLOAT16 || dataType == ge::DT_BF16) {
             ubDataNumber = UB_DATA_NUM_HALF;
-         }
-      else if (dataType == ge::DT_INT8) {
+    }
+    else if (dataType == ge::DT_INT8) {
         
             ubDataNumber = UB_DATA_NUM_INT8;
-         }
-     } else if (dataType == ge::DT_INT32 || dataType == ge::DT_FLOAT) {
+    }
+    else if (dataType == ge::DT_INT32 || dataType == ge::DT_FLOAT) {
             ubDataNumber = UB_DATA_NUM_INT32_FLOAT;
 
     }
@@ -95,7 +93,7 @@
  
  static ge::graphStatus ComputeAndSetCoreParams(
      uint64_t totalBlockNum, int64_t coreNum, uint64_t tileBlockNum, uint64_t tileDataNum,
-     uint32_t typeLength, uint64_t BLOCK_SIZE,uint64_t buffersign, RsqrtGradTilingData* tiling)
+     uint32_t typeLength, uint64_t BLOCK_SIZE, RsqrtGradTilingData* tiling)
  {
      if (BLOCK_SIZE == 0 || coreNum == 0 || tileBlockNum == 0 || typeLength == 0 || tileDataNum == 0) {
          return ge::GRAPH_FAILED;
@@ -117,7 +115,6 @@
      uint64_t bigTailDataNum = bigCoreDataNum - bigTileNum * tileDataNum;
      bigTailDataNum = (bigTailDataNum == 0) ? tileDataNum : bigTailDataNum;
  
-     tiling->buffersign =buffersign;
      tiling->smallCoreDataNum = smallCoreDataNum;
      tiling->bigCoreDataNum = bigCoreDataNum;
      tiling->tileDataNum = tileDataNum;
@@ -154,10 +151,9 @@
      uint64_t totalLength = 0;
      uint64_t inputLengthAlign32 = 0;
      uint64_t totalBlockNum = 0;
-     uint64_t buffersign = 1;//优化
  
      // 获取数据类型并计算单双缓冲参数
-     if (GetDataTypeAndUbNum(context, inputNum, BLOCK_SIZE, coreNum, ubSize,buffersign, typeLength, ubDataNumber, totalLength, inputLengthAlign32, totalBlockNum) != ge::GRAPH_SUCCESS) {
+     if (GetDataTypeAndUbNum(context, inputNum, BLOCK_SIZE, typeLength, ubDataNumber, totalLength, inputLengthAlign32, totalBlockNum) != ge::GRAPH_SUCCESS) {
          return ge::GRAPH_FAILED;
      }
  
@@ -174,7 +170,7 @@
                     ((static_cast<uint64_t>(coreNum) < inputLengthAlign32 / BLOCK_SIZE) ? coreNum : inputLengthAlign32 / BLOCK_SIZE);
     
 
-     if (ComputeAndSetCoreParams(totalBlockNum, coreNum, tileBlockNum, tileDataNum, typeLength, BLOCK_SIZE,buffersign, tiling) != ge::GRAPH_SUCCESS) {
+     if (ComputeAndSetCoreParams(totalBlockNum, coreNum, tileBlockNum, tileDataNum, typeLength, BLOCK_SIZE, tiling) != ge::GRAPH_SUCCESS) {
          OP_LOGE(context, "ComputeAndSetCoreParams error");
          return ge::GRAPH_FAILED;
      }

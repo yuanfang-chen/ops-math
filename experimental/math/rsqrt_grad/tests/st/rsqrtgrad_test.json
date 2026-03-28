@@ -1,0 +1,146 @@
+[
+
+    {
+        "case_name": "Test_049",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    26,
+                    25,
+                    41,
+                    89
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    26,
+                    25,
+                    41,
+                    89
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    26,
+                    25,
+                    41,
+                    89
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_045",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    21,
+                    22,
+                    63,
+                    114
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    21,
+                    22,
+                    63,
+                    114
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    21,
+                    22,
+                    63,
+                    114
+                ]
+            }
+        ]
+    }
+
+]
