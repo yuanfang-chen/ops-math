@@ -315,6 +315,24 @@ Recommended implementation detail for Stage A:
 
 This does not require changing the UB layout itself. It only changes how the current layout is traversed.
 
+#### Stage A.1: Why stride copy is not suitable for LoadBatch/StoreBatch
+
+Stride copy via `DataCopyExtParams.{srcStride, dstStride}` was considered but rejected for the current segment-major layout.
+
+Reason:
+
+- `dstStride` unit is 32 bytes for GM→UB copy
+- `srcStride` unit is 32 bytes for UB→GM copy
+- `segmentLen` is at most 12, and `valueRowElems_` is aligned to `blockUbSize_`
+- `(valueRowElems_ - segmentLen_) * sizeof(T) / 32` is not guaranteed to be an integer for all dtype
+
+Example for `int64` with `segmentLen = 12`:
+
+- `sizeof(int64) = 8`
+- `valueRowElems_` is aligned, but `(valueRowElems_ - 12) * 8 / 32` may not be integer
+
+Therefore the current per-segment loop is the correct approach. Each segment's GM and UB addresses are properly aligned individually.
+
 #### Stage B: Partial unrolling and short-`N` specialization
 
 - add more static structure for `N = 2, 4, 8, 16`
@@ -379,6 +397,11 @@ Recommended implementation direction for Stage C:
 
 `Reg`-based compare-select has already been explored once for the small-axis odd-even path.
 
+There have now been two materially different `Reg` exploration attempts for the `int64` path:
+
+- an earlier direct main-path replacement attempt that was incorrect and much slower
+- a later structured verification attempt that fixed the obvious semantic wiring issues but exposed a compiler/backend limitation for `int64`
+
 What was tried:
 
 - keep the current segment-major layout
@@ -389,18 +412,34 @@ What was tried:
   - local-index `Reg::Select(...)`
 - scatter the updated values and indices back to the original layout
 
-Observed result from this direct main-path prototype:
+Observed result from the first direct main-path prototype:
 
 - compilation succeeded
 - runtime correctness was not preserved
 - performance became much worse, with measured latency increasing by about one order of magnitude
 
+Observed result from the later structured verification attempt:
+
+- the frontend/type-check path was fixed so the code compiled through semantic analysis
+- the helper `RegLanesPerT<T>()` had to be removed/inlined because a plain host function cannot be called from `__aicore__` code
+- direct `uint16 -> int64` and `int64 -> uint16` casts in the scratch-index widen/narrow path had to be rewritten through `uint32` to avoid unsupported small-to-wide legalization patterns
+- after those fixes, `Sort_int64_int32` still failed in bisheng backend code generation with:
+
+```text
+fatal error: error in backend: Do not know how to split the result of this operator!
+```
+
+- the failure happened during AIV kernel compilation, before runtime validation
+- a scalar-only version of the same batched helper compiled successfully for `Sort_int64_int32`, which isolates the failure to the `Reg` `int64` vector path rather than to the gather/scatter structure itself
+
 Current conclusion:
 
 - a direct `scalar gather -> Reg compare/select -> scalar scatter` replacement is not acceptable as a main-path optimization
-- the failure mode is consistent with either:
+- the earlier runtime-failing prototype was consistent with either:
   - predicate-to-index application mismatch, or
   - excessive gather/scatter overhead overwhelming any vector compare benefit
+- the later structured attempt shows an additional, stronger blocker for `int64`:
+  - current bisheng backend code generation does not reliably lower the required `Reg` `B64` compare/select path for this kernel shape
 
 Therefore, `Reg` work should continue only in controlled verification form first, not as a direct performance patch.
 
@@ -423,6 +462,10 @@ This means the next verification step must answer a narrower question first:
 - does the `Reg` compare-select block produce exactly the same pairwise value/index result as the scalar reference for the same inputs
 
 Only after that is proven should performance work resume.
+
+For `int64`, there is now a stricter prerequisite before returning to performance work:
+
+- the compiler/backend must first be shown able to compile the chosen `Reg` `B64` compare/select sequence in this kernel context
 
 #### Stage C.3 Recommended verification method before any new `Reg` patch
 
@@ -450,23 +493,43 @@ The purpose of this helper is diagnostic isolation:
 
 - if mismatch exists, the problem is in the `Reg` local semantics, not in the global odd-even schedule
 - if no mismatch exists, then the remaining problem is dominated by layout and data movement cost
+- if compilation still fails before runtime, then the blocking issue is compiler/backend support rather than local compare-exchange semantics
 
 #### Stage C.4 Current verifier status
 
-A compile-time side-by-side verifier has already been added in the kernel source for the current stage.
+A compile-time side-by-side verifier / prototype path was added and exercised in the kernel source for the current stage.
 
 Current properties of the verifier:
 
 - it lives in `math/sort/op_kernel/arch35/sort_radix_small_axis_batched.h`
 - it does not replace the formal scalar compare-exchange path
 - it verifies only the local pairwise `Reg` semantics against scalar reference logic
-- it is currently wired through an unreachable compile anchor so that:
-  - the code remains type-checked and build-validated
-  - the formal runtime path remains unchanged
+- during the latest attempt, the structured batched helper was compiled directly against the trimmed `Sort_int64_int32` binary config rather than only through an unreachable anchor
+- the formal runtime path was restored after the backend failure was confirmed
 
-This is intentional. At the current stage, the priority is to keep the production path correct while making the `Reg` verification logic easy to tighten later into a controlled runtime check.
+This is intentional. At the current stage, the priority is to keep the production path correct while making `Reg` verification easy to revisit later without leaving experimental code on the hot path.
 
-#### Stage C.5 What the verifier must prove
+#### Stage C.5 Confirmed compiler findings from the latest `int64` attempt
+
+The latest `Sort_int64_int32`-only compilation attempt established the following concrete facts:
+
+- `Reg` API headers for arch35 do contain `int64` / `B64` implementations for:
+  - `Reg::Compare<T, CMPMODE::GT/LT>`
+  - `Reg::Select<T>`
+  - `Reg::LoadAlign<T>`
+  - `Reg::StoreAlign<T>`
+  - `Reg::CreateMask<T>()`
+- one 256-bit register holds 4 lanes of `int64`
+- local sort indices still use `uint16`, so any shared swap mask requires lane-compatible widening before reuse on the index path
+- that semantic issue can be addressed by widening indices before select and narrowing after select
+- however, semantic cleanup is not sufficient: the `Reg` `int64` path still fails in backend lowering for this kernel
+
+Operationally, this means:
+
+- `int64` `Reg` support in headers is not enough to treat the path as production-viable
+- for the current toolchain, Stage C should treat `int64` `Reg` work as compiler-blocked unless a smaller reproducer or alternate intrinsic form proves otherwise
+
+#### Stage C.6 What the verifier must prove
 
 Before any future `Reg` compare-exchange patch is allowed back into the main path, the verifier should demonstrate all of the following on the exact same sampled lanes:
 
@@ -487,14 +550,15 @@ The key review rule remains unchanged:
 
 - values and indices are only considered correct if they are both driven by one semantically identical swap decision
 
-#### Stage C.6 Immediate implication for optimization strategy
+#### Stage C.7 Immediate implication for optimization strategy
 
-Because the first `Reg` prototype was both incorrect and slower, the near-term optimization strategy should remain conservative:
+Because the first `Reg` prototype was both incorrect and slower, and the later `int64` `Reg` attempt is compiler-blocked, the near-term optimization strategy should remain conservative:
 
 - keep the scalar small-axis kernel as the formal path
 - treat `Reg` as a semantics-verification topic first
+- treat `int64` `Reg` vectorization specifically as toolchain-blocked for now
 - do not claim vectorization progress until side-by-side equivalence is proven
-- only revisit performance measurement after the local `Reg` block is shown to be bit-for-bit behaviorally aligned with scalar reference behavior
+- only revisit performance measurement after the local `Reg` block is shown to be bit-for-bit behaviorally aligned with scalar reference behavior and to compile reliably on the target toolchain
 
 #### Stage D: SIMT-assisted execution
 

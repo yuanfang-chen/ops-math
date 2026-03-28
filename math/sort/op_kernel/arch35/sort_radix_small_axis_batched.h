@@ -251,8 +251,6 @@ __aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::Stor
     }
     DataCopyExtParams valueCopyParam{1, static_cast<uint32_t>(segmentLen_ * sizeof(T)), 0, 0, 0};
     DataCopyExtParams idxCopyParam{1, static_cast<uint32_t>(segmentLen_ * sizeof(OUT_IDX_T)), 0, 0, 0};
-    __ubuf__ uint16_t *idxPtr = (__ubuf__ uint16_t *)indices_.GetPhyAddr();
-    __ubuf__ OUT_IDX_T *idxOutPtr = (__ubuf__ OUT_IDX_T *)idxOut_.GetPhyAddr();
     for (uint32_t seg = 0; seg < validSegs; ++seg) {
         int64_t gmOffset = (segStart + static_cast<int64_t>(seg)) * static_cast<int64_t>(segmentLen_);
         uint32_t valueBase = seg * valueRowElems_;
@@ -262,9 +260,7 @@ __aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::Stor
         SetFlag<HardEvent::S_MTE3>(valueEventId);
         WaitFlag<HardEvent::S_MTE3>(valueEventId);
         DataCopyPad(outValueGm_[gmOffset], values_[valueBase], valueCopyParam);
-        for (uint32_t j = 0; j < segmentLen_; ++j) {
-            idxOutPtr[idxOutBase + j] = static_cast<OUT_IDX_T>(idxPtr[idxBase + j]);
-        }
+        Cast<OUT_IDX_T, uint16_t>(idxOut_[idxOutBase], indices_[idxBase], RoundMode::CAST_NONE, segmentLen_);
         event_t eventId = static_cast<event_t>(pipe_->FetchEventID(HardEvent::S_MTE3));
         SetFlag<HardEvent::S_MTE3>(eventId);
         WaitFlag<HardEvent::S_MTE3>(eventId);
