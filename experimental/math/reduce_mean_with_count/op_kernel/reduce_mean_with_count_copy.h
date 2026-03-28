@@ -108,24 +108,33 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOut(const WorkBlock &b
     } else {
         AscendC::Cast(outputLocal, accumulatedResult, RoundMode::CAST_RINT, tilingData->sn_a * tilingData->sfa_AlignedToBlockSize);
     }
+    for (int64_t core_a = 0, local_begin = 0; core_a < block.snA; core_a++) {
+        PhysicalAddressBlock out = ToPhysicalAddressBlockOutput(block.A+core_a, tilingData);
+        if(out.len < tilingData->sfa_AlignedToBlockSize) {
+            uint64_t mask[2] = {(1ul<<(BLOCK_SIZE/sizeof(T)))-(1ul<<(out.len%(BLOCK_SIZE/sizeof(T)))), 0};
+            AscendC::Duplicate<T>(outputLocal[local_begin + tilingData->sfa_AlignedToBlockSize - BLOCK_SIZE/sizeof(T)], 0, mask, 1, 1, 1);
+        }
+        local_begin += tilingData->sfa_AlignedToBlockSize;
+    }
     outputQueueY_.EnQue<T>(outputLocal);
 
     // 搬出
+    
+    int32_t eventIDVToMTE3 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(AscendC::HardEvent::V_MTE3));
+    AscendC::SetFlag<AscendC::HardEvent::V_MTE3>(eventIDVToMTE3);
+    AscendC::WaitFlag<AscendC::HardEvent::V_MTE3>(eventIDVToMTE3);
 
     outputLocal = outputQueueY_.DeQue<T>();
 
-    uint64_t local_begin = 0;
-    PhysicalAddressBlock out;
     DataCopyExtParams dataCopyExtParams{1, 0, 0, 0, 0};
     
-    for (int64_t core_a = 0; core_a < block.snA; core_a++) {
-        out = ToPhysicalAddressBlockOutput(block.A+core_a, tilingData);
+    for (int64_t core_a = 0, local_begin = 0; core_a < block.snA; core_a++) {
+        PhysicalAddressBlock out = ToPhysicalAddressBlockOutput(block.A+core_a, tilingData);
         dataCopyExtParams.blockLen = out.len*sizeof(T);
 
         // 清空多余数据
         if(out.len < tilingData->sfa_AlignedToBlockSize) {
-            uint64_t mask[2] = {(1ul<<(BLOCK_SIZE/sizeof(T)))-(1ul<<(out.len%(BLOCK_SIZE/sizeof(T)))), 0};
-            AscendC::Duplicate<T>(outputLocal[local_begin + tilingData->sfa_AlignedToBlockSize - BLOCK_SIZE/sizeof(T)], 0, mask, 1, 1, 1);
+            PipeBarrier<PIPE_MTE3>();
         }
         
         AscendC::SetAtomicAdd<T>();
