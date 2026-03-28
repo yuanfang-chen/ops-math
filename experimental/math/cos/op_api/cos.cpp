@@ -32,9 +32,8 @@ static const std::initializer_list<DataType> ASCEND910B_AICORE_DTYPE_SUPPORT_LIS
 static inline bool IsAiCoreSupport(DataType inputDtype)
 {
     // 获取芯片类型
-    if (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B ||
-        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93 ||
-        GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950) {
+    NpuArch npuArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    if (npuArch == NpuArch::DAV_2201 || npuArch == NpuArch::DAV_3510) {
         return CheckType(inputDtype, ASCEND910B_AICORE_DTYPE_SUPPORT_LIST);
     }
     return CheckType(inputDtype, ASCEND910_AICORE_DTYPE_SUPPORT_LIST);
