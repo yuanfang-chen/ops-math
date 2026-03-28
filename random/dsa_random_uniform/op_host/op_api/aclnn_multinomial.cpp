@@ -7,6 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#include "acl/acl_rt.h"
 #include "aclnn_multinomial.h"
 #include "multinomial_with_replacement.h"
 #include "math/reduce_sum/op_api/reduce_sum_op.h"
@@ -58,13 +59,13 @@ static const std::initializer_list<op::DataType> ASCEND910B_DTYPE_SUPPORT_LIST =
     op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_DOUBLE, op::DataType::DT_BF16};
 
 static inline bool CheckSocVersionGe910B(void) {
-    return GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND910B &&
-        GetCurrentPlatformInfo().GetSocVersion() <= SocVersion::ASCEND910E;
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    return curArch == NpuArch::DAV_2201 || IsRegBase(curArch);
 }
 
 static inline bool CheckSocVersionIsSupportDSA(void) {
-    return GetCurrentPlatformInfo().GetSocVersion() >= SocVersion::ASCEND910B &&
-           GetCurrentPlatformInfo().GetSocVersion() <= SocVersion::ASCEND910E;
+    auto curArch = GetCurrentPlatformInfo().GetCurNpuArch();
+    return curArch == NpuArch::DAV_2201 || IsRegBase(curArch);
 }
 
 static bool CheckNotNull(const aclTensor *self, const aclTensor *out) {
@@ -173,21 +174,41 @@ const aclTensor *GetRandomUniformReplaceMent(const aclTensor *selfContiguous, in
 const aclTensor *GetRandomUniformReplaceMentTensor(int64_t numsamples,
                                   const aclTensor *seed, const aclTensor *offset, aclOpExecutor *executor)
 {
-  // concat
-  FVector<uint64_t> zeroVector = {static_cast<uint64_t>(0)};
-  auto zeroTensor = executor->ConvertToTensor(zeroVector.data(), zeroVector.size(), offset->GetDataType());
-  FVector<const aclTensor*> tensorListOnce;
-  tensorListOnce.emplace_back(zeroTensor);
-  tensorListOnce.emplace_back(offset);
-  auto tensorList = executor->AllocTensorList(tensorListOnce.data(), tensorListOnce.size());
-  auto concatTensor = l0op::ConcatD(tensorList, 0, executor);
-
-  // RandomUniform, shape = {1, ..., 1, numsamples}
   const int64_t randAShape[] = {numsamples};
   auto randAShapeArray = executor->AllocIntArray(randAShape, 1);
-  auto low = executor->AllocScalar(0.0f);
-  auto high = executor->AllocScalar(1.0f);
-  auto randomUniform = l0op::DSARandomUniformTensor(randAShapeArray, seed, concatTensor, low, high, executor);
+  const aclTensor* randomUniform = nullptr;
+  if (IsRegBase()) {
+      int32_t alg = 1;
+      // int64 -> uint64
+      auto seedU64 = l0op::Cast(seed, op::DataType::DT_UINT64, executor);
+      CHECK_RET(seedU64 != nullptr, nullptr);
+      auto offsetU64 = l0op::Cast(offset, op::DataType::DT_UINT64, executor);
+      CHECK_RET(offsetU64 != nullptr, nullptr);
+
+      FVector<int64_t> offsetVector{0, 0};
+      aclIntArray* offsetList = executor->AllocIntArray(offsetVector.data(), 2);
+      auto offsetCounter = executor->ConvertToTensor(offsetList, op::DataType::DT_UINT64);
+      auto counterTensor = l0op::Add(offsetU64, offsetCounter, executor);
+      CHECK_RET(counterTensor != nullptr, nullptr);
+
+      op::Shape shape;
+      op::ToShape(randAShapeArray->GetData(), randAShapeArray->Size(), shape);
+      auto randAShapeTensor = executor->AllocTensor(shape, op::DataType::DT_FLOAT, op::Format::FORMAT_ND);
+      CHECK_RET(randAShapeTensor != nullptr, nullptr);
+      randomUniform = l0op::StatelessRandomUniformV2(randAShapeTensor, seedU64, counterTensor, alg, executor);
+  } else {
+      // concat seed/offset for DSA path
+      FVector<uint64_t> zeroVector = {static_cast<uint64_t>(0)};
+      auto zeroTensor = executor->ConvertToTensor(zeroVector.data(), zeroVector.size(), offset->GetDataType());
+      FVector<const aclTensor*> tensorListOnce;
+      tensorListOnce.emplace_back(zeroTensor);
+      tensorListOnce.emplace_back(offset);
+      auto tensorList = executor->AllocTensorList(tensorListOnce.data(), tensorListOnce.size());
+      auto concatTensor = l0op::ConcatD(tensorList, 0, executor);
+      auto low = executor->AllocScalar(0.0f);
+      auto high = executor->AllocScalar(1.0f);
+      randomUniform = l0op::DSARandomUniformTensor(randAShapeArray, seed, concatTensor, low, high, executor);
+  }
   CHECK_RET(randomUniform != nullptr, nullptr);
 
   return randomUniform;
@@ -271,22 +292,38 @@ const aclTensor *GetRandomUniformNoReplaceMent(const aclTensor *selfContiguous, 
 const aclTensor *GetRandomUniformNoReplaceMentTensor(const aclTensor *selfContiguous, const aclTensor *seed,
                                                const aclTensor *offset, aclOpExecutor *executor)
 {
-  // concat
-  FVector<uint64_t> zeroVector = {static_cast<uint64_t>(0)};
-  auto zeroTensor = executor->ConvertToTensor(zeroVector.data(), zeroVector.size(), offset->GetDataType());
-  FVector<const aclTensor*> tensorListOnce;
-  tensorListOnce.emplace_back(zeroTensor);
-  tensorListOnce.emplace_back(offset);
-  auto tensorList = executor->AllocTensorList(tensorListOnce.data(), tensorListOnce.size());
-  auto concatTensor = l0op::ConcatD(tensorList, 0, executor);
+  const aclTensor* randomUniform = nullptr;
+  if (IsRegBase()) {
+      int32_t alg = 1;
+      // int64 -> uint64
+      auto seedU64 = l0op::Cast(seed, op::DataType::DT_UINT64, executor);
+      CHECK_RET(seedU64 != nullptr, nullptr);
+      auto offsetU64 = l0op::Cast(offset, op::DataType::DT_UINT64, executor);
+      CHECK_RET(offsetU64 != nullptr, nullptr);
 
-  // exponentialOne = torch.exponential_(1)
-  auto inputShape = op::ToShapeVector(selfContiguous->GetViewShape());
-  auto inputShapeArray = executor->AllocIntArray(inputShape.data(), inputShape.size());
-  CHECK_RET(inputShapeArray != nullptr, nullptr);
-  auto low = executor->AllocScalar(0.0f);
-  auto high = executor->AllocScalar(1.0f);
-  auto randomUniform = l0op::DSARandomUniformTensor(inputShapeArray, seed, concatTensor, low, high, executor);
+      FVector<int64_t> offsetVector{0, 0};
+      aclIntArray* offsetList = executor->AllocIntArray(offsetVector.data(), 2);
+      auto offsetCounter = executor->ConvertToTensor(offsetList, op::DataType::DT_UINT64);
+      auto counterTensor = l0op::Add(offsetU64, offsetCounter, executor);
+      CHECK_RET(counterTensor != nullptr, nullptr);
+
+      randomUniform = l0op::StatelessRandomUniformV2(selfContiguous, seedU64, counterTensor, alg, executor);
+  } else {
+      // concat seed/offset for DSA path
+      FVector<uint64_t> zeroVector = {static_cast<uint64_t>(0)};
+      auto zeroTensor = executor->ConvertToTensor(zeroVector.data(), zeroVector.size(), offset->GetDataType());
+      FVector<const aclTensor*> tensorListOnce;
+      tensorListOnce.emplace_back(zeroTensor);
+      tensorListOnce.emplace_back(offset);
+      auto tensorList = executor->AllocTensorList(tensorListOnce.data(), tensorListOnce.size());
+      auto concatTensor = l0op::ConcatD(tensorList, 0, executor);
+      auto inputShape = op::ToShapeVector(selfContiguous->GetViewShape());
+      auto inputShapeArray = executor->AllocIntArray(inputShape.data(), inputShape.size());
+      CHECK_RET(inputShapeArray != nullptr, nullptr);
+      auto low = executor->AllocScalar(0.0f);
+      auto high = executor->AllocScalar(1.0f);
+      randomUniform = l0op::DSARandomUniformTensor(inputShapeArray, seed, concatTensor, low, high, executor);
+  }
   CHECK_RET(randomUniform != nullptr, nullptr);
 
   return randomUniform;
@@ -422,7 +459,6 @@ aclnnStatus aclnnMultinomialTensorGetWorkspaceSize(const aclTensor *self, int64_
   
   L2_DFX_PHASE_1(aclnnMultinomialTensor, DFX_IN(self, numsamples, replacement, seedTensor, offsetTensor, offset), DFX_OUT(out));
 
-  CHECK_RET(CheckSocVersionIsSupportDSA(), ACLNN_ERR_PARAM_INVALID);
   auto ret = CheckParams(self, numsamples, replacement, out);
   CHECK_RET(ret == ACLNN_SUCCESS, ret);
   auto uniqueExecutor = CREATE_EXECUTOR();
@@ -457,20 +493,19 @@ aclnnStatus aclnnMultinomialTensorGetWorkspaceSize(const aclTensor *self, int64_
   } else if (!replacement || numsamples == 1) {
     auto randomUniform = GetRandomUniformNoReplaceMentTensor(selfContiguous, seedTensor, offsetAddOut, uniqueExecutor.get());
     CHECK_RET(randomUniform != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    multinomialOut=RunMultinomialNoReplaceMent(selfContiguous,
+    multinomialOut = RunMultinomialNoReplaceMent(selfContiguous,
+                                                  numsamples,
+                                                  randomUniform,
+                                                  out,
+                                                  uniqueExecutor.get());
+  } else {
+    auto randomUniform = GetRandomUniformReplaceMentTensor(numsamples, seedTensor, offsetAddOut, uniqueExecutor.get());
+    CHECK_RET(randomUniform != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    multinomialOut = RunMultinomialReplaceMent(selfContiguous,
                                                 numsamples,
                                                 randomUniform,
                                                 out,
                                                 uniqueExecutor.get());
-  } else {
-    // RandomUniform, shape = {1, ..., 1, numsamples}
-    auto randomUniform = GetRandomUniformReplaceMentTensor(numsamples, seedTensor, offsetAddOut, uniqueExecutor.get());
-    CHECK_RET(randomUniform != nullptr, ACLNN_ERR_INNER_NULLPTR);
-    multinomialOut=RunMultinomialReplaceMent(selfContiguous,
-                                              numsamples,
-                                              randomUniform,
-                                              out,
-                                              uniqueExecutor.get());
   }
   CHECK_RET(multinomialOut != nullptr, ACLNN_ERR_PARAM_NULLPTR);
 
