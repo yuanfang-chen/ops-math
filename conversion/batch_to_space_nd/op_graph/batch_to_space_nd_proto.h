@@ -40,7 +40,7 @@ namespace ge {
 * Compatible with the TensorFlow operator BatchToSpaceND.
 */
 REG_OP(BatchToSpaceND)
-    .INPUT(x, TensorType::BasicType())
+    .INPUT(x, TensorType({BasicType(), DT_BOOL}))
     .INPUT(block_shape, TensorType::IndexNumberType())
     .INPUT(crops, TensorType::IndexNumberType())
     .OUTPUT(y, TensorType::BasicType())
