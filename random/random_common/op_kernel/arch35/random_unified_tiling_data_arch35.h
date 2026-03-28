@@ -30,7 +30,7 @@ public:
     int64_t sharedTmpBufSize = 0;
     float keepProb = 0;
     uint32_t reserved = 0;
-    uint32_t isRandom = 0;
+    uint32_t v3KernelModel = 0;
     
     std::ostringstream DumpTilingInfo() {
         std::ostringstream info;
@@ -45,7 +45,7 @@ public:
         info << " probTensorSize: " << probTensorSize;
         info << " sharedTmpBufSize: " << sharedTmpBufSize;
         info << " keepProb: " << keepProb;
-        info << " isRandom: " << isRandom;
+        info << " v3KernelModel: " << v3KernelModel;
         return info;
     }
 };

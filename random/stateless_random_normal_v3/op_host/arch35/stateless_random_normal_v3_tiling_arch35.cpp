@@ -91,21 +91,21 @@ StatelessRandomNormalV3Tiling::StatelessRandomNormalV3Tiling(gert::TilingContext
 
 ge::graphStatus StatelessRandomNormalV3Tiling::UniqueProcess()
 {
-    uint32_t isRandom = 0;
+    uint32_t v3KernelModel = 0;
 
     auto meanTensor = context_->GetInputTensor(INPUT_IDX_MEAN);
     OP_CHECK_NULL_WITH_CONTEXT(context_, meanTensor);
     if (meanTensor->GetShapeSize() == 1) {
-        isRandom |= MEAN_SCALAR_FLAG;
+        v3KernelModel |= MEAN_SCALAR_FLAG;
     }
 
     auto stdevTensor = context_->GetInputTensor(INPUT_IDX_STDEV);
     OP_CHECK_NULL_WITH_CONTEXT(context_, stdevTensor);
     if (stdevTensor->GetShapeSize() == 1) {
-        isRandom |= STDEV_SCALAR_FLAG;
+        v3KernelModel |= STDEV_SCALAR_FLAG;
     }
 
-    tilingData_.isRandom = isRandom;
+    tilingData_.v3KernelModel = v3KernelModel;
     return ge::GRAPH_SUCCESS;
 }
 

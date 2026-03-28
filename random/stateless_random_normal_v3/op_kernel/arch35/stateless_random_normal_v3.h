@@ -117,8 +117,8 @@ __aicore__ inline void StatelessRandomNormalV3<T>::Init(
     pipe_->InitBuffer(philoxQueBufY_, bufSize);
     pipe_->InitBuffer(uniformResult_, bufSize);
     pipe_->InitBuffer(outQue_, BUFFER_NUM, bufSize);
-    meanIsTensor_ = !(tiling_->isRandom & MEAN_SCALAR_FLAG);
-    stdevIsTensor_ = !(tiling_->isRandom & STDEV_SCALAR_FLAG);
+    meanIsTensor_ = !(tiling_->v3KernelModel & MEAN_SCALAR_FLAG);
+    stdevIsTensor_ = !(tiling_->v3KernelModel & STDEV_SCALAR_FLAG);
     
     if (meanIsTensor_) {
         pipe_->InitBuffer(meanInQue_, 1, bufSize);
