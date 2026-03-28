@@ -54,6 +54,26 @@ TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_unknown_rank)
     gert::InfershapeContextPara infershapeContextPara(
         "BatchToSpaceND",
         {
+            {{{-2}, {-2}}, ge::DT_FLOAT, ge::FORMAT_ND},
+            {{{2}, {2}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
+        },
+        {
+            {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
+        });
+
+    std::vector<std::vector<int64_t>> expectOutputShape = {{-2}};
+    ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
+}
+
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_unknown_shape_4d)
+{
+    std::vector<int32_t> blockShapeValues = {2, 2};
+    std::vector<int32_t> cropsValues = {0, 0, 0, 0};
+
+    gert::InfershapeContextPara infershapeContextPara(
+        "BatchToSpaceND",
+        {
             {{{-1, -1, -1, -1}, {-1, -1, -1, -1}}, ge::DT_FLOAT, ge::FORMAT_ND},
             {{{2}, {2}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
             {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
@@ -66,7 +86,7 @@ TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_unknown_rank)
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_unknown_shape)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_unknown_shape_spatial_remain)
 {
     std::vector<int32_t> blockShapeValues = {2, 2};
     std::vector<int32_t> cropsValues = {0, 0, 0, 0};
@@ -206,10 +226,10 @@ TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_unknown_shape_with_asymme
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
-TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_4d_with_padding)
+TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_4d_with_crop)
 {
     std::vector<int32_t> blockShapeValues = {4, 4};
-    std::vector<int32_t> cropsValues = {1, 1, 1, 1};
+    std::vector<int32_t> cropsValues = {1, 1, 2, 1};
 
     gert::InfershapeContextPara infershapeContextPara(
         "BatchToSpaceND",
@@ -222,7 +242,7 @@ TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_4d_with_padding)
             {{{}, {}}, ge::DT_FLOAT16, ge::FORMAT_ND},
         });
 
-    std::vector<std::vector<int64_t>> expectOutputShape = {{1, 2, 30, 8}};
+    std::vector<std::vector<int64_t>> expectOutputShape = {{1, 2, 29, 8}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
@@ -249,7 +269,7 @@ TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_5d)
 TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_large_batch)
 {
     std::vector<int32_t> blockShapeValues = {4, 4};
-    std::vector<int32_t> cropsValues = {2, 2, 2, 2};
+    std::vector<int32_t> cropsValues = {1, 2, 2, 3};
 
     gert::InfershapeContextPara infershapeContextPara(
         "BatchToSpaceND",
@@ -262,7 +282,7 @@ TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_large_batch)
             {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
         });
 
-    std::vector<std::vector<int64_t>> expectOutputShape = {{2, 8, 36, 10}};
+    std::vector<std::vector<int64_t>> expectOutputShape = {{2, 9, 35, 10}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
@@ -342,14 +362,14 @@ TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_output_dim_zero_height)
             {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
         });
 
-    std::vector<std::vector<int64_t>> expectOutputShape = {{1, 0, 0, 4}};
+    std::vector<std::vector<int64_t>> expectOutputShape = {{1, 0, 2, 4}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
 TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_output_dim_zero_width)
 {
     std::vector<int32_t> blockShapeValues = {2, 2};
-    std::vector<int32_t> cropsValues = {0, 0, 1, 1};
+    std::vector<int32_t> cropsValues = {0, 0, 3, 5};
 
     gert::InfershapeContextPara infershapeContextPara(
         "BatchToSpaceND",
@@ -362,7 +382,7 @@ TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_output_dim_zero_width)
             {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
         });
 
-    std::vector<std::vector<int64_t>> expectOutputShape = {{1, 2, 8, 1}};
+    std::vector<std::vector<int64_t>> expectOutputShape = {{1, 2, 0, 1}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
@@ -388,28 +408,28 @@ TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_output_dim_zero_both_spat
 
 TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_output_dim_zero_all_spatial)
 {
-    std::vector<int32_t> blockShapeValues = {2, 2};
-    std::vector<int32_t> cropsValues = {1, 1, 2, 2};
+    std::vector<int32_t> blockShapeValues = {2, 2, 1};
+    std::vector<int32_t> cropsValues = {1, 1, 2, 0, 0, 1};
 
     gert::InfershapeContextPara infershapeContextPara(
         "BatchToSpaceND",
         {
             {{{4, 1, 1, 1}, {4, 1, 1, 1}}, ge::DT_FLOAT, ge::FORMAT_ND},
-            {{{2}, {2}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
-            {{{2, 2}, {2, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
+            {{{3}, {3}}, ge::DT_INT32, ge::FORMAT_ND, true, blockShapeValues.data()},
+            {{{3, 2}, {3, 2}}, ge::DT_INT32, ge::FORMAT_ND, true, cropsValues.data()},
         },
         {
             {{{}, {}}, ge::DT_FLOAT, ge::FORMAT_ND},
         });
 
-    std::vector<std::vector<int64_t>> expectOutputShape = {{1, 0, 0, 1}};
+    std::vector<std::vector<int64_t>> expectOutputShape = {{1, 0, 0, 0}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
 TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_output_dim_zero_with_large_crops)
 {
     std::vector<int32_t> blockShapeValues = {4, 4};
-    std::vector<int32_t> cropsValues = {2, 2, 3, 3};
+    std::vector<int32_t> cropsValues = {2, 1, 3, 3};
 
     gert::InfershapeContextPara infershapeContextPara(
         "BatchToSpaceND",
@@ -422,7 +442,7 @@ TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_output_dim_zero_with_larg
             {{{}, {}}, ge::DT_FLOAT16, ge::FORMAT_ND},
         });
 
-    std::vector<std::vector<int64_t>> expectOutputShape = {{1, 0, 4, 2}};
+    std::vector<std::vector<int64_t>> expectOutputShape = {{1, 1, 2, 2}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 
@@ -442,7 +462,7 @@ TEST_F(BatchToSpaceNDInfershapeTest, batch_to_space_nd_output_dim_zero_5d)
             {{{}, {}}, ge::DT_INT32, ge::FORMAT_ND},
         });
 
-    std::vector<std::vector<int64_t>> expectOutputShape = {{2, 0, 0, 2, 2}};
+    std::vector<std::vector<int64_t>> expectOutputShape = {{2, 0, 2, 2, 2}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
 

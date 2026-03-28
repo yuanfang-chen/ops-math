@@ -96,24 +96,24 @@ ge::graphStatus BatchToSpaceNDInferShapeHelper::Inference()
 
     yShape_->SetDimNum(0);
 
-    size_t i = 0;
     // batch
-    int64_t batch = xShape_->GetDim(i++);
+    int64_t batch = xShape_->GetDim(0);
     if (batch != UNKNOWN_DIM) {
-        for (size_t j = 0; j < blockNum_; j++) {
+        for (size_t i = 0; i < blockNum_; ++i) {
             OP_CHECK_IF(
-                blockVec_.GetDim(j) == 0,
+                blockVec_.GetDim(i) == 0,
                 OP_LOGE(
                     context_, "block_value has 0 data which is not supported, but get %s",
                     Ops::Base::ToString(blockVec_).c_str()),
                 return ge::GRAPH_FAILED);
-            batch = batch / blockVec_.GetDim(j);
+            batch = batch / blockVec_.GetDim(i);
         }
     }
     yShape_->AppendDim(batch);
 
-    // spartial shape
-    for (size_t j = i - 1; i <= blockNum_; i++) {
+    // spatial shape
+    for (size_t i = 1; i <= blockNum_; ++i) {
+        size_t j = i - 1;
         if (xShape_->GetDim(i) != UNKNOWN_DIM && isConstCrops_) {
             int64_t totalCrop = cropsVec_.GetDim(CROPS_LENGTH * j) + cropsVec_.GetDim(CROPS_LENGTH * j + 1);
             yShape_->AppendDim(xShape_->GetDim(i) * blockVec_.GetDim(j) - totalCrop);
@@ -123,7 +123,7 @@ ge::graphStatus BatchToSpaceNDInferShapeHelper::Inference()
     }
 
     // remain shape
-    for (; i < xShape_->GetDimNum(); i++) {
+    for (size_t i = blockNum_ + 1; i < xShape_->GetDimNum(); ++i) {
         yShape_->AppendDim(xShape_->GetDim(i));
     }
 
