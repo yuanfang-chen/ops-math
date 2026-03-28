@@ -23,13 +23,13 @@ extern "C" {
  * 算子功能：将输入中的NaN、正无穷大和负无穷大分别替换为nan、posinf和neginf指定的值。
  *
  * @param [in] self: 待进行NanToNum计算的入参。npu device侧的aclTensor，
- * 数据类型支持FLOAT32、FLOAT16、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL，
+ * 数据类型支持FLOAT32、FLOAT16、BFLOAT16、INT8、INT16、INT32、UINT8、BOOL，
  * 数据格式支持ND，且数据格式需要与out一致， 支持非连续的Tensor。
  * @param [in] nan: 输入参数。数据类型支持FLOAT，替换tensor元素中NaN的值。
  * @param [in] posinf: 输入参数。数据类型支持FLOAT，替换tensor元素中正无穷大的值。
  * @param [in] neginf: 输入参数。数据类型支持FLOAT，替换tensor元素中负无穷大的值。
  * @param [out] out: NanToNum计算的出参。npu device侧的aclTensor，
- * 数据类型支持FLOAT32、FLOAT16、BFLOAT16、INT8、INT16、INT32、INT64、UINT8、BOOL，
+ * 数据类型支持FLOAT32、FLOAT16、BFLOAT16、INT8、INT16、INT32、UINT8、BOOL，
  * 数据格式支持ND，且数据格式需要与self一致， 支持非连续的Tensor。
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含算子计算流程。
