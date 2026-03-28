@@ -58,6 +58,7 @@ struct AsinCustom : public Vec::ElemwiseUnaryOP<T, T> {
             AscendC::MicroAPI::RegTensor<T, AscendC::MicroAPI::RegTraitNumOne> vregOutput;
 
             AscendC::MicroAPI::MaskReg mask;
+            AscendC::MicroAPI::MaskReg cmpMaskReg;
 
             // Taylor 展开系数: asin(x) = x * (1 + x²/6 + 3x⁴/40 + 5x⁶/112 + ...)
             // 使用 Horner 形式: res = (((kCOEF[7])*x² + kCOEF[6])*x² + kCOEF[5])*x² + ...)*x
@@ -114,25 +115,26 @@ struct AsinCustom : public Vec::ElemwiseUnaryOP<T, T> {
 
                 // 计算 res1 = asin(|x|) Taylor 展开 -> vregRes1
                 // Horner: asin(x) = x * (1 + x²/6 + 3x⁴/40 + 5x⁶/112 + ...)
-                // = x * (((kCOEF[7]*x² + kCOEF[6])*x² + kCOEF[5])*x² + ...)*x
-                // = (((((kCOEF[7])*x² + kCOEF[6])*x² + kCOEF[5])*x² + ...)*x
+                // = x * (k[0] + k[1]*x² + k[2]*x⁴ + k[3]*x⁶ + k[4]*x⁸ + k[5]*x¹⁰ + k[6]*x¹² + k[7]*x¹⁴)
+                // 括号内多项式用 Horner: res = k[7]; res = res * x² + k[i]
                 AscendC::MicroAPI::Abs(vregTmp1, vregInput, mask);  // tmp1 = |x|
                 AscendC::MicroAPI::Mul(vregTmp2, vregTmp1, vregTmp1, mask);  // tmp2 = |x|²
-                // Horner evaluation from high index to low, multiplying by x² each time
-                AscendC::MicroAPI::Muls(vregRes1, vregTmp2, kCOEF[7], mask);  // res1 = x² * kCOEF[7]
-                AscendC::MicroAPI::Adds(vregRes1, vregRes1, kCOEF[6], mask);  // res1 = x²*kCOEF[7] + kCOEF[6]
-                AscendC::MicroAPI::Mul(vregRes1, vregRes1, vregTmp2, mask);    // res1 = (x²*kCOEF[7] + kCOEF[6]) * x²
-                AscendC::MicroAPI::Adds(vregRes1, vregRes1, kCOEF[5], mask);  // res1 = (x²*kCOEF[7] + kCOEF[6])*x² + kCOEF[5]
-                AscendC::MicroAPI::Mul(vregRes1, vregRes1, vregTmp2, mask);    // res1 = ...
-                AscendC::MicroAPI::Adds(vregRes1, vregRes1, kCOEF[4], mask);
-                AscendC::MicroAPI::Mul(vregRes1, vregRes1, vregTmp2, mask);
-                AscendC::MicroAPI::Adds(vregRes1, vregRes1, kCOEF[3], mask);
-                AscendC::MicroAPI::Mul(vregRes1, vregRes1, vregTmp2, mask);
-                AscendC::MicroAPI::Adds(vregRes1, vregRes1, kCOEF[2], mask);
-                AscendC::MicroAPI::Mul(vregRes1, vregRes1, vregTmp2, mask);
-                AscendC::MicroAPI::Adds(vregRes1, vregRes1, kCOEF[1], mask);
-                AscendC::MicroAPI::Mul(vregRes1, vregRes1, vregTmp2, mask);
-                AscendC::MicroAPI::Adds(vregRes1, vregRes1, kCOEF[0], mask);
+                // Horner evaluation: res = k[7]; for i=6 to 0: res = res * x² + k[i]; finally res = res * x
+                AscendC::MicroAPI::Duplicate(vregRes1, kCOEF[7], mask);  // res1 = kCOEF[7]
+                AscendC::MicroAPI::Mul(vregRes1, vregRes1, vregTmp2, mask);  // res1 = kCOEF[7] * x²
+                AscendC::MicroAPI::Adds(vregRes1, vregRes1, kCOEF[6], mask);  // res1 = kCOEF[7]*x² + kCOEF[6]
+                AscendC::MicroAPI::Mul(vregRes1, vregRes1, vregTmp2, mask);  // res1 = (kCOEF[7]*x² + kCOEF[6]) * x²
+                AscendC::MicroAPI::Adds(vregRes1, vregRes1, kCOEF[5], mask);  // res1 = ... + kCOEF[5]
+                AscendC::MicroAPI::Mul(vregRes1, vregRes1, vregTmp2, mask);  // res1 = ... * x²
+                AscendC::MicroAPI::Adds(vregRes1, vregRes1, kCOEF[4], mask);  // res1 = ... + kCOEF[4]
+                AscendC::MicroAPI::Mul(vregRes1, vregRes1, vregTmp2, mask);  // res1 = ... * x²
+                AscendC::MicroAPI::Adds(vregRes1, vregRes1, kCOEF[3], mask);  // res1 = ... + kCOEF[3]
+                AscendC::MicroAPI::Mul(vregRes1, vregRes1, vregTmp2, mask);  // res1 = ... * x²
+                AscendC::MicroAPI::Adds(vregRes1, vregRes1, kCOEF[2], mask);  // res1 = ... + kCOEF[2]
+                AscendC::MicroAPI::Mul(vregRes1, vregRes1, vregTmp2, mask);  // res1 = ... * x²
+                AscendC::MicroAPI::Adds(vregRes1, vregRes1, kCOEF[1], mask);  // res1 = ... + kCOEF[1]
+                AscendC::MicroAPI::Mul(vregRes1, vregRes1, vregTmp2, mask);  // res1 = ... * x²
+                AscendC::MicroAPI::Adds(vregRes1, vregRes1, kCOEF[0], mask);  // res1 = ... + kCOEF[0]
                 AscendC::MicroAPI::Mul(vregRes1, vregRes1, vregTmp1, mask);  // 最后乘以 |x|
 
                 // 计算 sign(x) -> vregSign
@@ -144,9 +146,9 @@ struct AsinCustom : public Vec::ElemwiseUnaryOP<T, T> {
                 // |x| <= 2^(-0.5) 时用 vregRes1（Taylor展开）
                 // |x| > 2^(-0.5) 时用 vregRes2（互补公式 PI/2 - asin(sqrt(1-x²))）
                 // tmp1 = |x|, 比较 tmp1 <= threshold
-                AscendC::MicroAPI::Cmp(AscendC::MicroAPI::CompareMode::LE, vregTmp1, vregTmp1, THRESHOLD, mask);
+                AscendC::MicroAPI::CompareScalar<float, CMPMODE::LE>(cmpMaskReg, vregTmp1, THRESHOLD, mask);
                 // 选择 vregOutput = (|x| <= threshold) ? res1 : res2
-                AscendC::MicroAPI::Select(vregOutput, vregTmp1, vregRes1, vregRes2, mask);
+                AscendC::MicroAPI::Select(vregOutput, vregRes1, vregRes2, cmpMaskReg);
                 // output = sign(x) * selected_result
                 AscendC::MicroAPI::Mul(vregOutput, vregOutput, vregSign, mask);
 
