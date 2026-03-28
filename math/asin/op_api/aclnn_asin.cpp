@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -134,10 +134,10 @@ static aclnnStatus ExecAsinGetWorkspaceSize(
     CHECK_RET(selfCast != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 执行L0算子
-    auto acosOutRet = l0op::Asin(selfCast, uniqueExecutor.get());
-    CHECK_RET(acosOutRet != nullptr, ACLNN_ERR_INNER_NULLPTR);
+    auto asinOutRet = l0op::Asin(selfCast, uniqueExecutor.get());
+    CHECK_RET(asinOutRet != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
-    auto castOut = l0op::Cast(acosOutRet, out->GetDataType(), uniqueExecutor.get());
+    auto castOut = l0op::Cast(asinOutRet, out->GetDataType(), uniqueExecutor.get());
     CHECK_RET(castOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
     // 将计算结果拷贝到输出out上，out可能是非连续的tensor
