@@ -144,8 +144,6 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessB()
     const uint64_t workLen = tilingData->smallTileLen + 
         (AscendC::GetBlockIdx() < tilingData->bigCores ? 1 : 0);
 
-    // PRINTF("CORE %ld, workBegin=%lu, workLen=%lu\n", GetBlockIdx(), workBegin, workLen);
-
     for (uint64_t i=0, A=workBegin*sn_a; i < workLen; i++, A+=sn_a) {
         block.A = A;
         block.snA = AscendC::Std::min(N_a, A+sn_a)-A;
