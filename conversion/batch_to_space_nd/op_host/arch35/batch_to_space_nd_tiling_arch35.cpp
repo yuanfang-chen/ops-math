@@ -540,6 +540,7 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4LargeC()
 
     // tiling data
     auto tilingData = context_->GetTilingData<B2SNDLargeCTilingData>();
+    OP_CHECK_NULL_WITH_CONTEXT(context_, tilingData);
     tilingData->input = mergedInput_;
 
     // ub 大小
