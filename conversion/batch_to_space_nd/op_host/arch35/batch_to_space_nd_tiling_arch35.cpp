@@ -311,7 +311,7 @@ ge::graphStatus BatchToSpaceNDTiling::CheckBlockShape()
         OP_LOGE(
             context_, "input batch dimension (%ld) not divisible by product of block size (%ld)", batch, block_size),
         return ge::GRAPH_FAILED);
-    originInput_.outShape[0] = batch / block_size;
+    originInput_.outShape[0] = Ops::Base::FloorDiv(batch, block_size);
     yShapeSize_ = originInput_.outShape[0];
     return ge::GRAPH_SUCCESS;
 }
