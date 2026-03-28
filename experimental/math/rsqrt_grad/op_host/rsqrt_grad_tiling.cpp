@@ -79,7 +79,9 @@ static ge::graphStatus GetShapeAttrsInfo(
     uint64_t& tileDataNum, uint64_t& inputLengthAlgin)
 {
     OP_CHECK_IF(
-        context == nullptr || context->GetInputShape(0) == nullptr, OP_LOGE(context, "context is nullptr"),
+        context == nullptr, OP_LOGE(context, "context is nullptr"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        context->GetInputShape(0) == nullptr, OP_LOGE(context, "context->GetInputShape(0) is nullptr"),
         return ge::GRAPH_FAILED);
     inputNum = context->GetInputShape(0)->GetStorageShape().GetShapeSize();
     uint32_t typeLength = 0;

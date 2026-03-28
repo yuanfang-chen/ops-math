@@ -49,14 +49,14 @@ private:
     AscendC::TPipe pipe;
     AscendC::TQue<AscendC::TPosition::VECIN, DOUBLE_BUFFER_NUM> inQueueY, inQueueDY;
     AscendC::TQue<AscendC::TPosition::VECOUT, DOUBLE_BUFFER_NUM> outQueueZ;
-    AscendC::TBuf<AscendC::TPosition::VECCALC> tmpQueue0, tmpQueue1, tmpQueue2, tmpQueue3, tmpQueue4; //tmpQueue5;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> tmpQueue0, tmpQueue1, tmpQueue2, tmpQueue3, tmpQueue4;
 
     AscendC::GlobalTensor<TYPE_Y> yGm, dyGm, zGm;
-    uint64_t coreDataNum;
-    uint64_t tileNum;
-    uint64_t tileDataNum;
-    uint64_t tailDataNum;
-    uint64_t processDataNum;
+    uint64_t coreDataNum = 0;
+    uint64_t tileNum = 0;
+    uint64_t tileDataNum = 0;
+    uint64_t tailDataNum = 0;
+    uint64_t processDataNum = 0;
 };
 
 template <typename TYPE_Y>
