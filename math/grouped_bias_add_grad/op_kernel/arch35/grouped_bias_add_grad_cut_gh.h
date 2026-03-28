@@ -33,7 +33,6 @@ constexpr static int64_t ALIGN_BYTE_32 = 32;
 constexpr static int32_t BUFFER_NUM = 2;
 constexpr static float ZERO_VALUE = 0.0;
 constexpr static uint64_t H_CUT_BLOCK_SIZE = 512;
-constexpr static uint64_t TEMP_BUF_SIZE = 4096;
 constexpr static uint64_t CS_BUF_SIZE = 32;
 constexpr static uint64_t BLOCK_UB_SIZE = ALIGN_BYTE_32 / sizeof(T);
 constexpr static int32_t ELEMENT_ONE_REPEAT_COMPUTE = Ops::Base::GetVRegSize() / sizeof(PromoteDataT);
