@@ -645,6 +645,7 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4SmallC()
 
     // tiling data
     auto tilingData = context_->GetTilingData<B2SNDSmallCTilingData>();
+    OP_CHECK_NULL_WITH_CONTEXT(context_, tilingData);
     // 处理输入数据
     size_t yAxisPerm[MAX_EXPAND_RANK]{};
     SmallCSetInput(tilingData, yAxisPerm);
