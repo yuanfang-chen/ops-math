@@ -18,12 +18,9 @@
 
 #include "ascendc/host_api/tiling/template_argument.h"
 
-// 归约数据是否能全部放入UB
-#define REDUCE_ONCE_TRUE 1
-#define REDUCE_ONCE_FALSE 0
-
 // 顺序算R剩余K个，然后二叉树归约R
 #define REDUCE_MEAN_WITH_COUNT_MEHOD_0 0
+// 顺序算R，并行算A
 #define REDUCE_MEAN_WITH_COUNT_MEHOD_1 1
 
 #define REDUCE_MEAN_WITH_COUNT_FLOAT 0

@@ -21,7 +21,7 @@
 namespace NsReduceMeanWithCount {
 
 // 搬入数据按 R 为行 A 为列进行存储，便于单个核心Add
-// 每行 s_nA 个大块，每个块对齐至 sF_AlignedToVectorW
+// 每行 snA 个大块，每个块对齐至 sF_AlignedToVectorW
 template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyIn(const WorkBlock &block)
 {

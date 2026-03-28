@@ -472,9 +472,7 @@ static inline int64_t GoNext(int64_t k, int64_t x) {
 }
 
 
-/**
- * 搜索最优sn_r
- */
+// 搜索最优sn_r
 static BigBlockInfo SearchBigBlockInfo(
     int64_t C,
     int64_t coreNum,
@@ -533,18 +531,17 @@ static BigBlockInfo SearchBigBlockInfo(
 // ============================================================================
 
 /**
- * @brief 复制bitset到指定位置
+ * @brief 左移复制bitset
  * @param bitset 位集合
  * @param stride 步长
- * @param current_len 当前长度
+ * @param copy_count 复制次数
  */
 static void DuplicateBitset(
     std::bitset<SMALL_BLOCK_LEN_UPPER> &bitset,
     size_t stride,
-    size_t current_len
+    size_t copy_count
 )
 {
-    size_t copy_count = current_len;
     size_t half_copy_count = copy_count >> 1;
 
     size_t j=1;
@@ -757,12 +754,13 @@ static void FillTilingInfo(
 
 
 /**
- * @brief 计算容量C
+ * @brief 计算容量C=sna*snr
  * @param ubSize UB大小
- * @param elementSize1 元素大小1
- * @param elementSize2 元素大小2
+ * @param elementSizeT 输入元素类型大小
+ * @param isBfloat16 输入是否为bfloat16
+ * @param elementSizeD 计算元素类型大小
  * @param sfa sfa值
- * @return 容量
+ * @return 容量C
  */
 static inline int64_t CalcC(
     uint64_t ubSize, uint64_t elementSizeT, bool isBfloat16, 
@@ -797,7 +795,6 @@ static inline int64_t CalcC(
     // calcTmp6,8,9,10
     denominator += 4 * elementSizeT * sfa_aligned;
 
-    // 预留25%
     return Ops::Base::FloorDiv(ubSize, denominator);
 }
 
@@ -805,14 +802,16 @@ static inline int64_t CalcC(
  * @brief 分配工作空间
  * @param context Tiling上下文
  * @param coreNum 核心数
- * @param elementSize 元素大小
+ * @param elementSizeD 计算元素大小
+ * @param smallBlockInfo 小块信息
+ * @param data tiling信息
  * @return 成功返回GRAPH_SUCCESS，失败返回GRAPH_FAILED
  */
 static ge::graphStatus AllocateWorkSpaceForMethodA(
     gert::TilingContext* context,
     int32_t coreNum, int elementSizeD,
     const SmallBlockInfo &smallBlockInfo,
-    ReduceMeanWithCountTilingData *data
+    const ReduceMeanWithCountTilingData *data
 )
 {
     if(coreNum<=1) {
@@ -841,11 +840,16 @@ static ge::graphStatus AllocateWorkSpaceForMethodA(
     return ge::GRAPH_SUCCESS;
 }
 
-
 // ============================================================================
 // Tiling 主函数
 // ============================================================================
 
+/**
+ * @brief 获取类型转换结果
+ * @param type 输入类型
+ * @param out 输出计算类型
+ * @return 成功返回GRAPH_SUCCESS，失败返回GRAPH_FAILED
+ */
 static ge::graphStatus GetCast(ge::DataType type, ge::DataType &out) {
     switch(type) {
         case ge::DT_FLOAT:
@@ -905,8 +909,8 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     ge::DataType dataTypeT = context->GetInputTensor(INPUT_INDEX_X)->GetDataType();
     ge::DataType dataTypeD;
     OP_CHECK_IF(
-        GetCast(dataTypeT, dataTypeD)!= ge::GRAPH_SUCCESS,
-        OP_LOGE(context, "invalid type"),
+        GetCast(dataTypeT, dataTypeD) != ge::GRAPH_SUCCESS,
+        OP_LOGE(context, "Unsupported input data type"),
         return ge::GRAPH_FAILED
     );
 
@@ -930,7 +934,7 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
     OP_CHECK_IF(
         memset_s(tiling, sizeof(ReduceMeanWithCountTilingData), 0, sizeof(ReduceMeanWithCountTilingData)) != EOK,
-        OP_LOGE(context, "set tiling data error"), return ge::GRAPH_FAILED
+        OP_LOGE(context, "Set tiling data error"), return ge::GRAPH_FAILED
     );
 
     FillTilingInfo(elementSizeT, smallBlockInfo, bigBlockInfo, mergedDimInfo, tiling);

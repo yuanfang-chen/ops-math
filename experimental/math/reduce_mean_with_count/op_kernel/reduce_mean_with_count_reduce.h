@@ -100,8 +100,10 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::CalcMeanWithCount(const Wor
 
 // 归约掉小块中的R维度
 // 将smallBlock中的数据按R维度归约，结果存入reducedTempTensor
-// 当sF <= VECTOR_OP_MASK_LENGTH时，使用单次WholeReduceSum
+// 当sfa==1时，小块全为R维度，
+// 当sf <= VECTOR_OP_MASK_LENGTH时，使用单次WholeReduceSum
 // 否则使用两次WholeReduceSum处理512字节数据块
+// 当sfa>1时，小块存在A维度，直接使用WholeReduceSum精度较差，需要聚集为连续的数字
 template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::SmallReduce(const WorkBlock &block)
 {
@@ -348,12 +350,12 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduce(const WorkBlock &
     }
 }
 
-// 结果存放在reducedTempTensor中，长度为n_a * tilingData->innerACntAligned
+// 结果存放在reducedTempTensor中，长度为sn_a * tilingData->innerACntAligned
 template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore(const WorkBlock &block)
 {
     const size_t N_A = tilingData->N_a;
-    const size_t blockIdx = GetBlockIdx();
+    const size_t blockIdx = AscendC::GetBlockIdx();
     const size_t smallBlockSize = tilingData->sn_a * tilingData->sfa_AlignedToVectorW;
 
     bool finished = false;
@@ -362,11 +364,9 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore(const Wor
     AscendC::LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
 
     // 搬出
-    if((blockIdx&1) == 0 && !finished){
+    if((blockIdx&1) == 0){
         AscendC::DataCopy(reduceInGlobalMemory, accumulatedResult, smallBlockSize);
     }
-
-    // assert blockIdx < availableCores
 
     for(size_t i=1; i<AscendC::GetBlockNum(); i<<=1) {
         
@@ -411,6 +411,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore(const Wor
     AscendC::SyncAll();
 }
 
+// Kahan求和
 template <typename T, typename DTYPE>
 __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::Accumulate(const WorkBlock &block) {
     LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
