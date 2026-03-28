@@ -16,8 +16,10 @@
 #include "math/muls/op_api/muls.h"
 #include "math/add/op_api/add.h"
 #include "../../../../conversion/concat_d/op_api/concat_d.h"
+#include "../../../../conversion/pack/op_api/pack.h"
 #include "aclnn_kernels/contiguous.h"
 #include "aclnn_kernels/common/op_error_check.h"
+#include "op_api/aclnn_check.h"
 #include "op_api/op_api_def.h"
 #include "opdev/platform.h"
 #include "aclnn/aclnn_base.h"
@@ -130,6 +132,42 @@ static aclTensor* ProcessOffsetTensor(const aclTensor* offsetTensor, int64_t off
     return concatTensor;
 }
 
+// 非DSA路径的 uniform 计算公共函数
+// uniformV3ScaleMode: 0 = uniform (连续)
+static const aclTensor* uniformDavidPath(
+    const aclTensor* selfRef, uint64_t seed, uint64_t offset,
+    double from, double to, int32_t uniformV3ScaleMode, aclOpExecutor* executor)
+{
+    if (selfRef->GetDataType() != DataType::DT_DOUBLE) {
+        auto fromOut = static_cast<float>(from);
+        auto toOut = static_cast<float>(to);
+        return l0op::StatelessRandomUniformV3(
+            selfRef, seed, offset, fromOut, toOut, uniformV3ScaleMode, executor);
+    } else {
+        int32_t alg = 1;
+        auto uniformOut = l0op::StatelessRandomUniformV2(selfRef, seed, offset, alg, executor);
+        CHECK_RET(uniformOut != nullptr, nullptr);
+
+        auto mulsOut = l0op::Muls(uniformOut, to - from, executor);
+        CHECK_RET(mulsOut != nullptr, nullptr);
+
+        auto fromTensor = executor->ConvertToTensor(&from, 1, mulsOut->GetDataType());
+        return l0op::Add(mulsOut, fromTensor, executor);
+    }
+}
+
+// 从 device 侧 tensor 读取 seed/offset 标量值
+static inline void ReadSeedOffsetFromTensor(
+    const aclTensor* seedTensor, const aclTensor* offsetTensor, uint64_t offsetScalar,
+    uint64_t& seed, uint64_t& offset)
+{
+    seed = 0;
+    aclrtMemcpy(&seed, sizeof(uint64_t), seedTensor->GetData(), sizeof(uint64_t), ACL_MEMCPY_DEVICE_TO_HOST);
+    offset = 0;
+    aclrtMemcpy(&offset, sizeof(uint64_t), offsetTensor->GetData(), sizeof(uint64_t), ACL_MEMCPY_DEVICE_TO_HOST);
+    offset += offsetScalar;
+}
+
 aclnnStatus aclnnInplaceUniformGetWorkspaceSize(
     const aclTensor* selfRef, double from, double to, uint64_t seed, uint64_t offset, uint64_t* workspaceSize,
     aclOpExecutor** executor)
@@ -167,24 +205,8 @@ aclnnStatus aclnnInplaceUniformGetWorkspaceSize(
         CHECK_RET(toScalar != nullptr, ACLNN_ERR_INNER_NULLPTR);
         computeOut = l0op::DSARandomUniform(inputShapeArray, seed, offset, fromScalar, toScalar, uniqueExecutor.get());
     } else {
-        if (selfRef->GetDataType() != DataType::DT_DOUBLE) {
-            int32_t uniformV3ScaleMode = 0;
-            auto fromOut = static_cast<float>(from);
-            auto toOut = static_cast<float>(to);
-            // 调用uniform_算子kernel function(AI Core算子)
-            computeOut = l0op::StatelessRandomUniformV3(
-               selfRef, seed, offset, fromOut, toOut, uniformV3ScaleMode, uniqueExecutor.get());
-        } else {
-            int32_t alg = 1;
-            auto uniformOut = l0op::StatelessRandomUniformV2(selfRef, seed, offset, alg, uniqueExecutor.get());
-            CHECK_RET(uniformOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-            auto mulsOut = l0op::Muls(uniformOut, to - from, uniqueExecutor.get());
-            CHECK_RET(mulsOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-            auto fromTensor = uniqueExecutor.get()->ConvertToTensor(&from, 1, mulsOut->GetDataType());
-            computeOut = l0op::Add(mulsOut, fromTensor, uniqueExecutor.get());
-        }
+        int32_t uniformV3ScaleMode = 0;
+        computeOut = uniformDavidPath(selfRef, seed, offset, from, to, uniformV3ScaleMode, uniqueExecutor.get());
     }
     CHECK_RET(computeOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
@@ -241,32 +263,39 @@ aclnnStatus aclnnInplaceUniformTensorGetWorkspaceSize(
         computeOut = l0op::DSARandomUniformTensor(
             inputShapeArray, seedTensor, concatTensor, fromScalar, toScalar, uniqueExecutor.get());
     } else {
-        // 从 device 侧读取 seed 值
-        uint64_t seed = 0;
-        aclrtMemcpy(&seed, sizeof(uint64_t), seedTensor->GetData(), sizeof(uint64_t), ACL_MEMCPY_DEVICE_TO_HOST);
+        // seedTensor/offsetTensor 必须是 uint64（与 V3 OpDef 一致）
+        if (seedTensor->GetDataType() != op::DataType::DT_UINT64) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "seedTensor dtype must be DT_UINT64, got %s.",
+                    op::ToString(seedTensor->GetDataType()).GetString());
+            return ACLNN_ERR_PARAM_INVALID;
+        }
+        if (offsetTensor->GetDataType() != op::DataType::DT_UINT64) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "offsetTensor dtype must be DT_UINT64, got %s.",
+                    op::ToString(offsetTensor->GetDataType()).GetString());
+            return ACLNN_ERR_PARAM_INVALID;
+        }
 
-        // 从 device 侧读取 offset 值，并累加标量 offset
-        uint64_t offsetVal = 0;
-        aclrtMemcpy(&offsetVal, sizeof(uint64_t), offsetTensor->GetData(), sizeof(uint64_t), ACL_MEMCPY_DEVICE_TO_HOST);
-        offsetVal += offset;
+        FVector<int64_t> offsetVector{0, static_cast<int64_t>(offset)};
+        aclIntArray* offsetList = uniqueExecutor.get()->AllocIntArray(offsetVector.data(), 2);
+        auto tmpTensor = uniqueExecutor.get()->ConvertToTensor(offsetList, op::DataType::DT_UINT64);
+        auto resultAddOut = l0op::Add(offsetTensor, tmpTensor, uniqueExecutor.get());
+        CHECK_RET(resultAddOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
+        int32_t uniformV3ScaleMode = 0;
         if (selfRef->GetDataType() != DataType::DT_DOUBLE) {
-            int32_t uniformV3ScaleMode = 0;
             auto fromOut = static_cast<float>(from);
             auto toOut = static_cast<float>(to);
-            // 调用uniform_算子kernel function(AI Core算子)
-            computeOut =
-               l0op::StatelessRandomUniformV3(selfRef, seed, offsetVal, fromOut, toOut, uniformV3ScaleMode, uniqueExecutor.get());
+            computeOut = l0op::StatelessRandomUniformV3(
+                selfRef, seedTensor, resultAddOut, fromOut, toOut, uniformV3ScaleMode, uniqueExecutor.get());
         } else {
-            int32_t alg = 1;
-            auto uniformOut = l0op::StatelessRandomUniformV2(selfRef, seed, offsetVal, alg, uniqueExecutor.get());
-            CHECK_RET(uniformOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-            auto mulsOut = l0op::Muls(uniformOut, to - from, uniqueExecutor.get());
-            CHECK_RET(mulsOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-            auto fromTensor = uniqueExecutor.get()->ConvertToTensor(&from, 1, mulsOut->GetDataType());
-            computeOut = l0op::Add(mulsOut, fromTensor, uniqueExecutor.get());
+            // int32_t alg = 1;
+            // auto uniformOut =
+            //     l0op::StatelessRandomUniformV2(selfRef, seedTensor, resultAddOut, alg, uniqueExecutor.get());
+            // CHECK_RET(uniformOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+            // auto mulsOut = l0op::Muls(uniformOut, to - from, uniqueExecutor.get());
+            // CHECK_RET(mulsOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+            // auto fromTensor = uniqueExecutor->ConvertToTensor(&from, 1, mulsOut->GetDataType());
+            // computeOut = l0op::Add(mulsOut, fromTensor, uniqueExecutor.get());
         }
     }
     CHECK_RET(computeOut != nullptr, ACLNN_ERR_INNER_NULLPTR);

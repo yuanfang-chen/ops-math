@@ -25,6 +25,7 @@
 #include "math/zero_op/op_api/zero_op.h"
 #include "math/add/op_api/add.h"
 #include "../../../../conversion/concat_d/op_api/concat_d.h"
+#include "op_api/aclnn_check.h"
 #include "opdev/common_types.h"
 #include "opdev/data_type_utils.h"
 #include "opdev/format_utils.h"
@@ -252,20 +253,20 @@ static const aclTensor* ComputeMaskV2Tensor(
         CHECK_RET(concatTensor != nullptr, nullptr);
         return l0op::DSAGenBitMaskTensor(shapeSize * UINT8_BIT_NUMBER, seedTensor, concatTensor, dropout, executor);
     } else {
-        int64_t seedVal = 0;
-        aclrtMemcpy(&seedVal, sizeof(int64_t), seedTensor->GetData(), sizeof(int64_t), ACL_MEMCPY_DEVICE_TO_HOST);
-        FVector<int64_t> seedVector = {seedVal};
-        auto seed0Tensor = executor->ConvertToTensor(seedVector.data(), seedVector.size(), op::DataType::DT_INT64);
+        // seed1 固定为 0
         FVector<int64_t> seed1Vector = {0};
         auto seed1Tensor = executor->ConvertToTensor(seed1Vector.data(), seed1Vector.size(), op::DataType::DT_INT64);
-        int64_t offsetVal = 0;
-        aclrtMemcpy(&offsetVal, sizeof(int64_t), offsetTensor->GetData(), sizeof(int64_t), ACL_MEMCPY_DEVICE_TO_HOST);
-        offsetVal += offset;
-        FVector<int64_t> offsetVector = {0, offsetVal};
-        auto offset1Tensor = executor->ConvertToTensor(offsetVector.data(), offsetVector.size(), op::DataType::DT_INT64);
+
+        // offset: Add(offsetTensor, [0, offset]) => [offsetTensor_val, offsetTensor_val + offset]
+        FVector<int64_t> offsetVector{0, static_cast<int64_t>(offset)};
+        aclIntArray* offsetList = executor->AllocIntArray(offsetVector.data(), 2);
+        auto tmpTensor = executor->ConvertToTensor(offsetList, op::DataType::DT_INT64);
+        auto offset1Tensor = l0op::Add(offsetTensor, tmpTensor, executor);
+        CHECK_RET(offset1Tensor != nullptr, nullptr);
+
         FVector<float> probVector = {static_cast<float>(1 - prob)};
         auto probTensor = executor->ConvertToTensor(probVector.data(), probVector.size(), DataType::DT_FLOAT);
-        return l0op::StatelessDropoutGenMask(shape, probTensor, seed0Tensor, seed1Tensor, offset1Tensor, executor);
+        return l0op::StatelessDropoutGenMask(shape, probTensor, seedTensor, seed1Tensor, offset1Tensor, executor);
     }
 }
 
