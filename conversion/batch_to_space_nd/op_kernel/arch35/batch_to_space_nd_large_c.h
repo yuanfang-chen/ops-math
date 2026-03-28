@@ -1,0 +1,233 @@
+/**
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
+/*!
+ * \file batch_to_space_largec.h
+ * \brief batch_to_space_largec
+ */
+
+#ifndef BATCH_TO_SPACE_LARGEC_H
+#define BATCH_TO_SPACE_LARGEC_H
+
+#include "kernel_operator.h"
+#include "op_kernel/platform_util.h"
+#include "batch_to_space_nd_tiling_data.h"
+
+namespace B2S {
+template <typename T>
+class BatchToSpaceLargeC {
+private:
+    TPipe* pipe_ = nullptr;
+    const BatchToSpaceTilingData* tdPtr_ = nullptr;
+    GlobalTensor<T> inputGm_;
+    GlobalTensor<T> outputGm_;
+
+    TQue<QuePosition::VECIN, 1> inQue_;
+    TQue<QuePosition::VECOUT, 1> outQue_;
+
+    uint32_t blockIdx_{0};
+    uint32_t rank_{0};
+    uint32_t blockShapeSize_{0};
+    uint64_t blockShapeProduct_{1};
+    uint8_t ubAxis_{0};
+    uint32_t ubFactor_{0};
+
+    uint64_t inStride_[MAX_DIMS_NUM + 1] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+    uint64_t outStride_[MAX_DIMS_NUM + 1] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+
+    constexpr static uint32_t BUFFER_NUM = 2;
+    constexpr static int32_t MAX_DIMS_NUM = 8;
+    constexpr static uint32_t UB_BLOCK = Ops::Base::GetUbBlockSize();
+
+public:
+    __aicore__ inline BatchToSpaceLargeC(TPipe* pipe)
+    {
+        pipe_ = pipe;
+    }
+
+    __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, const B2SNDLargeCTilingData* tilingData)
+    {
+        blockIdx_ = GetBlockIdx();
+        tdPtr_ = tilingData;
+        rank_ = tdPtr_->input.rank; // N` + M + C
+        uint64_t inShapeSize = 1UL;
+        uint64_t outShapeSize = 1UL;
+        for (int64_t i = rank_ - 1; i >= 0; --i) {
+            // compute in stride
+            inStride_[i] = inShapeSize;
+            inShapeSize *= tilingData_->inShape[i];
+            // compute out stride
+            outStride_[i] = outShapeSize;
+            outShapeSize *= tilingData_->outShape[i];
+        }
+
+        blockShapeSize_ = rank_ - 2; // M
+        for (uint8_t i = 0; i < blockShapeSize_; i++) {
+            blockShapeProduct_ *= tdPtr_->input.blockShape[i];
+        }
+
+        ubAxis_ = tdPtr_->ubAxis;
+        ubFactor_ = tdPtr_->ubFactor;
+
+        // 按需拷贝数组：blockShape和crops
+        // CopyArray(tdPtr_->crops, crops, MAX_DIMS_NUM - 1);
+
+        inputGm_.SetGlobalBuffer((__gm__ T*)x);
+        outputGm_.SetGlobalBuffer((__gm__ T*)y);
+
+        pipe_->InitBuffer(inQue_, BUFFER_NUM, tdPtr_->outputBufferSize / 2);
+        pipe_->InitBuffer(outQue_, BUFFER_NUM, tdPtr_->outputBufferSize / 2);
+    }
+
+    __aicore__ inline void Process()
+    {
+        // 空tensor直接返回
+        for (uint8_t i = 0; i < rank_; i++) {
+            if (tdPtr_->input.outShape[i] == 0) {
+                return;
+            }
+        }
+
+        uint32_t startIdx = blockIdx_ * tdPtr_->perCoreCount;
+        if (startIdx >= tdPtr_->totalCount) {
+            return;
+        }
+
+        uint32_t endIdx = (blockIdx_ + 1L) * tdPtr_->perCoreCount;
+        endIdx = endIdx < tdPtr_->totalCount ? endIdx : tdPtr_->totalCount;
+
+        uint64_t ubTailFactor = tdPtr_->input.outShape[ubAxis_] % ubFactor_;
+        ubTailFactor = (ubTailFactor == 0) ? ubFactor_ : ubTailFactor;
+        for (uint32_t idx = startIdx; idx < endIdx; idx++) {
+            uint64_t outIndex[MAX_DIMS_NUM] = {0, 0, 0, 0, 0, 0, 0, 0};
+            uint64_t inIndex[MAX_DIMS_NUM] = {0, 0, 0, 0, 0, 0, 0, 0};
+
+            CalculateOutIndex(idx);
+
+            uint32_t ubAxisOutCopyNum =
+                (outIndex[ubAxis_] + ubFactor_ > tdPtr_->input.outShape[ubAxis_]) ? ubTailFactor : ubFactor_;
+            uint32_t ubAxisInCopyNum = ubAxisOutCopyNum;
+
+            // 计算inIndex
+            Conver2InIndex(outIndex, inIndex, ubAxisInCopyNum);
+
+            // CopyIn
+            CopyIn(inIndex);
+
+            // CopyOut
+            CopyOut(outIndex, ubAxisOutCopyNum);
+        }
+    }
+
+private:
+    __aicore__ inline void CalculateOutIndex(uint32_t curIdx)
+    {
+        for (uint8_t i = ubAxis_; i >= 0; i--) {
+            uint64_t factor = tdPtr_->input.outShape[i];
+            if (i == ubAxis_) {
+                factor = CeilDiv(factor, static_cast<uint64_t>(ubFactor_));
+            }
+            if (factor != 0) {
+                outIndex[i] = (i == ubAxis_ ? curIdx % factor * ubFactor_ : curIdx % factor);
+            }
+            if (factor != 0) {
+                curIdx = curIdx / factor;
+            }
+        }
+    }
+
+    __aicore__ inline void Conver2InIndex(uint64_t* outIndex, uint64_t* inIndex, uint32_t ubAxisInCopyNum)
+    {
+        // get outIdx
+        uint64_t outIdx = 0;
+        for (uint32_t i = 0; i < rank_; i++) {
+            uint64_t revertOutIndex = outIndex[i]; // outIndex后面用，别直接修改
+            if (i != 0) {
+                revertOutIndex += tdPtr_->input.crops[i - 1][0];
+            }
+            outIdx += revertOutIndex * tdPtr_->input.outStride[i];
+        }
+        // transalate  outIndex to inIndex
+        // compute inIndex[1..M] and blockOffset
+        uint64_t blockOffset = 0;
+        for (uint8_t i = 0; i < blockShapeSize_; i++) {
+            uint64_t u = outIndex[i + 1] + tdPtr_->input.crops[i][0];
+            uint64_t b = tdPtr_->input.blockShape[i];
+            uint64_t t = u % b;
+            inIndex[i + 1] = u / b;
+            blockOffset = blockOffset * b + t;
+        }
+        // N
+        inIndex[0] = outIndex[0] * blockShapeProduct_ + blockOffset;
+        // C
+        inIndex[rank_ - 1] = outIndex[rank_ - 1];
+
+        // 计算本次要拷贝的C（假设为NDHWC，blockShape最大为3）
+        if (ubAxis_ == rank_ - 1) { // 切C
+            // C轴被切分
+            DoCopyInAxisC(inIndex, ubAxisInCopyNum);
+        } else if (ubAxis_ == rank_ - 2) { // 切w
+            // 拷贝ubFactor或ubTailFactor个C，即 outIndex、outIndex[-2]+1...outIndex[-2]+factor-1
+        } else if (ubAxis_ == rank_ - 3) { // 切H
+            //
+        } else if (ubAxis_ == rank_ - 4) { // 切D
+            //
+        }
+    }
+
+    __aicore__ inline void DoCopyInAxisC(const uint64_t* inIndex, uint32_t ubAxisInCopyNum)
+    {
+        LocalTensor<T> inLocal = inQue_.AllocTensor<T>();
+
+        uint64_t inAddr = 0;
+        for (uint8_t i = 0; i < MAX_DIMS_NUM; i++) {
+            inAddr += inIndex[i] * tdPtr_->input.inStride[i];
+        }
+        DataCopyExtParams copyInParams;
+        DataCopyPadExtParams<T> padParams{true, 0, 0, 0};
+        copyInParams.blockCount = 1;
+        copyInParams.blockLen = ubAxisInCopyNum * sizeof(T);
+        copyInParams.srcStride = 0;
+        copyInParams.dstStride = 0;
+        DataCopyPad(inLocal, input_[inAddr], copyInParams, padParams);
+
+        inQue_.EnQue(inLocal);
+    }
+
+    __aicore__ inline void CopyIn(const uint64_t* inIndex)
+    {
+        //
+    }
+
+    __aicore__ inline void CopyOut(const uint64_t* outIndex, uint32_t ubAxisOutCopyNum)
+    {
+        LocalTensor<T> inLocal = inQue_.DeQue<T>();
+        inQue_.FreeTensor(inLocal);
+        outQue_.EnQue(inLocal);
+        LocalTensor<T> outLocal = outQue_.DeQue<T>();
+
+        uint64_t outAddr = 0;
+        for (uint32_t i = 0; i < rank_; i++) {
+            outAddr += outIndex[i] * tdPtr_->input.outStride[i];
+        }
+        uint32_t copyOutNum = ubAxisOutCopyNum * tdPtr_->input.outStride[ubAxis_];
+        DataCopyExtParams copyOutParams;
+        copyOutParams.blockCount = 1;
+        copyOutParams.blockLen = copyOutNum * sizeof(T);
+        copyOutParams.srcStride = 0;
+        copyOutParams.dstStride = 0;
+        DataCopyPad(outputGm_[outAddr], outLocal, copyOutParams);
+
+        outQue_.FreeTensor(outLocal);
+    }
+};
+} // namespace B2S
+
+#endif // BATCH_TO_SPACE_LARGEC_H
