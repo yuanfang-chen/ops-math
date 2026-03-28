@@ -52,7 +52,7 @@ public:
             .DynamicShapeSupportFlag(true)
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(false)  // Bit-exact: no precision loss allowed
-            .ExtendCfgInfo("opFile.value", "complex_v3_arch32");
+            .ExtendCfgInfo("opFile.value", "complex_v3");
         this->AICore().AddConfig("ascend910b", aicoreConfig910B);
     }
 };
