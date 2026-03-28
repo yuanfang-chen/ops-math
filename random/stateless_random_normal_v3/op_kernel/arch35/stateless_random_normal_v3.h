@@ -83,15 +83,13 @@ __aicore__ inline void StatelessRandomNormalV3<T>::Init(
     GM_ADDR y, GM_ADDR key, GM_ADDR counter, GM_ADDR mean, GM_ADDR stdev)
 {
     VarsInit();
-
-    // 从 GM 直接读取 key/counter，覆盖基类 key_[]/counter_[] 的零值
     keyGm_.SetGlobalBuffer(reinterpret_cast<__gm__ uint64_t*>(key), 1);
     counterGm_.SetGlobalBuffer(reinterpret_cast<__gm__ uint64_t*>(counter), 2);
     uint64_t keyVal = keyGm_.GetValue(0);
     uint64_t counterVal0 = counterGm_.GetValue(0);
     uint64_t counterVal1 = counterGm_.GetValue(1);
-
     constexpr uint32_t SHIFT_BITS = 32;
+
     key_[0] = static_cast<uint32_t>(keyVal);
     key_[1] = static_cast<uint32_t>(keyVal >> SHIFT_BITS);
     counter_[0] = static_cast<uint32_t>(counterVal0);
@@ -100,7 +98,6 @@ __aicore__ inline void StatelessRandomNormalV3<T>::Init(
     counter_[3] = static_cast<uint32_t>(counterVal1 >> SHIFT_BITS);
 
     blockOffset_ = static_cast<int64_t>(tiling_->normalCoreProNum) * blockIdx_;
-
     ubTilingSize_ = tiling_->singleBufferSize;
     
     if (ubTilingSize_ > curCoreProNum_) {
@@ -117,8 +114,8 @@ __aicore__ inline void StatelessRandomNormalV3<T>::Init(
     pipe_->InitBuffer(philoxQueBufY_, bufSize);
     pipe_->InitBuffer(uniformResult_, bufSize);
     pipe_->InitBuffer(outQue_, BUFFER_NUM, bufSize);
-    meanIsTensor_ = !(tiling_->v3KernelModel & MEAN_SCALAR_FLAG);
-    stdevIsTensor_ = !(tiling_->v3KernelModel & STDEV_SCALAR_FLAG);
+    meanIsTensor_ = !(tiling_->v3KernelMode & MEAN_SCALAR_FLAG);
+    stdevIsTensor_ = !(tiling_->v3KernelMode & STDEV_SCALAR_FLAG);
     
     if (meanIsTensor_) {
         pipe_->InitBuffer(meanInQue_, 1, bufSize);
