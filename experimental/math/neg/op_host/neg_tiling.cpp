@@ -24,6 +24,8 @@ namespace optiling {
 
 const uint64_t BLOCK_SIZE = 32;
 
+struct NegCompileInfo {};
+
 // tiling 分发入口
 static ge::graphStatus NegTilingFunc(gert::TilingContext* context)
 {
@@ -121,6 +123,11 @@ static ge::graphStatus NegTilingFunc(gert::TilingContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
+static ge::graphStatus TilingParseForNeg([[maybe_unused]] gert::TilingParseContext* context)
+{
+    return ge::GRAPH_SUCCESS;
+}
+
 // tiling注册入口.
-IMPL_OP_OPTILING(Neg).Tiling(NegTilingFunc);
+IMPL_OP_OPTILING(Neg).Tiling(NegTilingFunc).TilingParse<NegCompileInfo>(TilingParseForNeg);
 } // namespace optiling
