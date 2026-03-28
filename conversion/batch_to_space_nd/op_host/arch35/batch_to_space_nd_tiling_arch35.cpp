@@ -358,7 +358,7 @@ ge::graphStatus BatchToSpaceNDTiling::CheckCrops()
 
 ge::graphStatus BatchToSpaceNDTiling::CheckY()
 {
-    // spartial shape
+    // spatial shape
     size_t i = 1;
     for (size_t j = 0; j < originBlockShapeDim_; ++i, ++j) {
         // x shape 已判断不会溢出，block_shape已判断整除batch，这里不会翻转
