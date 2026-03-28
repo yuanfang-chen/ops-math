@@ -46,7 +46,7 @@ public:
             .DynamicShapeSupportFlag(true)
             .NeedCheckSupportFlag(false)
             .PrecisionReduceFlag(true)
-            .ExtendCfgInfo("opFile.value", "tan_v3_arch32");
+            .ExtendCfgInfo("opFile.value", "tan_v3");
         this->AICore().AddConfig("ascend910b", aicoreConfig910B);
     }
 };
