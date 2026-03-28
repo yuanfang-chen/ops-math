@@ -1,0 +1,7 @@
+/mnt/workspace/gitCode/cann/skills/teams/ascendc-ops-dev-team/ops/atanh/tests/st/build-real/CMakeFiles/edit_cache.dir
+/mnt/workspace/gitCode/cann/skills/teams/ascendc-ops-dev-team/ops/atanh/tests/st/build-real/CMakeFiles/install/strip.dir
+/mnt/workspace/gitCode/cann/skills/teams/ascendc-ops-dev-team/ops/atanh/tests/st/build-real/CMakeFiles/test_aclnn_atanh.dir
+/mnt/workspace/gitCode/cann/skills/teams/ascendc-ops-dev-team/ops/atanh/tests/st/build-real/CMakeFiles/rebuild_cache.dir
+/mnt/workspace/gitCode/cann/skills/teams/ascendc-ops-dev-team/ops/atanh/tests/st/build-real/CMakeFiles/list_install_components.dir
+/mnt/workspace/gitCode/cann/skills/teams/ascendc-ops-dev-team/ops/atanh/tests/st/build-real/CMakeFiles/install/local.dir
+/mnt/workspace/gitCode/cann/skills/teams/ascendc-ops-dev-team/ops/atanh/tests/st/build-real/CMakeFiles/install.dir
