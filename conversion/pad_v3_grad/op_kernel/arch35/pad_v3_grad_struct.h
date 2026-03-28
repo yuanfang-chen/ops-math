@@ -16,15 +16,7 @@
 #ifndef __PAD_V3_GRAD_STRUCT_H__
 #define __PAD_V3_GRAD_STRUCT_H__
 
-#include "ascendc/host_api/tiling/template_argument.h"
-
 constexpr uint32_t PAD_MAX_DIMS_NUM = 8;
-
-constexpr uint8_t TPL_MODE_CONSTANT = 0;
-constexpr uint8_t TPL_MODE_EDGE = 1;
-constexpr uint8_t TPL_MODE_REFLECT = 2;
-constexpr uint8_t TPL_MODE_SYMMETRIC = 3;
-constexpr uint8_t TPL_MODE_CIRCULAR = 4;
 
 struct PadV3GradACTilingData {
     uint8_t dimNum;
@@ -34,11 +26,6 @@ struct PadV3GradACTilingData {
     uint64_t outStride[PAD_MAX_DIMS_NUM];
     int64_t leftPad[PAD_MAX_DIMS_NUM];
     int64_t rightPad[PAD_MAX_DIMS_NUM];
-};
-
-struct padV3GradPaddingInfo {
-    int64_t padFront[PAD_MAX_DIMS_NUM] = {0};
-    int64_t padBack[PAD_MAX_DIMS_NUM] = {0};
 };
 
 #endif

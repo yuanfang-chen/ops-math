@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -10,33 +10,29 @@
 
 /*!
  * \file pad_v3_grad_tiling_arch35.cpp
- * \brief PadV3Grad tiling implementation for arch35
+ * \brief PadV3Grad tiling implementation
  */
 
 #include "pad_v3_grad_tiling_arch35.h"
-#include "conversion/pad_v3_grad/op_kernel/arch35/pad_v3_grad_tilingkey.h"
-#include "op_host/tiling_util.h"
 #include "register/op_impl_registry.h"
 #include "log/log.h"
-#include "util/platform_util.h"
+#include "op_api/op_util.h"
+#include <climits>
+#include <string>
 
 namespace optiling {
-using namespace Ops::Math::OpTiling;
 
 constexpr int64_t INPUT_X_IDX = 0;
 constexpr int64_t INPUT_PADDINGS_IDX = 1;
 constexpr int64_t OUTPUT_Y_IDX = 0;
 constexpr int64_t ATTR_MODE_IDX = 0;
-constexpr int64_t ATTR_PADDING_CONTIGUOUS_IDX = 1;
+constexpr int64_t ATTR_PADDINGS_CONTIGUOUS_IDX = 1;
 constexpr size_t RESERVED_WORKSPACE_SIZE = static_cast<size_t>(16 * 1024 * 1024);
-
-static const std::vector<ge::DataType> X_SUPPORT_DTYPE = {ge::DT_FLOAT, ge::DT_FLOAT16, ge::DT_BF16};
-static const std::vector<ge::DataType> PADDINGS_SUPPORT_DTYPE = {ge::DT_INT32, ge::DT_INT64};
 
 ge::graphStatus PadV3GradACTiling::Init()
 {
     tilingData_ = context_->GetTilingData<PadV3GradACTilingData>();
-    OP_CHECK_IF(tilingData_ == nullptr, OP_LOGE(context_, "tilingData_ is null"), return ge::GRAPH_FAILED);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, tilingData_);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -48,7 +44,7 @@ ge::graphStatus PadV3GradACTiling::GetPlatformInfo()
         coreNum_ = ascendcPlatform.GetCoreNumAiv();
         uint64_t ubSizePlatform;
         ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSizePlatform);
-        ubSize_ = ubSizePlatform;
+        ubSize_ = static_cast<int64_t>(ubSizePlatform);
     } else {
         auto compileInfoPtr = reinterpret_cast<const PadV3GradCompileInfoArch35*>(context_->GetCompileInfo());
         OP_CHECK_IF(
@@ -57,57 +53,96 @@ ge::graphStatus PadV3GradACTiling::GetPlatformInfo()
         coreNum_ = compileInfoPtr->coreNum;
         ubSize_ = compileInfoPtr->ubSize;
     }
-    OP_CHECK_IF(coreNum_ == 0, OP_LOGE(context_, "coreNum_ is 0"), return ge::GRAPH_FAILED);
-    OP_CHECK_IF(ubSize_ == 0, OP_LOGE(context_, "ubSize_ is 0"), return ge::GRAPH_FAILED);
-    OP_LOGD(context_, "platform info: coreNum=%u, ubSize=%lu", coreNum_, ubSize_);
     return ge::GRAPH_SUCCESS;
 }
 
 ge::graphStatus PadV3GradACTiling::GetShapesAndDtypes()
 {
-    inputShapePtr_ = context_->GetInputShape(INPUT_X_IDX);
-    OP_CHECK_NULL_WITH_CONTEXT(context_, inputShapePtr_);
-    outputShapePtr_ = context_->GetOutputShape(OUTPUT_Y_IDX);
-    OP_CHECK_NULL_WITH_CONTEXT(context_, outputShapePtr_);
+    auto inShapePtr = context_->GetInputShape(INPUT_X_IDX);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, inShapePtr);
+    inShapeVal_ = inShapePtr->GetStorageShape();
 
-    const gert::Shape inShapeVal = inputShapePtr_->GetStorageShape();
-    inputDimNum_ = static_cast<uint8_t>(inShapeVal.GetDimNum());
-    OP_LOGD(context_, "inputDimNum=%u", inputDimNum_);
+    dimNum_ = static_cast<uint8_t>(inShapeVal_.GetDimNum());
+    OP_CHECK_IF(
+        dimNum_ > PAD_MAX_DIMS_NUM,
+        OP_LOGE(context_->GetNodeName(), "dimNum %u exceeds max %lu", dimNum_, PAD_MAX_DIMS_NUM),
+        return ge::GRAPH_FAILED);
 
-    if (inputDimNum_ > PAD_MAX_DIMS_NUM) {
-        OP_LOGE(context_, "inputDimNum %u > max dims %u", inputDimNum_, PAD_MAX_DIMS_NUM);
-        return ge::GRAPH_FAILED;
-    }
-
-    for (uint8_t i = 0; i < inputDimNum_; i++) {
-        int64_t dimVal = inShapeVal.GetDim(i);
-        if (dimVal < 0) {
-            OP_LOGE(context_, "inShape[%u] = %ld < 0", i, dimVal);
-            return ge::GRAPH_FAILED;
-        }
-        inShape_[i] = dimVal;
-        if (dimVal == 0) {
+    for (uint8_t i = 0; i < dimNum_; i++) {
+        int64_t dim = inShapeVal_.GetDim(i);
+        OP_CHECK_IF(
+            dim < 0, OP_LOGE(context_->GetNodeName(), "dim[%u] is negative: %ld", i, dim), return ge::GRAPH_FAILED);
+        inShape_[i] = static_cast<uint64_t>(dim);
+        if (dim == 0) {
             isEmptyTensor_ = true;
         }
     }
-    OP_LOGD(context_, "inShape=%s", ToString(inShape_, inputDimNum_).c_str());
 
-    ge::DataType inputDtype = context_->GetInputDesc(INPUT_X_IDX)->GetDataType();
-    bool isInputDtypeSupported =
-        std::find(X_SUPPORT_DTYPE.begin(), X_SUPPORT_DTYPE.end(), inputDtype) != X_SUPPORT_DTYPE.end();
-    OP_CHECK_IF(
-        !isInputDtypeSupported, OP_LOGE(context_, "input dtype %d not supported", static_cast<int>(inputDtype)),
-        return ge::GRAPH_FAILED);
-
-    ge::DataType paddingsDtype = context_->GetInputDesc(INPUT_PADDINGS_IDX)->GetDataType();
-    bool isPaddingsDtypeSupported =
-        std::find(PADDINGS_SUPPORT_DTYPE.begin(), PADDINGS_SUPPORT_DTYPE.end(), paddingsDtype) !=
-        PADDINGS_SUPPORT_DTYPE.end();
-    OP_CHECK_IF(
-        !isPaddingsDtypeSupported,
-        OP_LOGE(context_, "paddings dtype %d not supported", static_cast<int>(paddingsDtype)), return ge::GRAPH_FAILED);
+    auto paddingsTensor = context_->GetInputTensor(INPUT_PADDINGS_IDX);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, paddingsTensor);
+    paddingsShape_ = paddingsTensor->GetShape();
 
     return ge::GRAPH_SUCCESS;
+}
+
+ge::graphStatus PadV3GradACTiling::GetAttrsInfo()
+{
+    auto attrs = context_->GetAttrs();
+    OP_CHECK_NULL_WITH_CONTEXT(context_, attrs);
+
+    const char* mode = attrs->GetAttrPointer<char>(ATTR_MODE_IDX);
+    if (mode == nullptr) {
+        padMode_ = TPL_MODE_REFLECT;
+    } else {
+        std::string modeStr(mode);
+        if (modeStr == "constant") {
+            padMode_ = TPL_MODE_CONSTANT;
+        } else if (modeStr == "edge") {
+            padMode_ = TPL_MODE_EDGE;
+        } else if (modeStr == "reflect") {
+            padMode_ = TPL_MODE_REFLECT;
+        } else if (modeStr == "symmetric") {
+            padMode_ = TPL_MODE_SYMMETRIC;
+        } else if (modeStr == "circular") {
+            padMode_ = TPL_MODE_CIRCULAR;
+        } else {
+            OP_LOGE(context_->GetNodeName(), "Unsupported mode: %s", modeStr.c_str());
+            return ge::GRAPH_FAILED;
+        }
+    }
+
+    const bool* paddingContiguousPtr = attrs->GetAttrPointer<bool>(ATTR_PADDINGS_CONTIGUOUS_IDX);
+    paddingContiguous_ = (paddingContiguousPtr == nullptr) ? true : *paddingContiguousPtr;
+
+    return ge::GRAPH_SUCCESS;
+}
+
+template <typename T>
+void PadV3GradACTiling::GetPaddingsValue(const gert::Tensor* paddingsTensor)
+{
+    const T* paddingsData = paddingsTensor->GetData<T>();
+    int64_t paddingsSize = paddingsTensor->GetShapeSize();
+
+    paddings_.dimNum = dimNum_;
+
+    if (paddingContiguous_) {
+        for (int8_t i = 0; i < dimNum_ && i * 2 + 1 < paddingsSize; i++) {
+            paddings_.leftPad[i] = static_cast<int64_t>(paddingsData[i * 2]);
+            paddings_.rightPad[i] = static_cast<int64_t>(paddingsData[i * 2 + 1]);
+        }
+    } else {
+        for (int8_t i = 0; i < dimNum_ && i < paddingsSize; i++) {
+            paddings_.leftPad[i] = static_cast<int64_t>(paddingsData[i]);
+        }
+        for (int8_t i = 0; i < dimNum_ && (dimNum_ + i) < paddingsSize; i++) {
+            paddings_.rightPad[i] = static_cast<int64_t>(paddingsData[dimNum_ + i]);
+        }
+    }
+
+    for (uint8_t i = 0; i < dimNum_; i++) {
+        leftPad_[i] = paddings_.leftPad[i];
+        rightPad_[i] = paddings_.rightPad[i];
+    }
 }
 
 ge::graphStatus PadV3GradACTiling::GetPaddings()
@@ -115,168 +150,175 @@ ge::graphStatus PadV3GradACTiling::GetPaddings()
     auto paddingsTensor = context_->GetInputTensor(INPUT_PADDINGS_IDX);
     OP_CHECK_NULL_WITH_CONTEXT(context_, paddingsTensor);
 
-    ge::DataType paddingsDtype = paddingsTensor->GetDataType();
-
-    int64_t indexCof = 1;
-    int64_t indexOffset = inputDimNum_;
-
-    if (paddingContiguous_) {
-        indexCof = 2;
-        indexOffset = 1;
-    }
+    auto paddingsDesc = context_->GetInputDesc(INPUT_PADDINGS_IDX);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, paddingsDesc);
+    ge::DataType paddingsDtype = paddingsDesc->GetDataType();
 
     if (paddingsDtype == ge::DT_INT32) {
-        const int32_t* paddingsValue = paddingsTensor->GetData<int32_t>();
-        for (uint8_t i = 0; i < inputDimNum_; i++) {
-            paddings_.padFront[i] = static_cast<int64_t>(paddingsValue[i * indexCof]);
-            paddings_.padBack[i] = static_cast<int64_t>(paddingsValue[i * indexCof + indexOffset]);
-        }
+        GetPaddingsValue<int32_t>(paddingsTensor);
+    } else if (paddingsDtype == ge::DT_INT64) {
+        GetPaddingsValue<int64_t>(paddingsTensor);
     } else {
-        const int64_t* paddingsValue = paddingsTensor->GetData<int64_t>();
-        for (uint8_t i = 0; i < inputDimNum_; i++) {
-            paddings_.padFront[i] = paddingsValue[i * indexCof];
-            paddings_.padBack[i] = paddingsValue[i * indexCof + indexOffset];
-        }
+        OP_LOGE(
+            context_->GetNodeName(), "Unsupported paddings dtype: %s",
+            ge::TypeUtils::DataTypeToSerialString(paddingsDtype).c_str());
+        return ge::GRAPH_FAILED;
     }
 
-    for (uint8_t i = 0; i < inputDimNum_; i++) {
-        leftPad_[i] = paddings_.padFront[i];
-        rightPad_[i] = paddings_.padBack[i];
-        OP_LOGD(context_, "dim[%u]: leftPad=%ld, rightPad=%ld", i, leftPad_[i], rightPad_[i]);
-    }
-
-    return ge::GRAPH_SUCCESS;
-}
-
-ge::graphStatus PadV3GradACTiling::CheckModeInputParam()
-{
-    for (uint8_t i = 0; i < dimNum_; i++) {
-        int64_t inShapeV = inShape_[i];
-        int64_t padFront = leftPad_[i];
-        int64_t padBack = rightPad_[i];
-        int64_t outShapeV = inShapeV - padFront - padBack;
-
-        if (outShapeV < 0) {
-            OP_LOGE(context_, "outShape[%u]=%ld < 0", i, outShapeV);
-            return ge::GRAPH_FAILED;
-        }
-
-        int64_t leftsubin = padFront - outShapeV;
-        int64_t rightsubin = padBack - outShapeV;
-
-        if (padMode_ == TPL_MODE_REFLECT) {
-            if (leftsubin + 1 > 0 || rightsubin + 1 > 0) {
-                OP_LOGE(context_, "reflect mode: padding exceeds outShape-1 at dim %u", i);
-                return ge::GRAPH_FAILED;
-            }
-        } else if (padMode_ == TPL_MODE_SYMMETRIC || padMode_ == TPL_MODE_CIRCULAR) {
-            if (leftsubin > 0 || rightsubin > 0) {
-                OP_LOGE(context_, "mode %u: padding exceeds outShape at dim %u", padMode_, i);
-                return ge::GRAPH_FAILED;
-            }
-        } else if (padMode_ == TPL_MODE_EDGE) {
-            if (outShapeV == 0 && (padFront != 0 || padBack != 0)) {
-                OP_LOGE(context_, "edge mode: outShape=0 but padding!=0 at dim %u", i);
-                return ge::GRAPH_FAILED;
-            }
-        }
-    }
     return ge::GRAPH_SUCCESS;
 }
 
 void PadV3GradACTiling::DimensionCollapse()
 {
-    uint8_t fastDim = 0;
-    uint8_t slowDim = 0;
+    uint8_t newDimNum = 0;
+    uint64_t mergedShape[PAD_MAX_DIMS_NUM] = {0};
+    int64_t mergedLeftPad[PAD_MAX_DIMS_NUM] = {0};
+    int64_t mergedRightPad[PAD_MAX_DIMS_NUM] = {0};
 
-    while (fastDim < inputDimNum_) {
-        int64_t collapsedShape = inShape_[fastDim];
-        int64_t collapsedPadFront = leftPad_[fastDim];
-        int64_t collapsedPadBack = rightPad_[fastDim];
-        fastDim++;
+    uint64_t currentMergeSize = 1;
+    bool inMergeZone = false;
 
-        while (fastDim < inputDimNum_ && leftPad_[fastDim] == 0 && rightPad_[fastDim] == 0) {
-            collapsedShape *= inShape_[fastDim];
-            fastDim++;
+    for (uint8_t i = 0; i < dimNum_; i++) {
+        if (leftPad_[i] == 0 && rightPad_[i] == 0) {
+            if (!inMergeZone) {
+                inMergeZone = true;
+                currentMergeSize = inShape_[i];
+            } else {
+                currentMergeSize *= inShape_[i];
+            }
+            if (i == dimNum_ - 1 || leftPad_[i + 1] != 0 || rightPad_[i + 1] != 0) {
+                mergedShape[newDimNum] = currentMergeSize;
+                mergedLeftPad[newDimNum] = 0;
+                mergedRightPad[newDimNum] = 0;
+                newDimNum++;
+                inMergeZone = false;
+            }
+        } else {
+            if (inMergeZone) {
+                mergedShape[newDimNum] = currentMergeSize;
+                mergedLeftPad[newDimNum] = 0;
+                mergedRightPad[newDimNum] = 0;
+                newDimNum++;
+                inMergeZone = false;
+            }
+            mergedShape[newDimNum] = inShape_[i];
+            mergedLeftPad[newDimNum] = leftPad_[i];
+            mergedRightPad[newDimNum] = rightPad_[i];
+            newDimNum++;
         }
-
-        inShape_[slowDim] = collapsedShape;
-        leftPad_[slowDim] = collapsedPadFront;
-        rightPad_[slowDim] = collapsedPadBack;
-        slowDim++;
     }
 
-    dimNum_ = slowDim;
-    OP_LOGD(context_, "after DimensionCollapse: dimNum=%u", dimNum_);
+    if (newDimNum == 0) {
+        newDimNum = 1;
+        mergedShape[0] = 1;
+        mergedLeftPad[0] = 0;
+        mergedRightPad[0] = 0;
+    }
+
+    dimNum_ = newDimNum;
+    for (uint8_t i = 0; i < dimNum_; i++) {
+        inShape_[i] = mergedShape[i];
+        leftPad_[i] = mergedLeftPad[i];
+        rightPad_[i] = mergedRightPad[i];
+    }
 }
 
 void PadV3GradACTiling::DimensionCollapseMode()
 {
-    uint8_t fastDim = 0;
-    uint8_t slowDim = 0;
+    uint8_t newDimNum = 0;
+    uint64_t newShape[PAD_MAX_DIMS_NUM] = {0};
+    int64_t newLeftPad[PAD_MAX_DIMS_NUM] = {0};
+    int64_t newRightPad[PAD_MAX_DIMS_NUM] = {0};
 
-    while (fastDim < inputDimNum_) {
-        int64_t outShapeV = inShape_[fastDim] - leftPad_[fastDim] - rightPad_[fastDim];
-        if (inShape_[fastDim] == 1 && outShapeV == 1) {
-            fastDim++;
+    for (uint8_t i = 0; i < dimNum_; i++) {
+        if (inShape_[i] == 1 && (inShape_[i] + leftPad_[i] + rightPad_[i]) == 1) {
             continue;
         }
+        newShape[newDimNum] = inShape_[i];
+        newLeftPad[newDimNum] = leftPad_[i];
+        newRightPad[newDimNum] = rightPad_[i];
+        newDimNum++;
+    }
 
-        int64_t collapsedShape = inShape_[fastDim];
-        int64_t collapsedPadFront = leftPad_[fastDim];
-        int64_t collapsedPadBack = rightPad_[fastDim];
-        fastDim++;
+    if (newDimNum == 0) {
+        newDimNum = 1;
+        newShape[0] = 1;
+        newLeftPad[0] = 0;
+        newRightPad[0] = 0;
+    }
 
-        while (fastDim < inputDimNum_ && leftPad_[fastDim] == 0 && rightPad_[fastDim] == 0) {
-            outShapeV = inShape_[fastDim] - leftPad_[fastDim] - rightPad_[fastDim];
-            if (inShape_[fastDim] == 1 && outShapeV == 1) {
-                fastDim++;
-                continue;
+    uint8_t finalDimNum = 0;
+    uint64_t finalShape[PAD_MAX_DIMS_NUM] = {0};
+    int64_t finalLeftPad[PAD_MAX_DIMS_NUM] = {0};
+    int64_t finalRightPad[PAD_MAX_DIMS_NUM] = {0};
+
+    uint64_t currentMergeSize = 1;
+    bool inMergeZone = false;
+
+    for (uint8_t i = 0; i < newDimNum; i++) {
+        if (newLeftPad[i] == 0 && newRightPad[i] == 0) {
+            if (!inMergeZone) {
+                inMergeZone = true;
+                currentMergeSize = newShape[i];
+            } else {
+                currentMergeSize *= newShape[i];
             }
-            collapsedShape *= inShape_[fastDim];
-            fastDim++;
+            if (i == newDimNum - 1 || newLeftPad[i + 1] != 0 || newRightPad[i + 1] != 0) {
+                finalShape[finalDimNum] = currentMergeSize;
+                finalLeftPad[finalDimNum] = 0;
+                finalRightPad[finalDimNum] = 0;
+                finalDimNum++;
+                inMergeZone = false;
+            }
+        } else {
+            if (inMergeZone) {
+                finalShape[finalDimNum] = currentMergeSize;
+                finalLeftPad[finalDimNum] = 0;
+                finalRightPad[finalDimNum] = 0;
+                finalDimNum++;
+                inMergeZone = false;
+            }
+            finalShape[finalDimNum] = newShape[i];
+            finalLeftPad[finalDimNum] = newLeftPad[i];
+            finalRightPad[finalDimNum] = newRightPad[i];
+            finalDimNum++;
         }
-
-        inShape_[slowDim] = collapsedShape;
-        leftPad_[slowDim] = collapsedPadFront;
-        rightPad_[slowDim] = collapsedPadBack;
-        slowDim++;
     }
 
-    if (slowDim == 0) {
-        dimNum_ = 1;
-        inShape_[0] = 1;
-        leftPad_[0] = 0;
-        rightPad_[0] = 0;
-    } else {
-        dimNum_ = slowDim;
+    if (finalDimNum == 0) {
+        finalDimNum = 1;
+        finalShape[0] = 1;
+        finalLeftPad[0] = 0;
+        finalRightPad[0] = 0;
     }
-    OP_LOGD(context_, "after DimensionCollapseMode: dimNum=%u", dimNum_);
+
+    dimNum_ = finalDimNum;
+    for (uint8_t i = 0; i < dimNum_; i++) {
+        inShape_[i] = finalShape[i];
+        leftPad_[i] = finalLeftPad[i];
+        rightPad_[i] = finalRightPad[i];
+    }
 }
 
-void PadV3GradACTiling::ComputeAfterPaddingsAndStrides()
+ge::graphStatus PadV3GradACTiling::ComputeAfterPaddingsAndStrides()
 {
     inShapeSize_ = 1;
     outShapeSize_ = 1;
 
-    for (int32_t i = static_cast<int32_t>(dimNum_) - 1; i >= 0; i--) {
-        int64_t outShapeV = inShape_[i] - leftPad_[i] - rightPad_[i];
-        if (outShapeV < 0) {
-            OP_LOGW(context_, "outShape[%d]=%ld < 0", i, outShapeV);
-            outShapeV = 0;
-        }
-        outShape_[i] = static_cast<uint64_t>(outShapeV);
+    for (int i = dimNum_ - 1; i >= 0; i--) {
+        int64_t outDim = static_cast<int64_t>(inShape_[i]) - leftPad_[i] - rightPad_[i];
+        OP_CHECK_IF(
+            outDim < 0, OP_LOGE(context_->GetNodeName(), "outDim[%d] is negative: %ld", i, outDim),
+            return ge::GRAPH_FAILED);
 
-        inStride_[i] = static_cast<int64_t>(inShapeSize_);
-        inShapeSize_ *= static_cast<uint64_t>(inShape_[i]);
+        outShape_[i] = static_cast<uint64_t>(outDim);
+        inStride_[i] = inShapeSize_;
+        outStride_[i] = outShapeSize_;
 
-        outStride_[i] = static_cast<int64_t>(outShapeSize_);
-        outShapeSize_ *= static_cast<uint64_t>(outShape_[i]);
+        inShapeSize_ *= inShape_[i];
+        outShapeSize_ *= outShape_[i];
     }
-
-    OP_LOGD(context_, "inShapeSize=%lu, outShapeSize=%lu", inShapeSize_, outShapeSize_);
-    OP_LOGD(context_, "inStride=%s", ToString(inStride_, dimNum_).c_str());
-    OP_LOGD(context_, "outStride=%s", ToString(outStride_, dimNum_).c_str());
+    return ge::GRAPH_SUCCESS;
 }
 
 void PadV3GradACTiling::EmptyTensorCollapse()
@@ -288,134 +330,93 @@ void PadV3GradACTiling::EmptyTensorCollapse()
     outStride_[0] = 1;
     leftPad_[0] = 0;
     rightPad_[0] = 0;
-    OP_LOGD(context_, "empty tensor collapsed: dimNum=1, inShape[0]=0");
 }
 
-void PadV3GradACTiling::DoTilingWithSIMTEdgeCircularConstant()
+ge::graphStatus PadV3GradACTiling::CheckModeInputParam()
+{
+    for (uint8_t i = 0; i < dimNum_; i++) {
+        uint64_t outDim = outShape_[i];
+        int64_t left = leftPad_[i];
+        int64_t right = rightPad_[i];
+
+        if (padMode_ == TPL_MODE_REFLECT) {
+            OP_CHECK_IF(
+                left > static_cast<int64_t>(outDim - 1),
+                OP_LOGE(context_->GetNodeName(), "reflect mode: leftPad[%u]=%ld > outDim-1=%lu", i, left, outDim - 1),
+                return ge::GRAPH_FAILED);
+            OP_CHECK_IF(
+                right > static_cast<int64_t>(outDim - 1),
+                OP_LOGE(context_->GetNodeName(), "reflect mode: rightPad[%u]=%ld > outDim-1=%lu", i, right, outDim - 1),
+                return ge::GRAPH_FAILED);
+        } else if (padMode_ == TPL_MODE_SYMMETRIC) {
+            OP_CHECK_IF(
+                left > static_cast<int64_t>(outDim),
+                OP_LOGE(context_->GetNodeName(), "symmetric mode: leftPad[%u]=%ld > outDim=%lu", i, left, outDim),
+                return ge::GRAPH_FAILED);
+            OP_CHECK_IF(
+                right > static_cast<int64_t>(outDim),
+                OP_LOGE(context_->GetNodeName(), "symmetric mode: rightPad[%u]=%ld > outDim=%lu", i, right, outDim),
+                return ge::GRAPH_FAILED);
+        } else if (padMode_ == TPL_MODE_CIRCULAR) {
+            OP_CHECK_IF(
+                left > static_cast<int64_t>(outDim),
+                OP_LOGE(context_->GetNodeName(), "circular mode: leftPad[%u]=%ld > outDim=%lu", i, left, outDim),
+                return ge::GRAPH_FAILED);
+            OP_CHECK_IF(
+                right > static_cast<int64_t>(outDim),
+                OP_LOGE(context_->GetNodeName(), "circular mode: rightPad[%u]=%ld > outDim=%lu", i, right, outDim),
+                return ge::GRAPH_FAILED);
+        } else if (padMode_ == TPL_MODE_EDGE) {
+            if (outDim == 0) {
+                OP_CHECK_IF(
+                    left != 0 || right != 0,
+                    OP_LOGE(context_->GetNodeName(), "edge mode: outDim=0 but padding not zero"),
+                    return ge::GRAPH_FAILED);
+            }
+        }
+    }
+    return ge::GRAPH_SUCCESS;
+}
+
+void PadV3GradACTiling::DoTilingWithSIMTLarge()
 {
     isBigShape_ = false;
     if (inShapeSize_ > static_cast<uint64_t>(INT32_MAX) || outShapeSize_ > static_cast<uint64_t>(INT32_MAX)) {
         isBigShape_ = true;
     }
-    tilingKey_ = GET_TPL_TILING_KEY(padMode_, isBigShape_);
-    OP_LOGD(context_, "EdgeCircularConstant mode: isBigShape=%d, tilingKey=%lu", isBigShape_, tilingKey_);
-}
-
-void PadV3GradACTiling::DoTilingWithSIMTMirror()
-{
-    isBigShape_ = false;
-    if (inShapeSize_ * 2 + 1 > static_cast<uint64_t>(INT32_MAX) ||
-        outShapeSize_ * 2 + 1 > static_cast<uint64_t>(INT32_MAX)) {
-        isBigShape_ = true;
-    }
-    tilingKey_ = GET_TPL_TILING_KEY(padMode_, isBigShape_);
-    OP_LOGD(context_, "Mirror mode: isBigShape=%d, tilingKey=%lu", isBigShape_, tilingKey_);
 }
 
 void PadV3GradACTiling::FillsAndPrintTilingData()
 {
     tilingData_->dimNum = dimNum_;
-    for (uint8_t i = 0; i < dimNum_; i++) {
-        tilingData_->inShape[i] = static_cast<uint64_t>(inShape_[i]);
-        tilingData_->outShape[i] = static_cast<uint64_t>(outShape_[i]);
-        tilingData_->inStride[i] = static_cast<uint64_t>(inStride_[i]);
-        tilingData_->outStride[i] = static_cast<uint64_t>(outStride_[i]);
-        tilingData_->leftPad[i] = leftPad_[i];
-        tilingData_->rightPad[i] = rightPad_[i];
+    for (uint8_t i = 0; i < PAD_MAX_DIMS_NUM; i++) {
+        if (i < dimNum_) {
+            tilingData_->inShape[i] = inShape_[i];
+            tilingData_->outShape[i] = outShape_[i];
+            tilingData_->inStride[i] = inStride_[i];
+            tilingData_->outStride[i] = outStride_[i];
+            tilingData_->leftPad[i] = leftPad_[i];
+            tilingData_->rightPad[i] = rightPad_[i];
+        } else {
+            tilingData_->inShape[i] = 0;
+            tilingData_->outShape[i] = 0;
+            tilingData_->inStride[i] = 0;
+            tilingData_->outStride[i] = 0;
+            tilingData_->leftPad[i] = 0;
+            tilingData_->rightPad[i] = 0;
+        }
     }
 
-    for (uint8_t i = dimNum_; i < PAD_MAX_DIMS_NUM; i++) {
-        tilingData_->inShape[i] = 0;
-        tilingData_->outShape[i] = 0;
-        tilingData_->inStride[i] = 0;
-        tilingData_->outStride[i] = 0;
-        tilingData_->leftPad[i] = 0;
-        tilingData_->rightPad[i] = 0;
-    }
-
-    OP_LOGI(
-        context_, "tilingData: dimNum=%u, inShape=%s, outShape=%s, inStride=%s, outStride=%s, leftPad=%s, rightPad=%s",
-        tilingData_->dimNum, ToString(tilingData_->inShape, dimNum_).c_str(),
-        ToString(tilingData_->outShape, dimNum_).c_str(), ToString(tilingData_->inStride, dimNum_).c_str(),
-        ToString(tilingData_->outStride, dimNum_).c_str(), ToString(tilingData_->leftPad, dimNum_).c_str(),
-        ToString(tilingData_->rightPad, dimNum_).c_str());
-    OP_LOGI(context_->GetNodeName(), "tilingKey=%lu, modeName=%d, isBigShape=%d", tilingKey_, padMode_, isBigShape_);
-}
-
-ge::graphStatus PadV3GradACTiling::GetShapeAttrsInfo()
-{
-    auto ret = Init();
-    if (ret != ge::GRAPH_SUCCESS) {
-        return ret;
-    }
-
-    ret = GetShapesAndDtypes();
-    if (ret != ge::GRAPH_SUCCESS) {
-        return ret;
-    }
-
-    auto attrs = context_->GetAttrs();
-    OP_CHECK_NULL_WITH_CONTEXT(context_, attrs);
-
-    auto* mode = attrs->GetAttrPointer<char>(ATTR_MODE_IDX);
-    OP_CHECK_NULL_WITH_CONTEXT(context_, mode);
-
-    if (strcmp(mode, "constant") == 0) {
-        padMode_ = TPL_MODE_CONSTANT;
-    } else if (strcmp(mode, "edge") == 0) {
-        padMode_ = TPL_MODE_EDGE;
-    } else if (strcmp(mode, "reflect") == 0) {
-        padMode_ = TPL_MODE_REFLECT;
-    } else if (strcmp(mode, "symmetric") == 0) {
-        padMode_ = TPL_MODE_SYMMETRIC;
-    } else if (strcmp(mode, "circular") == 0) {
-        padMode_ = TPL_MODE_CIRCULAR;
-    } else {
-        OP_LOGE(context_, "unsupported mode: %s", mode);
-        return ge::GRAPH_FAILED;
-    }
-    OP_LOGD(context_, "padMode=%u (%s)", padMode_, mode);
-
-    auto* paddingContiguous = attrs->GetAttrPointer<bool>(ATTR_PADDING_CONTIGUOUS_IDX);
-    if (paddingContiguous != nullptr) {
-        paddingContiguous_ = *paddingContiguous;
-    }
-    OP_LOGD(context_, "paddingContiguous=%d", paddingContiguous_);
-
-    ret = GetPaddings();
-    if (ret != ge::GRAPH_SUCCESS) {
-        return ret;
-    }
-
-    return ge::GRAPH_SUCCESS;
-}
-
-ge::graphStatus PadV3GradACTiling::DoOpTiling()
-{
-    if (padMode_ == TPL_MODE_CONSTANT) {
-        DimensionCollapse();
-    } else {
-        DimensionCollapseMode();
-    }
-
-    ComputeAfterPaddingsAndStrides();
-
-    auto ret = CheckModeInputParam();
-    if (ret != ge::GRAPH_SUCCESS) {
-        return ret;
-    }
-
-    if (isEmptyTensor_) {
-        EmptyTensorCollapse();
-    }
-
-    if (padMode_ == TPL_MODE_EDGE || padMode_ == TPL_MODE_CIRCULAR || padMode_ == TPL_MODE_CONSTANT) {
-        DoTilingWithSIMTEdgeCircularConstant();
-    } else {
-        DoTilingWithSIMTMirror();
-    }
-
-    return ge::GRAPH_SUCCESS;
+    OP_LOGD(
+        context_->GetNodeName(),
+        "PadV3Grad tiling: dimNum=%u, padMode=%u, isBigShape=%d, inShapeSize=%lu, outShapeSize=%lu", dimNum_, padMode_,
+        isBigShape_, inShapeSize_, outShapeSize_);
+    OP_LOGD(context_->GetNodeName(), "inShape: %s", ToString(tilingData_->inShape, dimNum_).c_str());
+    OP_LOGD(context_->GetNodeName(), "outShape: %s", ToString(tilingData_->outShape, dimNum_).c_str());
+    OP_LOGD(context_->GetNodeName(), "inStride: %s", ToString(tilingData_->inStride, dimNum_).c_str());
+    OP_LOGD(context_->GetNodeName(), "outStride: %s", ToString(tilingData_->outStride, dimNum_).c_str());
+    OP_LOGD(context_->GetNodeName(), "leftPad: %s", ToString(tilingData_->leftPad, dimNum_).c_str());
+    OP_LOGD(context_->GetNodeName(), "rightPad: %s", ToString(tilingData_->rightPad, dimNum_).c_str());
 }
 
 ge::graphStatus PadV3GradACTiling::GetWorkspaceSize()
@@ -428,52 +429,110 @@ ge::graphStatus PadV3GradACTiling::GetWorkspaceSize()
 
 ge::graphStatus PadV3GradACTiling::PostTiling()
 {
-    FillsAndPrintTilingData();
-    context_->SetTilingKey(tilingKey_);
     context_->SetBlockDim(1);
+    context_->SetTilingKey(tilingKey_);
     return ge::GRAPH_SUCCESS;
 }
 
-uint64_t PadV3GradACTiling::GetTilingKey() const
+ge::graphStatus PadV3GradACTiling::DoTiling()
 {
-    return tilingKey_;
+    OP_LOGI(context_->GetNodeName(), "PadV3Grad DoTiling start.");
+
+    auto ret = Init();
+    if (ret != ge::GRAPH_SUCCESS) {
+        return ret;
+    }
+
+    ret = GetPlatformInfo();
+    if (ret != ge::GRAPH_SUCCESS) {
+        return ret;
+    }
+
+    ret = GetShapesAndDtypes();
+    if (ret != ge::GRAPH_SUCCESS) {
+        return ret;
+    }
+
+    ret = GetAttrsInfo();
+    if (ret != ge::GRAPH_SUCCESS) {
+        return ret;
+    }
+
+    ret = GetPaddings();
+    if (ret != ge::GRAPH_SUCCESS) {
+        return ret;
+    }
+
+    if (padMode_ == TPL_MODE_CONSTANT) {
+        DimensionCollapse();
+    } else {
+        DimensionCollapseMode();
+    }
+
+    ret = ComputeAfterPaddingsAndStrides();
+    if (ret != ge::GRAPH_SUCCESS) {
+        return ret;
+    }
+
+    ret = CheckModeInputParam();
+    if (ret != ge::GRAPH_SUCCESS) {
+        return ret;
+    }
+
+    if (isEmptyTensor_) {
+        EmptyTensorCollapse();
+    }
+
+    DoTilingWithSIMTLarge();
+
+    tilingKey_ = GET_TPL_TILING_KEY(padMode_, isBigShape_);
+
+    FillsAndPrintTilingData();
+
+    ret = GetWorkspaceSize();
+    if (ret != ge::GRAPH_SUCCESS) {
+        return ret;
+    }
+
+    ret = PostTiling();
+    if (ret != ge::GRAPH_SUCCESS) {
+        return ret;
+    }
+
+    OP_LOGI(context_->GetNodeName(), "PadV3Grad DoTiling end, tilingKey=%lu.", tilingKey_);
+    return ge::GRAPH_SUCCESS;
 }
 
-ge::graphStatus PadV3GradTilingArch35(gert::TilingContext* context)
+ge::graphStatus PadV3GradGradArch35(gert::TilingContext* context)
 {
-    OP_LOGI(context->GetNodeName(), "tiling running.");
-
-    const PadV3GradCompileInfoArch35* compileInfo =
-        reinterpret_cast<const PadV3GradCompileInfoArch35*>(context->GetCompileInfo());
-    OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
-    OP_LOGD(context->GetNodeName(), "running arch35 tiling func");
     PadV3GradACTiling tiling(context);
     return tiling.DoTiling();
 }
 
 ge::graphStatus TilingPrepare4PadV3GradArch35(gert::TilingParseContext* context)
 {
-    OP_LOGD(context->GetNodeName(), "begin to get compile info for PadV3Grad.");
+    OP_LOGD(context->GetNodeName(), "Begin to get compile info for PadV3Grad.");
     auto compileInfo = context->GetCompiledInfo<PadV3GradCompileInfoArch35>();
     OP_CHECK_NULL_WITH_CONTEXT(context, compileInfo);
-    OP_LOGD(context->GetNodeName(), "PadV3Grad on arch35 no need to parse compile info.");
+
     fe::PlatFormInfos* platformInfoPtr = context->GetPlatformInfo();
     OP_CHECK_IF(platformInfoPtr == nullptr, OP_LOGE(context, "platformInfoPtr is null."), return ge::GRAPH_FAILED);
+
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
     compileInfo->coreNum = ascendcPlatform.GetCoreNumAiv();
     OP_LOGD(context->GetNodeName(), "coreNum is: %d.", compileInfo->coreNum);
-    compileInfo->isAscendc = true;
+
     uint64_t ubSize = 0;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     compileInfo->ubSize = static_cast<int64_t>(ubSize);
     OP_LOGD(context->GetNodeName(), "ubSize is: %ld.", compileInfo->ubSize);
-    compileInfo->socVersion = ascendcPlatform.GetSocVersion();
+
     OP_LOGD(context->GetNodeName(), "TilingPrepare4PadV3Grad GRAPH_SUCCESS.");
     return ge::GRAPH_SUCCESS;
 }
 
 IMPL_OP_OPTILING(PadV3Grad)
-    .Tiling(PadV3GradTilingArch35)
+    .Tiling(PadV3GradGradArch35)
     .TilingParse<PadV3GradCompileInfoArch35>(TilingPrepare4PadV3GradArch35);
 
 } // namespace optiling
