@@ -78,30 +78,16 @@
  
      //优化：默认双缓冲对小数据类型性能较差,因此要判断
      if (dataType == ge::DT_FLOAT16 || dataType == ge::DT_BF16) {
-         if (inputLengthAlign32 < coreNum * (ubAlignedSize / UB_DATA_SINGLE_NUM_HALF)) {
-             ubDataNumber = UB_DATA_SINGLE_NUM_HALF;
-             buffersign =0;
-             
-         } else {
-             ubDataNumber = UB_DATA_NUM_HALF;
+            ubDataNumber = UB_DATA_NUM_HALF;
          }
-     } else if (dataType == ge::DT_INT8) {
-         if (inputLengthAlign32 < coreNum * (ubAlignedSize / UB_DATA_SINGLE_NUM_INT8)) {
-             ubDataNumber = UB_DATA_SINGLE_NUM_INT8;
-             buffersign=0;
-         } else {
-             ubDataNumber = UB_DATA_NUM_INT8;
+      else if (dataType == ge::DT_INT8) {
+        
+            ubDataNumber = UB_DATA_NUM_INT8;
          }
      } else if (dataType == ge::DT_INT32 || dataType == ge::DT_FLOAT) {
-         if (inputLengthAlign32 < coreNum * (ubAlignedSize / UB_DATA_SINGLE_NUM_FLOAT)) {
-             ubDataNumber = UB_DATA_SINGLE_NUM_FLOAT;
-             buffersign =0;
+            ubDataNumber = UB_DATA_NUM_INT32_FLOAT;
 
-         } else {
-             ubDataNumber = UB_DATA_NUM_INT32_FLOAT;
-
-         }
-     }
+    }
  
      OP_CHECK_IF(ubDataNumber == 0, OP_LOGE(context, "ubDataNumber is 0"), return ge::GRAPH_FAILED);
      return ge::GRAPH_SUCCESS;

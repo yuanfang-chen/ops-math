@@ -20,8 +20,8 @@
  namespace MyRsqrtGrad { 
     
     //队列采用双缓冲、缓冲区根据情况分配
-     constexpr int32_t SINGLE_BUFFER = 1;
-     constexpr int32_t DOUBLE_BUFFER = 2;
+  
+     constexpr int32_t BUFFER_NUM = 2;
 
      
      template <typename TYPE_Y, typename TYPE_GRAD_Y,typename TYPE_GRAD_X>
@@ -39,9 +39,9 @@
      
      private:
          AscendC::TPipe pipe;
-         AscendC::TQue<AscendC::QuePosition::VECIN, DOUBLE_BUFFER> inQueueY;
-         AscendC::TQue<AscendC::QuePosition::VECIN, DOUBLE_BUFFER> inQueueGradY;
-         AscendC::TQue<AscendC::QuePosition::VECOUT, DOUBLE_BUFFER> outQueueGradX;
+         AscendC::TQue<AscendC::QuePosition::VECIN, BUFFER_NUM> inQueueY;
+         AscendC::TQue<AscendC::QuePosition::VECIN, BUFFER_NUM> inQueueGradY;
+         AscendC::TQue<AscendC::QuePosition::VECOUT, BUFFER_NUM> outQueueGradX;
          
          AscendC::TBuf<AscendC::QuePosition::VECCALC> calcBuf1, calcBuf2; 
          AscendC::TBuf<AscendC::QuePosition::VECCALC> calcBufInt32,calcBufhalf,calcBufMask; 
@@ -64,7 +64,6 @@
          ASSERT(GetBlockNum() != 0 && "block dim cant be zero");
          uint32_t CoreId = GetBlockIdx();
          this->tileDataNum = tilingData.tileDataNum; 
-         uint64_t BUFFER_NUM;//解决50735
          
          if (CoreId < tilingData.tailBlockNum) {
              this->coreDataNum = tilingData.bigCoreDataNum;
@@ -80,15 +79,6 @@
                  (tilingData.bigCoreDataNum - tilingData.smallCoreDataNum) * (CoreId - tilingData.tailBlockNum);
          }
 
-         if (tilingData.buffersign == 1)
-         {
-            BUFFER_NUM=DOUBLE_BUFFER;
-         }
-         else
-         {
-            BUFFER_NUM=SINGLE_BUFFER;
-         }
-
      
          yGm.SetGlobalBuffer((__gm__ TYPE_Y*)y + this->globalBufferIndex, this->coreDataNum);
          gradyGm.SetGlobalBuffer((__gm__ TYPE_GRAD_Y*)grad_y + this->globalBufferIndex, this->coreDataNum);
@@ -99,13 +89,14 @@
          pipe.InitBuffer(outQueueGradX, BUFFER_NUM, this->tileDataNum * sizeof(TYPE_GRAD_X));
      
 
-        if constexpr (!std::is_same_v<TYPE_Y, float> && !std::is_same_v<TYPE_Y, int32_t>) {
+        if constexpr (std::is_same_v<TYPE_Y, bfloat16_t> || std::is_same_v<TYPE_Y, half>) {
             pipe.InitBuffer(calcBuf1, this->tileDataNum * sizeof(float));
             pipe.InitBuffer(calcBuf2, this->tileDataNum * sizeof(float));
         }
 
-  
-        if constexpr (std::is_same_v<TYPE_Y, int8_t>) {
+        else if constexpr (std::is_same_v<TYPE_Y, int8_t>) {
+            pipe.InitBuffer(calcBuf1, this->tileDataNum * sizeof(float));
+            pipe.InitBuffer(calcBuf2, this->tileDataNum * sizeof(float));
             pipe.InitBuffer(calcBufhalf, this->tileDataNum * sizeof(half)); 
             pipe.InitBuffer(calcBufInt32,this->tileDataNum * sizeof(int32_t));
             pipe.InitBuffer(calcBufMask,this->tileDataNum * sizeof(int32_t));
@@ -133,9 +124,10 @@
      __aicore__ inline void KernelRsqrtGrad<TYPE_Y,TYPE_GRAD_Y,TYPE_GRAD_X>::CopyIn(int32_t progress) {
          AscendC::LocalTensor<TYPE_Y> yLocal = inQueueY.AllocTensor<TYPE_Y>();
          AscendC::LocalTensor<TYPE_GRAD_Y> grad_yLocal = inQueueGradY.AllocTensor<TYPE_GRAD_Y>();
+         uint CurrentDataNum = (progress == this->tileNum - 1) ? this->tailDataNum : this->tileDataNum;
      
-         AscendC::DataCopy(yLocal, yGm[progress * this->tileDataNum], this->processDataNum);
-         AscendC::DataCopy(grad_yLocal, gradyGm[progress * this->tileDataNum], this->processDataNum);
+         AscendC::DataCopy(yLocal, yGm[progress * this->tileDataNum], CurrentDataNum);
+         AscendC::DataCopy(grad_yLocal, gradyGm[progress * this->tileDataNum], CurrentDataNum);
      
          inQueueY.EnQue(yLocal);
          inQueueGradY.EnQue(grad_yLocal);
@@ -223,7 +215,8 @@
      template <typename TYPE_Y, typename TYPE_GRAD_Y,typename TYPE_GRAD_X>
      __aicore__ inline void KernelRsqrtGrad<TYPE_Y,TYPE_GRAD_Y,TYPE_GRAD_X>::CopyOut(int32_t progress) {
          AscendC::LocalTensor<TYPE_GRAD_X> grad_xLocal = outQueueGradX.DeQue<TYPE_GRAD_X>();
-         AscendC::DataCopy(gradxGm[progress * this->tileDataNum], grad_xLocal, this->processDataNum);
+         uint64_t CurrentDataNum = (progress == this->tileNum - 1) ? this->tailDataNum : this->tileDataNum;
+         AscendC::DataCopy(gradxGm[progress * this->tileDataNum], grad_xLocal, CurrentDataNum);
          outQueueGradX.FreeTensor(grad_xLocal);
      }
      
