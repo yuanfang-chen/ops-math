@@ -94,14 +94,14 @@ int main()
 
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor;
-    ret = aclnnSinhGetWorkspaceSize(self, out, &workspaceSize, &executor);
+    ret = aclnnSinhV2GetWorkspaceSize(self, out, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSinhGetWorkspaceSize failed. ERROR: %d\n", ret); return ret);
     void* workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("allocate workspace failed. ERROR: %d\n", ret); return ret;);
     }
-    ret = aclnnSinh(workspaceAddr, workspaceSize, executor, stream);
+    ret = aclnnSinhV2(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnSinh failed. ERROR: %d\n", ret); return ret);
 
     ret = aclrtSynchronizeStream(stream);
