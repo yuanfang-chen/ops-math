@@ -925,10 +925,6 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
         C, coreNum, smallBlockInfo, optimalMethod
     );
 
-    coreNum = static_cast<int32_t>(std::min(bigBlockInfo.n_r, static_cast<size_t>(coreNum)));
-
-    context->SetBlockDim(coreNum);
-
     // 输出 tiling data
     ReduceMeanWithCountTilingData* tiling = context->GetTilingData<ReduceMeanWithCountTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
