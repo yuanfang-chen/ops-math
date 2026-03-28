@@ -1,0 +1,526 @@
+/**
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
+#include <vector>
+#include <sstream>
+#include "register/op_impl_registry.h"
+#include "conversion/batch_to_space_nd/op_kernel/arch35/batch_to_space_nd_tiling_data.h"
+#include "conversion/batch_to_space_nd/op_kernel/arch35/batch_to_space_nd_tiling_key.h"
+#include "platform/platform_ascendc.h"
+#include "op_host/util/platform_util.h"
+#include "op_host/util/math_util.h"
+#include "op_host/util/const_util.h"
+
+namespace optiling {
+// 属性、索引
+static constexpr size_t INPUT_IDX_X = 0;
+static constexpr size_t INPUT_IDX_BLOCK_SHAPE = 1;
+static constexpr size_t INPUT_IDX_CROPS = 2;
+static constexpr size_t MIN_BLOCK_SHAPE_DIM = 1;
+static constexpr size_t MIN_X_RANK = MIN_BLOCK_SHAPE_DIM + 1;
+static constexpr size_t BLOCK_SHAPE_RANK = 1;
+static constexpr size_t CROPS_RANK = 2;
+static constexpr size_t CROPS_DIM_NUM_1 = 2;
+
+// 公共常量
+
+// 大尾轴模板 常量
+// BUFFER分割数量
+static constexpr uint32_t LARGE_C_BUFFER_NUM = 2;
+
+// 小尾轴模板 常量
+// BUFFER分割数量
+static constexpr uint32_t SMALL_C_BUFFER_NUM = 2;
+
+// SIMT 常量
+static constexpr int64_t MIN_RANK_FOR_SIMT = 4;
+static constexpr int64_t MAX_UINT32_NUM = std::numeric_limits<uint32_t>::max();
+static constexpr uint32_t SIMT_BUFFER_NUM = 2;
+static constexpr uint32_t SIMT_THREAD_FACTOR = 1;
+
+class BatchToSpaceNDTiling {
+private:
+    /* data */
+    // soc info
+    uint32_t ubSize_{0};
+    uint32_t ubBlockSize_{0};
+    uint32_t coreNum_{0};
+    uint32_t cacheLineSize_{0};
+    int32_t ubBlockElements_{0};
+    int32_t cacheLineElements_{0};
+    uint32_t vRegSize_{0};
+    uint32_t simtMaxThreads_{0};
+
+    // tiling key param
+    uint8_t mode_;
+    uint8_t blockShapeDimNum_{0};
+    bool isBigShape_{false};
+
+    // 输入参数
+    int32_t dSize_{0};
+    int64_t xShapeSize_{0};
+    int64_t yShapeSize_{0};
+    size_t originBlockShapeDim_{0};
+    B2SNDInput originInput_;
+    B2SNDInput mergedInput_;
+
+    // 中间计算结果
+    // 实际核数
+    uint32_t realCoreNum_{0};
+
+    // tiling context
+    gert::TilingContext* context_;
+
+public:
+    explicit BatchToSpaceNDTiling(gert::TilingContext* context) : context_(context) {};
+    ~BatchToSpaceNDTiling() {};
+
+    ge::graphStatus DoTiling();
+
+private:
+    // 参数检查，数据获取
+    ge::graphStatus ParamCheck();
+    ge::graphStatus GetSocInfo();
+    ge::graphStatus CheckX();
+    ge::graphStatus CheckBlockShape();
+    ge::graphStatus CheckCrops();
+    ge::graphStatus CheckY();
+    ge::graphStatus MergeInput();
+
+    // tiling 计算
+    ge::graphStatus DoOpTiling();
+    ge::graphStatus Tiling4LargeC();
+    ge::graphStatus Tiling4SmallC();
+    ge::graphStatus Tiling4SIMT();
+
+    // 辅助函数
+    // LargeC
+    // SmallC
+    // SIMT
+
+    // 公共方法
+    template <typename T>
+    inline T AlignBlockElement(T elementCount);
+
+    // 打印
+    void ShowBaseTilingData();
+    void ShowLargeCTilingData();
+    void ShowSmallCTilingData();
+    void ShowSIMTTilingData();
+};
+
+ge::graphStatus BatchToSpaceNDTiling::DoTiling()
+{
+    // 校验属性
+    auto ret = ParamCheck();
+    OP_CHECK_IF(ret == ge::GRAPH_FAILED, OP_LOGE(context_, "DoTiling failed"), return ge::GRAPH_FAILED);
+
+    // soc信息获取
+    ret = GetSocInfo();
+    OP_CHECK_IF(ret == ge::GRAPH_FAILED, OP_LOGE(context_, "DoTiling failed"), return ge::GRAPH_FAILED);
+
+    ret = DoOpTiling();
+    OP_CHECK_IF(ret == ge::GRAPH_FAILED, OP_LOGE(context_, "DoTiling failed"), return ge::GRAPH_FAILED);
+
+    const uint64_t tilingKey = GET_TPL_TILING_KEY(mode_, blockShapeDimNum_, isBigShape_);
+    OP_LOGI(
+        context_, "tilingKey is %lu, mode %u, blockShapeDimNum %u, isBigShape %d", tilingKey, mode_, blockShapeDimNum_,
+        isBigShape_);
+    context_->SetTilingKey(tilingKey);
+    context_->SetBlockDim(realCoreNum_);
+    size_t* workSpaceSize = context_->GetWorkspaceSizes(1);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, workSpaceSize);
+    workSpaceSize[0] = 0;
+    return ge::GRAPH_SUCCESS;
+}
+
+template <typename T>
+inline T BatchToSpaceNDTiling::AlignBlockElement(T elementCount)
+{
+    return Ops::Base::CeilAlign(elementCount, static_cast<T>(ubBlockElements_));
+}
+
+template <typename T>
+static std::string ArrayToString(const T* v, size_t size)
+{
+    std::ostringstream oss;
+    oss << "[";
+    if (size > 0) {
+        for (size_t i = 0; i < size - 1; ++i) {
+            oss << v[i] << ", ";
+        }
+        oss << v[size - 1];
+    }
+    oss << "]";
+    return oss.str();
+}
+
+void BatchToSpaceNDTiling::ShowBaseTilingData()
+{
+    // 输入信息
+    OP_LOGI(
+        context_, "input: x_shape %s, block_shape %s, crops %s, y_shape %s, data type size %d",
+        ArrayToString(mergedInput_.inShape, mergedInput_.rank).c_str(),
+        ArrayToString(mergedInput_.blockShape, mergedInput_.rank - 2).c_str(),
+        ArrayToString(*mergedInput_.crops, (mergedInput_.rank - 2) * 2).c_str(),
+        ArrayToString(mergedInput_.outShape, mergedInput_.rank).c_str(), dSize_);
+    // soc 信息
+    OP_LOGI(
+        context_, "soc info: ubSize %lu, coreNum %u, cacheLineSize %lu, ubBlockSize %lu, simtMaxThreads %lu", ubSize_,
+        coreNum_, cacheLineSize_, ubBlockSize_, simtMaxThreads_);
+    // 中间计算结果
+    OP_LOGI(context_, "middle data: realCoreNum %lu", realCoreNum_);
+}
+
+void BatchToSpaceNDTiling::ShowLargeCTilingData()
+{
+    ShowBaseTilingData();
+}
+
+void BatchToSpaceNDTiling::ShowSmallCTilingData()
+{
+    ShowBaseTilingData();
+}
+
+void BatchToSpaceNDTiling::ShowSIMTTilingData()
+{
+    ShowBaseTilingData();
+}
+
+ge::graphStatus BatchToSpaceNDTiling::CheckX()
+{
+    // 获取x
+    auto inputValueDesc = context_->GetInputDesc(INPUT_IDX_X);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, inputValueDesc);
+    auto inputDataType = inputValueDesc->GetDataType();
+    dSize_ = ge::GetSizeByDataType(inputDataType);
+    OP_CHECK_IF(dSize_ <= 0, OP_LOGE(context_, "data size should be positive"), return ge::GRAPH_FAILED);
+
+    // 校验输入shape
+    auto xInputShape = context_->GetInputShape(INPUT_IDX_X);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, xInputShape);
+    auto xShape = xInputShape->GetStorageShape();
+    originInput_.rank = xShape.GetDimNum();
+    OP_CHECK_IF(
+        originInput_.rank < MIN_X_RANK, OP_LOGE(context_, "the rank of x should be more than %lu", MIN_X_RANK),
+        return ge::GRAPH_FAILED);
+
+    // 校验溢出
+    xShapeSize_ = xShape.GetShapeSize();
+    OP_CHECK_IF(xShapeSize_ <= 0, OP_LOGE(context_, "the shape size of x overflows"), return ge::GRAPH_FAILED);
+
+    // 获取 shape
+    for (size_t i = 0; i < originInput_.rank; ++i) {
+        originInput_.inShape[i] = xShape.GetDim(i);
+    }
+    return ge::GRAPH_SUCCESS;
+}
+
+ge::graphStatus BatchToSpaceNDTiling::CheckBlockShape()
+{
+    // 获取block shape
+    auto bsInputShape = context_->GetInputShape(INPUT_IDX_BLOCK_SHAPE);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, bsInputShape);
+
+    // 校验shape
+    auto bsShape = bsInputShape->GetStorageShape();
+    size_t bsRank = bsShape.GetDimNum();
+    OP_CHECK_IF(
+        bsRank != BLOCK_SHAPE_RANK,
+        OP_LOGE(context_, "the rank of block_shape should be %lu, but got %lu", BLOCK_SHAPE_RANK, bsRank),
+        return ge::GRAPH_FAILED);
+
+    // 获取 block_shape 值
+    gert::Shape blockShape;
+    OP_CHECK_IF(
+        !Ops::Base::GetConstIntToShape(context_, INPUT_IDX_BLOCK_SHAPE, blockShape),
+        OP_LOGE(context_, "get block_shape tensor failed"), return ge::GRAPH_FAILED);
+
+    // 校验维度
+    originBlockShapeDim_ = blockShape.GetDimNum();
+    OP_CHECK_IF(
+        originBlockShapeDim_ < MIN_BLOCK_SHAPE_DIM,
+        OP_LOGE(context_, "the dimension of block_shape should be greater than %lu", MIN_BLOCK_SHAPE_DIM),
+        return ge::GRAPH_FAILED);
+    OP_CHECK_IF(
+        originBlockShapeDim_ >= originInput_.rank,
+        OP_LOGE(
+            context_, "input rank (%u) should be greater than the dimension of block_shape (%lu)", originInput_.rank,
+            originBlockShapeDim_),
+        return ge::GRAPH_FAILED);
+
+    // block_shape 为正数
+    for (size_t i = 0; i < originBlockShapeDim_; ++i) {
+        OP_CHECK_IF(
+            blockShape[i] <= 0, OP_LOGE(context_, "the value of block_shape must be positive"),
+            return ge::GRAPH_FAILED);
+        originInput_.blockShape[i] = static_cast<uint64_t>(blockShape[i]);
+    }
+    int64_t block_size = blockShape.GetShapeSize();
+    OP_CHECK_IF(block_size <= 0, OP_LOGE(context_, "the product of block_shape overflows"), return ge::GRAPH_FAILED);
+
+    // block_shape 能被batch整除
+    int64_t batch = originInput_.inShape[0];
+    OP_CHECK_IF(
+        ((batch % block_size) != 0),
+        OP_LOGE(
+            context_, "input batch dimension (%ld) not divisible by product of block size (%ld)", batch, block_size),
+        return ge::GRAPH_FAILED);
+    originInput_.outShape[0] = Ops::Base::FloorDiv(batch, block_size);
+    yShapeSize_ = originInput_.outShape[0];
+    return ge::GRAPH_SUCCESS;
+}
+
+ge::graphStatus BatchToSpaceNDTiling::CheckCrops()
+{
+    // 获取 crops
+    auto cropsInputShape = context_->GetInputShape(INPUT_IDX_CROPS);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, cropsInputShape);
+    auto cropsShape = cropsInputShape->GetStorageShape();
+    size_t cropsRank = cropsShape.GetDimNum();
+    OP_CHECK_IF(
+        cropsRank != CROPS_RANK,
+        OP_LOGE(
+            context_, "the shape of crops should be (%lu, %lu), but got %s", originBlockShapeDim_, CROPS_DIM_NUM_1,
+            Ops::Base::ToString(cropsShape).c_str()),
+        return ge::GRAPH_FAILED);
+
+    // crops 和 block_shape shape 相等
+    OP_CHECK_IF(
+        (cropsShape.GetDim(0) != static_cast<int64_t>(originBlockShapeDim_) ||
+         cropsShape.GetDim(1) != static_cast<int64_t>(CROPS_DIM_NUM_1)),
+        OP_LOGE(
+            context_, "the shape of crops should be (%lu, %lu), but got %s", originBlockShapeDim_, CROPS_DIM_NUM_1,
+            Ops::Base::ToString(cropsShape).c_str()),
+        return ge::GRAPH_FAILED);
+
+    // 获取 crops 值
+    gert::Shape crops;
+    OP_CHECK_IF(
+        !Ops::Base::GetConstIntToShape(context_, INPUT_IDX_CROPS, crops), OP_LOGE(context_, "get crops tensor failed"),
+        return ge::GRAPH_FAILED);
+
+    // crops >= 0
+    auto dims = crops.GetDimNum();
+    for (size_t i = 0; i < dims; ++i) {
+        OP_CHECK_IF(
+            crops[i] < 0, OP_LOGE(context_, "the value of crops must be non-negative"), return ge::GRAPH_FAILED);
+        originInput_.crops[i / CROPS_DIM_NUM_1][i % CROPS_DIM_NUM_1] = static_cast<uint64_t>(crops[i]);
+    }
+
+    return ge::GRAPH_SUCCESS;
+}
+
+ge::graphStatus BatchToSpaceNDTiling::CheckY()
+{
+    // spatial shape
+    size_t i = 1;
+    for (size_t j = 0; j < originBlockShapeDim_; ++i, ++j) {
+        // x shape 已判断不会溢出，block_shape已判断整除batch，这里不会翻转
+        uint64_t cropedShape = originInput_.inShape[i] * originInput_.blockShape[j];
+        // crops 是否溢出
+        OP_CHECK_IF(
+            originInput_.crops[j][0] > std::numeric_limits<uint64_t>::max() - originInput_.crops[j][1],
+            OP_LOGE(context_, "crops overflows"), return ge::GRAPH_FAILED);
+        // y shape 不能为负
+        uint64_t crops = originInput_.crops[j][0] + originInput_.crops[j][1];
+        OP_CHECK_IF(
+            cropedShape < crops, OP_LOGE(context_, "the croped shape must be non-negative"), return ge::GRAPH_FAILED);
+        originInput_.outShape[i] = cropedShape - crops;
+        // 比x shape size 小，不会溢出
+        yShapeSize_ *= originInput_.outShape[i];
+    }
+
+    // remain shape
+    for (; i < originInput_.rank; ++i) {
+        originInput_.outShape[i] = originInput_.inShape[i];
+        yShapeSize_ *= originInput_.outShape[i];
+    }
+    return ge::GRAPH_SUCCESS;
+}
+
+ge::graphStatus BatchToSpaceNDTiling::MergeInput()
+{
+    size_t oldIdx = 0;
+    size_t newIdx = 0;
+    // batch不变
+    mergedInput_.inShape[newIdx] = originInput_.inShape[oldIdx];
+    mergedInput_.outShape[newIdx++] = originInput_.outShape[oldIdx++];
+
+    // 合 block_shape/crops
+    uint64_t x = 1, y = 1, crops0 = 0, crops1 = 0;
+    uint64_t remainShape = 1;
+    for (; oldIdx <= originBlockShapeDim_; ++oldIdx) {
+        size_t j = oldIdx - 1;
+        // 合并
+        x *= originInput_.inShape[oldIdx];
+        y *= originInput_.outShape[oldIdx];
+        // crops如果上一维非0，则本维必为0，扩大 y[i] 倍
+        // 如果上一维为0，则赋值为本维
+        crops0 = crops0 * originInput_.outShape[oldIdx] + originInput_.crops[j][0];
+        crops1 = crops1 * originInput_.outShape[oldIdx] + originInput_.crops[j][1];
+
+        // 当前 block_shape 为 1
+        if (originInput_.blockShape[j] == 1) {
+            // block_shape 非最后一维，且下一个 crops 为 0，合并到下一维
+            if (oldIdx < originBlockShapeDim_ && originInput_.crops[oldIdx][0] == 0 &&
+                originInput_.crops[oldIdx][1] == 0) {
+                continue;
+            }
+            // block_shape 最后一维，且当前 crops 为 0，合并到 remain_shape
+            if (oldIdx == originBlockShapeDim_ && crops0 == 0 && crops1 == 0) {
+                remainShape = x;
+                continue;
+            }
+        }
+        // 写入
+        mergedInput_.inShape[newIdx] = x;
+        mergedInput_.blockShape[newIdx - 1] = originInput_.blockShape[j];
+        mergedInput_.crops[newIdx - 1][0] = crops0;
+        mergedInput_.crops[newIdx - 1][1] = crops1;
+        mergedInput_.outShape[newIdx++] = y;
+        // 初始化
+        x = 1;
+        crops0 = 0;
+        crops1 = 0;
+        y = 1;
+    }
+
+    // space维度全被合并，保留1维
+    if (newIdx == 1) {
+        mergedInput_.inShape[newIdx] = 1;
+        mergedInput_.outShape[newIdx++] = 1;
+        mergedInput_.blockShape[0] = 1;
+        mergedInput_.crops[0][0] = 0;
+        mergedInput_.crops[0][1] = 0;
+    }
+
+    // 合 remain_shape
+    for (; oldIdx < originInput_.rank; ++oldIdx) {
+        remainShape *= originInput_.inShape[oldIdx];
+    }
+    mergedInput_.inShape[newIdx] = remainShape;
+    mergedInput_.outShape[newIdx] = remainShape;
+    mergedInput_.rank = newIdx + 1;
+
+    return ge::GRAPH_SUCCESS;
+}
+
+ge::graphStatus BatchToSpaceNDTiling::ParamCheck()
+{
+    // 获取并校验参数
+    auto ret = CheckX();
+    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context_, "Check x failed"), return ret);
+    ret = CheckBlockShape();
+    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context_, "Check block_shape failed"), return ret);
+    ret = CheckCrops();
+    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context_, "Check crops failed"), return ret);
+    ret = CheckY();
+    OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context_, "Check y failed"), return ret);
+    // 合轴
+    return MergeInput();
+}
+
+ge::graphStatus BatchToSpaceNDTiling::Tiling4LargeC()
+{
+    // tiling key
+    mode_ = TPL_MODE_LARGE_C;
+
+    // 打印 tiling data
+    ShowLargeCTilingData();
+    return ge::GRAPH_SUCCESS;
+}
+
+ge::graphStatus BatchToSpaceNDTiling::Tiling4SmallC()
+{
+    // tiling key
+    mode_ = TPL_MODE_SMALL_C;
+    blockShapeDimNum_ = mergedInput_.rank - 2;
+
+    // 打印 tiling data
+    ShowSmallCTilingData();
+    return ge::GRAPH_SUCCESS;
+}
+
+ge::graphStatus BatchToSpaceNDTiling::Tiling4SIMT()
+{
+    // tiling key
+    mode_ = TPL_MODE_SIMT;
+    isBigShape_ = xShapeSize_ > MAX_UINT32_NUM;
+
+    // 打印 tiling data
+    ShowSIMTTilingData();
+    return ge::GRAPH_SUCCESS;
+}
+
+ge::graphStatus BatchToSpaceNDTiling::DoOpTiling()
+{
+    cacheLineElements_ = cacheLineSize_ / dSize_;
+    ubBlockElements_ = ubBlockSize_ / dSize_;
+
+    // 输出空tensor
+    if (yShapeSize_ == 0) {
+        return Tiling4SIMT();
+    }
+
+    // 维度较多
+    if (mergedInput_.rank >= MIN_RANK_FOR_SIMT) {
+        return Tiling4SIMT();
+    }
+
+    // 尾轴 >= cacheline
+    if (mergedInput_.inShape[mergedInput_.rank - 1] >= static_cast<uint64_t>(cacheLineElements_)) {
+        return Tiling4LargeC();
+    }
+    return Tiling4SmallC();
+}
+
+ge::graphStatus BatchToSpaceNDTiling::GetSocInfo()
+{
+    // 获取soc信息, 如ub大小, core数等
+    auto platformInfoPtr = context_->GetPlatformInfo();
+    OP_CHECK_NULL_WITH_CONTEXT(context_, platformInfoPtr);
+    auto ascendcPlatform = platform_ascendc::PlatformAscendC(platformInfoPtr);
+    coreNum_ = ascendcPlatform.GetCoreNumAiv();
+    realCoreNum_ = coreNum_;
+    OP_CHECK_IF((coreNum_ == 0U), OP_LOGE(context_, "coreNum is 0"), return ge::GRAPH_FAILED);
+    uint64_t ubSize = 0;
+    ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
+    OP_CHECK_IF((ubSize == 0U), OP_LOGE(context_, "ubSize is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF((ubSize > MAX_UINT32_NUM), OP_LOGE(context_, "ub size not support"), return ge::GRAPH_FAILED);
+    ubSize_ = ubSize;
+    cacheLineSize_ = Ops::Base::GetCacheLineSize(context_);
+    OP_CHECK_IF((cacheLineSize_ == 0U), OP_LOGE(context_, "Failed to get cache line size."), return ge::GRAPH_FAILED);
+    ubBlockSize_ = Ops::Base::GetUbBlockSize(context_);
+    OP_CHECK_IF((ubBlockSize_ == 0U), OP_LOGE(context_, "Failed to get ub block size."), return ge::GRAPH_FAILED);
+    vRegSize_ = Ops::Base::GetVRegSize(context_);
+    OP_CHECK_IF((vRegSize_ == 0U), OP_LOGE(context_, "Failed to get vector register size."), return ge::GRAPH_FAILED);
+    simtMaxThreads_ = Ops::Base::GetSimtMaxThreadNum(context_);
+    OP_CHECK_IF((simtMaxThreads_ == 0U), OP_LOGE(context_, "Failed to get simt thread num."), return ge::GRAPH_FAILED);
+    return ge::GRAPH_SUCCESS;
+}
+
+static ge::graphStatus Tiling4BatchToSpaceND(gert::TilingContext* context)
+{
+    // DoTiling
+    BatchToSpaceNDTiling tiling{context};
+    return tiling.DoTiling();
+}
+
+static ge::graphStatus TilingPrepareForBatchToSpaceND([[maybe_unused]] gert::TilingParseContext* context)
+{
+    return ge::GRAPH_SUCCESS;
+}
+
+IMPL_OP_OPTILING(BatchToSpaceND)
+    .Tiling(Tiling4BatchToSpaceND)
+    .TilingInputsDataDependency({INPUT_IDX_BLOCK_SHAPE, INPUT_IDX_CROPS})
+    .TilingParse<B2SNDCompileInfo>(TilingPrepareForBatchToSpaceND);
+} // namespace optiling
