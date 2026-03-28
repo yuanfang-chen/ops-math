@@ -19,7 +19,7 @@
  * \brief TanV3 kernel entry point (arch32 architecture - Ascend910B)
  */
 
-#include "arch32/tan_v3.h"
+#include "tan_v3.h"
 
 enum class TanV3TilingKey : uint32_t
 {

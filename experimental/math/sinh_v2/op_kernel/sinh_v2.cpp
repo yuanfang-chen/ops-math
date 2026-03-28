@@ -19,7 +19,7 @@
  * \brief SinhV2 kernel entry point (arch32 architecture - Ascend910B)
  */
 
-#include "arch32/sinh_v2.h"
+#include "sinh_v2.h"
 
 enum class SinhV2TilingKey : uint32_t
 {

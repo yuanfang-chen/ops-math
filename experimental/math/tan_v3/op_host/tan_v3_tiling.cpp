@@ -15,10 +15,10 @@
 */
 
 /**
- * \file sinh_v2_tiling.cpp
- * \brief SinhV2 Tiling implementation (arch32 - Ascend910B)
+ * \file tan_v3_tiling.cpp
+ * \brief Tanv3 Tiling implementation (arch32 - Ascend910B)
  *
- * Computes tiling parameters for SinhV2 operator:
+ * Computes tiling parameters for Tanv3 operator:
  * - Multi-core splitting: totalNum divided evenly across AI Cores
  * - UB splitting: each core processes data in chunks of ubFactor elements
  * - TilingKey selection: based on input dtype (float32 vs float16)
@@ -28,8 +28,8 @@
 #include "op_common/log/log.h"
 #include "op_common/op_host/util/math_util.h"
 #include "op_common/op_host/util/platform_util.h"
-#include "../../op_kernel/arch32/sinh_v2_tiling_data.h"
-#include "../../op_kernel/arch32/sinh_v2_tiling_key.h"
+#include "../op_kernel/tan_v3_tiling_data.h"
+#include "../op_kernel/tan_v3_tiling_key.h"
 
 namespace optiling {
 
@@ -76,7 +76,7 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus SinhV2TilingFunc(gert::TilingContext* context)
+static ge::graphStatus TanV3TilingFunc(gert::TilingContext* context)
 {
     // 1. Get platform info
     uint64_t ubSize;
@@ -103,10 +103,10 @@ static ge::graphStatus SinhV2TilingFunc(gert::TilingContext* context)
         return ge::GRAPH_FAILED);
 
     // 4. Set TilingData
-    SinhV2TilingData* tiling = context->GetTilingData<SinhV2TilingData>();
+    TanV3TilingData* tiling = context->GetTilingData<TanV3TilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context, tiling);
     OP_CHECK_IF(
-        memset_s(tiling, sizeof(SinhV2TilingData), 0, sizeof(SinhV2TilingData)) != EOK,
+        memset_s(tiling, sizeof(TanV3TilingData), 0, sizeof(TanV3TilingData)) != EOK,
         OP_LOGE(context, "set tiling data error"),
         return ge::GRAPH_FAILED);
 
@@ -116,7 +116,7 @@ static ge::graphStatus SinhV2TilingFunc(gert::TilingContext* context)
         tiling->blockFactor = 0;
         tiling->ubFactor = 0;
         context->SetBlockDim(1);
-        context->SetTilingKey(GET_TPL_TILING_KEY(SINHV2_TPL_SCH_MODE_0));
+        context->SetTilingKey(GET_TPL_TILING_KEY(TANV3_TPL_SCH_MODE_0));
         return ge::GRAPH_SUCCESS;
     }
 
@@ -133,12 +133,12 @@ static ge::graphStatus SinhV2TilingFunc(gert::TilingContext* context)
 
     if (dtype == ge::DT_FLOAT) {
         tiling->ubFactor = FloorAlign(FloorDiv((ubCanUse / typeSize), BUFFER_NUM_FP32), ubBlockSize);
-        context->SetTilingKey(GET_TPL_TILING_KEY(SINHV2_TPL_SCH_MODE_0));
+        context->SetTilingKey(GET_TPL_TILING_KEY(TANV3_TPL_SCH_MODE_0));
     } else if (dtype == ge::DT_FLOAT16) {
         tiling->ubFactor = FloorAlign(FloorDiv((ubCanUse / typeSize), BUFFER_NUM_FP16), ubBlockSize);
-        context->SetTilingKey(GET_TPL_TILING_KEY(SINHV2_TPL_SCH_MODE_1));
+        context->SetTilingKey(GET_TPL_TILING_KEY(TANV3_TPL_SCH_MODE_1));
     } else {
-        OP_LOGE(context, "SinhV2: unsupported dtype");
+        OP_LOGE(context, "TanV3: unsupported dtype");
         return ge::GRAPH_FAILED;
     }
 
@@ -146,13 +146,13 @@ static ge::graphStatus SinhV2TilingFunc(gert::TilingContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
-static ge::graphStatus TilingParseForSinhV2([[maybe_unused]] gert::TilingParseContext* context)
+static ge::graphStatus TilingParseForTanV3([[maybe_unused]] gert::TilingParseContext* context)
 {
     return ge::GRAPH_SUCCESS;
 }
 
-struct SinhV2CompileInfo {};
+struct TanV3CompileInfo {};
 
-IMPL_OP_OPTILING(SinhV2).Tiling(SinhV2TilingFunc).TilingParse<SinhV2CompileInfo>(TilingParseForSinhV2);
+IMPL_OP_OPTILING(TanV3).Tiling(TanV3TilingFunc).TilingParse<TanV3CompileInfo>(TilingParseForTanV3);
 
 } // namespace optiling
