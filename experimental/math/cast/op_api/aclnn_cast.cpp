@@ -79,9 +79,9 @@ static bool CheckNotNull(const aclTensor* self, const aclTensor* out)
 static bool CheckDtypeValid(const aclTensor* self, const DataType dtype)
 {
     // 检查self的数据类型是否在算子的支持列表内
-    bool isASCEND910B = (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910B);
-    bool isASCEND910_93 = (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND910_93);
-    bool isASCEND950 = (GetCurrentPlatformInfo().GetSocVersion() == SocVersion::ASCEND950);
+    bool isASCEND910B = (GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_2201);
+    bool isASCEND910_93 = (GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_2201);
+    bool isASCEND950 = (GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_3510);
     bool isAscend910BC = isASCEND910B || isASCEND910_93;
 
     auto supportList = ASCEND910_DTYPE_SUPPORT_LIST;
