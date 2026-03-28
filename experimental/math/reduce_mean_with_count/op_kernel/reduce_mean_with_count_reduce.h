@@ -365,6 +365,11 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore(const Wor
     AscendC::GlobalTensor<DTYPE> reduceInGlobalMemory = workGlobalMemory[smallBlockSize*(blockIdx/2)];
     AscendC::LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
 
+    // 等待累加计算完成
+    AscendC::TEventID eventIDVToMTE3 = GetTPipePtr()->FetchEventID(AscendC::HardEvent::V_MTE3);
+    AscendC::SetFlag<AscendC::HardEvent::V_MTE3>(eventIDVToMTE3);
+    AscendC::WaitFlag<AscendC::HardEvent::V_MTE3>(eventIDVToMTE3);
+
     // 搬出
     if((blockIdx&1) == 0){
         AscendC::DataCopy(reduceInGlobalMemory, accumulatedResult, smallBlockSize);
@@ -409,8 +414,11 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore(const Wor
             reduceInGlobalMemory,
             smallBlockSize
         );
+        // 等待搬入结果
+        AscendC::TEventID eventIDMTE2ToV = GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE2_V);
+        AscendC::SetFlag<AscendC::HardEvent::MTE2_V>(eventIDMTE2ToV);
+        AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(eventIDMTE2ToV);
     }
-    AscendC::SyncAll();
 }
 
 // Kahan求和

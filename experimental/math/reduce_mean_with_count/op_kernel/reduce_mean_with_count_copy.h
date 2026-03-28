@@ -120,7 +120,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOut(const WorkBlock &b
 
     // 搬出
     
-    int32_t eventIDVToMTE3 = static_cast<int32_t>(GetTPipePtr()->FetchEventID(AscendC::HardEvent::V_MTE3));
+    AscendC::TEventID eventIDVToMTE3 = GetTPipePtr()->FetchEventID(AscendC::HardEvent::V_MTE3);
     AscendC::SetFlag<AscendC::HardEvent::V_MTE3>(eventIDVToMTE3);
     AscendC::WaitFlag<AscendC::HardEvent::V_MTE3>(eventIDVToMTE3);
 
