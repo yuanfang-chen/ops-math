@@ -55,13 +55,9 @@ __aicore__ inline static PhysicalAddressBlock ToPhysicalAddressBlockInput(
     PhysicalAddressBlock res;
     res.begin = GetPhysicalInputOffsetByQ(pos.A, tiling->A_QAxis) + 
         GetPhysicalInputOffsetByQ(pos.R, tiling->R_QAxis);
-    bool isAIncomplete = 
-        (tiling->isAIncomplete) &&
-        (pos.A % tiling->A_QAxis.len[0] + 1 == tiling->A_QAxis.len[0]);
-    bool isRIncomplete = 
-        (tiling->isRIncomplete) &&
-        (pos.R % tiling->R_QAxis.len[0] + 1 == tiling->R_QAxis.len[0]);
-    bool isIncomplete = isAIncomplete || isRIncomplete;
+    bool isIncomplete = 
+        (tiling->isAIncomplete || tiling->isRIncomplete) &&
+        (res.begin / tiling->f % tiling->e + tiling->s > tiling->e);
     res.len = tiling->sf[isIncomplete];
     return res;
 }
