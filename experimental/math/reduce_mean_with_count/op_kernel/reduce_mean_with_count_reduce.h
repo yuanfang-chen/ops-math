@@ -414,11 +414,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore(const Wor
             reduceInGlobalMemory,
             smallBlockSize
         );
-        // 等待搬入结果
-        AscendC::TEventID eventIDMTE2ToV = GetTPipePtr()->FetchEventID(AscendC::HardEvent::MTE2_V);
-        AscendC::SetFlag<AscendC::HardEvent::MTE2_V>(eventIDMTE2ToV);
-        AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(eventIDMTE2ToV);
     }
+    AscendC::SyncAll();
 }
 
 // Kahan求和
