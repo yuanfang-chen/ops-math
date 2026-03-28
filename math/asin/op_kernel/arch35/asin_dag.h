@@ -58,6 +58,7 @@ struct AsinCustom : public Vec::ElemwiseUnaryOP<T, T> {
             AscendC::MicroAPI::RegTensor<T, AscendC::MicroAPI::RegTraitNumOne> vregOutput;
 
             AscendC::MicroAPI::MaskReg mask;
+            AscendC::MicroAPI::MaskReg cmpMaskReg;
 
             // Taylor 展开系数: asin(x) = x * (1 + x²/6 + 3x⁴/40 + 5x⁶/112 + ...)
             // 使用 Horner 形式: res = (((kCOEF[7])*x² + kCOEF[6])*x² + kCOEF[5])*x² + ...)*x
@@ -144,9 +145,9 @@ struct AsinCustom : public Vec::ElemwiseUnaryOP<T, T> {
                 // |x| <= 2^(-0.5) 时用 vregRes1（Taylor展开）
                 // |x| > 2^(-0.5) 时用 vregRes2（互补公式 PI/2 - asin(sqrt(1-x²))）
                 // tmp1 = |x|, 比较 tmp1 <= threshold
-                AscendC::MicroAPI::Cmp(AscendC::MicroAPI::CompareMode::LE, vregTmp1, vregTmp1, THRESHOLD, mask);
+                AscendC::MicroAPI::CompareScalar<float, CMPMODE::LE>(cmpMaskReg, vregTmp1, THRESHOLD, mask);
                 // 选择 vregOutput = (|x| <= threshold) ? res1 : res2
-                AscendC::MicroAPI::Select(vregOutput, vregTmp1, vregRes1, vregRes2, mask);
+                AscendC::MicroAPI::Select(vregOutput, vregRes1, vregRes2, cmpMaskReg);
                 // output = sign(x) * selected_result
                 AscendC::MicroAPI::Mul(vregOutput, vregOutput, vregSign, mask);
 
