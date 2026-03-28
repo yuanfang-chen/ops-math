@@ -18,9 +18,6 @@ namespace optiling {
 static const std::unordered_map<ge::DataType, uint32_t> OUTPUT_DATA_TYPE_TO_INT{
     {ge::DataType::DT_FLOAT, 1}, {ge::DataType::DT_FLOAT16, 2}, {ge::DataType::DT_BF16, 3}};
 
-static constexpr uint16_t INPUT_IDX_SHAPE = 0;
-static constexpr uint16_t INPUT_IDX_KEY = 1;
-static constexpr uint16_t INPUT_IDX_COUNTER = 2;
 static constexpr uint16_t INPUT_IDX_ALG = 3;
 static constexpr uint16_t OUTPUT_IDX_Y = 0;
 
@@ -52,35 +49,9 @@ ge::graphStatus StatelessRandomUniformV2Tiling::GetShapeAttrsInfo()
     return ge::GRAPH_SUCCESS;
 }
 
-int64_t StatelessRandomUniformV2Tiling::GetCounterSize(Algorithm alg) const
-{
-    if (alg == Algorithm::RNG_ALG_PHILOX) {
-        return 2; // 2 if for philox
-    } else if (alg == Algorithm::RNG_ALG_THREEFRY) {
-        return 1;
-    }
-    return 2; // 2 is for philox
-}
-
-void StatelessRandomUniformV2Tiling::GetKeyFromMem(const uint64_t key)
-{
-    key_[0] = static_cast<uint32_t>(key);
-    key_[1] = static_cast<uint32_t>(key >> 32); // 32 for lower 32 bits
-}
-void StatelessRandomUniformV2Tiling::GetCounterFromMem(const std::vector<uint64_t>& counter)
-{
-    counter_[0] = static_cast<uint32_t>(counter[0]);
-    counter_[1] = static_cast<uint32_t>(counter[0] >> 32); // 32 for lower 32 bits
-    counter_[2] = static_cast<uint32_t>(counter[1]);
-    counter_[3] = static_cast<uint32_t>(counter[1] >> 32); // 32 for lower 32 bits
-}
-
 ge::graphStatus StatelessRandomUniformV2Tiling::GetInputKeyCounter()
 {
     // key/counter 现在由 kernel 从 GM 直接读取，tiling 不再负责
-    // 将 key_[] 和 counter_[] 置零，kernel 会忽略 tilingData 中的这些字段
-    key_[0] = 0; key_[1] = 0;
-    counter_[0] = 0; counter_[1] = 0; counter_[2] = 0; counter_[3] = 0;
     return ge::GRAPH_SUCCESS;
 }
 
@@ -224,8 +195,11 @@ void StatelessRandomUniformV2Tiling::SetTilingData()
     tilingData.set_tailBlockTilingSize(tailBlockTilingSize_);
     tilingData.set_ubTilingSize(ubTilingSize_);
     tilingData.set_alg(static_cast<uint32_t>(alg_));
-    tilingData.set_key(key_);
-    tilingData.set_counter(counter_);
+    // key/counter 由 kernel 从 GM 直接读取，tiling 写零占位
+    uint32_t zeroKey[ALG_KEY_SIZE] = {0};
+    uint32_t zeroCounter[ALG_COUNTER_SIZE] = {0};
+    tilingData.set_key(zeroKey);
+    tilingData.set_counter(zeroCounter);
     return;
 }
 

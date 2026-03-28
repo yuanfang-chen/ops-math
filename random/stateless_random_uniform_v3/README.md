@@ -4,21 +4,21 @@
 
 StatelessRandomUniformV3 is an enhanced version of StatelessRandomUniformV2 that directly generates random numbers in a specified range `[from, to)` without requiring multiple arithmetic operations.
 
-V3 internalizes two different chain-call paths from the upper-layer ACLNN APIs via the attribute `uniformV3ScaleMode`:
-- **Uniform mode** (`uniformV3ScaleMode=0`): Replaces `V2 + Muls + Add` (3-operator chain from `aclnnInplaceUniform`, float range)
-- **Random mode** (`uniformV3ScaleMode=1`): Replaces `V2 + Muls + Sub + Muls + Sub` (5-operator chain from `aclnnInplaceRandom`, integer range)
+V3 internalizes two different chain-call paths from the upper-layer ACLNN APIs via the attribute `v3KernelMode`:
+- **Uniform mode** (`v3KernelMode=0`): Replaces `V2 + Muls + Add` (3-operator chain from `aclnnInplaceUniform`, float range)
+- **Random mode** (`v3KernelMode=1`): Replaces `V2 + Muls + Sub + Muls + Sub` (5-operator chain from `aclnnInplaceRandom`, integer range)
 
 ## Key Features
 
 - **Single Operator**: Replaces 3 or 5 chained operators with a single fused kernel
 - **Range Support**: Directly generates random numbers in the range `[from, to)`
 - **Multiple Data Types**: Supports FLOAT32, FLOAT16, and BF16
-- **Dual Scale Mode**: Supports both Uniform mode and Random mode via `uniformV3ScaleMode` attribute
+- **Dual Scale Mode**: Supports both Uniform mode and Random mode via `v3KernelMode` attribute
 - **Performance**: All intermediate results stay in UB vector registers, eliminating HBM round-trips
 
 ## Mathematical Transformation
 
-### Uniform mode (`uniformV3ScaleMode=0`)
+### Uniform mode (`v3KernelMode=0`)
 
 Replaces `aclnnInplaceUniform` chain (`from`/`to` are float):
 ```
@@ -26,7 +26,7 @@ x = generate_uniform_random()   # generates [0, 1)
 result = x * (to - from) + from
 ```
 
-### Random mode (`uniformV3ScaleMode=1`)
+### Random mode (`v3KernelMode=1`)
 
 Replaces `aclnnInplaceRandom` chain (`from`/`to` are integer-valued floats):
 ```
@@ -47,11 +47,11 @@ uint64_t seed = 12345;
 uint64_t offset = 0;
 float from = 10.0f;
 float to = 20.0f;
-int32_t uniformV3ScaleMode = 0;  // 0 = Uniform mode, 1 = Random mode
+int32_t v3KernelMode = 0;  // 0 = Uniform mode, 1 = Random mode
 
 // Execute
 auto executor = CREATE_EXECUTOR();
-auto result = l0op::StatelessRandomUniformV3(self, seed, offset, from, to, uniformV3ScaleMode, executor.get());
+auto result = l0op::StatelessRandomUniformV3(self, seed, offset, from, to, v3KernelMode, executor.get());
 ```
 
 ## Comparison with Original Implementation
@@ -74,7 +74,7 @@ auto computeOut = l0op::Sub(mulToOpOut, temp, executor);
 
 ### New: StatelessRandomUniformV3 (1 operator, both modes)
 ```cpp
-auto computeOut = l0op::StatelessRandomUniformV3(self, seed, offset, from, to, uniformV3ScaleMode, executor);
+auto computeOut = l0op::StatelessRandomUniformV3(self, seed, offset, from, to, v3KernelMode, executor);
 ```
 
 ## Benefits

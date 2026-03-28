@@ -29,7 +29,6 @@ public:
     int64_t probTensorSize = 0;
     int64_t sharedTmpBufSize = 0;
     float keepProb = 0;
-    uint32_t uniformV3ScaleMode = 0;
     uint32_t reserved = 0;
 
     std::ostringstream DumpTilingInfo() {
@@ -45,8 +44,6 @@ public:
         info << " probTensorSize: " << probTensorSize;
         info << " sharedTmpBufSize: " << sharedTmpBufSize;
         info << " keepProb: " << keepProb;
-        // 区分stateless_random_uniform_v3算子中aclnnInplaceUniform和aclnnInplaceRandom实现
-        info << " uniformV3ScaleMode: " << uniformV3ScaleMode;
 
         return info;
     }

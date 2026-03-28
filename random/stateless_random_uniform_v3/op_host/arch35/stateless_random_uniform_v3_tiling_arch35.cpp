@@ -25,11 +25,9 @@ using namespace ge;
 
 namespace optiling {
 
-static constexpr uint16_t INPUT_IDX_KEY = 1;
-static constexpr uint16_t INPUT_IDX_COUNTER = 2;
 static constexpr uint16_t OUTPUT_IDX_Y = 0;
-// uniformV3ScaleMode 是 OpDef 中第 2 个属性（dtype 为索引 0，uniformV3ScaleMode 为索引 1）
-static constexpr uint32_t ATTR_IDX_UNIFORM_V3_SCALE_MODE = 1;
+// v3KernelMode 是 OpDef 中第 2 个属性（dtype 为索引 0，v3KernelMode 为索引 1）
+static constexpr uint32_t ATTR_IDX_V3_KERNEL_MODE = 1;
 static constexpr uint16_t CORE_ALIGN_SIZE = 512;
 static constexpr int32_t COEF_VAL_FP32 = 1;
 static constexpr int32_t COEF_VAL_FP16_BF16 = 2;
@@ -95,9 +93,9 @@ ge::graphStatus StatelessRandomUniformV3Tiling::UniqueProcess()
 {
     auto* attrs = context_->GetAttrs();
     OP_CHECK_NULL_WITH_CONTEXT(context_, attrs);
-    const auto* scaleModeAttr = attrs->GetAttrPointer<int64_t>(ATTR_IDX_UNIFORM_V3_SCALE_MODE);
+    const auto* scaleModeAttr = attrs->GetAttrPointer<int64_t>(ATTR_IDX_V3_KERNEL_MODE);
     OP_CHECK_NULL_WITH_CONTEXT(context_, scaleModeAttr);
-    tilingData_.uniformV3ScaleMode = static_cast<uint32_t>(*scaleModeAttr);
+    tilingData_.v3KernelMode = static_cast<uint32_t>(*scaleModeAttr);
     return ge::GRAPH_SUCCESS;
 }
 

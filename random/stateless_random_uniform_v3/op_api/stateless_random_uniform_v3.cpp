@@ -28,19 +28,19 @@ static const int64_t OFFSET_LIST_SIZE = 2;
 
 static const aclTensor* StatelessRandomUniformV3AiCore(
     const aclTensor* inputSize, const aclTensor* seed, const aclTensor* offset,
-    const aclTensor* from, const aclTensor* to, int32_t uniformV3ScaleMode, aclTensor* out, aclOpExecutor* executor)
+    const aclTensor* from, const aclTensor* to, int32_t v3KernelMode, aclTensor* out, aclOpExecutor* executor)
 {
     L0_DFX(StatelessRandomUniformV3AiCore, inputSize, seed, offset, from, to);
 
     ADD_TO_LAUNCHER_LIST_AICORE(
-        StatelessRandomUniformV3, OP_ATTR_NAMES({"dtype", "uniformV3ScaleMode"}), OP_INPUT(inputSize, seed, offset, from, to),
-        OP_OUTPUT(out), OP_ATTR(out->GetDataType(), uniformV3ScaleMode));
+        StatelessRandomUniformV3, OP_ATTR_NAMES({"dtype", "v3KernelMode"}), OP_INPUT(inputSize, seed, offset, from, to),
+        OP_OUTPUT(out), OP_ATTR(out->GetDataType(), v3KernelMode));
     return out;
 }
 
 const aclTensor* StatelessRandomUniformV3(
     const aclTensor* self, uint64_t seed, uint64_t offset,
-    float from, float to, int32_t uniformV3ScaleMode, aclOpExecutor* executor)
+    float from, float to, int32_t v3KernelMode, aclOpExecutor* executor)
 {
     auto inputShape = op::ToShapeVector(self->GetViewShape());
     auto inputSizeArray = executor->AllocIntArray(inputShape.data(), inputShape.size());
@@ -62,13 +62,13 @@ const aclTensor* StatelessRandomUniformV3(
     }
 
     return StatelessRandomUniformV3AiCore(
-        inputSize, seedTensor, offsetTensor, fromTensor, toTensor, uniformV3ScaleMode, out, executor);
+        inputSize, seedTensor, offsetTensor, fromTensor, toTensor, v3KernelMode, out, executor);
 }
 
 const aclTensor* StatelessRandomUniformV3(
     const aclTensor* self,
     const aclTensor* seedTensor, const aclTensor* offsetTensor,
-    float from, float to, int32_t uniformV3ScaleMode, aclOpExecutor* executor)
+    float from, float to, int32_t v3KernelMode, aclOpExecutor* executor)
 {
     auto inputShape = op::ToShapeVector(self->GetViewShape());
     auto inputSizeArray = executor->AllocIntArray(inputShape.data(), inputShape.size());
@@ -87,6 +87,6 @@ const aclTensor* StatelessRandomUniformV3(
     }
 
     return StatelessRandomUniformV3AiCore(
-        inputSize, seedTensor, offsetTensor, fromTensor, toTensor, uniformV3ScaleMode, out, executor);
+        inputSize, seedTensor, offsetTensor, fromTensor, toTensor, v3KernelMode, out, executor);
 }
 } // namespace l0op

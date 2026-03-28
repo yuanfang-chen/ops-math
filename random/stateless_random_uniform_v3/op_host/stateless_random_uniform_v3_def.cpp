@@ -21,7 +21,7 @@
  *
  * \par Attributes:
  * \li dtype: Output data type. Must be one of the following types: float16, bfloat16, float32. Defaults to float32.
- * \li uniformV3ScaleMode: Range scaling mode. 0 = Uniform mode (from/to are float, formula: x*(to-from)+from),
+ * \li v3KernelMode: Range scaling mode. 0 = Uniform mode (from/to are float, formula: x*(to-from)+from),
  *               1 = Random mode (from/to are integer-valued floats, formula: x*to-(x*from-from)).
  *               Defaults to 0.
  *
@@ -42,7 +42,7 @@
  *     .INPUT(to,      TensorType({DT_FLOAT}))
  *     .OUTPUT(y,      TensorType({DT_FLOAT, DT_BF16, DT_FLOAT16}))
  *     .ATTR(dtype,    Type, DT_FLOAT)
- *     .ATTR(uniformV3ScaleMode, Int,  0)
+ *     .ATTR(v3KernelMode, Int,  0)
  *     .OP_END_FACTORY_REG(StatelessRandomUniformV3)
  * \endcode
  */
@@ -92,7 +92,7 @@ public:
                 {ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
 
         this->Attr("dtype").AttrType(OPTIONAL).Int(0);
-        this->Attr("uniformV3ScaleMode").AttrType(OPTIONAL).Int(0);
+        this->Attr("v3KernelMode").AttrType(OPTIONAL).Int(0);
         this->AICore().AddConfig("ascend950");
     }
 };

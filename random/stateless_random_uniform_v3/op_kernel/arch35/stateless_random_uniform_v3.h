@@ -120,7 +120,7 @@ __aicore__ inline void StatelessRandomUniformV3Simd::StatelessRandomUniformV3<T>
         LocalTensor<T> yOutput = outQueY_.AllocTensor<T>();
         GenRandomSIMD(philoxRes, currUbTilingSize_);
         RandomKernelBase::U32Conversion(yOutput, philoxRes, currUbTilingSize_);
-        if (tiling_->uniformV3ScaleMode == 0) {
+        if (tiling_->v3KernelMode == 0) {
             ScaleRangeUniform(yOutput, currUbTilingSize_);
         } else {
             ScaleRangeRandom(yOutput, currUbTilingSize_);

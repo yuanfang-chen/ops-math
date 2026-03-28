@@ -72,7 +72,6 @@ ge::graphStatus GetAndCheckOutputSize(gert::TilingContext* ctx, int64_t& shapeSi
     return ge::GRAPH_SUCCESS;
 }
 
-// 从属性（attr）读取 seed/seed2，解析为 Philox key[2] 和 counter[4]
 template<int SEED_INDEX, int SEED2_INDEX>
 ge::graphStatus GetKeyAndCounter(gert::TilingContext* ctx, uint32_t key[2], uint32_t counter[4])
 {
@@ -82,7 +81,7 @@ ge::graphStatus GetKeyAndCounter(gert::TilingContext* ctx, uint32_t key[2], uint
     OP_CHECK_NULL_WITH_CONTEXT(ctx, seedAttr);
     const auto* seed2Attr = attrs->GetAttrPointer<int64_t>(SEED2_INDEX);
     OP_CHECK_NULL_WITH_CONTEXT(ctx, seed2Attr);
-    
+
     int64_t seed = *seedAttr;
     int64_t seed2 = *seed2Attr;
     if (seed == 0 && seed2 == 0) {
@@ -97,40 +96,6 @@ ge::graphStatus GetKeyAndCounter(gert::TilingContext* ctx, uint32_t key[2], uint
     counter[2] = static_cast<uint32_t>(seed2);
     counter[3] = static_cast<uint32_t>(seed2 >> SHIFT_BITS);
 
-    return ge::GRAPH_SUCCESS;
-}
-
-// 从输入 tensor 读取 key（1×uint64）和 counter（2×uint64），解析为 Philox key[2] 和 counter[4]
-template<int KEY_INDEX, int COUNTER_INDEX>
-ge::graphStatus GetKeyAndCounterFromTensor(gert::TilingContext* ctx, uint32_t key[2], uint32_t counter[4])
-{
-    constexpr uint32_t SHIFT_BITS = 32;
-    constexpr int64_t MIN_COUNTER_NUM = 2;
-
-    auto keyTensor = ctx->GetInputTensor(KEY_INDEX);
-    OP_CHECK_NULL_WITH_CONTEXT(ctx, keyTensor);
-    const uint64_t* keyData = keyTensor->GetData<uint64_t>();
-    OP_CHECK_NULL_WITH_CONTEXT(ctx, keyData);
-
-    auto counterTensor = ctx->GetInputTensor(COUNTER_INDEX);
-    OP_CHECK_NULL_WITH_CONTEXT(ctx, counterTensor);
-    int64_t counterNum = static_cast<int64_t>(counterTensor->GetShapeSize());
-    OP_CHECK_IF(counterNum < MIN_COUNTER_NUM,
-                OP_LOGE(ctx->GetNodeName(), "counter tensor elements number at least %ld, but get %ld.",
-                        MIN_COUNTER_NUM, counterNum),
-                return ge::GRAPH_FAILED);
-    const uint64_t* counterData = counterTensor->GetData<uint64_t>();
-    OP_CHECK_NULL_WITH_CONTEXT(ctx, counterData);
-
-    key[0] = static_cast<uint32_t>(keyData[0]);
-    key[1] = static_cast<uint32_t>(keyData[0] >> SHIFT_BITS);
-    counter[0] = static_cast<uint32_t>(counterData[0]);
-    counter[1] = static_cast<uint32_t>(counterData[0] >> SHIFT_BITS);
-    counter[2] = static_cast<uint32_t>(counterData[1]);
-    counter[3] = static_cast<uint32_t>(counterData[1] >> SHIFT_BITS);
-
-    OP_LOGD(ctx->GetNodeName(), "key = [%u, %u], counter value is [%lu, %lu]",
-            key[0], key[1], counterData[0], counterData[1]);
     return ge::GRAPH_SUCCESS;
 }
 
