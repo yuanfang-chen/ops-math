@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 [
     {"name":"AdaptiveAvgPool3d", "compute_units": ["ascend310p", "ascend910b", "ascend910_93"], "auto_sync" : true},
     {"name":"AdaptiveAvgPool3dGrad", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : true},
