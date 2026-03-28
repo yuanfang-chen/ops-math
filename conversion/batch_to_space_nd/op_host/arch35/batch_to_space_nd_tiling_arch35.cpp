@@ -472,8 +472,7 @@ ge::graphStatus BatchToSpaceNDTiling::moveAlignTilingBlock(
 {
     uint64_t totalCount = 1;
     uint32_t restFactor = maxUBElements;
-    uint32_t ubFactor = 0;
-    uint32_t ubAxis = 0;
+    uint32_t ubAxis = 0, ubFactor = 0;
 
     int32_t rank = static_cast<int32_t>(dimValue.size());
     int32_t tailIdx = rank - 1;
@@ -500,7 +499,6 @@ ge::graphStatus BatchToSpaceNDTiling::moveAlignTilingBlock(
             tail = (lastLeftAlign + dimVal) % ubFactorAlign[i];
         } else {
             head = dimVal;
-            tail = 0;
         }
         uint64_t middle = dimVal > (head + tail) ? dimVal - (head + tail) : 0;
         OP_LOGI(context_, "split axis %u into head %lu, middle %lu, tail %lu", ubAxis, head, middle, tail);
