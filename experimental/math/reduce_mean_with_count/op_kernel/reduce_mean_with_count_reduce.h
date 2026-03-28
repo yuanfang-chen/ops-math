@@ -427,7 +427,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::Accumulate(const WorkBlock
 
     LocalTensor<DTYPE> x = calcTmp6.Get<DTYPE>(); //reducedTempTensor
 
-    const auto length = tilingData->sfa_AlignedToBlockSize * tilingData->sn_a;
+    const auto length = tilingData->sfa_AlignedToBlockSize * block.snA;
 
     AscendC::Sub(x, x, lastError, length);
 
