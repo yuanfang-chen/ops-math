@@ -13,7 +13,6 @@
 | <term>Atlas 推理系列产品</term>                             |    ×     |
 | <term>Atlas 训练系列产品</term>                              |    ×     |
 
-
 ## 功能说明
 
 将相同坐标点的value进行累加求和，进而减少Coo_Tensor的内存大小。
@@ -46,7 +45,7 @@ aclnnStatus aclnnCoalesceSparse(
 
 - **参数说明：**
 
-  <table style="undefined;table-layout: fixed; width: 1555px"><colgroup>
+  <table style="undefined;table-layout: fixed; width: 1580px"><colgroup>
   <col style="width: 217px">
   <col style="width: 120px">
   <col style="width: 247px">
@@ -54,7 +53,7 @@ aclnnStatus aclnnCoalesceSparse(
   <col style="width: 233px">
   <col style="width: 120px">
   <col style="width: 120px">
-  <col style="width: 120px">
+  <col style="width: 145px">
   </colgroup>
   <thead>
     <tr>
@@ -92,7 +91,7 @@ aclnnStatus aclnnCoalesceSparse(
       <td>indices（aclTensor*）</td>
       <td>输入</td>
       <td>索引数组。</td>
-      <td>不支持空Tensor。</td>
+      <td><ul><li>不支持空Tensor。</li><li>重索引后的indices值不能超过int32上限。</li></ul></td>
       <td>INT32、INT64</td>
       <td>ND</td>
       <td>2</td>
@@ -228,10 +227,6 @@ aclnnStatus aclnnCoalesceSparse(
 - **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
-
-## 约束说明
-
-- 重索引后的indices值不能超过int32上限。
 
 ## 调用示例
 
