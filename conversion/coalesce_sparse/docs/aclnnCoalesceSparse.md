@@ -45,7 +45,7 @@ aclnnStatus aclnnCoalesceSparse(
 
 - **参数说明：**
 
-  <table style="undefined;table-layout: fixed; width: 1580px"><colgroup>
+  <table style="undefined;table-layout: fixed; width: 1519px"><colgroup>
   <col style="width: 217px">
   <col style="width: 120px">
   <col style="width: 247px">
