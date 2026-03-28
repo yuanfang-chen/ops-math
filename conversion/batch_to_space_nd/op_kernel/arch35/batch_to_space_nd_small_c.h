@@ -8,6 +8,11 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+/*!
+ * \file batch_to_space_smallc.h
+ * \brief batch_to_space_smallc
+ */
+
 #ifndef _BATCH_TO_SPACE_N_D_SMALL_C_H_
 #define _BATCH_TO_SPACE_N_D_SMALL_C_H_
 
@@ -686,11 +691,14 @@ public:
             uint64_t inOffsetL = inOffset + copyOutParams.blockCount * ubOutStride_[axis1 - 1];
             uint64_t outOffsetL = outOffset + copyOutParams.blockCount * outStride_[axis1 - 1];
             const int8_t b0Index = 2;
-            if (axis1 - axis2 > OUTLOOP2_IDX && tempAxis > b0Index) {
-                uint64_t tempFactor = ubOutStride_[b0Index] / ubOutStride_[b0Index + 1]; 
+            if (axis1 - axis2 > OUTLOOP1_IDX && tempAxis >= b0Index) {
+                uint64_t tempFactor = ubOutStride_[b0Index - 1] / ubOutStride_[tempAxis - 1]; 
                 loopParams.loop1SrcStride = ubOutStride_[b0Index - 1] * sizeof(T);
                 loopParams.loop1DstStride = outStride_[b0Index - 1] * sizeof(T);
-                loopParams.loop1Size = ubOutStride_[0] * tiledInShape_[indexMap_[0]] / ubOutStride_[b0Index - 1];
+                loopParams.loop1Size = ubOutStride_[0] / ubOutStride_[b0Index - 1];
+                loopParams.loop2SrcStride = ubOutStride_[0] * sizeof(T);
+                loopParams.loop2DstStride = outStride_[0] * sizeof(T);
+                loopParams.loop2Size = tiledInShape_[indexMap_[0]];
                 if (hasFirst) {
                     copyOutParamsF.blockCount = copyOutParamsF.blockCount * tempFactor;
                     SetLoopModePara(loopParams, DataCopyMVType::UB_TO_OUT);
@@ -703,15 +711,20 @@ public:
                     DataCopyPad(outputGM_[outAddr + outOffsetL], dst[inOffsetL], copyOutParamsL);
                     ResetLoopModePara(DataCopyMVType::UB_TO_OUT);
                 }
+                uint64_t outSize = loopParams.loop2Size;
+                uint64_t outSrcStride = loopParams.loop2SrcStride / sizeof(T);
+                uint64_t outDstStride = loopParams.loop2DstStride / sizeof(T);
                 loopParams.loop2Size = loopParams.loop1Size;
                 loopParams.loop2SrcStride = loopParams.loop1SrcStride;
                 loopParams.loop2DstStride = loopParams.loop1DstStride;
                 loopParams.loop1Size = tempFactor;
                 loopParams.loop1SrcStride = ubOutStride_[axis1 - 2] * sizeof(T);
                 loopParams.loop1DstStride = tempAxis > 0 ? outStride_[tempAxis - 1] * sizeof(T) : outStride_[axis1 - 2] * sizeof(T);
-                SetLoopModePara(loopParams, DataCopyMVType::UB_TO_OUT);
-                DataCopyPad(outputGM_[outAddr + outOffset], dst[inOffset], copyOutParams);
-                ResetLoopModePara(DataCopyMVType::UB_TO_OUT);
+                for (auto a = 0; a < outSize; a++) {
+                    SetLoopModePara(loopParams, DataCopyMVType::UB_TO_OUT);
+                    DataCopyPad(outputGM_[outAddr + outOffset + a * outDstStride], dst[inOffset + a * outSrcStride], copyOutParams);
+                    ResetLoopModePara(DataCopyMVType::UB_TO_OUT);
+                }
             } else if (axis2 == 0) {
                 uint64_t tempFactor = ubOutStride_[0] * tiledInShape_[indexMap_[0]] / ubOutStride_[axis1 - 2];
                 if (hasFirst) {
