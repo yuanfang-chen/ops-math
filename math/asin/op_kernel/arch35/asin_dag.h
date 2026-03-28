@@ -60,17 +60,17 @@ struct AsinCustom : public Vec::ElemwiseUnaryOP<T, T> {
             AscendC::MicroAPI::MaskReg mask;
             AscendC::MicroAPI::MaskReg cmpMaskReg;
 
-            // Taylor 展开系数: asin(x) = x * (1 + x²/6 + 3x⁴/40 + 5x⁶/112 + ...)
-            // 使用 Horner 形式: res = (((kCOEF[7])*x² + kCOEF[6])*x² + kCOEF[5])*x² + ...)*x
+            // Taylor 展开系数: asin(x) = x + x³/6 + 3x⁵/40 + 5x⁷/112 + ...
+            // 使用 Horner 形式: res = k[0]; for i=0 to 7: res = res * x² + k[i]; finally res = res * x
             constexpr float kCOEF[8] = {
-                1.0f,            // kCOEF[0] = 1  (常数项)
-                0.166666667f,   // kCOEF[1] = 1/6
-                0.075f,         // kCOEF[2] = 3/40
-                0.044642859f,   // kCOEF[3] = 5/112
-                0.030381944f,   // kCOEF[4] = 35/1152
-                0.022369318f,   // kCOEF[5] = 63/2816
-                0.017353673f,   // kCOEF[6] = 231/13312
-                0.017912578f    // kCOEF[7] = 1431/79872
+                1.0f,                 // kCOEF[0] = 1
+                0.16666666666666666f, // kCOEF[1] = 1/6
+                0.075f,               // kCOEF[2] = 3/40
+                0.04464285714285714f, // kCOEF[3] = 5/112
+                0.03038194444444444f, // kCOEF[4] = 35/1152
+                0.02237215909090909f, // kCOEF[5] = 63/2816
+                0.01735276442307692f, // kCOEF[6] = 231/13312
+                0.01396484375f        // kCOEF[7] = 1431/102400
             };
             constexpr float NEG_ONE = -1.0f;
             constexpr float HALF_PI = 1.57079632679f;
