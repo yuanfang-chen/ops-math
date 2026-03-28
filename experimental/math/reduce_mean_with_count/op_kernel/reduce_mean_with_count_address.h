@@ -21,16 +21,6 @@
 static constexpr int64_t MAX_DIM_SIZE = 8;
 static constexpr int64_t HALF_MAX_DIM_SIZE = (MAX_DIM_SIZE+1)/2;
 
-static constexpr int SIZE_OF_HALF = 2;
-
-// 小块大小范围（字节）
-static constexpr int SMALL_BLOCK_SIZE_LOWER = 256;
-static constexpr int SMALL_BLOCK_SIZE_UPPER = 512;
-static constexpr int SMALL_BLOCK_LEN_UPPER = SMALL_BLOCK_SIZE_UPPER/SIZE_OF_HALF;
-
-// 每个小块中A轴坐标数量上限
-static constexpr int SMALL_BLOCK_A_COORDS_UPPER = SMALL_BLOCK_SIZE_UPPER/SIZE_OF_HALF;
-
 struct PhysicalAddressBlock {
     uint64_t begin;
     uint64_t len;

@@ -16,12 +16,6 @@
 #ifndef __REDUCE_MEAN_WITH_COUNT_TILLING_DATA_H__
 #define __REDUCE_MEAN_WITH_COUNT_TILLING_DATA_H__
 
-
-
-static constexpr int VECTOR_SIZE_W = 32;
-static constexpr int VECTOR_OP_MASK_LENGTH = 128;
-
-
 #include "reduce_mean_with_count_address.h"
 
 struct ReduceMeanWithCountTilingData {
@@ -30,11 +24,11 @@ struct ReduceMeanWithCountTilingData {
 
     // 完整小块、不完整小块
     int sf[2];
-    int sf_AlignedToVectorW;
+    int sf_AlignedToBlockSize;
     int sfa[2];
-    int sfa_AlignedToVectorW;
+    int sfa_AlignedToBlockSize;
     int sfr;
-    int sfr_AlignedToVectorW;
+    int sfr_AlignedToBlockSize;
 
     int32_t f;
 

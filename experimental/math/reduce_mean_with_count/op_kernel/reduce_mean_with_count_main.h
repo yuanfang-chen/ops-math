@@ -28,10 +28,10 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::Init(
     const int64_t sn_r = tilingData->sn_r;
     const int64_t sn_a = tilingData->sn_a;
 
-    const int64_t fullInputBlockLen = sn_a * sn_r * tilingData->sf_AlignedToVectorW;
-    const int64_t reduce1BlockLen = sn_a * sn_r * tilingData->sfa_AlignedToVectorW;
-    const int64_t reduce2BlockLen = AscendC::Std::max(2 * tilingData->sfa_AlignedToVectorW, tilingData->sfr_AlignedToVectorW);
-    const int64_t outBlockLen = sn_a * tilingData->sfa_AlignedToVectorW;
+    const int64_t fullInputBlockLen = sn_a * sn_r * tilingData->sf_AlignedToBlockSize;
+    const int64_t reduce1BlockLen = sn_a * sn_r * tilingData->sfa_AlignedToBlockSize;
+    const int64_t reduce2BlockLen = AscendC::Std::max(2 * tilingData->sfa_AlignedToBlockSize, tilingData->sfr_AlignedToBlockSize);
+    const int64_t outBlockLen = sn_a * tilingData->sfa_AlignedToBlockSize;
 
 
     xGm.SetGlobalBuffer((__gm__ T*)x);
@@ -87,8 +87,8 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ClearAccumulatedSum(const 
     LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
     LocalTensor<DTYPE> lastError = calcTmp9.Get<DTYPE>();
     DTYPE zero{0};
-    AscendC::Duplicate(accumulatedResult, zero, tilingData->sn_a*tilingData->sfa_AlignedToVectorW);
-    AscendC::Duplicate(lastError, zero, tilingData->sn_a*tilingData->sfa_AlignedToVectorW);
+    AscendC::Duplicate(accumulatedResult, zero, tilingData->sn_a*tilingData->sfa_AlignedToBlockSize);
+    AscendC::Duplicate(lastError, zero, tilingData->sn_a*tilingData->sfa_AlignedToBlockSize);
 }
 
 

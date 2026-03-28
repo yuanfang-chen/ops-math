@@ -16,6 +16,7 @@
 #include "tiling/platform/platform_ascendc.h"
 #include "log/log.h"
 #include "util/math_util.h"
+#include "util/platform_util.h"
 #include "op_host/tiling_util.h"
 #include "op_host/tiling_templates_registry.h"
 #include "op_host/infershape_reduce_util.h"
@@ -48,6 +49,12 @@ static constexpr size_t MAX_DIM_SIZE_X = 8;
 
 static constexpr int64_t CACHE_LINE_SIZE = 64;
 
+static constexpr int SIZE_OF_HALF = 2;
+
+// 小块大小范围（字节）
+static constexpr int SMALL_BLOCK_SIZE_LOWER = 256;
+static constexpr int SMALL_BLOCK_SIZE_UPPER = 512;
+static constexpr int SMALL_BLOCK_LEN_UPPER = SMALL_BLOCK_SIZE_UPPER/SIZE_OF_HALF;
 
 // ============================================================================
 // 平台信息获取
@@ -60,7 +67,10 @@ static constexpr int64_t CACHE_LINE_SIZE = 64;
  * @param coreNum 输出：核心数
  * @return 成功返回GRAPH_SUCCESS，失败返回GRAPH_FAILED
  */
-static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& ubSize, int32_t& coreNum)
+static ge::graphStatus GetPlatformInfo(
+    gert::TilingContext* context, uint64_t& ubSize, int32_t& coreNum,
+    int &blockSize
+)
 {
     // 获取ubsize coreNum
     fe::PlatFormInfos* platformInfoPtr = context->GetPlatformInfo();
@@ -70,6 +80,7 @@ static ge::graphStatus GetPlatformInfo(gert::TilingContext* context, uint64_t& u
     OP_CHECK_IF(coreNum == 0, OP_LOGE(context, "coreNum is 0"), return ge::GRAPH_FAILED);
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     OP_CHECK_IF(ubSize == 0, OP_LOGE(context, "ubSize is 0"), return ge::GRAPH_FAILED);
+    blockSize = Ops::Base::GetUbBlockSize(context);
     return ge::GRAPH_SUCCESS;
 }
 
@@ -289,12 +300,12 @@ struct SmallBlockInfo {
  * @param elementSize 元素大小
  * @return 向量得分
  */
-static double CalcVectorScore(int64_t s, int64_t F, int64_t e, size_t elementSize)
+static double CalcVectorScore(int64_t s, int64_t F, int64_t e, size_t elementSize, int blockSize)
 {
     int64_t e_s = Ops::Base::CeilDiv<int64_t>(e, s);
 
     double vectorScore = 1.0 / static_cast<double>(
-        Ops::Base::CeilAlign<int64_t>(s*F, VECTOR_SIZE_W/elementSize) *
+        Ops::Base::CeilAlign<int64_t>(s*F, blockSize/elementSize) *
         e_s
     );
 
@@ -325,7 +336,8 @@ static double CalcCacheScore(int64_t F, int64_t e, size_t elementSize)
  */
 static SmallBlockInfo SearchSmallBlockInfo(
     size_t elementSizeT, size_t elementSizeD,
-    const MergedDimInfo &dimInfo
+    const MergedDimInfo &dimInfo,
+    int blockSize
 )
 {
     SmallBlockInfo out;
@@ -357,7 +369,7 @@ static SmallBlockInfo SearchSmallBlockInfo(
             const int64_t s_upper = Ops::Base::FloorDiv<int64_t>(kSmallBlockLenUpper, now_F);
 
             for(; now_s <= s_upper; now_s++) {
-                double vectorScore = CalcVectorScore(now_s, now_F, e, elementSizeD);
+                double vectorScore = CalcVectorScore(now_s, now_F, e, elementSizeD, blockSize);
                 double totalScore = cacheScore + vectorScore;
                 if(totalScore >= maxScore) {
                     // 同样的分数尽量选更大的小块，因为
@@ -387,7 +399,7 @@ static SmallBlockInfo SearchSmallBlockInfo(
         int64_t now_F = next_F;
         size_t e=1;
         double cacheScore = CalcCacheScore(now_F, e, elementSizeT);
-        double vectorScore = CalcVectorScore(1, now_F, e, elementSizeD);
+        double vectorScore = CalcVectorScore(1, now_F, e, elementSizeD, blockSize);
             double totalScore = cacheScore + vectorScore;
         if(totalScore >= maxScore) {
             // 同样的分数尽量选更大的小块，因为
@@ -615,6 +627,7 @@ static void FillMask(
 
 static void FillTilingInfo(
     int elementSizeT,
+    int blockSize,
     const SmallBlockInfo &smallBlockInfo,
     const BigBlockInfo &bigBlockInfo,
     const MergedDimInfo &dimInfo,
@@ -691,8 +704,8 @@ static void FillTilingInfo(
         const int incompleteLen = dimInfo.dim[dim_e] % smallBlockInfo.s;
         out->sf[kComplete] = completeLen * smallBlockInfo.f;
         out->sf[kIncomplete] = incompleteLen * smallBlockInfo.f;
-        out->sf_AlignedToVectorW = Ops::Base::CeilAlign(out->sf[kComplete],
-            VECTOR_SIZE_W / elementSizeT);
+        out->sf_AlignedToBlockSize = Ops::Base::CeilAlign(out->sf[kComplete],
+            blockSize / elementSizeT);
         if(dimInfo.isR[dim_e]) {
             out->sfa[kComplete] = fa;
             out->sfa[kIncomplete] = fa;
@@ -701,10 +714,10 @@ static void FillTilingInfo(
             out->sfa[kIncomplete] = incompleteLen * fa;
         }
         out->sfr = smallBlockInfo.sfr;
-        out->sfa_AlignedToVectorW = Ops::Base::CeilAlign(out->sfa[kComplete],
-            VECTOR_SIZE_W / elementSizeT);
-        out->sfr_AlignedToVectorW = Ops::Base::CeilAlign(smallBlockInfo.sfr,
-            static_cast<int64_t>(VECTOR_SIZE_W / elementSizeT));
+        out->sfa_AlignedToBlockSize = Ops::Base::CeilAlign(out->sfa[kComplete],
+            blockSize / elementSizeT);
+        out->sfr_AlignedToBlockSize = Ops::Base::CeilAlign(smallBlockInfo.sfr,
+            static_cast<int64_t>(blockSize / elementSizeT));
         out->f = smallBlockInfo.f;
         out->e = dimInfo.dim[smallBlockInfo.dim_e];
         out->s = smallBlockInfo.s;
@@ -725,12 +738,12 @@ static void FillTilingInfo(
 
         out->sf[kComplete] = dimInfo.totalLen;
         out->sf[kIncomplete] = dimInfo.totalLen;
-        out->sf_AlignedToVectorW = Ops::Base::CeilAlign(dimInfo.totalLen, static_cast<size_t>(VECTOR_SIZE_W / elementSizeT));
+        out->sf_AlignedToBlockSize = Ops::Base::CeilAlign(dimInfo.totalLen, static_cast<size_t>(blockSize / elementSizeT));
         out->sfa[kComplete] = dimInfo.ylen;
         out->sfa[kIncomplete] = dimInfo.ylen;
-        out->sfa_AlignedToVectorW = Ops::Base::CeilAlign(dimInfo.ylen, static_cast<size_t>(VECTOR_SIZE_W / elementSizeT));
+        out->sfa_AlignedToBlockSize = Ops::Base::CeilAlign(dimInfo.ylen, static_cast<size_t>(blockSize / elementSizeT));
         out->sfr = smallBlockInfo.sfr;
-        out->sfr_AlignedToVectorW = Ops::Base::CeilAlign(static_cast<size_t>(smallBlockInfo.sfr), static_cast<size_t>(VECTOR_SIZE_W / elementSizeT));
+        out->sfr_AlignedToBlockSize = Ops::Base::CeilAlign(static_cast<size_t>(smallBlockInfo.sfr), static_cast<size_t>(blockSize / elementSizeT));
         out->f = dimInfo.totalLen;
         out->e = 1;
         out->s = 1;
@@ -756,6 +769,7 @@ static void FillTilingInfo(
 /**
  * @brief 计算容量C=sna*snr
  * @param ubSize UB大小
+ * @param blockSize BLOCK_SIZE
  * @param elementSizeT 输入元素类型大小
  * @param isBfloat16 输入是否为bfloat16
  * @param elementSizeD 计算元素类型大小
@@ -763,13 +777,13 @@ static void FillTilingInfo(
  * @return 容量C
  */
 static inline int64_t CalcC(
-    uint64_t ubSize, uint64_t elementSizeT, bool isBfloat16, 
+    uint64_t ubSize, int blockSize, uint64_t elementSizeT, bool isBfloat16, 
     uint64_t elementSizeD, uint64_t sf, uint64_t sfa, uint64_t sfr
 )
 {
-    const auto sf_aligned = Ops::Base::CeilAlign(sf, VECTOR_SIZE_W / elementSizeT);
-    const auto sfa_aligned = Ops::Base::CeilAlign(sfa, VECTOR_SIZE_W / elementSizeT);
-    const auto sfr_aligned = Ops::Base::CeilAlign(sfr, VECTOR_SIZE_W / elementSizeT);
+    const auto sf_aligned = Ops::Base::CeilAlign(sf, blockSize / elementSizeT);
+    const auto sfa_aligned = Ops::Base::CeilAlign(sfa, blockSize / elementSizeT);
+    const auto sfr_aligned = Ops::Base::CeilAlign(sfr, blockSize / elementSizeT);
     
     uint64_t denominator = 0;
     
@@ -811,7 +825,8 @@ static ge::graphStatus AllocateWorkSpaceForMethodA(
     gert::TilingContext* context,
     int32_t coreNum, int elementSizeD,
     const SmallBlockInfo &smallBlockInfo,
-    const ReduceMeanWithCountTilingData *data
+    const ReduceMeanWithCountTilingData *data,
+    int blockSize
 )
 {
     if(coreNum<=1) {
@@ -823,7 +838,7 @@ static ge::graphStatus AllocateWorkSpaceForMethodA(
     size_t sna = data->sn_a;
     size_t snr = data->sn_r;
 
-    size_t sfa_alignedD = Ops::Base::CeilAlign<size_t>(smallBlockInfo.sfa, VECTOR_SIZE_W/elementSizeD);
+    size_t sfa_alignedD = Ops::Base::CeilAlign<size_t>(smallBlockInfo.sfa, blockSize/elementSizeD);
     size_t tmp = sna * snr * sfa_alignedD * Ops::Base::CeilDiv(coreNum, 2) * elementSizeD;
     
     // 如需要使用系统workspace需要调用GetLibApiWorkSpaceSize获取系统workspace的大小。
@@ -881,8 +896,9 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     // 获取平台运行信息
     uint64_t ubSize;
     int32_t coreNum;
+    int blockSize;
     OP_CHECK_IF(
-        GetPlatformInfo(context, ubSize, coreNum) != ge::GRAPH_SUCCESS,
+        GetPlatformInfo(context, ubSize, coreNum, blockSize) != ge::GRAPH_SUCCESS,
         OP_LOGE(context, "GetPlatformInfo error"),
         return ge::GRAPH_FAILED
     );
@@ -916,10 +932,10 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
 
     const size_t elementSizeT = GetSizeByDataType(dataTypeT);
     const size_t elementSizeD = GetSizeByDataType(dataTypeD);
-    SmallBlockInfo smallBlockInfo = SearchSmallBlockInfo(elementSizeT, elementSizeD, mergedDimInfo);
+    SmallBlockInfo smallBlockInfo = SearchSmallBlockInfo(elementSizeT, elementSizeD, mergedDimInfo, blockSize);
 
     const int64_t C = CalcC(
-        ubSize, elementSizeT, dataTypeT==ge::DataType::DT_BF16, elementSizeD,
+        ubSize, blockSize, elementSizeT, dataTypeT==ge::DataType::DT_BF16, elementSizeD,
         smallBlockInfo.s*smallBlockInfo.f, smallBlockInfo.sfa, smallBlockInfo.sfr
     );
 
@@ -937,12 +953,14 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
         OP_LOGE(context, "Set tiling data error"), return ge::GRAPH_FAILED
     );
 
-    FillTilingInfo(elementSizeT, smallBlockInfo, bigBlockInfo, mergedDimInfo, tiling);
+    FillTilingInfo(elementSizeT, blockSize, smallBlockInfo, bigBlockInfo, mergedDimInfo, tiling);
 
     // 分配GlobalMemory
     if(optimalMethod == REDUCE_MEAN_WITH_COUNT_MEHOD_0) {
         OP_CHECK_IF(
-            AllocateWorkSpaceForMethodA(context, coreNum, elementSizeD, smallBlockInfo, tiling) != ge::GRAPH_SUCCESS,
+            AllocateWorkSpaceForMethodA(
+                context, coreNum, elementSizeD, smallBlockInfo, tiling, blockSize
+            ) != ge::GRAPH_SUCCESS,
             OP_LOGE(context, "AllocateWorkSpace error"),
             return ge::GRAPH_FAILED
         );

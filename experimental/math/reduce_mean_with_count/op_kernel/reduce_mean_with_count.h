@@ -16,15 +16,18 @@
 #define __REDUCE_MEAN_WITH_COUNT_H__
 
 #include "kernel_operator.h"
-#include <cstdint>
+#include "op_kernel/platform_util.h"
 #include "kernel_tiling/kernel_tiling.h"
 #include "reduce_mean_with_count_tiling_data.h"
 #include "reduce_mean_with_count_tiling_key.h"
+
+#include <cstdint>
 
 namespace NsReduceMeanWithCount {
 
 using namespace AscendC;
 
+constexpr static int BLOCK_SIZE = Ops::Base::GetUbBlockSize();
 constexpr static const int32_t DOUBLE_BUFFER_NUM = 2;
 constexpr static const int32_t SINGLE_BUFFER_NUM = 1;
 
