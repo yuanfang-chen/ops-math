@@ -25,6 +25,7 @@ operator_group_1:
   - assign_add
   - assign_sub
   - asin
+  - atan
   - axpy
   - axpy_v2
   - bias_add
