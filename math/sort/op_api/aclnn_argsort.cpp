@@ -61,6 +61,15 @@ static bool CheckDtypeValid(const aclTensor* self, const aclTensor* out) {
   const auto& supportList = GetDtypeSupportList();
   OP_CHECK_DTYPE_NOT_SUPPORT(self, supportList, return false);
   OP_CHECK_DTYPE_NOT_SUPPORT(out, OUT_DTYPE_SUPPORT_LIST, return false);
+
+  // 针对输入为int32/int64且不支持在 aicore 运行场景，做 warning 提示
+  bool isInt32OrInt64 = self->GetDataType() == op::DataType::DT_INT32 || self->GetDataType() == op::DataType::DT_INT64;
+  if (isInt32OrInt64 && !IsRegBase()) {
+      OP_LOGW(
+          "kernel [ArgSort] can not support dtype int32 or int64 on AiCore, Now this kernel is running on AiCpu." +
+          "If you are more concerned about high-performance execution,please cast dtype to float32.");
+  }
+
   return true;
 }
 
