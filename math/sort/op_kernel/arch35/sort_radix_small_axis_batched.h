@@ -19,6 +19,88 @@
 namespace Sort {
 using namespace AscendC;
 
+// ---------------------------------------------------------------------------
+// SIMT thread count for small-axis helpers.
+// Keep this small: InitIndices and CompareExchange work on at most
+// segmentsPerBatch (<=256 for typical tiling) items per launch.
+// ---------------------------------------------------------------------------
+constexpr uint32_t SMALL_AXIS_SIMT_THREADS = 256;
+
+// ---------------------------------------------------------------------------
+// SimtInitIndices
+//   Each thread initialises one (seg, elem) slot: indices[seg * idxRowElems + elem] = elem.
+//   totalWork = validSegs * segmentLen
+//   Template parameter Dummy is unused but required to avoid duplicate-symbol
+//   errors when this header is included in multiple translation units.
+// ---------------------------------------------------------------------------
+template <int Dummy = 0>
+__simt_vf__ LAUNCH_BOUND(SMALL_AXIS_SIMT_THREADS) __aicore__
+void SimtInitIndices(uint32_t validSegs, uint32_t segmentLen, uint32_t idxRowElems,
+    __ubuf__ uint16_t *idxBase)
+{
+    uint32_t totalWork = validSegs * segmentLen;
+    for (int32_t tid = Simt::GetThreadIdx(); tid < static_cast<int32_t>(totalWork); tid += SMALL_AXIS_SIMT_THREADS) {
+        uint32_t seg  = static_cast<uint32_t>(tid) / segmentLen;
+        uint32_t elem = static_cast<uint32_t>(tid) % segmentLen;
+        idxBase[seg * idxRowElems + elem] = static_cast<uint16_t>(elem);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// SimtCompareExchangeAscend / SimtCompareExchangeDescend
+//   For one fixed pairOffset, each thread handles one segment:
+//     load left/right, conditionally swap value and index in-place.
+//   Ascending:  swap iff left > right
+//   Descending: swap iff left < right
+//   Equal values are never swapped (stable).
+// ---------------------------------------------------------------------------
+template <typename T>
+__simt_vf__ LAUNCH_BOUND(SMALL_AXIS_SIMT_THREADS) __aicore__
+void SimtCompareExchangeAscend(uint32_t validSegs, uint32_t pairOffset,
+    uint32_t valueRowElems, uint32_t idxRowElems,
+    __ubuf__ T       *valueBase,
+    __ubuf__ uint16_t *idxBase)
+{
+    for (int32_t tid = Simt::GetThreadIdx(); tid < static_cast<int32_t>(validSegs); tid += SMALL_AXIS_SIMT_THREADS) {
+        uint32_t vOff = static_cast<uint32_t>(tid) * valueRowElems + pairOffset;
+        uint32_t iOff = static_cast<uint32_t>(tid) * idxRowElems  + pairOffset;
+        T left  = valueBase[vOff];
+        T right = valueBase[vOff + 1];
+        if (left > right) {
+            valueBase[vOff]     = right;
+            valueBase[vOff + 1] = left;
+            uint16_t tmp   = idxBase[iOff];
+            idxBase[iOff]     = idxBase[iOff + 1];
+            idxBase[iOff + 1] = tmp;
+        }
+    }
+}
+
+template <typename T>
+__simt_vf__ LAUNCH_BOUND(SMALL_AXIS_SIMT_THREADS) __aicore__
+void SimtCompareExchangeDescend(uint32_t validSegs, uint32_t pairOffset,
+    uint32_t valueRowElems, uint32_t idxRowElems,
+    __ubuf__ T       *valueBase,
+    __ubuf__ uint16_t *idxBase)
+{
+    for (int32_t tid = Simt::GetThreadIdx(); tid < static_cast<int32_t>(validSegs); tid += SMALL_AXIS_SIMT_THREADS) {
+        uint32_t vOff = static_cast<uint32_t>(tid) * valueRowElems + pairOffset;
+        uint32_t iOff = static_cast<uint32_t>(tid) * idxRowElems  + pairOffset;
+        T left  = valueBase[vOff];
+        T right = valueBase[vOff + 1];
+        if (left < right) {
+            valueBase[vOff]     = right;
+            valueBase[vOff + 1] = left;
+            uint16_t tmp   = idxBase[iOff];
+            idxBase[iOff]     = idxBase[iOff + 1];
+            idxBase[iOff + 1] = tmp;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Main class
+// ---------------------------------------------------------------------------
 template <typename T, typename OUT_IDX_T, bool IsDescend>
 class SortStableSmallAxisBatched {
 public:
@@ -39,6 +121,14 @@ private:
     __aicore__ inline void OddEvenPassByPair(uint32_t validSegs, uint32_t startOffset);
     __aicore__ inline void ProcessGeneralOddEven(uint32_t validSegs);
     __aicore__ inline void StoreBatch(int64_t segStart, uint32_t validSegs);
+
+    // Whether to use SIMT path (only when validSegs is large enough to benefit)
+    __aicore__ inline bool UseSimt(uint32_t validSegs) const
+    {
+        // SIMT launch overhead is only worth it when there are enough segments.
+        // Threshold chosen conservatively; can be tuned later.
+        return validSegs >= 8;
+    }
 
     TPipe *pipe_ = nullptr;
     const SortRegBaseTilingData *tilingData_ = nullptr;
@@ -157,11 +247,20 @@ __aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::Load
 template <typename T, typename OUT_IDX_T, bool IsDescend>
 __aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::InitIndices(uint32_t validSegs)
 {
-    __ubuf__ uint16_t *idxPtr = (__ubuf__ uint16_t *)indices_.GetPhyAddr();
-    for (uint32_t seg = 0; seg < validSegs; ++seg) {
-        uint32_t idxBase = seg * idxRowElems_;
-        for (uint32_t j = 0; j < segmentLen_; ++j) {
-            idxPtr[idxBase + j] = static_cast<uint16_t>(j);
+    if (UseSimt(validSegs)) {
+        // SIMT path: each thread initialises one (seg, elem) slot in parallel.
+        Simt::VF_CALL<SimtInitIndices<>>(
+            Simt::Dim3(SMALL_AXIS_SIMT_THREADS),
+            validSegs, segmentLen_, idxRowElems_,
+            (__ubuf__ uint16_t *)indices_.GetPhyAddr());
+    } else {
+        // Scalar fallback for tiny validSegs counts.
+        __ubuf__ uint16_t *idxPtr = (__ubuf__ uint16_t *)indices_.GetPhyAddr();
+        for (uint32_t seg = 0; seg < validSegs; ++seg) {
+            uint32_t idxBase = seg * idxRowElems_;
+            for (uint32_t j = 0; j < segmentLen_; ++j) {
+                idxPtr[idxBase + j] = static_cast<uint16_t>(j);
+            }
         }
     }
 }
@@ -193,42 +292,66 @@ __aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::Comp
 }
 
 template <typename T, typename OUT_IDX_T, bool IsDescend>
+__aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::CompareExchangePairAcrossSegs(
+    uint32_t validSegs, uint32_t pairOffset)
+{
+    if (UseSimt(validSegs)) {
+        // SIMT path: each of SMALL_AXIS_SIMT_THREADS threads handles one segment
+        // for the fixed pairOffset.  We dispatch two separate templates so that
+        // the IsDescend branch is resolved at compile time rather than inside the
+        // SIMT kernel (SIMT functions cannot use non-type template parameters that
+        // reference outer class template parameters directly).
+        if constexpr (IsDescend) {
+            Simt::VF_CALL<SimtCompareExchangeDescend<T>>(
+                Simt::Dim3(SMALL_AXIS_SIMT_THREADS),
+                validSegs, pairOffset,
+                valueRowElems_, idxRowElems_,
+                (__ubuf__ T *)values_.GetPhyAddr(),
+                (__ubuf__ uint16_t *)indices_.GetPhyAddr());
+        } else {
+            Simt::VF_CALL<SimtCompareExchangeAscend<T>>(
+                Simt::Dim3(SMALL_AXIS_SIMT_THREADS),
+                validSegs, pairOffset,
+                valueRowElems_, idxRowElems_,
+                (__ubuf__ T *)values_.GetPhyAddr(),
+                (__ubuf__ uint16_t *)indices_.GetPhyAddr());
+        }
+    } else {
+        // Scalar fallback with 4-way unrolling.
+        __ubuf__ T *valueSegPtr = ((__ubuf__ T *)values_.GetPhyAddr()) + pairOffset;
+        __ubuf__ uint16_t *idxSegPtr = ((__ubuf__ uint16_t *)indices_.GetPhyAddr()) + pairOffset;
+        uint32_t seg = 0;
+        for (; seg + 3 < validSegs; seg += 4) {
+            CompareExchangePair(valueSegPtr, idxSegPtr);
+            valueSegPtr += valueRowElems_;
+            idxSegPtr += idxRowElems_;
+
+            CompareExchangePair(valueSegPtr, idxSegPtr);
+            valueSegPtr += valueRowElems_;
+            idxSegPtr += idxRowElems_;
+
+            CompareExchangePair(valueSegPtr, idxSegPtr);
+            valueSegPtr += valueRowElems_;
+            idxSegPtr += idxRowElems_;
+
+            CompareExchangePair(valueSegPtr, idxSegPtr);
+            valueSegPtr += valueRowElems_;
+            idxSegPtr += idxRowElems_;
+        }
+        for (; seg < validSegs; ++seg) {
+            CompareExchangePair(valueSegPtr, idxSegPtr);
+            valueSegPtr += valueRowElems_;
+            idxSegPtr += idxRowElems_;
+        }
+    }
+}
+
+template <typename T, typename OUT_IDX_T, bool IsDescend>
 __aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::OddEvenPassByPair(
     uint32_t validSegs, uint32_t startOffset)
 {
     for (uint32_t j = startOffset; j + 1 < segmentLen_; j += 2) {
         CompareExchangePairAcrossSegs(validSegs, j);
-    }
-}
-
-template <typename T, typename OUT_IDX_T, bool IsDescend>
-__aicore__ inline void SortStableSmallAxisBatched<T, OUT_IDX_T, IsDescend>::CompareExchangePairAcrossSegs(
-    uint32_t validSegs, uint32_t pairOffset)
-{
-    __ubuf__ T *valueSegPtr = ((__ubuf__ T *)values_.GetPhyAddr()) + pairOffset;
-    __ubuf__ uint16_t *idxSegPtr = ((__ubuf__ uint16_t *)indices_.GetPhyAddr()) + pairOffset;
-    uint32_t seg = 0;
-    for (; seg + 3 < validSegs; seg += 4) {
-        CompareExchangePair(valueSegPtr, idxSegPtr);
-        valueSegPtr += valueRowElems_;
-        idxSegPtr += idxRowElems_;
-
-        CompareExchangePair(valueSegPtr, idxSegPtr);
-        valueSegPtr += valueRowElems_;
-        idxSegPtr += idxRowElems_;
-
-        CompareExchangePair(valueSegPtr, idxSegPtr);
-        valueSegPtr += valueRowElems_;
-        idxSegPtr += idxRowElems_;
-
-        CompareExchangePair(valueSegPtr, idxSegPtr);
-        valueSegPtr += valueRowElems_;
-        idxSegPtr += idxRowElems_;
-    }
-    for (; seg < validSegs; ++seg) {
-        CompareExchangePair(valueSegPtr, idxSegPtr);
-        valueSegPtr += valueRowElems_;
-        idxSegPtr += idxRowElems_;
     }
 }
 
