@@ -73,6 +73,7 @@ struct AsinCustom : public Vec::ElemwiseUnaryOP<T, T> {
             };
             constexpr float NEG_ONE = -1.0f;
             constexpr float HALF_PI = 1.57079632679f;
+            constexpr float THRESHOLD = 0.70710678118f;  // 2^(-0.5), 约0.707
 
             for (uint16_t loopIdx = 0; loopIdx < loopNum; loopIdx++) {
                 mask = AscendC::MicroAPI::UpdateMask<T, AscendC::MicroAPI::RegTraitNumOne>(count);
@@ -139,8 +140,15 @@ struct AsinCustom : public Vec::ElemwiseUnaryOP<T, T> {
                 AscendC::MicroAPI::Adds(vregSign, vregSign, 1e-10f, mask);
                 AscendC::MicroAPI::Div(vregSign, vregInput, vregSign, mask);
 
-                // output = sign(x) * res1
-                AscendC::MicroAPI::Mul(vregOutput, vregRes1, vregSign, mask);
+                // 根据 |x| 区间选择输出：
+                // |x| <= 2^(-0.5) 时用 vregRes1（Taylor展开）
+                // |x| > 2^(-0.5) 时用 vregRes2（互补公式 PI/2 - asin(sqrt(1-x²))）
+                // tmp1 = |x|, 比较 tmp1 <= threshold
+                AscendC::MicroAPI::Cmp(AscendC::MicroAPI::CompareMode::LE, vregTmp1, vregTmp1, THRESHOLD, mask);
+                // 选择 vregOutput = (|x| <= threshold) ? res1 : res2
+                AscendC::MicroAPI::Select(vregOutput, vregTmp1, vregRes1, vregRes2, mask);
+                // output = sign(x) * selected_result
+                AscendC::MicroAPI::Mul(vregOutput, vregOutput, vregSign, mask);
 
                 // Store output
                 AscendC::MicroAPI::DataCopy((__ubuf__ T*)(dstAddr + loopIdx * vlSize), vregOutput, mask);
