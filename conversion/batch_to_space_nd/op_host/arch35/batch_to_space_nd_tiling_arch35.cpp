@@ -688,6 +688,7 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4SIMT()
 
     // tiling data
     auto tilingData = context_->GetTilingData<B2SNDSimtTilingData>();
+    OP_CHECK_NULL_WITH_CONTEXT(context_, tilingData);
     tilingData->input = mergedInput_;
 
     // 按1维分块
