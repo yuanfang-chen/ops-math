@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -16,13 +16,15 @@
 #include "util/math_util.h"
 #include "op_host/tiling_util.h"
 #include "op_host/tiling_templates_registry.h"
-#include "cos/op_kernel/cos_tiling_data.h"
-#include "cos/op_kernel/cos_tiling_key.h"
+#include "../op_kernel/cos_tiling_data.h"
+#include "../op_kernel/cos_tiling_key.h"
 
 namespace optiling {
 
 const uint32_t BLOCK_SIZE = 32;
 const uint32_t BUFFER_NUM = 2;
+
+struct CosCompileInfo {};
 
 // tiling 分发入口
 static ge::graphStatus CosTilingFunc(gert::TilingContext* context)
@@ -107,6 +109,11 @@ static ge::graphStatus CosTilingFunc(gert::TilingContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
+static ge::graphStatus TilingParseForCos([[maybe_unused]] gert::TilingParseContext* context)
+{
+    return ge::GRAPH_SUCCESS;
+}
+
 // tiling注册入口.
-IMPL_OP_OPTILING(Cos).Tiling(CosTilingFunc);
+IMPL_OP_OPTILING(Cos).Tiling(CosTilingFunc).TilingParse<CosCompileInfo>(TilingParseForCos);
 } // namespace optiling

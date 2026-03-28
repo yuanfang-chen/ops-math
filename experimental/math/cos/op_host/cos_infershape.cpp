@@ -9,7 +9,7 @@
  */
 
 /*!
- * \file cos_infer.cpp
+ * \file cos_infershape.cpp
  * \brief
  */
 #include "register/op_impl_registry.h"
