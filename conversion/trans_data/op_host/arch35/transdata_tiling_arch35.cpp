@@ -34,6 +34,7 @@ ge::graphStatus TransDataTilingAscendC::GetHardwareInfo()
     OP_CHECK_NULL_WITH_CONTEXT(context_, compileInfo);
     coreNum_ = static_cast<uint32_t>(compileInfo->coreNum);
     ubSize_ = compileInfo->ubSize;
+    blockSize_ = compileInfo->blockSize;
     OP_CHECK_IF(
         (coreNum_ <= 0U || ubSize_ <= 0L),
         OP_LOGE(context_->GetNodeName(), "TransData GetHardwareInfo failed, core num: %u, ub size: %ld", coreNum_,
@@ -44,27 +45,27 @@ ge::graphStatus TransDataTilingAscendC::GetHardwareInfo()
 
 void TransDataTilingAscendC::ReshapeInShape()
 {
-    auto dimCnt = inShape.GetDimNum();
+    auto dimCnt = inShape_.GetDimNum();
     if (dimCnt > 1) {
         return;
     }
-    auto bakDim = inShape.GetDim(0);
-    inShape.SetDim(0, 1);
-    inShape.AppendDim(1);
-    inShape.AppendDim(bakDim);
+    auto bakDim = inShape_.GetDim(0);
+    inShape_.SetDim(0, 1);
+    inShape_.AppendDim(1);
+    inShape_.AppendDim(bakDim);
 }
 
 bool TransDataTilingAscendC::GetShapeInfo()
 {
     auto xStorage = context_->GetInputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context_, xStorage);
-    inShape = EnsureNotScalar(xStorage->GetStorageShape());
+    inShape_ = EnsureNotScalar(xStorage->GetStorageShape());
     auto yStorage = context_->GetOutputShape(0);
     OP_CHECK_NULL_WITH_CONTEXT(context_, yStorage);
-    outShape = EnsureNotScalar(yStorage->GetStorageShape());
+    outShape_ = EnsureNotScalar(yStorage->GetStorageShape());
 
     OP_CHECK_IF(
-        inShape.GetShapeSize() == 0 || outShape.GetShapeSize() == 0,
+        inShape_.GetShapeSize() == 0 || outShape_.GetShapeSize() == 0,
         OP_LOGE(context_->GetNodeName(), "The input or output shape is empty!"),
         return false);
 
@@ -79,50 +80,119 @@ bool TransDataTilingAscendC::GetTransFormatAndDType()
     OP_CHECK_NULL_WITH_CONTEXT(context_, srcTd);
     OP_CHECK_NULL_WITH_CONTEXT(context_, dstTd);
     auto srcFormat = static_cast<ge::Format>(ge::GetPrimaryFormat(srcTd->GetStorageFormat()));
-    dstFormat = static_cast<ge::Format>(ge::GetPrimaryFormat(dstTd->GetStorageFormat()));
+    dstFormat_ = static_cast<ge::Format>(ge::GetPrimaryFormat(dstTd->GetStorageFormat()));
     srcDtype_ = srcTd->GetDataType();
-    dtypeSize = ge::GetSizeByDataType(srcDtype_);
+    dtypeSize_ = ge::GetSizeByDataType(srcDtype_);
 
     std::vector<ge::Format> supportSrcFormat = {ge::FORMAT_ND, ge::FORMAT_NCL, ge::FORMAT_NCHW, ge::FORMAT_NHWC};
     std::vector<ge::Format> supportDstFormat = {ge::FORMAT_FRACTAL_NZ, ge::FORMAT_FRACTAL_NZ_C0_16,
                                                 ge::FORMAT_FRACTAL_NZ_C0_32};
     OP_CHECK_IF(
         (std::find(supportSrcFormat.begin(), supportSrcFormat.end(), srcFormat) == supportSrcFormat.end() ||
-         std::find(supportDstFormat.begin(), supportDstFormat.end(), dstFormat) == supportDstFormat.end()),
+         std::find(supportDstFormat.begin(), supportDstFormat.end(), dstFormat_) == supportDstFormat.end()),
         OP_LOGE(context_->GetNodeName(), "The input or output format is invalid!"),
         return false);
     return true;
 }
 
-bool TransDataTilingAscendC::CalcC0Size()
+bool TransDataTilingAscendC::GetTransNz2NdFormatAndDType()
 {
-    auto dimCnt = outShape.GetDimNum();
-    auto tmpC0 = outShape.GetDim(dimCnt - 1);
+    auto srcTd = context_->GetInputDesc(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, srcTd);
+    auto srcFormat = static_cast<ge::Format>(ge::GetPrimaryFormat(srcTd->GetStorageFormat()));
+    srcDtype_ = srcTd->GetDataType();
+    dtypeSize_ = ge::GetSizeByDataType(srcDtype_);
+    OP_CHECK_IF(
+        (dtypeSize_ == 0), OP_LOGE(context_->GetNodeName(), "The dtypeSize is invalid!"),
+        return false);
+
+    std::vector<ge::Format> supportSrcFormat = {ge::FORMAT_FRACTAL_NZ, ge::FORMAT_FRACTAL_NZ_C0_2,
+                                                ge::FORMAT_FRACTAL_NZ_C0_4, ge::FORMAT_FRACTAL_NZ_C0_8,
+                                                ge::FORMAT_FRACTAL_NZ_C0_16, ge::FORMAT_FRACTAL_NZ_C0_32};
+    std::map<ge::Format, int64_t> formatMap = {
+        {ge::FORMAT_FRACTAL_NZ, blockSize_ / dtypeSize_},
+        {ge::FORMAT_FRACTAL_NZ_C0_2, C0_2},
+        {ge::FORMAT_FRACTAL_NZ_C0_4, C0_4},
+        {ge::FORMAT_FRACTAL_NZ_C0_8, C0_8},
+        {ge::FORMAT_FRACTAL_NZ_C0_16, C0_16},
+        {ge::FORMAT_FRACTAL_NZ_C0_32, C0_32}
+    };
+    auto it = formatMap.find(srcFormat);
+    OP_CHECK_IF(
+        (it == formatMap.end()), OP_LOGE(context_->GetNodeName(), "The input format is invalid!"),
+        return false);
+    // fp4 dtypeSize_为1 (实际应该为0.5)，expectC0 = 32，b4类型当做b8类型处理，c0理论上需要除2，expectC0不做特殊处理
+    expectC0_ = it->second;
+    return true;
+}
+
+bool TransDataTilingAscendC::CalcNzToNdShapeSize()
+{
+    auto xStorage = context_->GetInputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, xStorage);
+    inShape_ = EnsureNotScalar(xStorage->GetStorageShape());
+    auto yStorage = context_->GetOutputShape(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, yStorage);
+    outShape_ = EnsureNotScalar(yStorage->GetStorageShape());
 
     OP_CHECK_IF(
-        dstFormat == ge::FORMAT_FRACTAL_NZ_C0_16 && tmpC0 != C0_16,
+        inShape_.GetShapeSize() < (int64_t)nFour,
+        OP_LOGE(context_->GetNodeName(), "The input shape dim is less than 4!"),
+        return false);
+
+    auto dimCnt = inShape_.GetDimNum();
+    c1_ = inShape_.GetDim(dimCnt - nFour);
+    n1_ = inShape_.GetDim(dimCnt - nThree);
+    n0_ = inShape_.GetDim(dimCnt - nTwo);
+    c0_ = inShape_.GetDim(dimCnt - 1);
+
+    if (srcDtype_ == ge::DT_FLOAT4_E2M1) {
+        // 当作u8处理，c缩小一半
+        c0_ = c0_ >> 1;
+    }
+
+    OP_CHECK_IF(
+        (c0_ != expectC0_ || n0_ != N0_16),
+        OP_LOGE(context_->GetNodeName(), "The n0 should be 16 and c0 should be  %ld", expectC0_),
+        return false);
+
+    int64_t res = 1;
+    for (size_t i = 0; i < dimCnt - nFour; i++) {
+        res *= inShape_.GetDim(i);
+    }
+    h_ = res;
+    return true;
+}
+
+bool TransDataTilingAscendC::CalcC0Size()
+{
+    auto dimCnt = outShape_.GetDimNum();
+    auto tmpC0 = outShape_.GetDim(dimCnt - 1);
+
+    OP_CHECK_IF(
+        dstFormat_ == ge::FORMAT_FRACTAL_NZ_C0_16 && tmpC0 != C0_16,
         OP_LOGE(context_->GetNodeName(), "The c0 should be 16 when dst format is FRACTAL_NZ_C0_16!"),
         return false);
     OP_CHECK_IF(
-        dstFormat == ge::FORMAT_FRACTAL_NZ_C0_32 && tmpC0 != C0_32,
+        dstFormat_ == ge::FORMAT_FRACTAL_NZ_C0_32 && tmpC0 != C0_32,
         OP_LOGE(context_->GetNodeName(), "The c0 should be 32 when dst format is FRACTAL_NZ_C0_32!"),
         return false);
 
     int64_t expectC0 = tmpC0;
-    if (dtypeSize == 1U) {
+    if (dtypeSize_ == 1U) {
         expectC0 = C0_32;
-    } else if (dtypeSize == nTwo) {
+    } else if (dtypeSize_ == nTwo) {
         expectC0 = C0_16;
     }
     OP_CHECK_IF(
-        dstFormat == ge::FORMAT_FRACTAL_NZ && dtypeSize == nTwo * nTwo && C0_8 != expectC0 && C0_16 != expectC0,
+        dstFormat_ == ge::FORMAT_FRACTAL_NZ && dtypeSize_ == nTwo * nTwo && C0_8 != expectC0 && C0_16 != expectC0,
         OP_LOGE(context_->GetNodeName(), "The c0 should be 8 or 16 when dst format is FRACTAL_NZ and dtype size is %zu!",
-                dtypeSize),
+                dtypeSize_),
         return false);
     OP_CHECK_IF(
-        dstFormat == ge::FORMAT_FRACTAL_NZ && tmpC0 != expectC0,
+        dstFormat_ == ge::FORMAT_FRACTAL_NZ && tmpC0 != expectC0,
         OP_LOGE(context_->GetNodeName(), "The c0 should be %ld when dst format is FRACTAL_NZ and dtype size is %zu!",
-                expectC0, dtypeSize),
+                expectC0, dtypeSize_),
         return false);
 
     c0_ = tmpC0;
@@ -136,23 +206,23 @@ bool TransDataTilingAscendC::CalcC0Size()
 void TransDataTilingAscendC::CalcHSize()
 {
     int64_t res = 1;
-    auto dimCnt = inShape.GetDimNum();
+    auto dimCnt = inShape_.GetDimNum();
     if (dimCnt <= nTwo) {
         h_ = res;
         return;
     }
 
     for (size_t i = 0; i < dimCnt - nTwo; i++) {
-        res *= inShape.GetDim(i);
+        res *= inShape_.GetDim(i);
     }
     h_ = res;
 }
 
 void TransDataTilingAscendC::CalcNCSize()
 {
-    auto dimCnt = inShape.GetDimNum();
-    n_ = inShape.GetDim(dimCnt - nTwo);
-    c_ = inShape.GetDim(dimCnt - 1);
+    auto dimCnt = inShape_.GetDimNum();
+    n_ = inShape_.GetDim(dimCnt - nTwo);
+    c_ = inShape_.GetDim(dimCnt - 1);
     if (srcDtype_ == ge::DT_FLOAT4_E2M1) {
         // 当作u8处理，c缩小一半
         c_ = c_ >> 1;
@@ -187,6 +257,21 @@ ge::graphStatus TransDataTilingAscendC::CalcTilingData()
     return ge::GRAPH_SUCCESS;
 }
 
+void TransDataTilingAscendC::WriteNzToNdTilingData()
+{
+    context_->SetBlockDim(coreNum_);
+    context_->SetTilingKey(TILING_MODE_SIMT_NZ_TO_ND);
+    context_->SetLocalMemorySize(ubSize_ - SIMT_RSV_SIZE);
+
+    tilingNzToNdData_.set_h(h_);
+    tilingNzToNdData_.set_c1(c1_);
+    tilingNzToNdData_.set_n1(n1_);
+    tilingNzToNdData_.set_n0(n0_);
+    tilingNzToNdData_.set_c0(c0_);
+    tilingNzToNdData_.SaveToBuffer(context_->GetRawTilingData()->GetData(), context_->GetRawTilingData()->GetCapacity());
+    context_->GetRawTilingData()->SetDataSize(tilingNzToNdData_.GetDataSize());    
+}
+
 void TransDataTilingAscendC::WriteTilingData()
 {
     context_->SetBlockDim(bNum_);
@@ -213,8 +298,46 @@ std::string TransDataTilingAscendC::PrintTilingData()
     return tilingStr;
 }
 
+std::string TransDataTilingAscendC::PrintNz2NdTilingData()
+{
+    std::string tilingStr;
+    tilingStr += std::to_string(h_) + ",";
+    tilingStr += std::to_string(c1_) + ",";
+    tilingStr += std::to_string(n1_) + ",";
+    tilingStr += std::to_string(n0_) + ",";
+    tilingStr += std::to_string(c0_);
+    return tilingStr;
+}
+
+ge::graphStatus TransDataTilingAscendC::DoNz2NdTiling()
+{
+    OP_CHECK_IF(
+            !GetTransNz2NdFormatAndDType(), OP_LOGE(context_->GetNodeName(), "Failed to get format and dtype info!"),
+            return ge::GRAPH_FAILED);
+
+    // 设置h n1 n0 c1 c0
+    OP_CHECK_IF(
+        !CalcNzToNdShapeSize(), OP_LOGE(context_->GetNodeName(), "The input shape is invalid!"),
+        return ge::GRAPH_FAILED);
+
+    WriteNzToNdTilingData();
+    size_t* currentWorkspace = context_->GetWorkspaceSizes(1);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, currentWorkspace);
+    currentWorkspace[0] = kSyncWorkSpaceSize;
+    OP_LOGI(context_->GetNodeName(), "TransData tiling data: %s", PrintNz2NdTilingData().c_str());
+    return ge::GRAPH_SUCCESS;
+}
+
 ge::graphStatus TransDataTilingAscendC::DoTiling()
 {
+    // NZ2ND的tiling分支
+    auto dstTd = context_->GetOutputDesc(0);
+    OP_CHECK_NULL_WITH_CONTEXT(context_, dstTd);
+    dstFormat_ = static_cast<ge::Format>(ge::GetPrimaryFormat(dstTd->GetStorageFormat()));
+    if (dstFormat_ == ge::FORMAT_ND) {
+        return DoNz2NdTiling();
+    }
+
     OP_CHECK_IF(
         (CalcTilingData() != ge::GRAPH_SUCCESS),
         OP_LOGE(context_->GetNodeName(), "TransDataTilingAscendC failed to calc tiling data."),
@@ -257,6 +380,12 @@ static ge::graphStatus TilingPrepare4TransData(gert::TilingParseContext* context
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     compileInfo->ubSize = static_cast<int64_t>(ubSize);
     OP_CHECK_IF((compileInfo->ubSize <= 0), OP_LOGE(context->GetNodeName(), "Failed to get ub size."),
+                return ge::GRAPH_FAILED);
+
+    compileInfo->blockSize = Ops::Base::GetUbBlockSize(context);
+    OP_CHECK_IF((compileInfo->blockSize < 1),
+                OP_LOGE(context->GetNodeName(), "The block size is invalid, %ld.",
+                                                compileInfo->blockSize),
                 return ge::GRAPH_FAILED);
 
     return ge::GRAPH_SUCCESS;
