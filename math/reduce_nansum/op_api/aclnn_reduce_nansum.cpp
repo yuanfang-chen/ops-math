@@ -55,8 +55,8 @@ static bool CheckNotNull(const aclTensor* self, const aclIntArray* dim, const ac
 static bool CheckDtypeValid(const aclTensor* self, aclDataType dtype, const aclTensor* out)
 {
     // nansum只在ascend910B上支持
-    if (GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910B &&
-        GetCurrentPlatformInfo().GetSocVersion() != SocVersion::ASCEND910_93) {
+    if (GetCurrentPlatformInfo().GetCurNpuArch() != NpuArch::DAV_2201 &&
+        GetCurrentPlatformInfo().GetCurNpuArch() != NpuArch::DAV_3510) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "ReduceNansum is not supported on this device.");
         return false;
     }
