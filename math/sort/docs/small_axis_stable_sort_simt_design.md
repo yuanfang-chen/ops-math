@@ -330,12 +330,35 @@ Updated conclusion:
 - do not continue expanding `segmentLen == 16` specialization
 - keep only one general odd-even implementation for the current small-axis kernel
 - if future work continues, prefer changing work-unit shape or host coverage rather than adding more `N = 16`-specific structure
+- host routing should be batch-aware and machine-aware instead of using one hard-coded axis threshold for all dtypes
 
 Reason:
 
-- measured data shows `N = 2, 4, 8` are the current profitable region
+- measured data shows profitability depends on both dtype and effective batch parallelism
 - repeated attempts to improve `N = 16` in-place did not justify the added code complexity
 - more `N = 16` specialization is not aligned with the current maintenance and design goal
+- the observed practical boundary differs between:
+  - `int64 / uint64`
+  - `int32 / uint32`
+  - `int16 / uint16`
+  - `int8 / uint8`
+- large-batch results also show that the profitable axis range can expand when core coverage is high enough
+
+Current routing principle:
+
+- keep kernel implementation general
+- let host routing decide whether the stable small-axis path is worth using
+- make that decision with machine-aware signals that are already available in tiling:
+  - `maxCoreNum`
+  - `ubSize`
+  - estimated `batchSize`
+  - estimated `batchNum`
+  - resulting `blockDim`
+
+This means the host should distinguish at least two notions:
+
+- conservative practical boundary for ordinary batch sizes
+- expanded boundary when batching is large enough to cover the machine well
 
 #### Stage C: Vector-friendly compare-exchange
 
