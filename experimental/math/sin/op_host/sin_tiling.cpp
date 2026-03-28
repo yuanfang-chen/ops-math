@@ -25,6 +25,8 @@ namespace optiling {
 const uint32_t BLOCK_SIZE = 32;
 const uint32_t BUFFER_NUM = 2;
 
+struct SinCompileInfo {};
+
 // tiling 分发入口
 static ge::graphStatus SinTilingFunc(gert::TilingContext* context)
 {
@@ -109,6 +111,11 @@ static ge::graphStatus SinTilingFunc(gert::TilingContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
+static ge::graphStatus TilingParseForSin([[maybe_unused]] gert::TilingParseContext* context)
+{
+    return ge::GRAPH_SUCCESS;
+}
+
 // tiling注册入口.
-IMPL_OP_OPTILING(Sin).Tiling(SinTilingFunc);
+IMPL_OP_OPTILING(Sin).Tiling(SinTilingFunc).TilingParse<SinCompileInfo>(TilingParseForSin);
 } // namespace optiling
