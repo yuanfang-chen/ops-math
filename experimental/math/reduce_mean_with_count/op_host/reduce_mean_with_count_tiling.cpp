@@ -988,6 +988,99 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     // tilingKey
     uint32_t D_T_X = static_cast<int>(dataTypeT);
     ASCENDC_TPL_SEL_PARAM(context, D_T_X);
+
+
+    OP_LOGD(context, "TileFinished");
+// 输出大分块、小分块、tilingData信息用于调试
+    std::cerr << "=== Tiling Debug Info ===" << std::endl;
+    std::cerr << "SmallBlockInfo: s=" << smallBlockInfo.s 
+              << ", f=" << smallBlockInfo.f 
+              << ", dim_e=" << smallBlockInfo.dim_e 
+              << ", N_r=" << smallBlockInfo.N_r 
+              << ", N_a=" << smallBlockInfo.N_a << std::endl;
+    
+    std::cerr << "BigBlockInfo: sn_r=" << bigBlockInfo.sn_r 
+              << ", sn_a=" << bigBlockInfo.sn_a << std::endl;
+    std::cerr << "MergedDimInfo:" << std::endl;
+    std::cerr << "  dimSize: " << mergedDimInfo.dimSize << std::endl;
+    std::cerr << "  totalLen: " << mergedDimInfo.totalLen << std::endl;
+    std::cerr << "  ylen: " << mergedDimInfo.ylen << std::endl;
+    
+    std::cerr << "  dim: [";
+    for (size_t i = 0; i < mergedDimInfo.dimSize && i < MAX_DIM_SIZE_X; ++i) {
+        std::cerr << mergedDimInfo.dim[i];
+        if (i < mergedDimInfo.dimSize - 1) std::cerr << ", ";
+    }
+    std::cerr << "]" << std::endl;
+    
+    std::cerr << "  isR: [";
+    for (size_t i = 0; i < mergedDimInfo.dimSize && i < MAX_DIM_SIZE_X; ++i) {
+        std::cerr << (mergedDimInfo.isR[i] ? "R" : "A");
+        if (i < mergedDimInfo.dimSize - 1) std::cerr << ", ";
+    }
+    std::cerr << "]" << std::endl;
+        std::cerr << "========== ReduceMeanWithCountTilingData ==========" << std::endl;
+    
+    // ARsFAxis
+    std::cerr << "--- ARsFAxis ---" << std::endl;
+    std::cerr << "  A_QAxis.dimCount: " << (int)tiling->A_QAxis.dimCount << std::endl;
+    std::cerr << "  A_QAxis.stride: ";
+    for (int i = 0; i < tiling->A_QAxis.dimCount && i < HALF_MAX_DIM_SIZE; ++i) {
+        std::cerr << tiling->A_QAxis.stride[i] << " ";
+    }
+    std::cerr << std::endl;
+    std::cerr << "  A_QAxis.len: ";
+    for (int i = 0; i < tiling->A_QAxis.dimCount && i < HALF_MAX_DIM_SIZE; ++i) {
+        std::cerr << tiling->A_QAxis.len[i] << " ";
+    }
+    std::cerr << std::endl;
+    std::cerr << "  A_QAxis.out_stride: ";
+    for (int i = 0; i < tiling->A_QAxis.dimCount && i < HALF_MAX_DIM_SIZE; ++i) {
+        std::cerr << tiling->A_QAxis.out_stride[i] << " ";
+    }
+    std::cerr << std::endl;
+    
+    std::cerr << "  R_QAxis.dimCount: " << (int)tiling->R_QAxis.dimCount << std::endl;
+    std::cerr << "  R_QAxis.stride: ";
+    for (int i = 0; i < tiling->R_QAxis.dimCount && i < HALF_MAX_DIM_SIZE; ++i) {
+        std::cerr << tiling->R_QAxis.stride[i] << " ";
+    }
+    std::cerr << std::endl;
+    std::cerr << "  R_QAxis.len: ";
+    for (int i = 0; i < tiling->R_QAxis.dimCount && i < HALF_MAX_DIM_SIZE; ++i) {
+        std::cerr << tiling->R_QAxis.len[i] << " ";
+    }
+    std::cerr << std::endl;
+    
+    std::cerr << "  sf[2]: [" << tiling->sf[0] << ", " << tiling->sf[1] << "]" << std::endl;
+    std::cerr << "  sf_AlignedToBlockSize: " << tiling->sf_AlignedToBlockSize << std::endl;
+    std::cerr << "  sfa[2]: [" << tiling->sfa[0] << ", " << tiling->sfa[1] << "]" << std::endl;
+    std::cerr << "  sfa_AlignedToBlockSize: " << tiling->sfa_AlignedToBlockSize << std::endl;
+    std::cerr << "  sfr_AlignedToBlockSize: " << tiling->sfr_AlignedToBlockSize << std::endl;
+    std::cerr << "  f: " << tiling->f << std::endl;
+    std::cerr << "  e: " << tiling->e << std::endl;
+    std::cerr << "  s: " << tiling->s << std::endl;
+    std::cerr << "  es: " << tiling->es << std::endl;
+    // mask 跳过打印
+    std::cerr << "  isAIncomplete: " << tiling->isAIncomplete << std::endl;
+    std::cerr << "  isRIncomplete: " << tiling->isRIncomplete << std::endl;
+    
+    // 其他成员
+    std::cerr << "--- Other members ---" << std::endl;
+    std::cerr << "  N_r: " << tiling->N_r << std::endl;
+    std::cerr << "  N_a: " << tiling->N_a << std::endl;
+    std::cerr << "  sn_r: " << tiling->sn_r << std::endl;
+    std::cerr << "  sn_a: " << tiling->sn_a << std::endl;
+    std::cerr << "  ylen: " << tiling->ylen << std::endl;
+    std::cerr << "  smallTileLen: " << tiling->smallTileLen << std::endl;
+    std::cerr << "  bigCores: " << tiling->bigCores << std::endl;
+    std::cerr << "method == " << optimalMethod << std::endl;
+    std::cerr << "coreNum == " << coreNum << std::endl;
+    printf("  maskA = %08lx%08lx%08lx%08lx\n", tiling->maskA[3], tiling->maskA[2], tiling->maskA[1], tiling->maskA[0]);
+    printf("  maskR = %08lx%08lx%08lx%08lx\n", tiling->maskR[3], tiling->maskR[2], tiling->maskR[1], tiling->maskR[0]);
+    std::cerr << "====================================================" << std::endl;
+
+
     return ge::GRAPH_SUCCESS;
 }
 
