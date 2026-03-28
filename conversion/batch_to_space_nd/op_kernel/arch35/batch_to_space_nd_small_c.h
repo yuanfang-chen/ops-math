@@ -806,7 +806,7 @@ public:
             }
             curOutStride = curOutStride * tiledInShape_[outI];
             //W/H/D轴需处理crop
-            if (outI > BLOCK_DIM_NUM) {
+            if (outI > BLOCK_DIM_NUM && outI < SHAPE_DIM_NUM - 1) {
                 int8_t bsI = outI - BLOCK_DIM_NUM - 1;
                 bool flag = (bsI == inUbAxis_ || bsI == outUbAxis_) && !noCut_
                  && cropOffset_[bsI][1] > 0 && cropOffset_[bsI][1] < tiledInShape_[bsI];
