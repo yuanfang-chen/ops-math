@@ -1,0 +1,10 @@
+g++
+-I/home/user/Ascend/ascend-toolkit/latest/include
+-I/home/user/Ascend/ascend-toolkit/latest/compiler/tikcpp
+-I/home/user/Ascend/ascend-toolkit/latest/compiler/tikcpp/tikcfw
+-I/home/user/Ascend/ascend-toolkit/latest/compiler/tikcpp/tikcfw/impl
+-I/home/user/Ascend/ascend-toolkit/latest/compiler/tikcpp/tikcfw/interface
+-I/home/user/Ascend/ascend-toolkit/latest/tools/tikicpulib/lib/include/
+-I/home/user/Ascend/ascend-toolkit/latest/aarch64-linux/ascendc/include/basic_api/impl
+-I/home/user/Ascend/ascend-toolkit/latest/acllib/include/
+-DASCENDC_CPU_DEBUG
