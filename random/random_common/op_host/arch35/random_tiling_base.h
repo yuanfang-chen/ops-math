@@ -81,7 +81,7 @@ ge::graphStatus GetKeyAndCounter(gert::TilingContext* ctx, uint32_t key[2], uint
     OP_CHECK_NULL_WITH_CONTEXT(ctx, seedAttr);
     const auto* seed2Attr = attrs->GetAttrPointer<int64_t>(SEED2_INDEX);
     OP_CHECK_NULL_WITH_CONTEXT(ctx, seed2Attr);
-
+    
     int64_t seed = *seedAttr;
     int64_t seed2 = *seed2Attr;
     if (seed == 0 && seed2 == 0) {
