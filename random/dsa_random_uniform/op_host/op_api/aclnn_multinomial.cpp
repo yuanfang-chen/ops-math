@@ -187,15 +187,15 @@ const aclTensor *GetRandomUniformReplaceMentTensor(int64_t numsamples,
 
       FVector<int64_t> offsetVector{0, 0};
       aclIntArray* offsetList = executor->AllocIntArray(offsetVector.data(), 2);
-      auto offsetCounter = executor->ConvertToTensor(offsetList, op::DataType::DT_UINT64);
-      auto counterTensor = l0op::Add(offsetU64, offsetCounter, executor);
-      CHECK_RET(counterTensor != nullptr, nullptr);
+      auto tmpTensor = executor->ConvertToTensor(offsetList, op::DataType::DT_UINT64);
+      auto resultAddOut = l0op::Add(offsetU64, tmpTensor, executor);
+      CHECK_RET(resultAddOut != nullptr, nullptr);
 
       op::Shape shape;
       op::ToShape(randAShapeArray->GetData(), randAShapeArray->Size(), shape);
       auto randAShapeTensor = executor->AllocTensor(shape, op::DataType::DT_FLOAT, op::Format::FORMAT_ND);
       CHECK_RET(randAShapeTensor != nullptr, nullptr);
-      randomUniform = l0op::StatelessRandomUniformV2(randAShapeTensor, seedU64, counterTensor, alg, executor);
+      randomUniform = l0op::StatelessRandomUniformV2(randAShapeTensor, seedU64, resultAddOut, alg, executor);
   } else {
       // concat seed/offset for DSA path
       FVector<uint64_t> zeroVector = {static_cast<uint64_t>(0)};
@@ -303,11 +303,11 @@ const aclTensor *GetRandomUniformNoReplaceMentTensor(const aclTensor *selfContig
 
       FVector<int64_t> offsetVector{0, 0};
       aclIntArray* offsetList = executor->AllocIntArray(offsetVector.data(), 2);
-      auto offsetCounter = executor->ConvertToTensor(offsetList, op::DataType::DT_UINT64);
-      auto counterTensor = l0op::Add(offsetU64, offsetCounter, executor);
-      CHECK_RET(counterTensor != nullptr, nullptr);
+      auto tmpTensor = executor->ConvertToTensor(offsetList, op::DataType::DT_UINT64);
+      auto resultAddOut = l0op::Add(offsetU64, tmpTensor, executor);
+      CHECK_RET(resultAddOut != nullptr, nullptr);
 
-      randomUniform = l0op::StatelessRandomUniformV2(selfContiguous, seedU64, counterTensor, alg, executor);
+      randomUniform = l0op::StatelessRandomUniformV2(selfContiguous, seedU64, resultAddOut, alg, executor);
   } else {
       // concat seed/offset for DSA path
       FVector<uint64_t> zeroVector = {static_cast<uint64_t>(0)};

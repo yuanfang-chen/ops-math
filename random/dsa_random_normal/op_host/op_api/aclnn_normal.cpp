@@ -351,21 +351,21 @@ aclnnStatus aclnnInplaceNormalTensorGetWorkspaceSize(
                 selfContiguous, seedU64, resultAddOut, meanTensorV3, stdTensorV3,
                 uniqueExecutor.get());
         } else {
-            // int64_t alg = 1;
-            // auto algScalar = uniqueExecutor.get()->AllocScalar((void*)&alg, DataType::DT_INT32);
-            // const aclTensor* algTensor =
-            //     uniqueExecutor.get()->ConvertToTensor(algScalar, op::ToOpDataType(ACL_INT32));
-            // auto stateLessOut =
-            //     l0op::StatelessRandomNormalV2(selfContiguous, seedTensor, resultAddOut, algTensor,
-            //         uniqueExecutor.get());
-            // CHECK_RET(stateLessOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-            // auto stdScalar2 = uniqueExecutor.get()->AllocScalar(std);
-            // auto stdTensor = uniqueExecutor.get()->ConvertToTensor(stdScalar2, selfContiguous->GetDataType());
-            // auto mulOut = l0op::Mul(stateLessOut, stdTensor, uniqueExecutor.get());
-            // CHECK_RET(mulOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-            // auto meanScalar2 = uniqueExecutor.get()->AllocScalar(mean);
-            // auto meanTensor = uniqueExecutor.get()->ConvertToTensor(meanScalar2, selfContiguous->GetDataType());
-            // computeOut = l0op::Add(mulOut, meanTensor, uniqueExecutor.get());
+            int64_t alg = 1;
+            auto algScalar = uniqueExecutor.get()->AllocScalar((void*)&alg, DataType::DT_INT32);
+            const aclTensor* algTensor =
+                uniqueExecutor.get()->ConvertToTensor(algScalar, op::ToOpDataType(ACL_INT32));
+            auto stateLessOut =
+                l0op::StatelessRandomNormalV2(selfContiguous, seedU64, resultAddOut, algTensor,
+                    uniqueExecutor.get());
+            CHECK_RET(stateLessOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+            auto stdScalar2 = uniqueExecutor.get()->AllocScalar(std);
+            auto stdTensor = uniqueExecutor.get()->ConvertToTensor(stdScalar2, selfContiguous->GetDataType());
+            auto mulOut = l0op::Mul(stateLessOut, stdTensor, uniqueExecutor.get());
+            CHECK_RET(mulOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+            auto meanScalar2 = uniqueExecutor.get()->AllocScalar(mean);
+            auto meanTensor = uniqueExecutor.get()->ConvertToTensor(meanScalar2, selfContiguous->GetDataType());
+            computeOut = l0op::Add(mulOut, meanTensor, uniqueExecutor.get());
         }
     }
     CHECK_RET(computeOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
