@@ -21,7 +21,7 @@ const aclTensor* StatelessRandomNormalV2(
 const aclTensor* StatelessRandomNormalV2(
     const aclTensor* result,
     const aclTensor* keyTensor, const aclTensor* counterTensor,
-    const aclTensor* alg, aclOpExecutor* executor);
+    aclTensor* alg, aclOpExecutor* executor);
 
 }
 
