@@ -1,0 +1,3468 @@
+[
+    {
+        "case_name": "Test_001",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    110
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    110
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    110
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_002",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    19,
+                    27,
+                    2,
+                    5,
+                    22,
+                    3,
+                    37,
+                    15
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    19,
+                    27,
+                    2,
+                    5,
+                    22,
+                    3,
+                    37,
+                    15
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    19,
+                    27,
+                    2,
+                    5,
+                    22,
+                    3,
+                    37,
+                    15
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_003",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    3,
+                    2,
+                    11,
+                    27,
+                    119,
+                    69
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    3,
+                    2,
+                    11,
+                    27,
+                    119,
+                    69
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    3,
+                    2,
+                    11,
+                    27,
+                    119,
+                    69
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_004",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    17,
+                    75,
+                    55
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    17,
+                    75,
+                    55
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    17,
+                    75,
+                    55
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_005",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    3,
+                    2,
+                    5,
+                    3,
+                    4,
+                    5
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    3,
+                    2,
+                    5,
+                    3,
+                    4,
+                    5
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    3,
+                    2,
+                    5,
+                    3,
+                    4,
+                    5
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_006",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    1892
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    1892
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    1892
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_007",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    7
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    7
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    7
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_008",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    11,
+                    50,
+                    14
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    11,
+                    50,
+                    14
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    11,
+                    50,
+                    14
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_009",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    85,
+                    48
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    85,
+                    48
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    85,
+                    48
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_010",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    5,
+                    33,
+                    48
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    5,
+                    33,
+                    48
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    5,
+                    33,
+                    48
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_011",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    91
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    91
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    91
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_012",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    23,
+                    10,
+                    22,
+                    27,
+                    67,
+                    19
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    23,
+                    10,
+                    22,
+                    27,
+                    67,
+                    19
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    23,
+                    10,
+                    22,
+                    27,
+                    67,
+                    19
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_013",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    13,
+                    13,
+                    17,
+                    27,
+                    70,
+                    70
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    13,
+                    13,
+                    17,
+                    27,
+                    70,
+                    70
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    13,
+                    13,
+                    17,
+                    27,
+                    70,
+                    70
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_014",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    14,
+                    25,
+                    9,
+                    13,
+                    30,
+                    30
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    14,
+                    25,
+                    9,
+                    13,
+                    30,
+                    30
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    14,
+                    25,
+                    9,
+                    13,
+                    30,
+                    30
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_015",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    37,
+                    65
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    37,
+                    65
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    37,
+                    65
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_016",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    4,
+                    63,
+                    117
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    4,
+                    63,
+                    117
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    4,
+                    63,
+                    117
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_017",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    6762,
+                    8482
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    6762,
+                    8482
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    6762,
+                    8482
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_018",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    13,
+                    7,
+                    21,
+                    19,
+                    39,
+                    29
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    13,
+                    7,
+                    21,
+                    19,
+                    39,
+                    29
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    13,
+                    7,
+                    21,
+                    19,
+                    39,
+                    29
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_019",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    3,
+                    3,
+                    3,
+                    2,
+                    4
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    3,
+                    3,
+                    3,
+                    2,
+                    4
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    3,
+                    3,
+                    3,
+                    2,
+                    4
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_020",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    11,
+                    12,
+                    7,
+                    21,
+                    117,
+                    65
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    11,
+                    12,
+                    7,
+                    21,
+                    117,
+                    65
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    11,
+                    12,
+                    7,
+                    21,
+                    117,
+                    65
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_021",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    2953
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    2953
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    2953
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_022",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    84
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    84
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    84
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_023",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    17,
+                    4813,
+                    3281
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    17,
+                    4813,
+                    3281
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    17,
+                    4813,
+                    3281
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_024",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    25,
+                    3893,
+                    4931
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    25,
+                    3893,
+                    4931
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    25,
+                    3893,
+                    4931
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_025",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    11,
+                    46,
+                    547,
+                    475
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    11,
+                    46,
+                    547,
+                    475
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    11,
+                    46,
+                    547,
+                    475
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_026",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    29,
+                    2,
+                    2597,
+                    3552
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    29,
+                    2,
+                    2597,
+                    3552
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    29,
+                    2,
+                    2597,
+                    3552
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_027",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    17,
+                    17,
+                    27,
+                    3,
+                    27,
+                    5,
+                    13,
+                    2
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    17,
+                    17,
+                    27,
+                    3,
+                    27,
+                    5,
+                    13,
+                    2
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    17,
+                    17,
+                    27,
+                    3,
+                    27,
+                    5,
+                    13,
+                    2
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_028",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    8201
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    8201
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    8201
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_029",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    128
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    128
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    128
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_030",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    26,
+                    5685,
+                    1391
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    26,
+                    5685,
+                    1391
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    26,
+                    5685,
+                    1391
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_031",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    67
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    67
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    67
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_032",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    12,
+                    96,
+                    98
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    12,
+                    96,
+                    98
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    12,
+                    96,
+                    98
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_033",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    4,
+                    3,
+                    5,
+                    2,
+                    5,
+                    3
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    4,
+                    3,
+                    5,
+                    2,
+                    5,
+                    3
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    4,
+                    3,
+                    5,
+                    2,
+                    5,
+                    3
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_034",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    2,
+                    5,
+                    3,
+                    5,
+                    4,
+                    4
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    2,
+                    5,
+                    3,
+                    5,
+                    4,
+                    4
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    2,
+                    5,
+                    3,
+                    5,
+                    4,
+                    4
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_035",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    9,
+                    9,
+                    5,
+                    20,
+                    47
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    9,
+                    9,
+                    5,
+                    20,
+                    47
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    9,
+                    9,
+                    5,
+                    20,
+                    47
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_036",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    3
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    3
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    3
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_037",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    15,
+                    3,
+                    121,
+                    65
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    15,
+                    3,
+                    121,
+                    65
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    15,
+                    3,
+                    121,
+                    65
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_038",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    18,
+                    19,
+                    86,
+                    107
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    18,
+                    19,
+                    86,
+                    107
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    18,
+                    19,
+                    86,
+                    107
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_039",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    94,
+                    75
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    94,
+                    75
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    94,
+                    75
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_040",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    9,
+                    28,
+                    106,
+                    11
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    9,
+                    28,
+                    106,
+                    11
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    9,
+                    28,
+                    106,
+                    11
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_041",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    74,
+                    32
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    74,
+                    32
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    74,
+                    32
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_042",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    61,
+                    37
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    61,
+                    37
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    61,
+                    37
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_043",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    98
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    98
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    98
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_044",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    100,
+                    91
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    100,
+                    91
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    100,
+                    91
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_045",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    21,
+                    22,
+                    63,
+                    114
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    21,
+                    22,
+                    63,
+                    114
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    21,
+                    22,
+                    63,
+                    114
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_046",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    11,
+                    17,
+                    27,
+                    119
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    11,
+                    17,
+                    27,
+                    119
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    11,
+                    17,
+                    27,
+                    119
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_047",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    29,
+                    54,
+                    63
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    29,
+                    54,
+                    63
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    29,
+                    54,
+                    63
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_048",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    4,
+                    2,
+                    4,
+                    2,
+                    2
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    4,
+                    2,
+                    4,
+                    2,
+                    2
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    4,
+                    2,
+                    4,
+                    2,
+                    2
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_049",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    26,
+                    25,
+                    41,
+                    89
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    26,
+                    25,
+                    41,
+                    89
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    26,
+                    25,
+                    41,
+                    89
+                ]
+            }
+        ]
+    },
+    {
+        "case_name": "Test_050",
+        "op": "RsqrtGrad",
+        "input_desc": [
+            {
+                "name": "y",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    35,
+                    193,
+                    3329
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            },
+            {
+                "name": "dy",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    35,
+                    193,
+                    3329
+                ],
+                "data_distribute": [
+                    "uniform"
+                ],
+                "value_range": [
+                    [
+                        -5.0,
+                        5.0
+                    ]
+                ]
+            }
+        ],
+        "output_desc": [
+            {
+                "name": "z",
+                "format": [
+                    "ND"
+                ],
+                "type": [
+                    "bfloat16"
+                ],
+                "shape": [
+                    35,
+                    193,
+                    3329
+                ]
+            }
+        ]
+    }
+]
