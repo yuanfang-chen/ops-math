@@ -23,9 +23,6 @@
      #define UB_DATA_NUM_INT8 24U
      #define UB_DATA_NUM_INT32_FLOAT 6U
  
-     #define UB_DATA_SINGLE_NUM_HALF 7U //6会溢出
-     #define UB_DATA_SINGLE_NUM_INT8 22U
-     #define UB_DATA_SINGLE_NUM_FLOAT 3U
      //优化 双缓冲
      constexpr uint32_t BUFFER_NUM = 2;
      constexpr uint32_t WS_SYS_SIZE = 0;
@@ -59,8 +56,8 @@
  } 
  
  static ge::graphStatus GetDataTypeAndUbNum(
-     gert::TilingContext* context, uint64_t inputNum, uint64_t BLOCK_SIZE, uint32_t& typeLength, uint32_t& ubDataNumber, 
-     uint64_t& totalLength, uint64_t& inputLengthAlign32, uint64_t& totalBlockNum) 
+     gert::TilingContext* context, uint64_t inputNum, uint64_t BLOCK_SIZE, uint32_t& typeLength, uint32_t& ubDataNumber,
+      uint64_t& totalLength, uint64_t& inputLengthAlign32, uint64_t& totalBlockNum) 
  {
      ge::DataType dataType = context->GetInputDesc(0)->GetDataType();
      ge::TypeUtils::GetDataTypeLength(dataType, typeLength);
@@ -72,16 +69,15 @@
      inputLengthAlign32 = ((totalLength + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE;
      totalBlockNum = inputLengthAlign32 / BLOCK_SIZE;
      
-     ubDataNumber = 0;
  
      //优化：默认双缓冲对小数据类型性能较差,因此要判断
-    if (dataType == ge::DT_FLOAT16 || dataType == ge::DT_BF16) {
+     if (dataType == ge::DT_FLOAT16 || dataType == ge::DT_BF16) {
             ubDataNumber = UB_DATA_NUM_HALF;
-    }
+         }
     else if (dataType == ge::DT_INT8) {
         
             ubDataNumber = UB_DATA_NUM_INT8;
-    }
+         }
     else if (dataType == ge::DT_INT32 || dataType == ge::DT_FLOAT) {
             ubDataNumber = UB_DATA_NUM_INT32_FLOAT;
 
@@ -153,7 +149,7 @@
      uint64_t totalBlockNum = 0;
  
      // 获取数据类型并计算单双缓冲参数
-     if (GetDataTypeAndUbNum(context, inputNum, BLOCK_SIZE, typeLength, ubDataNumber, totalLength, inputLengthAlign32, totalBlockNum) != ge::GRAPH_SUCCESS) {
+     if (GetDataTypeAndUbNum(context, inputNum, BLOCK_SIZE, ubDataNumber, totalLength, inputLengthAlign32, totalBlockNum) != ge::GRAPH_SUCCESS) {
          return ge::GRAPH_FAILED;
      }
  
