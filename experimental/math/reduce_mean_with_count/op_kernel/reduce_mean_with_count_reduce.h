@@ -225,10 +225,10 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessGatherReduce(const W
         for (int32_t r = 0; r < block.snR; r++) {
             for (int32_t a = 0; a < block.snA; a++) {
                 reducedTempTensorOffset = 
-                    r * tilingData->sn_a * tilingData->sfa_AlignedToBlockSize +
+                    r * block.snA * tilingData->sfa_AlignedToBlockSize +
                     a * tilingData->sfa_AlignedToBlockSize;
                 smallBlockOffset =
-                    r * tilingData->sn_a * tilingData->sf_AlignedToBlockSize +
+                    r * block.snA * tilingData->sf_AlignedToBlockSize +
                     a * tilingData->sf_AlignedToBlockSize;
                 uint64_t gathered_cnt = 0;
                 if constexpr(std::is_same<DTYPE, float>::value) {
@@ -320,7 +320,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduce(const WorkBlock &
         AscendC::Duplicate(lastError, zero, sfa_aligned);
         LocalTensor<DTYPE> firstRow = x1Local[a* sfa_aligned];
         for(int r=1; r<block.snR; r++) {
-            AscendC::LocalTensor<DTYPE> x = x1Local[a* sfa_aligned + r*tilingData->sn_a * sfa_aligned];
+            AscendC::LocalTensor<DTYPE> x = x1Local[a* sfa_aligned + r*block.snA * sfa_aligned];
             AscendC::Sub(x, x, lastError, length);
             AscendC::Add(nextSum, firstRow, x, length);
 
@@ -338,7 +338,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore(const Wor
 {
     const size_t N_A = tilingData->N_a;
     const size_t blockIdx = AscendC::GetBlockIdx();
-    const size_t smallBlockSize = tilingData->sn_a * tilingData->sfa_AlignedToBlockSize;
+    const size_t smallBlockSize = block.snA * tilingData->sfa_AlignedToBlockSize;
 
     bool finished = false;
 

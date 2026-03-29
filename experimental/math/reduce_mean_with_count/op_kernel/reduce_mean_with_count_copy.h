@@ -99,14 +99,14 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOut(const WorkBlock &b
 
     AscendC::LocalTensor<T> outputLocal = outputQueueY_.AllocTensor<T>();
     if constexpr(std::is_same<T,DTYPE>::value) {
-        AscendC::DataCopy(outputLocal, accumulatedResult, tilingData->sn_a * tilingData->sfa_AlignedToBlockSize);
+        AscendC::DataCopy(outputLocal, accumulatedResult, block.snA * tilingData->sfa_AlignedToBlockSize);
     } else if constexpr (std::is_same<T, bfloat16_t>::value) {
         // bfloat16特殊处理
         LocalTensor<float> outputCast = calcTmp1.Get<float>();
-        AscendC::Cast(outputCast, accumulatedResult, RoundMode::CAST_NONE, tilingData->sn_a * tilingData->sfa_AlignedToBlockSize);
-        AscendC::Cast(outputLocal, outputCast, RoundMode::CAST_RINT, tilingData->sn_a * tilingData->sfa_AlignedToBlockSize);
+        AscendC::Cast(outputCast, accumulatedResult, RoundMode::CAST_NONE, block.snA * tilingData->sfa_AlignedToBlockSize);
+        AscendC::Cast(outputLocal, outputCast, RoundMode::CAST_RINT, block.snA * tilingData->sfa_AlignedToBlockSize);
     } else {
-        AscendC::Cast(outputLocal, accumulatedResult, RoundMode::CAST_RINT, tilingData->sn_a * tilingData->sfa_AlignedToBlockSize);
+        AscendC::Cast(outputLocal, accumulatedResult, RoundMode::CAST_RINT, block.snA * tilingData->sfa_AlignedToBlockSize);
     }
     for (int64_t core_a = 0, local_begin = 0; core_a < block.snA; core_a++) {
         PhysicalAddressBlock out = ToPhysicalAddressBlockOutput(block.A+core_a, tilingData);

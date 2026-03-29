@@ -87,8 +87,8 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ClearAccumulatedSum(const 
     LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
     LocalTensor<DTYPE> lastError = calcTmp9.Get<DTYPE>();
     DTYPE zero{0};
-    AscendC::Duplicate(accumulatedResult, zero, tilingData->sn_a*tilingData->sfa_AlignedToBlockSize);
-    AscendC::Duplicate(lastError, zero, tilingData->sn_a*tilingData->sfa_AlignedToBlockSize);
+    AscendC::Duplicate(accumulatedResult, zero, block.snA*tilingData->sfa_AlignedToBlockSize);
+    AscendC::Duplicate(lastError, zero, block.snA*tilingData->sfa_AlignedToBlockSize);
 }
 
 
