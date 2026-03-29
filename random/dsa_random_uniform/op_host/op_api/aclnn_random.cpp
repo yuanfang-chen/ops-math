@@ -375,13 +375,21 @@ aclnnStatus aclnnInplaceRandomTensorGetWorkspaceSize(
                 selfRef, seedU64, resultAddOut, fromOut, toOut, uniformV3ScaleMode, uniqueExecutor.get());
         } else {
             int32_t alg = 1;
-            auto uniformOut =
-                l0op::StatelessRandomUniformV2(selfRef, seedU64, resultAddOut, alg, uniqueExecutor.get());
-            CHECK_RET(uniformOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-            auto mulsOut = l0op::Muls(uniformOut, to - from, uniqueExecutor.get());
-            CHECK_RET(mulsOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-            auto fromTensor = uniqueExecutor->ConvertToTensor(&from, 1, mulsOut->GetDataType());
-            computeOut = l0op::Add(mulsOut, fromTensor, uniqueExecutor.get());
+            auto uniformOpOut = l0op::StatelessRandomUniformV2(selfRef, seedU64, resultAddOut, alg, uniqueExecutor.get());
+            CHECK_RET(uniformOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+            auto mulFromOut = l0op::Muls(uniformOpOut, from, uniqueExecutor.get());
+            CHECK_RET(mulFromOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+            int64_t size = 1;
+            auto fromTensor = uniqueExecutor.get()->ConvertToTensor(&from, size, mulFromOut->GetDataType());
+            auto temp = l0op::Sub(mulFromOut, fromTensor, uniqueExecutor.get());
+            CHECK_RET(temp != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+            auto mulToOpOut = l0op::Muls(uniformOpOut, to, uniqueExecutor.get());
+            CHECK_RET(mulToOpOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
+
+            computeOut = l0op::Sub(mulToOpOut, temp, uniqueExecutor.get());
         }
     }
     CHECK_RET(computeOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
