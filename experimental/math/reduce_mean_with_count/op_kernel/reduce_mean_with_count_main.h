@@ -117,7 +117,9 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessA()
             block.snR = AscendC::Std::min(N_r, R+sn_r)-R;
 
             CopyIn(block);
-            ReduceInsideCore(block);
+            CalcMeanWithCount(block);
+            SmallReduce(block);
+            BigReduce(block);
             Accumulate(block);
         }
         if(GetBlockNum()>1) {
@@ -154,7 +156,9 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::ProcessB()
             block.snR = AscendC::Std::min(N_r, R+sn_r) - R;
 
             CopyIn(block);
-            ReduceInsideCore(block);
+            CalcMeanWithCount(block);
+            SmallReduce(block);
+            BigReduce(block);
             Accumulate(block);
         }
         CopyOut(block);

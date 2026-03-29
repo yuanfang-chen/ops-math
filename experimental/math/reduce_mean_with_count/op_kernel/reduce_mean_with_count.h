@@ -50,7 +50,6 @@ private:
         const ReduceMeanWithCountTilingData* tilingData, uint64_t sna, uint64_t snr);
 
     __aicore__ inline void CopyIn(const WorkBlock &block);
-    __aicore__ inline void CopyOut(const WorkBlock &block);
 
     __aicore__ inline void ClearAccumulatedSum(const WorkBlock &block);
 
@@ -63,28 +62,21 @@ private:
 
     __aicore__ inline void Accumulate(const WorkBlock &block);
 
+    __aicore__ inline void CopyOut(const WorkBlock &block);
+
 
     // SmallReduce的辅助方法
-    __aicore__ inline void ProcessSingleReduce(
-        int32_t fa, int32_t faAligned, int32_t sfAligned, const WorkBlock &block);
+    __aicore__ inline void ProcessSingleReduce(const WorkBlock &block);
     
-    __aicore__ inline void ProcessDoubleReduce(
-        int32_t fa, int32_t faAligned, int32_t sfAligned, const WorkBlock &block);
+    __aicore__ inline void ProcessDoubleReduce(const WorkBlock &block);
 
-    __aicore__ inline void ProcessGatherReduce(
-        int32_t fa, int32_t faAligned, int32_t sfAligned, const WorkBlock &block);
+    __aicore__ inline void ProcessGatherReduce(const WorkBlock &block);
 
 private:
     __aicore__ inline void CopyInSmallBlock(
         AscendC::LocalTensor<T>& x, AscendC::LocalTensor<T>& count, AscendC::LocalTensor<T>& count_sum,
         int64_t GM_offset, int64_t local_offset, int64_t local_len, int64_t sfAligned);
-    __aicore__ inline void CopyOutSmallBlock(
-        AscendC::LocalTensor<DTYPE> reduceLocalMemory,
-        AscendC::LocalTensor<T>& y,
-        int64_t GM_offset, int64_t local_offset, int64_t local_len
-    );
-    __aicore__ inline int64_t GetOutGMOffsetByQ(int64_t Q, bool& incomplete);
-    __aicore__ inline int64_t GetInputGMSmallBlockBeginPosition(int64_t GM_Q_A, int64_t GM_Q_R, bool& incomplete);
+        
 private:
     TPipe pipe_;
     TQue<QuePosition::VECIN, DOUBLE_BUFFER_NUM> inputQueueX_;

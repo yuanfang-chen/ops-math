@@ -91,6 +91,22 @@ __aicore__ inline static PhysicalAddressBlock ToPhysicalAddressBlockOutput(
 }
 
 
+// 判断当前小块是否不完整
+__aicore__ inline static bool IsBlockIncomplete(
+    ARPos pos, const ReduceMeanWithCountTilingData *tiling
+)
+{
+    bool isAIncomplete = 
+        (tiling->isAIncomplete) &&
+        (pos.A % tiling->A_QAxis.len[0] + 1 == tiling->A_QAxis.len[0]);
+    bool isRIncomplete = 
+        (tiling->isRIncomplete) &&
+        (pos.R % tiling->R_QAxis.len[0] + 1 == tiling->R_QAxis.len[0]);
+    return isAIncomplete || isRIncomplete;
+}
+
+
+
 }
 
 #endif

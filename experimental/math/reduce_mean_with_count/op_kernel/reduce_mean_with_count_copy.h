@@ -36,7 +36,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyIn(const WorkBlock &bl
     for (uint64_t r = 0; r < block.snR; r++) {
         for (uint64_t a = 0; a < block.snA; a++) {
             inputAddressBlock = ToPhysicalAddressBlockInput(ARPos{block.A+a, block.R+r}, tilingData);
-            local_offset =  (r * tilingData->sn_a + a) * tilingData->sf_AlignedToBlockSize;
+            local_offset =  (r * block.snA + a) * tilingData->sf_AlignedToBlockSize;
 
             CopyInSmallBlock(
                 xLocal,
