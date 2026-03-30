@@ -420,38 +420,37 @@ public:
                 MicroAPI::Sub(tmpModReg, idxReg, tmpCalReg, mask);
                 MicroAPI::Div(outIdx1Reg, tmpModReg, outStride1Reg, mask);
 
-                MicroAPI::Div(tmpCalReg, tmpModReg, outStride1Reg, mask);
-                MicroAPI::Mul(tmpCalReg, tmpCalReg, outStride1Reg, mask);
+                MicroAPI::Mul(tmpCalReg, outIdx1Reg, outStride1Reg, mask);
                 MicroAPI::Sub(tmpModReg, tmpModReg, tmpCalReg, mask);
                 MicroAPI::Div(outIdx2Reg, tmpModReg, outStride2Reg, mask);
 
-                MicroAPI::Div(tmpCalReg, tmpModReg, outStride2Reg, mask);
-                MicroAPI::Mul(tmpCalReg, tmpCalReg, outStride2Reg, mask);
-                MicroAPI::Sub(tmpModReg, tmpModReg, tmpCalReg, mask);
-                MicroAPI::Div(outIdx3Reg, tmpModReg, outStride3Reg, mask);
+                MicroAPI::Mul(tmpCalReg, outIdx2Reg, outStride2Reg, mask);
+                if constexpr (BLOCK_DIM_NUM < 2) {
+                    MicroAPI::Sub(outIdx3Reg, tmpModReg, tmpCalReg, mask);
+                }
 
                 if constexpr (BLOCK_DIM_NUM >= 2) {
-                    MicroAPI::Div(tmpCalReg, tmpModReg, outStride3Reg, mask);
-                    MicroAPI::Mul(tmpCalReg, tmpCalReg, outStride3Reg, mask);
+                    MicroAPI::Sub(tmpModReg, tmpModReg, tmpCalReg, mask);
+                    MicroAPI::Div(outIdx3Reg, tmpModReg, outStride3Reg, mask);
+                    MicroAPI::Mul(tmpCalReg, outIdx3Reg, outStride3Reg, mask);
                     MicroAPI::Sub(tmpModReg, tmpModReg, tmpCalReg, mask);
                     MicroAPI::Div(outIdx4Reg, tmpModReg, outStride4Reg, mask);
 
-                    MicroAPI::Div(tmpCalReg, tmpModReg, outStride4Reg, mask);
-                    MicroAPI::Mul(tmpCalReg, tmpCalReg, outStride4Reg, mask);
-                    MicroAPI::Sub(tmpModReg, tmpModReg, tmpCalReg, mask);
-                    MicroAPI::Div(outIdx5Reg, tmpModReg, outStride5Reg, mask);
+                    MicroAPI::Mul(tmpCalReg, outIdx4Reg, outStride4Reg, mask);
+                    if constexpr (BLOCK_DIM_NUM < 3) {
+                        MicroAPI::Sub(outIdx5Reg, tmpModReg, tmpCalReg, mask);
+                    }
                 }
 
                 if constexpr (BLOCK_DIM_NUM == 3) {
-                    MicroAPI::Div(tmpCalReg, tmpModReg, outStride5Reg, mask);
-                    MicroAPI::Mul(tmpCalReg, tmpCalReg, outStride5Reg, mask);
+                    MicroAPI::Sub(tmpModReg, tmpModReg, tmpCalReg, mask);
+                    MicroAPI::Div(outIdx5Reg, tmpModReg, outStride5Reg, mask);
+                    MicroAPI::Mul(tmpCalReg, outIdx5Reg, outStride5Reg, mask);
                     MicroAPI::Sub(tmpModReg, tmpModReg, tmpCalReg, mask);
                     MicroAPI::Div(outIdx6Reg, tmpModReg, outStride6Reg, mask);
 
-                    MicroAPI::Div(tmpCalReg, tmpModReg, outStride6Reg, mask);
-                    MicroAPI::Mul(tmpCalReg, tmpCalReg, outStride6Reg, mask);
-                    MicroAPI::Sub(tmpModReg, tmpModReg, tmpCalReg, mask);
-                    MicroAPI::Div(outIdx7Reg, tmpModReg, outStride7Reg, mask);
+                    MicroAPI::Mul(tmpCalReg, outIdx6Reg, outStride6Reg, mask);
+                    MicroAPI::Sub(outIdx7Reg, tmpModReg, tmpCalReg, mask);
                 }
          
                 for (uint16_t i = 0; i < bs0Axis; ++i) {
