@@ -127,7 +127,6 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
 
     // sna*snr*sfa_aligned
     AscendC::LocalTensor<DTYPE> x1Local = calcTmp6.Get<DTYPE>();
-    const int32_t len = block.snA*block.snR;
 
     for (int32_t i = 0; i < block.snR; i++) {
         for (int32_t j = 0; j < block.snA; j++) {
@@ -138,15 +137,16 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
                 ARPos{block.A+j, block.R+i}, tilingData
             );
 
-        AscendC::WholeReduceSum<DTYPE>(
-            x1Local[x1_offset],                        // dst
-            x0Local[x0_offset],                        // src
-            tilingData->sf[0],                         // mask
-            1,                                         // repeatTime
-            1,                                         // dstRepStride
-            1,                                         // srcBlkStride
-            8                                          // srcRepStride
-        );
+            AscendC::WholeReduceSum<DTYPE>(
+                x1Local[x1_offset],                        // dst
+                x0Local[x0_offset],                        // src
+                tilingData->sf[0],                         // mask
+                1,                                         // repeatTime
+                1,                                         // dstRepStride
+                1,                                         // srcBlkStride
+                8                                          // srcRepStride
+            );
+        }
     }
 }
 
