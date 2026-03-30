@@ -92,6 +92,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
         PRINTF("======OUTPUT RESULT======\n");
         PRINTF("mean[R=%d, A=%d] == \n", block.R, block.A);
         DumpTensor(accumulatedResult, __LINE__+2110000, tilingData->sfa_AlignedToBlockSize*block.snA);
+        AscendC::Duplicate(outputLocal, static_cast<T>(0), block.snA * tilingData->sfa_AlignedToBlockSizeT);
+        const auto sfa = tilingData->sfa[0];
         {
             int64_t i=0;
             UnaryRepeatParams params{
@@ -105,7 +107,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
                     outputLocal[i*tilingData->sfa_AlignedToBlockSizeT],
                     accumulatedResult[i*tilingData->sfa_AlignedToBlockSize],
                     RoundMode::CAST_RINT,
-                    tilingData->sfa_AlignedToBlockSize,
+                    sfa,
                     255,
                     params
                 );
@@ -115,50 +117,9 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
                     outputLocal[i*tilingData->sfa_AlignedToBlockSizeT],
                     accumulatedResult[i*tilingData->sfa_AlignedToBlockSize],
                     RoundMode::CAST_RINT,
-                    tilingData->sfa_AlignedToBlockSize,
+                    sfa,
                     block.snA-i,
                     params
-                );
-            }
-        }
-        // 清空每一行sfa之后的元素
-        {
-            int i=0;
-            const auto sfa = tilingData->sfa[0];
-            uint64_t mask[2];
-            if constexpr (sizeof(T) == 2) {
-                mask[0] = sfa < 64 ?
-                    (-1ull<<sfa) : 0;
-                mask[1] = sfa < 64 ?
-                        -1ull :
-                        sfa < 128 ?
-                            (-1ull<<sfa) :
-                            0;
-            } else if constexpr (sizeof(T)==4) {
-                mask[0] = sfa < 64 ?
-                    (-1ull<<sfa) : 0;
-                mask[1] = 0;
-            }
-            static_assert(sizeof(T)==2 || sizeof(T)==4, "Unsupported type");
-
-            for(i=0; i+255 < block.snA; i+=255) {
-                AscendC::Duplicate(
-                    outputLocal[i*tilingData->sfa_AlignedToBlockSizeT],
-                    static_cast<T>(0),
-                    mask,
-                    255,
-                    1,
-                    tilingData->sfa_AlignedToBlockSizeT / BLOCK_SIZE
-                );
-            }
-            if(i<block.snA) {
-                AscendC::Duplicate(
-                    outputLocal[i*tilingData->sfa_AlignedToBlockSizeT],
-                    static_cast<T>(0),
-                    mask,
-                    block.snA-i,
-                    1,
-                    tilingData->sfa_AlignedToBlockSizeT / BLOCK_SIZE
                 );
             }
         }
