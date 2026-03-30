@@ -91,6 +91,9 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
         // 搬运snA次，每次搬sfa_AlignedToBlockSize，因为T的长度更短，
         // 所以sfa_AlignedToBlockSizeT>=sfa_AlignedToBlockSize，需要在后面补0，
         // 避免影响其他内存
+        PRINTF("======OUTPUT RESULT======\n");
+        PRINTF("mean[R=%d, A=%d] == \n", block.R, block.A);
+        DumpTensor(accumulatedResult, __LINE__+2110000, tilingData->sfa_AlignedToBlockSize*block.snA);
 
         int64_t i=0;
         UnaryRepeatParams params{
@@ -119,9 +122,6 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
                 params
             );
         }
-        PRINTF("======OUTPUT RESULT======\n");
-        PRINTF("mean[R=%d, A=%d] == \n", block.R, block.A);
-        DumpTensor(accumulatedResult, __LINE__+2110000, tilingData->sfa_AlignedToBlockSize*block.snA);
         PRINTF("meanCast[R=%d, A=%d] == \n", block.R, block.A);
         DumpTensor(outputLocal, __LINE__+2110000, tilingData->sfa_AlignedToBlockSizeT*block.snA);
     }

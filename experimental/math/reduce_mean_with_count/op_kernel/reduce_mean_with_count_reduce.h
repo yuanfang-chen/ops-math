@@ -96,7 +96,6 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
             DumpTensor(castTmp2Local, __LINE__+2110000, coreUBLen);
             PRINTF("count_sum[R=%d, A=%d] == \n", block.R, block.A);
             DumpTensor(castTmp3Local, __LINE__+2110000, coreUBLen);
-            SyncAll();
 
             // 直接用elementwise计算，不管形状
             AscendC::Mul(x_count, castTmp1Local, castTmp2Local, coreUBLen);
@@ -236,7 +235,6 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
     uint64_t maskR[4] = {tilingData->maskR[0], tilingData->maskR[1], tilingData->maskR[2], tilingData->maskR[3]};
     uint64_t maskA[4] = {tilingData->maskA[0]^1, tilingData->maskA[1], tilingData->maskA[2], tilingData->maskA[3]};
     uint64_t lastk=0;
-    AscendC::Duplicate(x1Local, static_cast<DTYPE>(0), static_cast<int32_t>(block.snA*block.snR*tilingData->sfa_AlignedToBlockSize));
     for (int32_t innerA = 0; innerA < tilingData->sfa_AlignedToBlockSize; ++innerA) {
         gatherMaskTensor.SetValue(0, maskR[0]);
         gatherMaskTensor.SetValue(1, maskR[1]);
@@ -322,6 +320,9 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
             }
         }
     }
+    PRINTF("======GATHER REDUCE RESULT======\n");
+    PRINTF("x1Local[R=%d, A=%d] == \n", block.R, block.A);
+    DumpTensor(x1Local, __LINE__+2110000, block.snR * block.snA * tilingData->sfa_AlignedToBlockSize);
 }
 
 
@@ -423,8 +424,6 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
 template <typename T, typename DTYPE, int METHOD, int SMALL_REDUCE_METHOD>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::Accumulate(const WorkBlock &block) {
     LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
-    LocalTensor<DTYPE> lastError = calcTmp9.Get<DTYPE>();
-    LocalTensor<DTYPE> nextSum = calcTmp10.Get<DTYPE>();
 
     LocalTensor<DTYPE> x = calcTmp6.Get<DTYPE>(); //reducedTempTensor
 
