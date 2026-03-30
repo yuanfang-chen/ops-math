@@ -4,9 +4,9 @@
 
 本指南旨在帮助您快速上手CANN和`ops-math`算子仓的使用。为方便快速了解算子开发全流程，将以**AddExample**算子为实践对象，其源文件位于`ops-math/examples/add_example`，具体操作流程如下：
 
-1. **[环境部署](zh/install/quick_install.md)**：完成软件安装和源码下载，此处不再赘述。快速入门场景下，**推荐WebIDE或Docker环境**，安装操作简单。
+1. **[环境部署](zh/install/quick_install.md)**：完成驱动和CANN软件等安装，此处不再赘述。快速入门场景下，**推荐WebIDE或Docker环境**，安装操作简单。
 
-   > **说明**：WebIDE或Docker环境默认提供最新商发版CANN包；如需体验master分支最新能力，可手动搭建环境。注意软件包与源码版本是否配套。
+   > **说明**：WebIDE或Docker环境默认提供最新商发版CANN包；如需体验master分支最新能力，可手动搭建环境。
 
 2. **[编译运行](#一编译运行)**：编译自定义算子包并安装，实现快速调用算子。
 
@@ -20,21 +20,29 @@
 
 本阶段目的是**快速体验项目标准流程**，验证环境能否成功进行算子源码编译、打包、安装和运行。
 
-### 1. 进入项目目录
+### 1. 下载项目源码
 
-环境准备好后（注意软件与源码版本配套），进入项目目录。
+1. 获取项目源码。
 
-- 对于Docker部署或手动安装场景，项目源码位于
+    请先检查环境中的CANN软件版本，再下载版本对应的分支源码，\$\{tag\_version\}表示分支标签名，分支标签与CANN版本配套关系参见[release仓库](https://gitcode.com/cann/release-management)。
 
-  ```bash
-  cd ops-math
-  ```
+    > 说明：对于WebIDE环境，**已默认提供最新商发版CANN配套的项目源码**如需获取其他版本源码，也需通过下述命令获取源码。
+    
+    ```bash
+    git clone -b ${tag_version} https://gitcode.com/cann/ops-math.git
+    ```
 
-- 对于WebIDE场景，项目源码位于
-
-  ```bash
-  cd /mnt/workspace/ops-math
-  ```
+    若出现”`fatal: destination path 'ops-math' already exists and is not an empty directory.`“说明项目源码已存在，如需刷新项目代码可使用`git pull`命令。
+    
+2. 进入项目源码根目录。
+    - Docker部署或手动安装场景源码位于：
+      ```bash
+      cd ops-math
+      ```
+    - WebIDE场景源码位于：
+      ```bash
+      cd /mnt/workspace/ops-math
+      ```
 
 ### 2. 编译AddExample算子
 
@@ -193,7 +201,7 @@ __aicore__ inline void AddExample<T>::Compute(int32_t progress)
 当算子功能验证正确后，可通过`msprof`工具采集算子性能数据。
 
 - **生成可执行文件**
-   
+  
     调用AddExample算子的example样例，生成可执行文件（test_aclnn_add_example），该文件位于项目`ops-math/build`目录。
 
     ```bash
