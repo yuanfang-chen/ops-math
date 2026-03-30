@@ -311,17 +311,17 @@ def main():
         commands = build_commands(args.file, args.experimental == 'TRUE', args.cann_3rd_lib_path)
 
     # 打印生成的命令
-    print(f"生成 {len(commands)} 条命令:")
+    print(f"生成 {len(commands)} 条命令:", flush=True)
     for cmd in commands:
-        print(f"  {cmd}")
-    print()
+        print(f"  {cmd}", flush=True)
+    print(flush=True)
 
     if args.exec:
         for cmd in commands:
-            print(f"执行: {cmd}")
+            print(f"执行: {cmd}", flush=True)
             result = subprocess.run(cmd, shell=True)
             if result.returncode != 0:
-                print(f"命令失败: {cmd} (返回码: {result.returncode})")
+                print(f"命令失败: {cmd} (返回码: {result.returncode})", flush=True)
                 sys.exit(result.returncode)
 
 
