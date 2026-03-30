@@ -93,13 +93,13 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMAL
                     }
                 }
             }
-            PRINTF("======CAST RESULT======\n");
-            PRINTF("x[R=%d, A=%d] == \n", block.R, block.A);
-            DumpTensor(castTmp1Local, __LINE__+2110000, coreUBLen);
-            PRINTF("count[R=%d, A=%d] == \n", block.R, block.A);
-            DumpTensor(castTmp2Local, __LINE__+2110000, coreUBLen);
-            PRINTF("count_sum[R=%d, A=%d] == \n", block.R, block.A);
-            DumpTensor(castTmp3Local, __LINE__+2110000, coreUBLen);
+            // PRINTF("======CAST RESULT======\n");
+            // PRINTF("x[R=%d, A=%d] == \n", block.R, block.A);
+            // DumpTensor(castTmp1Local, __LINE__+2110000, coreUBLen);
+            // PRINTF("count[R=%d, A=%d] == \n", block.R, block.A);
+            // DumpTensor(castTmp2Local, __LINE__+2110000, coreUBLen);
+            // PRINTF("count_sum[R=%d, A=%d] == \n", block.R, block.A);
+            // DumpTensor(castTmp3Local, __LINE__+2110000, coreUBLen);
 
             // 直接用elementwise计算，不管形状
             AscendC::Mul(x_count, castTmp1Local, castTmp2Local, coreUBLen);
@@ -329,9 +329,9 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMAL
             }
         }
     }
-    PRINTF("======GATHER REDUCE RESULT======\n");
-    PRINTF("x1Local[R=%d, A=%d] == \n", block.R, block.A);
-    DumpTensor(x1Local, __LINE__+2110000, block.snR * block.snA * tilingData->sfa_AlignedToBlockSize);
+    // PRINTF("======GATHER REDUCE RESULT======\n");
+    // PRINTF("x1Local[R=%d, A=%d] == \n", block.R, block.A);
+    // DumpTensor(x1Local, __LINE__+2110000, block.snR * block.snA * tilingData->sfa_AlignedToBlockSize);
 }
 
 

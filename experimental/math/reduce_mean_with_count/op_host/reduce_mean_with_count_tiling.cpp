@@ -824,38 +824,41 @@ static void FillTilingInfo(
  * @return 容量C
  */
 static inline int64_t CalcC(
-    uint64_t ubSize, int blockSize, uint64_t elementSizeD, bool isBfloat16, uint64_t sf, uint64_t sfa, uint64_t sfr
+    uint64_t ubSize, int blockSize, uint64_t elementSizeT, uint64_t elementSizeD,
+    bool isBfloat16, uint64_t sf, uint64_t sfa, uint64_t sfr
 )
 {
     const auto sf_aligned = Ops::Base::CeilAlign(sf, blockSize / elementSizeD);
     const auto sfa_aligned = Ops::Base::CeilAlign(sfa, blockSize / elementSizeD);
     const auto sfr_aligned = Ops::Base::CeilAlign(sfr, blockSize / elementSizeD);
+    const auto sf_alignedT = Ops::Base::CeilAlign(sf, blockSize / elementSizeT);
+    const auto sfa_alignedT = Ops::Base::CeilAlign(sfa, blockSize / elementSizeT);
     
     uint64_t denominator = 0;
-    
+
+    // 输入输出
+    denominator += 3 * elementSizeT * sf_alignedT;
+    denominator += elementSizeT * sfa_alignedT;
+
+    // 类型转换
+    if(isBfloat16) {
+        denominator += 3 * sizeof(float) * sf_aligned;
+    } else {
+        denominator += 3 * elementSizeD * sf_aligned;
+    }
+
+    // calcTmp4~calcTmp5
+    denominator += 2 * elementSizeD * sf_aligned;
+    // calcTmp6
+    denominator += 2 * elementSizeD * sfa_aligned;
     // calcTmp7: union(ReduceTempTensor2, gatheredTempTensor)
     ubSize -=  elementSizeD * std::max(2*sfa_aligned, sfr_aligned);
-
+    // calcTmp8,9,10
+    denominator += 3 * elementSizeD * sfa_aligned;
     // CalcTmp11: gatherMask
     ubSize -=  sizeof(uint64_t) * 4;
 
-    // 输入输出
-    denominator += 8 * elementSizeD * sf_aligned;
-
-    // CalcTmp1
-    if(isBfloat16) {
-        denominator += 1 * sizeof(float) * sf_aligned;
-    } else {
-        denominator += 1 * elementSizeD * sf_aligned;
-    }
-
-    // calcTmp2~calcTmp5
-    denominator += 4 * elementSizeD * sf_aligned;
-
-    // calcTmp6,8,9,10
-    denominator += 4 * elementSizeD * sfa_aligned;
-
-    return Ops::Base::FloorDiv(ubSize, denominator)*4/3;
+    return Ops::Base::FloorDiv(ubSize, denominator);
 }
 
 /**
@@ -981,7 +984,7 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     SmallBlockInfo smallBlockInfo = SearchSmallBlockInfo(elementSizeD, mergedDimInfo, blockSize);
 
     const int64_t C = CalcC(
-        ubSize, blockSize, elementSizeD, dataTypeT==ge::DataType::DT_BF16,
+        ubSize, blockSize, elementSizeT, elementSizeD, dataTypeT==ge::DataType::DT_BF16,
         smallBlockInfo.s*smallBlockInfo.f, smallBlockInfo.sfa, smallBlockInfo.sfr
     );
 

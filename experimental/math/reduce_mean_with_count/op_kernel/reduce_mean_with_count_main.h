@@ -29,7 +29,9 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMAL
     const int64_t sn_a = tilingData->sn_a;
 
     const int64_t fullCopyBlockLen = sn_a * sn_r * tilingData->sf_AlignedToBlockSizeT;
-    const int64_t fullInputBlockLen = sn_a * sn_r * tilingData->sf_AlignedToBlockSize;
+    const int64_t outBlockLen2 = sn_a * tilingData->sfa_AlignedToBlockSizeT;
+
+    const int64_t fullBlockLen = sn_a * sn_r * tilingData->sf_AlignedToBlockSize;
     const int64_t reduce1BlockLen = sn_a * sn_r * tilingData->sfa_AlignedToBlockSize;
     const int64_t reduce1BlockOutLen = sn_a * sn_r * tilingData->sfa_AlignedToBlockSizeT;
     const int64_t reduce2BlockLen = AscendC::Std::max(2 * tilingData->sfa_AlignedToBlockSize, tilingData->sfr_AlignedToBlockSize);
@@ -52,23 +54,24 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMAL
     pipe_.InitBuffer(inputQueueX_, SINGLE_BUFFER_NUM, fullCopyBlockLen * sizeof(T));
     pipe_.InitBuffer(inputQueueCount_, SINGLE_BUFFER_NUM, fullCopyBlockLen * sizeof(T));
     pipe_.InitBuffer(inputQueueCountSum_, SINGLE_BUFFER_NUM, fullCopyBlockLen * sizeof(T));
+    pipe_.InitBuffer(calcTmpOut, outBlockLen2 * sizeof(T));
 
     if constexpr (!std::is_same<T, DTYPE>::value) {
         // 转换类型
         if constexpr (std::is_same<T, bfloat16_t>::value) {
             // bfloat特殊处理
-            pipe_.InitBuffer(calcTmp1, fullInputBlockLen * sizeof(float));
-            pipe_.InitBuffer(calcTmp2, fullInputBlockLen * sizeof(float));
-            pipe_.InitBuffer(calcTmp3, fullInputBlockLen * sizeof(float));
+            pipe_.InitBuffer(calcTmp1, fullBlockLen * sizeof(float));
+            pipe_.InitBuffer(calcTmp2, fullBlockLen * sizeof(float));
+            pipe_.InitBuffer(calcTmp3, fullBlockLen * sizeof(float));
         } else {
-            pipe_.InitBuffer(calcTmp1, fullInputBlockLen * sizeof(DTYPE));
-            pipe_.InitBuffer(calcTmp2, fullInputBlockLen * sizeof(DTYPE));
-            pipe_.InitBuffer(calcTmp3, fullInputBlockLen * sizeof(DTYPE));
+            pipe_.InitBuffer(calcTmp1, fullBlockLen * sizeof(DTYPE));
+            pipe_.InitBuffer(calcTmp2, fullBlockLen * sizeof(DTYPE));
+            pipe_.InitBuffer(calcTmp3, fullBlockLen * sizeof(DTYPE));
         }
     }
 
-    pipe_.InitBuffer(calcTmp4, fullInputBlockLen * sizeof(DTYPE));
-    pipe_.InitBuffer(calcTmp5, fullInputBlockLen * sizeof(DTYPE));
+    pipe_.InitBuffer(calcTmp4, fullBlockLen * sizeof(DTYPE));
+    pipe_.InitBuffer(calcTmp5, fullBlockLen * sizeof(DTYPE));
     pipe_.InitBuffer(calcTmp6, reduce1BlockLen * sizeof(DTYPE));
     pipe_.InitBuffer(calcTmp7, reduce2BlockLen * sizeof(DTYPE));
     pipe_.InitBuffer(calcTmp8, outBlockLen * sizeof(DTYPE));
@@ -76,7 +79,6 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMAL
     pipe_.InitBuffer(calcTmp10, outBlockLen * sizeof(DTYPE));
     pipe_.InitBuffer(calcTmp11, 4 * sizeof(uint64_t));
 
-    pipe_.InitBuffer(calcTmpOut, reduce1BlockOutLen * sizeof(T));
 
     this->tilingData = tilingData;
     AscendC::SyncAll();
@@ -114,7 +116,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMAL
         block.snA = AscendC::Std::min(N_a, A+sn_a)-A;
 
         ClearAccumulatedSum(block);
-        for (uint64_t j = 0, R=workBegin*sn_r; j < workLen; j++, R+=sn_r) {
+        for (uint64_t j = 0, R=workBegin*sn_r; j < workLen && R<N_r; j++, R+=sn_r) {
             block.R = R;
             block.snR = AscendC::Std::min(N_r, R+sn_r)-R;
 
@@ -148,7 +150,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMAL
     const uint64_t workLen = tilingData->smallTileLen + 
         (AscendC::GetBlockIdx() < tilingData->bigCores ? 1 : 0);
 
-    for (uint64_t i=0, A=workBegin*sn_a; i < workLen; i++, A+=sn_a) {
+    for (uint64_t i=0, A=workBegin*sn_a; i < workLen && A<N_a; i++, A+=sn_a) {
         block.A = A;
         block.snA = AscendC::Std::min(N_a, A+sn_a)-A;
         

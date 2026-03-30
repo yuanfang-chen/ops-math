@@ -56,14 +56,13 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMAL
 
         }
     }
-    PRINTF("======COPY RESULT======\n");
-    PRINTF("x[R=%d, A=%d] == \n", block.R, block.A);
-    DumpTensor(xLocal, __LINE__+2110000, tilingData->sf_AlignedToBlockSizeT*block.snR*block.snA);
-    PRINTF("count[R=%d, A=%d] == \n", block.R, block.A);
-    DumpTensor(countLocal, __LINE__+2110000, tilingData->sf_AlignedToBlockSizeT*block.snR*block.snA);
-    PRINTF("count_sum[R=%d, A=%d] == \n", block.R, block.A);
-    DumpTensor(countSumLocal, __LINE__+2110000, tilingData->sf_AlignedToBlockSizeT*block.snR*block.snA);
-    SyncAll();
+    // PRINTF("======COPY RESULT======\n");
+    // PRINTF("x[R=%d, A=%d] == \n", block.R, block.A);
+    // DumpTensor(xLocal, __LINE__+2110000, tilingData->sf_AlignedToBlockSizeT*block.snR*block.snA);
+    // PRINTF("count[R=%d, A=%d] == \n", block.R, block.A);
+    // DumpTensor(countLocal, __LINE__+2110000, tilingData->sf_AlignedToBlockSizeT*block.snR*block.snA);
+    // PRINTF("count_sum[R=%d, A=%d] == \n", block.R, block.A);
+    // DumpTensor(countSumLocal, __LINE__+2110000, tilingData->sf_AlignedToBlockSizeT*block.snR*block.snA);
 
     inputQueueX_.EnQue(xLocal);
     inputQueueCount_.EnQue(countLocal);
@@ -75,9 +74,9 @@ template <typename T, typename DTYPE, int METHOD, int SMALL_BLOCK_WIDTH, int SMA
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMALL_REDUCE_METHOD>::CopyOut(const WorkBlock &block)
 {
     LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
-    PRINTF("======OUTPUT RESULT======\n");
-    PRINTF("mean[R=%d, A=%d] == \n", block.R, block.A);
-    DumpTensor(accumulatedResult, __LINE__+2110000, tilingData->sfa_AlignedToBlockSize*block.snA);
+    // PRINTF("======OUTPUT RESULT======\n");
+    // PRINTF("mean[R=%d, A=%d] == \n", block.R, block.A);
+    // DumpTensor(accumulatedResult, __LINE__+2110000, tilingData->sfa_AlignedToBlockSize*block.snA);
 
     AscendC::LocalTensor<T> outputLocal = calcTmpOut.Get<T>();
     // 搬到outputLocal上
@@ -228,8 +227,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMAL
             }
         }
     }
-    PRINTF("meanCast[R=%d, A=%d] == \n", block.R, block.A);
-    DumpTensor(outputLocal, __LINE__+2110000, tilingData->sfa_AlignedToBlockSizeT*block.snA);
+    // PRINTF("meanCast[R=%d, A=%d] == \n", block.R, block.A);
+    // DumpTensor(outputLocal, __LINE__+2110000, tilingData->sfa_AlignedToBlockSizeT*block.snA);
 
     // 同步
     
