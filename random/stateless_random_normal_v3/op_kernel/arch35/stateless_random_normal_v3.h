@@ -27,6 +27,7 @@ using namespace RandomKernelBase;
 constexpr uint16_t BUFFER_NUM = 2;
 constexpr uint16_t DOUBLE_UNIFORM_RESULT = 2;
 constexpr uint16_t RESULT_ELEMENT_CNT = 4;
+static constexpr uint16_t BLOCK_SIZE = Ops::Base::GetUbBlockSize();
 
 template <typename T>
 class StatelessRandomNormalV3 : public RandomKernelBaseOp {
@@ -108,7 +109,7 @@ __aicore__ inline void StatelessRandomNormalV3<T>::Init(
     stdevGm_.SetGlobalBuffer((__gm__ float*)stdev);
 
     uint32_t bufSize = Ops::Base::CeilAlign(
-        ubTilingSize_ * static_cast<uint32_t>(sizeof(float)), static_cast<uint32_t>(Ops::Base::GetUbBlockSize()));
+        ubTilingSize_ * static_cast<uint32_t>(sizeof(float)), static_cast<uint32_t>(BLOCK_SIZE));
     pipe_->InitBuffer(philoxQueBuf_, bufSize);
     pipe_->InitBuffer(philoxQueBufY_, bufSize);
     pipe_->InitBuffer(uniformResult_, bufSize);
