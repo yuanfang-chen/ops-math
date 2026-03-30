@@ -16,25 +16,21 @@
 #include "op_host/util/math_util.h"
 
 namespace optiling {
+constexpr int16_t INVALID_ALIGN_AXIS = -1;
 
 namespace {
 struct CutInfo {                  // 切分信息
     const size_t* axisPerm;       // 轴的排列
-    const bool* needAlign;        // 轴是否需要对齐
+    const int16_t alignAxis;      // 需要对齐的轴
     std::set<size_t> axisSet{};   // 轴集合
     size_t cutAxis{0};            // 切分轴
     uint32_t cutFactor{1};        // 切分轴维度数量
     uint32_t innerProd{1};        // 内轴积
     uint32_t alignedInnerProd{1}; // 对齐的内轴积
     uint32_t outterProd{1};       // 外轴积
-    bool hasAligned{false};       // 是否已经对齐过
 
-    CutInfo(const size_t* perm, const bool* align, uint32_t initInnerProd)
-        : axisPerm(perm), needAlign(align), innerProd(initInnerProd), alignedInnerProd(initInnerProd)
-    {
-        // 空指针，不需要对齐
-        hasAligned = needAlign == nullptr;
-    };
+    CutInfo(const size_t* perm, const int16_t align, uint32_t initInnerProd)
+        : axisPerm(perm), alignAxis(align), innerProd(initInnerProd), alignedInnerProd(initInnerProd) {};
     ~CutInfo() {};
 
     inline size_t Idx2Axis(int16_t idx) const
@@ -44,7 +40,7 @@ struct CutInfo {                  // 切分信息
 
     inline bool IsNeedAlign(int16_t idx) const
     {
-        return needAlign != nullptr && needAlign[idx];
+        return alignAxis == idx;
     }
 };
 } // namespace
@@ -58,7 +54,7 @@ private:
     const uint32_t ubBlockElements_; // UB block 对应元素个数
     const uint64_t* axisSizeList_;   // 每根轴大小
     const size_t* outAxisPerm_;      // 输出轴的排列
-    const bool* needAlign_;          // 每根输入轴是否需要对齐
+    const int16_t needAlignAxis_;    // 需要对齐的轴的序号
     const size_t rank_;              // 轴的数量
     uint32_t maxBufElements_;        // 单侧最大缓存元素个数
 
@@ -84,16 +80,16 @@ public:
           ubBlockElements_(ubBlockElements),
           axisSizeList_(axisSizeList),
           outAxisPerm_(outAxisPerm),
-          needAlign_(nullptr),
+          needAlignAxis_(INVALID_ALIGN_AXIS),
           rank_(rank) {};
     DualSideTiling(
         gert::TilingContext* context, const uint32_t ubBlockElements, const uint64_t* axisSizeList,
-        const size_t* outAxisPerm, const bool* needAlign, const size_t rank)
+        const size_t* outAxisPerm, const int16_t needAlign, const size_t rank)
         : context_(context),
           ubBlockElements_(ubBlockElements),
           axisSizeList_(axisSizeList),
           outAxisPerm_(outAxisPerm),
-          needAlign_(needAlign),
+          needAlignAxis_(needAlign),
           rank_(rank) {};
     ~DualSideTiling() {};
 
@@ -166,12 +162,15 @@ void DualSideTiling::Init()
 
 bool DualSideTiling::TryFullLoad()
 {
-    uint64_t allElements = 1;
+    uint64_t needSize = 1;
     for (size_t i = 0; i < rank_; ++i) {
-        allElements *= axisSizeList_[i];
+        needSize *= axisSizeList_[i];
+        if (i == needAlignAxis_) {
+            needSize = CeilAlignBlockElement(needSize);
+        }
     }
     // 能全载
-    if (allElements > maxBufElements_) {
+    if (needSize > maxBufElements_) {
         return false;
     }
     inAxis = 0;
@@ -200,7 +199,7 @@ inline void DualSideTiling::AddCommonAxis(size_t axis)
 inline uint64_t DualSideTiling::ComputeAlignedInnerProdAfterAddAxis(CutInfo& currInfo, size_t axis) const
 {
     uint64_t tmpInner = currInfo.alignedInnerProd * axisSizeList_[axis];
-    if ((!currInfo.hasAligned) && currInfo.IsNeedAlign(axis)) {
+    if (currInfo.IsNeedAlign(axis)) {
         tmpInner = CeilAlignBlockElement(tmpInner);
     }
     return tmpInner;
@@ -285,8 +284,8 @@ void DualSideTiling::CutAxis()
     int16_t xIdx = startIdx_;
     int16_t yIdx = startIdx_;
     // 初始内积为公共内积
-    CutInfo inputInfo{nullptr, needAlign_, commAxisProd_};    // 输入切分信息
-    CutInfo outputInfo{outAxisPerm_, nullptr, commAxisProd_}; // 输出切分信息
+    CutInfo inputInfo{nullptr, needAlignAxis_, commAxisProd_};           // 输入切分信息
+    CutInfo outputInfo{outAxisPerm_, INVALID_ALIGN_AXIS, commAxisProd_}; // 输出切分信息
 
     while (true) {
         isCommAxisUpdated_ = false;

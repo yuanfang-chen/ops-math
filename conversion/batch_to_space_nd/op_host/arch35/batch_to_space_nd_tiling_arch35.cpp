@@ -48,6 +48,8 @@ static constexpr uint32_t SMALL_C_BUFFER_FACTOR = 2;
 static constexpr uint32_t SMALL_C_MAX_BUFFER_SIZE = 64 * 1024U;
 // 每块预留大小
 static constexpr uint32_t SMALL_C_RESERVE_BUFFER_SIZE = 256U;
+// 被压缩的轴数量
+static constexpr uint16_t SMALL_C_AXIS_COMPACT_CNT = 1U;
 
 // SIMT 常量
 static constexpr size_t MIN_RANK_FOR_SIMT = 6;
@@ -120,7 +122,7 @@ private:
     // SmallC
     void SmallCSetInput(B2SNDSmallCTilingData* tilingData);
     std::array<size_t, MAX_EXPAND_RANK> SmallCComputeOutputAxisPerm();
-    std::array<bool, MAX_EXPAND_RANK> SmallCComputeInputNeedAlign(uint64_t oriInShape[], uint64_t croppedInShape[]);
+    int16_t SmallCComputeInputNeedAlign(uint64_t oriInShape[], uint64_t croppedInShape[]);
     // SIMT
 
     // 公共方法
@@ -644,15 +646,17 @@ std::array<size_t, MAX_EXPAND_RANK> BatchToSpaceNDTiling::SmallCComputeOutputAxi
     return yAxisPerm;
 }
 
-std::array<bool, MAX_EXPAND_RANK> BatchToSpaceNDTiling::SmallCComputeInputNeedAlign(
-    uint64_t oriInShape[], uint64_t croppedInShape[])
+int16_t BatchToSpaceNDTiling::SmallCComputeInputNeedAlign(uint64_t oriInShape[], uint64_t croppedInShape[])
 {
-    std::array<bool, MAX_EXPAND_RANK> needAlign{};
+    // 从倒数第N个满足条件（有预裁剪）的轴开始需要对齐
+    int16_t restCompactCnt = SMALL_C_AXIS_COMPACT_CNT;
     size_t rank = blockShapeDimNum_ + mergedInput_.rank;
     for (size_t i = 0; i < rank; ++i) {
-        needAlign[i] = (oriInShape[i] != croppedInShape[i]);
+        if (oriInShape[i] != croppedInShape[i] && (restCompactCnt--) == 0) {
+            return i;
+        }
     }
-    return needAlign;
+    return INVALID_ALIGN_AXIS;
 }
 
 ge::graphStatus BatchToSpaceNDTiling::Tiling4SmallC()
@@ -669,7 +673,7 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4SmallC()
     // 轴排列
     auto yAxisPerm = SmallCComputeOutputAxisPerm();
     // 是否对齐
-    auto needAlign = SmallCComputeInputNeedAlign(tilingData->oriInShape, tilingData->croppedInShape);
+    int16_t xNeedAlignAxis = SmallCComputeInputNeedAlign(tilingData->oriInShape, tilingData->croppedInShape);
 
     // 可用UB大小
     uint32_t validBufSize = ubSize_ / SMALL_C_BUFFER_NUM;
@@ -678,7 +682,7 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4SmallC()
 
     // 输入输出双切分
     auto tiling = DualSideTiling(
-        context_, ubBlockElements_, tilingData->croppedInShape, yAxisPerm.data(), needAlign.data(),
+        context_, ubBlockElements_, tilingData->croppedInShape, yAxisPerm.data(), xNeedAlignAxis,
         blockShapeDimNum_ + mergedInput_.rank);
     tiling.DoTiling(inputElements);
     tilingData->inUbAxis = tiling.inAxis;
