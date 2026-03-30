@@ -331,6 +331,8 @@ static double CalcCacheScore(int64_t F, int64_t e, size_t elementSize)
 
 /**
  * @brief 搜索最优小块划分
+ * 保证最终DTYPE大小在256-512字节之间
+ * @note T大小可能不足256字节，可能未对齐sfAligned
  * @param elementSize 元素大小
  * @param dimInfo 合并后的维度信息
  * @return 最优小块信息

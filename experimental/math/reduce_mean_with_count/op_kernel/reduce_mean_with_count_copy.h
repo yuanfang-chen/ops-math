@@ -31,12 +31,10 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
 
 
     PhysicalAddressBlock inputAddressBlock;
-    int64_t local_offset;
 
     for (uint64_t r = 0; r < block.snR; r++) {
         for (uint64_t a = 0; a < block.snA; a++) {
             inputAddressBlock = ToPhysicalAddressBlockInput(ARPos{block.A+a, block.R+r}, tilingData);
-            local_offset =  (r * block.snA + a) * tilingData->sf_AlignedToBlockSizeT;
 
             DataCopyExtParams dataCopyExtParams{1, static_cast<uint32_t>(inputAddressBlock.len*sizeof(T)), 0, 0, 0};
             uint8_t unaligned = tilingData->sf_AlignedToBlockSize-inputAddressBlock.len;
@@ -46,6 +44,9 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
                 0,                                   // left
                 static_cast<uint8_t>(right_padding), // right
                 static_cast<T>(0)};
+
+            // T按sf_AlignedToBlockSizeT对齐
+            int64_t local_offset =  (r * block.snA + a) * tilingData->sf_AlignedToBlockSizeT;
 
             AscendC::DataCopyPad(xLocal[local_offset], xGm[inputAddressBlock.begin], dataCopyExtParams, dataCopyPadExtParams);
             AscendC::DataCopyPad(countLocal[local_offset], countGm[inputAddressBlock.begin], dataCopyExtParams, dataCopyPadExtParams);

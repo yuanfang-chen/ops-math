@@ -39,18 +39,22 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
 
     // 计算结果 x*count/sum
     if constexpr (!std::is_same<T,DTYPE>::value) {
+        // 类型不同，需要转换
         AscendC::LocalTensor<DTYPE> x_count = calcTmp4.Get<DTYPE>();
         AscendC::LocalTensor<DTYPE> x_count_sum = calcTmp5.Get<DTYPE>();
 
         if constexpr (std::is_same<T, bfloat16_t>::value && std::is_same<DTYPE, half>::value) {
-            // bfloat 特殊处理
+            // bfloat转float特殊处理
             AscendC::LocalTensor<float> castTmp1Local = calcTmp1.Get<float>();
             AscendC::LocalTensor<float> castTmp2Local = calcTmp2.Get<float>();
             AscendC::LocalTensor<float> castTmp3Local = calcTmp3.Get<float>();
+
+            // 复用input内存
             AscendC::LocalTensor<half> xHalfLocal = xLocal.template ReinterpretCast<half>();
             AscendC::LocalTensor<half> countHalfLocal = countLocal.template ReinterpretCast<half>();
             AscendC::LocalTensor<half> countSumHalfLocal = countSumLocal.template ReinterpretCast<half>();
             
+            // TODO 想个办法换种写法
             AscendC::Cast<float, bfloat16_t>(castTmp1Local, xLocal, RoundMode::CAST_NONE, coreUBLen);
             AscendC::Cast<float, bfloat16_t>(castTmp2Local, countLocal, RoundMode::CAST_NONE, coreUBLen);
             AscendC::Cast<float, bfloat16_t>(castTmp3Local, countSumLocal, RoundMode::CAST_NONE, coreUBLen);
@@ -66,25 +70,36 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
             AscendC::LocalTensor<DTYPE> castTmp2Local = calcTmp2.Get<DTYPE>();
             AscendC::LocalTensor<DTYPE> castTmp3Local = calcTmp3.Get<DTYPE>();
             
-        for (uint64_t r = 0; r < block.snR; r++) {
-            for (uint64_t a = 0; a < block.snA; a++) {
-                int64_t local_offset =  (r * block.snA + a) * tilingData->sf_AlignedToBlockSize;
-                int64_t local_offsetT =  (r * block.snA + a) * tilingData->sf_AlignedToBlockSizeT;
-                if constexpr (std::is_same<T, half>::value && std::is_same<DTYPE, float>::value) {
-                    // block.snR * block.snA
-                    AscendC::Cast<DTYPE, T>(castTmp1Local[local_offset], xLocal[local_offsetT], RoundMode::CAST_NONE, tilingData->sf_AlignedToBlockSize);
-                    AscendC::Cast<DTYPE, T>(castTmp2Local[local_offset], countLocal[local_offsetT], RoundMode::CAST_NONE, tilingData->sf_AlignedToBlockSize);
-                    AscendC::Cast<DTYPE, T>(castTmp3Local[local_offset], countSumLocal[local_offsetT], RoundMode::CAST_NONE, tilingData->sf_AlignedToBlockSize);
-                } else {
-                    AscendC::Cast<DTYPE, T>(castTmp1Local[local_offset], xLocal[local_offsetT], RoundMode::CAST_RINT, tilingData->sf_AlignedToBlockSize);
-                    AscendC::Cast<DTYPE, T>(castTmp2Local[local_offset], countLocal[local_offsetT], RoundMode::CAST_RINT, tilingData->sf_AlignedToBlockSize);
-                    AscendC::Cast<DTYPE, T>(castTmp3Local[local_offset], countSumLocal[local_offsetT], RoundMode::CAST_RINT, tilingData->sf_AlignedToBlockSize);
+            for (uint64_t r = 0; r < block.snR; r++) {
+                for (uint64_t a = 0; a < block.snA; a++) {
+                    // 用于计算对齐
+                    int64_t local_offsetD =  (r * block.snA + a) * tilingData->sf_AlignedToBlockSize;
+                    // 仅用于输入对齐
+                    int64_t local_offsetT =  (r * block.snA + a) * tilingData->sf_AlignedToBlockSizeT;
+                    if constexpr (std::is_same<T, half>::value && std::is_same<DTYPE, float>::value) {
+                        // half转float需要用CAST_NONE
+                        AscendC::Cast<DTYPE, T>(castTmp1Local[local_offsetD], xLocal[local_offsetT], RoundMode::CAST_NONE, tilingData->sf_AlignedToBlockSize);
+                        AscendC::Cast<DTYPE, T>(castTmp2Local[local_offsetD], countLocal[local_offsetT], RoundMode::CAST_NONE, tilingData->sf_AlignedToBlockSize);
+                        AscendC::Cast<DTYPE, T>(castTmp3Local[local_offsetD], countSumLocal[local_offsetT], RoundMode::CAST_NONE, tilingData->sf_AlignedToBlockSize);
+                    } else {
+                        // 其他的用四舍六入五成双取整
+                        AscendC::Cast<DTYPE, T>(castTmp1Local[local_offsetD], xLocal[local_offsetT], RoundMode::CAST_RINT, tilingData->sf_AlignedToBlockSize);
+                        AscendC::Cast<DTYPE, T>(castTmp2Local[local_offsetD], countLocal[local_offsetT], RoundMode::CAST_RINT, tilingData->sf_AlignedToBlockSize);
+                        AscendC::Cast<DTYPE, T>(castTmp3Local[local_offsetD], countSumLocal[local_offsetT], RoundMode::CAST_RINT, tilingData->sf_AlignedToBlockSize);
+                    }
                 }
-
-                AscendC::Mul(x_count[local_offset], castTmp1Local[local_offset], castTmp2Local[local_offsetT], tilingData->sf_AlignedToBlockSize);
-                AscendC::Div(x_count_sum[local_offset], x_count[local_offset], castTmp3Local[local_offsetT], tilingData->sf_AlignedToBlockSize);
             }
-        }
+            PRINTF("======CAST RESULT======\n");
+            PRINTF("x[R=%d, A=%d] == \n", block.R+r, block.A+a);
+            DumpTensor(castTmp1Local, __LINE__+2110000, coreUBLen);
+            PRINTF("count[R=%d, A=%d] == \n", block.R+r, block.A+a);
+            DumpTensor(castTmp2Local, __LINE__+2110000, coreUBLen);
+            PRINTF("count_sum[R=%d, A=%d] == \n", block.R+r, block.A+a);
+            DumpTensor(castTmp3Local, __LINE__+2110000, coreUBLen);
+
+            // 直接用elementwise计算，不管形状
+            AscendC::Mul(x_count[local_offsetD], castTmp1Local[local_offsetD], castTmp2Local[local_offsetD], coreUBLen);
+            AscendC::Div(x_count_sum[local_offsetD], x_count[local_offsetD], castTmp3Local[local_offsetD], coreUBLen);
         }
     } else {
         AscendC::LocalTensor<DTYPE> x_count = calcTmp4.Get<DTYPE>();
