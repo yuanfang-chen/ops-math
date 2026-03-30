@@ -58,7 +58,7 @@ elif [ "$1" = "build" ]; then
         chmod +x build_out/cann-ops-math-custom_linux-aarch64.run \
         && \
         ./build_out/cann-ops-math-custom_linux-aarch64.run
-    else
+    elif [[ "$2" = "debug"]]; then
         . /etc/profile \
         && \
         bash build.sh \
@@ -71,6 +71,21 @@ elif [ "$1" = "build" ]; then
         chmod +x build_out/cann-ops-math-custom_linux-aarch64.run \
         && \
         ./build_out/cann-ops-math-custom_linux-aarch64.run
+    elif [[ "$2" = "mssanitizer" || "$2" = "sanitizer"]]; then
+        . /etc/profile \
+        && \
+        bash build.sh \
+            --pkg \
+            --soc=ascend910b \
+            --vendor_name=custom \
+            --ops=reduce_mean_with_count --experimental \
+            --mssanitizer \
+        && \
+        chmod +x build_out/cann-ops-math-custom_linux-aarch64.run \
+        && \
+        ./build_out/cann-ops-math-custom_linux-aarch64.run
+    else
+        echo 'debug | mssanitizer | sanitizer'
     fi
     exit
 elif [ $# -lt 2 ]; then
