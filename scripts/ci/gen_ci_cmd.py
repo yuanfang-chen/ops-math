@@ -1,0 +1,314 @@
+#!/usr/bin/env python3
+"""
+根据 CI 变更文件生成构建命令
+
+用法:
+    # UT 测试模式（默认）
+    python3 gen_ci_cmd.py -f changes.txt                          # 打印命令
+    python3 gen_ci_cmd.py -f changes.txt --exec                   # 直接执行
+    python3 gen_ci_cmd.py -f changes.txt --experimental=TRUE      # 指定 experimental 算子构建
+
+    # CI 出包模式
+    python3 gen_ci_cmd.py -f changes.txt --pkg=TRUE               # 生成出包命令
+    python3 gen_ci_cmd.py -f changes.txt --pkg=TRUE --experimental=TRUE # 出包 experimental 算子
+"""
+import argparse
+import os
+import re
+import subprocess
+import sys
+
+# ============================================================
+# 配置常量
+# ============================================================
+DEFAULT_SOC = 'ascend910b'
+DEFAULT_EXP_OP = 'acos'
+DEFAULT_NORMAL_OP = 'is_finite'
+DEFAULT_UTS = {'ophost', 'opapi', 'opkernel'} # opgraph 暂不支持，后续放开
+
+# 规则定义：pattern 匹配路径，提取对应信息
+RULES = [
+    # experimental 算子
+    {'pattern': r'experimental/(?:math|conversion|random)/([^/]+)', 'type': 'exp_ops'},
+    # 普通算子
+    {'pattern': r'^(?:math|conversion|random)/([^/]+)', 'type': 'ops'},
+    # SOC：arch35 目录变更需要跑 ascend950
+    {'pattern': r'/arch35/', 'type': 'soc', 'value': 'ascend950'},
+]
+
+
+def parse_changed_files(filepath):
+    """解析变更文件，提取算子、SOC"""
+    exp_ops, normal_ops, socs = set(), set(), set()
+
+    try:
+        with open(filepath) as f:
+            files = [line.strip() for line in f if line.strip()]
+    except FileNotFoundError:
+        return None
+
+    for file_path in files:
+        if file_path.endswith('.md'):
+            continue
+
+        for rule in RULES:
+            m = re.search(rule['pattern'], file_path)
+            if not m:
+                continue
+
+            rule_type = rule['type']
+            if rule_type == 'exp_ops':
+                exp_ops.add(m.group(1))
+            elif rule_type == 'ops':
+                normal_ops.add(m.group(1))
+            elif rule_type == 'soc':
+                socs.add(rule['value'])
+
+    return {'exp_ops': exp_ops, 'normal_ops': normal_ops, 'socs': socs}
+
+
+def get_op_ut_types(op_name, files, is_experimental):
+    """获取单个算子的 UT 类型"""
+    uts = set()
+
+    # 算子可能的路径前缀
+    prefixes = ['math/', 'conversion/', 'random/']
+    if is_experimental:
+        prefixes = ['experimental/math/', 'experimental/conversion/', 'experimental/random/']
+
+    for f in files:
+        # 检查文件是否属于该算子
+        matched = False
+        for prefix in prefixes:
+            if f.startswith(f'{prefix}{op_name}/'):
+                matched = True
+                break
+
+        if matched:
+            # 检测 UT 类型
+            if '/op_host/' in f or '/tests/ut/op_host/' in f:
+                uts.add('ophost')
+            if '/op_api/' in f or '/tests/ut/op_api/' in f:
+                uts.add('opapi')
+            if '/op_kernel/' in f or '/tests/ut/op_kernel/' in f:
+                uts.add('opkernel')
+            # opgraph 暂不支持，后续放开
+            # if '/op_graph/' in f or '/tests/ut/op_graph/' in f:
+            #     uts.add('opgraph')
+
+    return uts
+
+
+def make_command(op, uts, soc, cann_3rd_lib_path=None, is_experimental=False):
+    """生成单个算子的构建命令"""
+    cmd_parts = ['bash build.sh', '-u', '-j16']
+
+    if is_experimental:
+        cmd_parts.append('--experimental')
+
+    cmd_parts.append(f"--ops={op}")
+
+    # 使用检测到的 UT 类型，无则使用默认全部
+    for ut in sorted(uts if uts else DEFAULT_UTS):
+        cmd_parts.append(f"--{ut}")
+
+    cmd_parts.append(f"--soc={soc}")
+
+    if cann_3rd_lib_path:
+        cmd_parts.append(f"--cann_3rd_lib_path={cann_3rd_lib_path}")
+
+    return ' '.join(cmd_parts)
+
+
+def make_merged_command(merged_ops, ut_type, soc, cann_3rd_lib_path=None, is_experimental=False):
+    """生成合并后的构建命令（多个算子合并到一条命令）
+    合并策略：按 (SOC, UT类型) 分组合并算子，减少命令数量
+
+    合并规则：
+    - opapi: 只跑默认 SOC (ascend910b)，所有 opapi 算子合并为一条命令
+    - ophost/opkernel: 按 SOC 分组（有 arch35 变更时跑多个 SOC），同一 SOC 的算子合并
+    """
+    cmd_parts = ['bash build.sh', '-u', '-j16']
+
+    if is_experimental:
+        cmd_parts.append('--experimental')
+
+    cmd_parts.append(f"--ops={merged_ops}")
+    cmd_parts.append(f"--{ut_type}")
+    cmd_parts.append(f"--soc={soc}")
+
+    if cann_3rd_lib_path:
+        cmd_parts.append(f"--cann_3rd_lib_path={cann_3rd_lib_path}")
+
+    return ' '.join(cmd_parts)
+
+
+def build_commands(filepath, experimental=False, cann_3rd_lib_path=None):
+    """构建 UT 命令列表
+
+    Args:
+        filepath: 变更文件路径
+        experimental: 是否为 experimental 算子
+        cann_3rd_lib_path: 第三方库路径
+
+    Note:
+        SOC 由 arch35 自动检测决定，--soc 参数仅用于过滤生成的命令
+    """
+    parsed = parse_changed_files(filepath)
+
+    # 文件不存在，返回默认命令（根据 experimental 参数选择默认算子）
+    if parsed is None:
+        default_op = DEFAULT_EXP_OP if experimental else DEFAULT_NORMAL_OP
+        return [make_command(default_op, DEFAULT_UTS, DEFAULT_SOC, cann_3rd_lib_path, experimental)]
+
+    # 读取所有文件用于按算子提取 UT 类型
+    try:
+        with open(filepath) as f:
+            files = [line.strip() for line in f if line.strip() and not line.strip().startswith('#')]
+    except FileNotFoundError:
+        files = []
+
+    exp_ops = parsed['exp_ops']
+    normal_ops = parsed['normal_ops']
+    detected_socs = parsed['socs']  # arch35 变更检测到的 SOC
+
+    # 根据参数确定跑哪类算子
+    ops = exp_ops if experimental else normal_ops
+    default_op = DEFAULT_EXP_OP if experimental else DEFAULT_NORMAL_OP
+
+    # 无变更，用默认命令
+    if not ops:
+        return [make_command(default_op, DEFAULT_UTS, DEFAULT_SOC, cann_3rd_lib_path, experimental)]
+
+    # SOC 列表：默认 + 检测到的（arch35 -> ascend950）
+    socs_to_run = {DEFAULT_SOC} | detected_socs
+
+    # 分组收集：{(soc, ut_type): set(op_names)}
+    # 将同一 SOC 和 UT 类型的算子合并到一起
+    groups = {}
+
+    for op in ops:
+        uts = get_op_ut_types(op, files, experimental)
+
+        # opapi 不区分 SOC，只跑默认 SOC，合并所有 opapi 算子
+        if 'opapi' in uts:
+            key = (DEFAULT_SOC, 'opapi')
+            groups.setdefault(key, set()).add(op)
+
+        # ophost/opkernel 需要区分 SOC
+        host_kernel_uts = uts - {'opapi'}
+        for ut in host_kernel_uts:
+            for soc in socs_to_run:
+                key = (soc, ut)
+                groups.setdefault(key, set()).add(op)
+
+    # 生成合并后的命令
+    commands = []
+    for (soc, ut_type), op_names in sorted(groups.items()):
+        # 将算子列表合并为逗号分隔的字符串
+        merged_ops = ','.join(sorted(op_names))
+        cmd = make_merged_command(merged_ops, ut_type, soc, cann_3rd_lib_path, experimental)
+        commands.append(cmd)
+
+    return list(dict.fromkeys(commands))  # 去重保序
+
+
+def make_package_command(merged_ops, cann_3rd_lib_path=None, is_experimental=False):
+    """生成出包构建命令
+
+    命令格式：bash build.sh --pkg -j16 --ops=op1,op2
+
+    Args:
+        merged_ops: 合并后的算子列表字符串，如 "op1,op2,op3"
+        cann_3rd_lib_path: 可选的第三方库路径
+        is_experimental: 是否为 experimental 算子
+    """
+    cmd_parts = ['bash build.sh', '--pkg', '-j16']
+
+    if is_experimental:
+        cmd_parts.append('--experimental')
+
+    cmd_parts.append(f"--ops={merged_ops}")
+
+    if cann_3rd_lib_path:
+        cmd_parts.append(f"--cann_3rd_lib_path={cann_3rd_lib_path}")
+
+    return ' '.join(cmd_parts)
+
+
+def build_package_commands(filepath, experimental=False, cann_3rd_lib_path=None):
+    """构建出包命令列表
+
+    出包模式特点：
+    - 不区分 UT 类型和 SOC
+    - 所有算子合并到一条命令
+
+    Args:
+        filepath: 变更文件路径
+        experimental: 是否为 experimental 算子
+        cann_3rd_lib_path: 第三方库路径
+
+    示例：
+        bash build.sh --pkg -j16 --ops=op1,op2,op3
+    """
+    parsed = parse_changed_files(filepath)
+
+    # 文件不存在，返回默认命令（根据 experimental 参数选择默认算子）
+    if parsed is None:
+        default_op = DEFAULT_EXP_OP if experimental else DEFAULT_NORMAL_OP
+        return [make_package_command(default_op, cann_3rd_lib_path, experimental)]
+
+    exp_ops = parsed['exp_ops']
+    normal_ops = parsed['normal_ops']
+
+    # 根据参数确定跑哪类算子
+    ops = exp_ops if experimental else normal_ops
+    default_op = DEFAULT_EXP_OP if experimental else DEFAULT_NORMAL_OP
+
+    # 无变更，用默认命令
+    if not ops:
+        return [make_package_command(default_op, cann_3rd_lib_path, experimental)]
+
+    # 所有算子合并到一条命令
+    merged_ops = ','.join(sorted(ops))
+    cmd = make_package_command(merged_ops, cann_3rd_lib_path, experimental)
+
+    return [cmd]
+
+
+def main():
+    parser = argparse.ArgumentParser(description='根据 CI 变更文件生成构建命令')
+    parser.add_argument('-f', '--file', required=True, help='变更文件列表 必选参数')
+    parser.add_argument('--exec', action='store_true', help='直接执行生成的命令 可选参数')
+    parser.add_argument('--experimental', choices=['TRUE', 'FALSE'], default='FALSE',
+                        help='可选参数 默认FALSE TRUE表示跑experimental目录下的用例 检测不到算子跑默认experimental目录下的acos算子 '
+                             'FALSE表示跑基本算子的用例 检查不到算子跑math目录下的is_finite 是否指定 experimental 算子构建 (TRUE/FALSE)')
+    parser.add_argument('--pkg', choices=['TRUE', 'FALSE'], default='FALSE',
+                        help='是否生成出包命令 (TRUE/FALSE) 可选参数 默认是FALSE TRUE表示对涉及变更的算子打自定义算子包 '
+                             'FALSE 不打包 只跑UT')
+    parser.add_argument('--cann_3rd_lib_path', help='可选参数 CANN third party lib path')
+    args = parser.parse_args()
+
+    # 根据模式选择不同的命令生成函数
+    if args.pkg == 'TRUE':
+        commands = build_package_commands(args.file, args.experimental == 'TRUE', args.cann_3rd_lib_path)
+    else:
+        commands = build_commands(args.file, args.experimental == 'TRUE', args.cann_3rd_lib_path)
+
+    # 打印生成的命令
+    print(f"生成 {len(commands)} 条命令:")
+    for cmd in commands:
+        print(f"  {cmd}")
+    print()
+
+    if args.exec:
+        for cmd in commands:
+            print(f"执行: {cmd}")
+            result = subprocess.run(cmd, shell=True)
+            if result.returncode != 0:
+                print(f"命令失败: {cmd} (返回码: {result.returncode})")
+                sys.exit(result.returncode)
+
+
+if __name__ == '__main__':
+    main()
