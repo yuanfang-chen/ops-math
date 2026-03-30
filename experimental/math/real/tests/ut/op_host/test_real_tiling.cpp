@@ -39,7 +39,7 @@ TEST_F(RealTiling, test_real_complex32) {
         &compileInfo);
     uint64_t expectTilingKey = 1; // COMPLEX32_MODE
     // Note: Platform info (64 cores) overrides compileInfo.totalCoreNum (8)
-    string expectTilingData = "64 261888 256 2 21760 128 1 128 128 128 1 128 128 1 ";
+    string expectTilingData = "64 261888 256 2 32640 128 1 128 128 128 1 128 128 1 ";
     std::vector<size_t> expectWorkspaces = {16777216}; // RESERVED_WORKSPACE = 16MB
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -57,7 +57,7 @@ TEST_F(RealTiling, test_real_complex64) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 2; // COMPLEX64_MODE
-    string expectTilingData = "64 261888 256 2 10880 128 1 128 128 128 1 128 128 2 ";
+    string expectTilingData = "64 261888 256 2 16256 128 1 128 128 128 1 128 128 2 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -111,7 +111,7 @@ TEST_F(RealTiling, test_real_complex64_large) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 2; // COMPLEX64_MODE
-    string expectTilingData = "64 261888 16384 64 10880 256 1 256 256 256 1 256 256 2 ";
+    string expectTilingData = "64 261888 16384 64 16256 256 1 256 256 256 1 256 256 2 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -129,7 +129,7 @@ TEST_F(RealTiling, test_real_complex32_small) {
         },
         &compileInfo);
     uint64_t expectTilingKey = 1; // COMPLEX32_MODE
-    string expectTilingData = "64 261888 16 1 21760 16 1 16 16 16 1 16 16 1 ";
+    string expectTilingData = "64 261888 16 1 32640 16 1 16 16 16 1 16 16 1 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
