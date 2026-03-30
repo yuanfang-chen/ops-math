@@ -950,7 +950,9 @@ checkopts() {
   set_create_libs
   set_ut_mode
   check_group_compile_config
-  run_ci_mode
+  if [[ "$CI_MODE" == "TRUE" ]]; then
+    run_ci_mode
+  fi
 }
 
 run_ci_mode() {
