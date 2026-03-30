@@ -222,7 +222,7 @@ public:
             if ((copyInAxis & (1 << i)) != 0 || i == 0){
                 if (tempIndex == COPYPARAM_IDX){
                     copyInParams.blockLen = tempFactor * sizeof(T);
-                    copyInParams.dstStride = (i == 0) ? 0 : (ubInStride_[i - 1] - tempFactor) / BLK_ELEMS;
+                    copyInParams.dstStride = 0;
                     copyInParams.srcStride = (i == 0) ? 0 : (srcStride_[i - 1] - tempFactor) * sizeof(T);
                 } else if (tempIndex == LOOP1PARAM_IDX){
                     if (tiledInShape_[i] > 1 || i == 0 || tempFactor > 1){
@@ -268,7 +268,7 @@ public:
         for (uint64_t a = 0; a < outerLoop2; a++){
             for (uint64_t b = 0; b < outerLoop1; b++){
                 SetLoopModePara(loopParams, DataCopyMVType::OUT_TO_UB);
-                DataCopyPad(src[a * outDstStride2 + b * outDstStride1],
+                DataCopyPad<T, PaddingMode::Compact>(src[a * outDstStride2 + b * outDstStride1],
                  inputGM_[gmStart + a * outSrcStride2 + b * outSrcStride1], copyInParams, padParams_);
                 ResetLoopModePara(DataCopyMVType::OUT_TO_UB);
             }
@@ -808,6 +808,7 @@ public:
     __aicore__ inline void CalUbStride() {
         uint64_t curInStride = 1;
         uint64_t curOutStride = 1;
+        uint64_t blockLen = 0;
         for (int8_t i = SHAPE_DIM_NUM - 1; i >= 0; i--) {
             ubInStride_[i] = curInStride;
             ubOutStride_[i] = curOutStride;
@@ -816,7 +817,10 @@ public:
             curInStride = curInStride * tiledInShape_[i];
             if (tiledInShape_[i] != td_->oriInShape[i]){
                 copyInAxis |= (1 << i);
-                curInStride = Ops::Base::CeilAlign(curInStride, static_cast<uint64_t>(BLK_ELEMS));
+                if (blockLen > 0 && (tiledInShape_[i] > 1 || curInStride > blockLen)) {
+                    curInStride = Ops::Base::CeilAlign(curInStride, static_cast<uint64_t>(BLK_ELEMS));
+                }
+                blockLen = curInStride;
             }
             curOutStride = curOutStride * tiledInShape_[outI];
             //W/H/D轴需处理crop
