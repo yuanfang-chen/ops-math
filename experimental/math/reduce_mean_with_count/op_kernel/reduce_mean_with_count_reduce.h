@@ -76,8 +76,12 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMAL
                     int64_t local_offsetD =  (r * block.snA + a) * tilingData->sf_AlignedToBlockSize;
                     // 仅用于输入对齐
                     int64_t local_offsetT =  (r * block.snA + a) * tilingData->sf_AlignedToBlockSizeT;
-                    if constexpr (std::is_same<T, half>::value && std::is_same<DTYPE, float>::value) {
-                        // half转float需要用CAST_NONE
+                    if constexpr (
+                        (std::is_same<T, half>::value || std::is_same<T, bfloat16_t>::value)
+                        && std::is_same<DTYPE, float>::value
+                    ) 
+                    {
+                        // half或bfloat16_t转float需要用CAST_NONE
                         AscendC::Cast<DTYPE, T>(castTmp1Local[local_offsetD], xLocal[local_offsetT], RoundMode::CAST_NONE, tilingData->sf_AlignedToBlockSize);
                         AscendC::Cast<DTYPE, T>(castTmp2Local[local_offsetD], countLocal[local_offsetT], RoundMode::CAST_NONE, tilingData->sf_AlignedToBlockSize);
                         AscendC::Cast<DTYPE, T>(castTmp3Local[local_offsetD], countSumLocal[local_offsetT], RoundMode::CAST_NONE, tilingData->sf_AlignedToBlockSize);
