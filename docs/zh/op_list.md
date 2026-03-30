@@ -1817,6 +1817,16 @@
   </tr>
   <tr>
     <td>conversion</td>
+    <td><a href="../../conversion/batch_to_space_nd/README.md">batch_to_space_nd</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>将批次维度的数据重新排列到空间维度，并裁剪空间维度。</td>
+  </tr>
+  <tr>
+    <td>conversion</td>
     <td><a href="../../conversion/concat/README.md">concat</a></td>
     <td>√</td>
     <td>√</td>
@@ -1948,12 +1958,12 @@
   <tr>
     <td>conversion</td>
     <td><a href="../../conversion/pad_v3_grad/README.md">pad_v3_grad</a></td>
+    <td>√</td>
+    <td>√</td>
     <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>pad_v3之后的输入的反向传播。</td>
   </tr>
   <tr>
     <td>conversion</td>
