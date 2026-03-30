@@ -69,7 +69,7 @@ def parse_changed_files(filepath):
 
 def make_command(ops, socs, uts, is_experimental=False):
     """生成构建命令"""
-    cmd_parts = ['bash build.sh', '-u']
+    cmd_parts = ['bash build.sh', '-u', '-j16']
 
     if is_experimental:
         cmd_parts.append('--experimental')
