@@ -278,7 +278,7 @@ ge::graphStatus RealMemBaseTilingClass::DoOpTiling()
 
     // Calculate tiling parameters
     OP_CHECK_IF(
-        CalcRealTilingParam(context_, tilingParam_, inputDtype, outputDtype) != ge::GRAPH_SUCCESS,
+        CalcRealTilingParam(tilingParam_, inputDtype, outputDtype) != ge::GRAPH_SUCCESS,
         OP_LOGE(context_->GetNodeName(), "CalcRealTilingParam fail."), return ge::GRAPH_FAILED);
 
     // Set tiling key
