@@ -101,8 +101,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
         };
         for(; i+255 < block.snA; i+=255) {
             AscendC::Cast(
-                outputLocal,
-                accumulatedResult,
+                outputLocal[i*tilingData->sfa_AlignedToBlockSizeT],
+                accumulatedResult[i*tilingData->sfa_AlignedToBlockSize],
                 RoundMode::CAST_RINT,
                 tilingData->sfa_AlignedToBlockSize,
                 block.snA,
@@ -111,8 +111,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
         }
         if(i<block.snA) {
             AscendC::Cast(
-                outputLocal,
-                accumulatedResult,
+                outputLocal[i*tilingData->sfa_AlignedToBlockSizeT],
+                accumulatedResult[i*tilingData->sfa_AlignedToBlockSize],
                 RoundMode::CAST_RINT,
                 tilingData->sfa_AlignedToBlockSize,
                 block.snA-i,
@@ -146,7 +146,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
         }
         
         AscendC::SetAtomicAdd<T>();
-        AscendC::DataCopy(yGM[out.begin], outputLocal[local_begin], tilingData->sfa_AlignedToBlockSize);
+        AscendC::DataCopy(yGM[out.begin], outputLocal[local_begin], tilingData->sfa_AlignedToBlockSizeT);
         AscendC::SetAtomicNone();
         
         local_begin += tilingData->sfa_AlignedToBlockSizeT;
