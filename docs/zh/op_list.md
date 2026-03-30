@@ -1,6 +1,7 @@
 # 算子列表
 
 > 说明：
+>
 > - **算子目录**：目录名为算子名小写下划线形式，每个目录承载该算子所有交付件，包括代码实现、examples、文档等，目录介绍参见[项目目录](./install/dir_structure.md)。
 > - **算子执行硬件单元**：大部分算子运行在AI Core，少部分算子运行在AI CPU。默认情况下，项目中提到的算子一般指AI Core算子。关于AI Core和AI CPU详细介绍参见[《Ascend C算子开发》](https://hiascend.com/document/redirect/CannCommunityOpdevAscendC)中“概念原理和术语 > 硬件架构与数据处理原理”。
 > - **算子接口列表**：为方便调用算子，CANN提供一套C API执行算子，一般以aclnn为前缀，全量接口参见[aclnn列表](op_api_list.md)。
@@ -1806,6 +1807,16 @@
   </tr>
   <tr>
     <td>conversion</td>
+    <td><a href="../../conversion/batch_to_space_nd/README.md">batch_to_space_nd</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>将批次维度的数据重新排列到空间维度，并裁剪空间维度。</td>
+  </tr>
+  <tr>
+    <td>conversion</td>
     <td><a href="../../conversion/concat/README.md">concat</a></td>
     <td>√</td>
     <td>√</td>
@@ -1937,12 +1948,12 @@
   <tr>
     <td>conversion</td>
     <td><a href="../../conversion/pad_v3_grad/README.md">pad_v3_grad</a></td>
+    <td>√</td>
+    <td>√</td>
     <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>pad_v3之后的输入的反向传播。</td>
   </tr>
   <tr>
     <td>conversion</td>
