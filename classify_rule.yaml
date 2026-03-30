@@ -373,9 +373,6 @@ VC6@ops-math:
         # stateless_random_normal_v2
         - ops/ops-math/random/stateless_random_normal_v2/op_host/
         - ops/ops-math/random/stateless_random_normal_v2/op_kernel/
-        # stateless_random_normal_v3
-        - ops/ops-math/random/stateless_random_normal_v3/op_host/
-        - ops/ops-math/random/stateless_random_normal_v3/op_kernel/
         # stateless_random_uniform_v2u
         - ops/ops-math/random/stateless_random_uniform_v2/op_host/
         - ops/ops-math/random/stateless_random_uniform_v2/op_kernel/
@@ -418,9 +415,6 @@ VC6@ops-math:
         # stateless_random_normal_v2
         - ops/ops-math/random/stateless_random_normal_v2/examples/
         - ops/ops-math/random/stateless_random_normal_v2/tests/
-        # stateless_random_normal_v3
-        - ops/ops-math/random/stateless_random_normal_v3/examples/
-        - ops/ops-math/random/stateless_random_normal_v3/tests/
         # stateless_random_uniform_v2u
         - ops/ops-math/random/stateless_random_uniform_v2/tests/
         # tril
@@ -691,10 +685,6 @@ conversion@ops-math:
         - ops/ops-math/random/stateless_random_normal_v2/op_api/
         - ops/ops-math/random/stateless_random_normal_v2/README.md
         - ops/ops-math/random/stateless_random_normal_v2/op_graph/
-        - ops/ops-math/random/stateless_random_normal_v3/docs/
-        - ops/ops-math/random/stateless_random_normal_v3/op_api/
-        - ops/ops-math/random/stateless_random_normal_v3/README.md
-        - ops/ops-math/random/stateless_random_normal_v3/op_graph/
         - ops/ops-math/random/drop_out_v3/docs/
         - ops/ops-math/random/drop_out_v3/op_api/
         - ops/ops-math/random/drop_out_v3/op_graph/
