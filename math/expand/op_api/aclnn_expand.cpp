@@ -157,6 +157,7 @@ static aclnnStatus CheckParams(const aclTensor* self, const aclIntArray* size, c
 aclnnStatus aclnnExpandGetWorkspaceSize(
     const aclTensor* self, const aclIntArray* size, aclTensor* out, uint64_t* workspaceSize, aclOpExecutor** executor)
 {
+    OP_LOGI("aclnnExpandGetWorkspaceSize", "before before empty tensor!");
     OP_CHECK_COMM_INPUT(workspaceSize, executor);
     L2_DFX_PHASE_1(aclnnExpand, DFX_IN(self, size), DFX_OUT(out));
     // 固定写法，创建OpExecutor
@@ -167,13 +168,19 @@ aclnnStatus aclnnExpandGetWorkspaceSize(
     auto ret = CheckParams(self, size, out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
+    OP_LOGI("aclnnExpandGetWorkspaceSize", "before empty tensor!");
+
     // 空tensor处理
-    if (self->IsEmpty()) {
+    if (self->IsEmpty() || out->IsEmpty()) {
+        OP_LOGI("aclnnExpandGetWorkspaceSize", "empty tensor!");
         // 根据实际支持情况补充
         *workspaceSize = 0;
         uniqueExecutor.ReleaseTo(executor);
         return ACLNN_SUCCESS;
     }
+
+    OP_LOGI("aclnnExpandGetWorkspaceSize", "after empty tensor!");
+
 
     auto selfShape = self->GetViewShape();
     auto selfDimNum = selfShape.GetDimNum();
