@@ -208,6 +208,10 @@ ge::graphStatus StatelessRandpermTiling::GetOutputY()
                 OP_LOGE(opName_, "output y.dtype should be in [int64, int32, int16, int8, float32, float16, "
                                  "bfloat16], but got %s.", Ops::Base::ToString(outDtype).c_str()),
                 return ge::GRAPH_FAILED);
+    // dtype与attr校验
+    OP_CHECK_IF(outDtype != attrOutDtype_,
+                OP_LOGE(opName_, "output y.dtype and [attr]dtype must be same, please check."),
+                return ge::GRAPH_FAILED)
 
     // shape校验
     auto yShape = context_->GetOutputShape(OUTPUT_IDX_Y);
@@ -215,7 +219,7 @@ ge::graphStatus StatelessRandpermTiling::GetOutputY()
     auto yStorageShape = EnsureNotScalar(yShape->GetStorageShape());
     size_t yDimNum = yStorageShape.GetDimNum();
     OP_CHECK_IF(yDimNum != 1,
-                OP_LOGE(opName_, "output y.dim must be 1, but got %zu", yDimNum),
+                OP_LOGE(opName_, "output y.dims must be 1, but got %zu", yDimNum),
                 return ge::GRAPH_FAILED);
 
     // 值校验
