@@ -23,13 +23,13 @@ namespace NsReduceMeanWithCount {
 static constexpr int VECTOR_OP_MASK_LENGTH = 128;
 
 // 归约单个核心中的UB块，结果存放在reducedTempTensor中
-template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceInsideCore(const WorkBlock &block)
+template <typename T, typename DTYPE, int METHOD, int SMALL_REDUCE_METHOD>
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::ReduceInsideCore(const WorkBlock &block)
 {
 }
 
-template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::CalcMeanWithCount(const WorkBlock &block)
+template <typename T, typename DTYPE, int METHOD, int SMALL_REDUCE_METHOD>
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::CalcMeanWithCount(const WorkBlock &block)
 {
     AscendC::LocalTensor<T> xLocal = inputQueueX_.DeQue<T>();
     AscendC::LocalTensor<T> countLocal = inputQueueCount_.DeQue<T>();
@@ -97,29 +97,28 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::CalcMeanWithCount(const Wor
 // 当sf <= VECTOR_OP_MASK_LENGTH时，使用单次WholeReduceSum
 // 否则使用两次WholeReduceSum处理512字节数据块
 // 当sfa>1时，小块存在A维度，直接使用WholeReduceSum精度较差，需要聚集为连续的数字
-template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::SmallReduce(const WorkBlock &block)
+template <typename T, typename DTYPE, int METHOD, int SMALL_REDUCE_METHOD>
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::SmallReduce(const WorkBlock &block)
 {
-    constexpr int32_t kVectorOpDataBlockLen = VECTOR_OP_MASK_LENGTH / sizeof(DTYPE) * 2;
-    
-    const int32_t sfa = tilingData->sfa[0];
-    const int32_t sf_Aligned = tilingData->sf_AlignedToBlockSize;
-    
-    if(sfa==1) {
-        if (sf_Aligned <= kVectorOpDataBlockLen) {
-            ProcessSingleReduce(block);
-        } else {
-            ProcessDoubleReduce(block);
-        }
-    } else {
+    if constexpr(SMALL_REDUCE_METHOD==SMALL_REDUCE_METHOD_1) {
+        ProcessSingleReduce(block);
+    } else if constexpr(SMALL_REDUCE_METHOD==SMALL_REDUCE_METHOD_2) {
+        ProcessDoubleReduce(block);
+    } else if constexpr(SMALL_REDUCE_METHOD==SMALL_REDUCE_METHOD_GATHER) {
         ProcessGatherReduce(block);
     }
+    static_assert(
+        SMALL_REDUCE_METHOD == SMALL_REDUCE_METHOD_1 ||
+        SMALL_REDUCE_METHOD == SMALL_REDUCE_METHOD_2 ||
+        SMALL_REDUCE_METHOD == SMALL_REDUCE_METHOD_GATHER,
+        "Unsupported small reduce method"
+    );
 }
 
 
 // 单次WholeReduceSum处理路径
-template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessSingleReduce(const WorkBlock &block)
+template <typename T, typename DTYPE, int METHOD, int SMALL_REDUCE_METHOD>
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::ProcessSingleReduce(const WorkBlock &block)
 {
     const size_t sf_aligned = tilingData->sf_AlignedToBlockSize;
     const size_t sfa_aligned = tilingData->sfa_AlignedToBlockSize;
@@ -128,6 +127,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessSingleReduce(const W
 
     // sna*snr*sfa_aligned
     AscendC::LocalTensor<DTYPE> x1Local = calcTmp6.Get<DTYPE>();
+    const int32_t len = block.snA*block.snR;
 
     for (int32_t i = 0; i < block.snR; i++) {
         for (int32_t j = 0; j < block.snA; j++) {
@@ -138,27 +138,25 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessSingleReduce(const W
                 ARPos{block.A+j, block.R+i}, tilingData
             );
 
-            AscendC::WholeReduceSum<DTYPE>(
-                x1Local[x1_offset],                        // dst
-                x0Local[x0_offset],                        // src
-                tilingData->sf[0],                         // mask
-                1,                                         // repeatTime
-                1,                                         // dstRepStride
-                1,                                         // srcBlkStride
-                8                                          // srcRepStride
-            );
-        }
+        AscendC::WholeReduceSum<DTYPE>(
+            x1Local[x1_offset],                        // dst
+            x0Local[x0_offset],                        // src
+            tilingData->sf[0],                         // mask
+            1,                                         // repeatTime
+            1,                                         // dstRepStride
+            1,                                         // srcBlkStride
+            8                                          // srcRepStride
+        );
     }
 }
 
 
 // 双次WholeReduceSum处理路径（处理512字节数据块）
-template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(const WorkBlock &block)
+template <typename T, typename DTYPE, int METHOD, int SMALL_REDUCE_METHOD>
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::ProcessDoubleReduce(const WorkBlock &block)
 {
     const size_t sf_aligned = tilingData->sf_AlignedToBlockSize;
     const size_t sfa_aligned = tilingData->sfa_AlignedToBlockSize;
-    const size_t sfr = tilingData->sfr;
 
     // sna*snr*sf_aligned
     AscendC::LocalTensor<DTYPE> x0Local = calcTmp5.Get<DTYPE>();
@@ -201,8 +199,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessDoubleReduce(const W
 
 // 小块大小最大是512B，如果sfa!=1，说明sfr<=512/sizeof(half)=256
 // 小块中的R轴元素最多256B，因此可以先Gather后reduce
-template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessGatherReduce(const WorkBlock &block)
+template <typename T, typename DTYPE, int METHOD, int SMALL_REDUCE_METHOD>
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::ProcessGatherReduce(const WorkBlock &block)
 {
     AscendC::LocalTensor<DTYPE> x0Local = calcTmp5.Get<DTYPE>();
     AscendC::LocalTensor<DTYPE> x1Local = calcTmp6.Get<DTYPE>();
@@ -268,6 +266,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessGatherReduce(const W
             }
         }
 
+        // TODO 放在tiling中计算
         // 左移mask
         for(int i=0; i<4; i++) {
             int64_t k_local = static_cast<int64_t>(AscendC::ScalarGetSFFValue<1>(maskA[i]));
@@ -305,8 +304,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ProcessGatherReduce(const W
 
 
 // 归约掉核内小块间的R
-template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduce(const WorkBlock &block)
+template <typename T, typename DTYPE, int METHOD, int SMALL_REDUCE_METHOD>
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::BigReduce(const WorkBlock &block)
 {
     LocalTensor<DTYPE> x1Local = calcTmp6.Get<DTYPE>();
     LocalTensor<DTYPE> lastError = calcTmp4.Get<DTYPE>();
@@ -333,8 +332,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::BigReduce(const WorkBlock &
 }
 
 // 结果存放在reducedTempTensor中，长度为sn_a * tilingData->innerACntAligned
-template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore(const WorkBlock &block)
+template <typename T, typename DTYPE, int METHOD, int SMALL_REDUCE_METHOD>
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::ReduceBetweenCore(const WorkBlock &block)
 {
     const size_t N_A = tilingData->N_a;
     const size_t blockIdx = AscendC::GetBlockIdx();
@@ -398,9 +397,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE>::ReduceBetweenCore(const Wor
     AscendC::SyncAll();
 }
 
-// Kahan求和
-template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::Accumulate(const WorkBlock &block) {
+template <typename T, typename DTYPE, int METHOD, int SMALL_REDUCE_METHOD>
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::Accumulate(const WorkBlock &block) {
     LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
     LocalTensor<DTYPE> lastError = calcTmp9.Get<DTYPE>();
     LocalTensor<DTYPE> nextSum = calcTmp10.Get<DTYPE>();
@@ -409,14 +407,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::Accumulate(const WorkBlock
 
     const auto length = tilingData->sfa_AlignedToBlockSize * block.snA;
 
-    AscendC::Sub(x, x, lastError, length);
-
-    AscendC::Add(nextSum, accumulatedResult, x, length);
-
-    AscendC::Sub(lastError, nextSum, accumulatedResult, length);
-    AscendC::Sub(lastError, lastError, x, length);
-
-    AscendC::DataCopy(accumulatedResult, nextSum, length);
+    AscendC::Add(accumulatedResult, accumulatedResult, x, length);
 }
 
 } // namespace NsReduceMeanWithCount

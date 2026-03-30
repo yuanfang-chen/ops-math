@@ -31,7 +31,7 @@ constexpr static int BLOCK_SIZE = Ops::Base::GetUbBlockSize();
 constexpr static const int32_t DOUBLE_BUFFER_NUM = 2;
 constexpr static const int32_t SINGLE_BUFFER_NUM = 1;
 
-template <typename T, typename DTYPE=T>
+template <typename T, typename DTYPE, int METHOD, int SMALL_REDUCE_METHOD>
 class ReduceMeanWithCount {
 public:
     __aicore__ inline ReduceMeanWithCount(){};
@@ -84,7 +84,7 @@ private:
     TQue<QuePosition::VECIN, SINGLE_BUFFER_NUM> inputQueueCountSum_;
     TQue<QuePosition::VECIN, SINGLE_BUFFER_NUM> outputQueueY_;
 
-    TBuf<QuePosition::VECCALC> calcTmp1; 
+    TBuf<QuePosition::VECCALC> calcTmp1;
     TBuf<QuePosition::VECCALC> calcTmp2;
     TBuf<QuePosition::VECCALC> calcTmp3;
     TBuf<QuePosition::VECCALC> calcTmp4;

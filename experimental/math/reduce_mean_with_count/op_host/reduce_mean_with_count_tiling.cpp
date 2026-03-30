@@ -56,6 +56,7 @@ static constexpr int SMALL_BLOCK_SIZE_LOWER = 256;
 static constexpr int SMALL_BLOCK_SIZE_UPPER = 512;
 static constexpr int SMALL_BLOCK_LEN_UPPER = SMALL_BLOCK_SIZE_UPPER/SIZE_OF_HALF;
 
+static constexpr int VECTOR_OP_MASK_LENGTH = 128;
 // ============================================================================
 // 平台信息获取
 // ============================================================================
@@ -506,19 +507,19 @@ static BigBlockInfo SearchBigBlockInfo(
                 lossB = std::numeric_limits<double>::max();
             }
 
-        if(lossA < lossB) {
-            if(lossA < minLoss) {
-                minLoss = lossA;
-                currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_0;
-                best_sn_r = sn_r;
+            if(lossA < lossB) {
+                if(lossA < minLoss) {
+                    minLoss = lossA;
+                    currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_0;
+                    best_sn_r = sn_r;
                     best_sn_a = sn_a;
-            }
-        } else {
-            // 相同情况用B，因为归约核心利用率低
-            if(lossB < minLoss) {
-                minLoss = lossB;
-                currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_1;
-                best_sn_r = sn_r;
+                }
+            } else {
+                // 相同情况用B，因为归约核心利用率低
+                if(lossB < minLoss) {
+                    minLoss = lossB;
+                    currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_1;
+                    best_sn_r = sn_r;
                     best_sn_a = sn_a;
                 }
             }
@@ -954,7 +955,7 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     );
 
     // 搜索大分块
-    uint32_t optimalMethod;
+    uint32_t optimalMethod=-1;
     BigBlockInfo bigBlockInfo = SearchBigBlockInfo(
         C, coreNum, smallBlockInfo, optimalMethod
     );
@@ -998,10 +999,22 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
 
     context->SetBlockDim(coreNum);
     tiling->method = optimalMethod;
+    
+    const int32_t kVectorOpDataBlockLen = VECTOR_OP_MASK_LENGTH / elementSizeD * 2;
 
     // tilingKey
     uint32_t D_T_X = static_cast<int>(dataTypeT);
-    ASCENDC_TPL_SEL_PARAM(context, D_T_X);
+    uint32_t smallMethod=-1;
+    if(tiling->sfa[0]==1) {
+        if(tiling->sf_AlignedToBlockSize <= kVectorOpDataBlockLen) {
+            smallMethod = SMALL_REDUCE_METHOD_1;
+        } else {
+            smallMethod = SMALL_REDUCE_METHOD_2;
+        }
+    } else {
+        smallMethod = SMALL_REDUCE_METHOD_GATHER;
+    }
+    ASCENDC_TPL_SEL_PARAM(context, D_T_X, optimalMethod, smallMethod);
 
 
     OP_LOGD(context, "TileFinished");

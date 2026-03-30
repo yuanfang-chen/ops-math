@@ -22,8 +22,8 @@ namespace NsReduceMeanWithCount {
 
 // 搬入数据按 R 为行 A 为列进行存储，便于单个核心Add
 // 每行 snA 个大块，每个块对齐至 sF_AlignedToBlockSize
-template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyIn(const WorkBlock &block)
+template <typename T, typename DTYPE, int METHOD, int SMALL_REDUCE_METHOD>
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::CopyIn(const WorkBlock &block)
 {
     AscendC::LocalTensor<T> xLocal = inputQueueX_.AllocTensor<T>();
     AscendC::LocalTensor<T> countLocal = inputQueueCount_.AllocTensor<T>();
@@ -56,8 +56,8 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyIn(const WorkBlock &bl
 }
 
 // 将 GM 中的小块 复制到localtensor中
-template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInSmallBlock(
+template <typename T, typename DTYPE, int METHOD, int SMALL_REDUCE_METHOD>
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::CopyInSmallBlock(
     AscendC::LocalTensor<T>& x,
     AscendC::LocalTensor<T>& count,
     AscendC::LocalTensor<T>& count_sum,
@@ -90,8 +90,8 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyInSmallBlock(
 
 }
 
-template <typename T, typename DTYPE>
-__aicore__ inline void ReduceMeanWithCount<T, DTYPE>::CopyOut(const WorkBlock &block)
+template <typename T, typename DTYPE, int METHOD, int SMALL_REDUCE_METHOD>
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::CopyOut(const WorkBlock &block)
 {
     // 转换
 
