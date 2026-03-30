@@ -187,16 +187,45 @@ static const aclTensor* normalDavidPath(
     }
 }
 
-// 从 device 侧 tensor 读取 seed/offset 标量值
-static inline void ReadSeedOffsetFromTensor(
-    const aclTensor* seedTensor, const aclTensor* offsetTensor, int64_t offsetScalar,
-    int64_t& seed, int64_t& offset)
+// 非DSA路径的 normal 正态分布计算（Tensor seed/offset 版本）
+static const aclTensor* normalTensorDavidPath(
+    const aclTensor* selfContiguous, const aclTensor* seedTensor, const aclTensor* offsetTensor,
+    int64_t offset, float mean, float std, aclOpExecutor* executor)
 {
-    seed = 0;
-    aclrtMemcpy(&seed, sizeof(int64_t), seedTensor->GetData(), sizeof(int64_t), ACL_MEMCPY_DEVICE_TO_HOST);
-    offset = 0;
-    aclrtMemcpy(&offset, sizeof(int64_t), offsetTensor->GetData(), sizeof(int64_t), ACL_MEMCPY_DEVICE_TO_HOST);
-    offset += offsetScalar;
+    // int64 -> uint64 reinterpret（内存布局相同，仅改 dtype 标签）
+    auto seedU64 = l0op::Cast(seedTensor, op::DataType::DT_UINT64, executor);
+    CHECK_RET(seedU64 != nullptr, nullptr);
+    auto offsetU64 = l0op::Cast(offsetTensor, op::DataType::DT_UINT64, executor);
+    CHECK_RET(offsetU64 != nullptr, nullptr);
+
+    FVector<int64_t> offsetVector{0, static_cast<int64_t>(offset)};
+    aclIntArray* offsetList = executor->AllocIntArray(offsetVector.data(), 2);
+    auto tmpTensor = executor->ConvertToTensor(offsetList, op::DataType::DT_UINT64);
+    auto resultAddOut = l0op::Add(offsetU64, tmpTensor, executor);
+    CHECK_RET(resultAddOut != nullptr, nullptr);
+
+    if (selfContiguous->GetDataType() != DataType::DT_DOUBLE) {
+        FVector<float> meanVector = {mean};
+        auto meanTensorV3 = executor->ConvertToTensor(meanVector.data(), meanVector.size(), op::DataType::DT_FLOAT);
+        FVector<float> stdVector = {std};
+        auto stdTensorV3 = executor->ConvertToTensor(stdVector.data(), stdVector.size(), op::DataType::DT_FLOAT);
+        return l0op::StatelessRandomNormalV3(
+            selfContiguous, seedU64, resultAddOut, meanTensorV3, stdTensorV3, executor);
+    } else {
+        int64_t alg = 1;
+        auto algScalar = executor->AllocScalar((void*)&alg, DataType::DT_INT32);
+        const aclTensor* algTensor = executor->ConvertToTensor(algScalar, op::ToOpDataType(ACL_INT32));
+        auto stateLessOut =
+            l0op::StatelessRandomNormalV2(selfContiguous, seedU64, resultAddOut, algTensor, executor);
+        CHECK_RET(stateLessOut != nullptr, nullptr);
+        auto stdScalar2 = executor->AllocScalar(std);
+        auto stdTensor = executor->ConvertToTensor(stdScalar2, selfContiguous->GetDataType());
+        auto mulOut = l0op::Mul(stateLessOut, stdTensor, executor);
+        CHECK_RET(mulOut != nullptr, nullptr);
+        auto meanScalar2 = executor->AllocScalar(mean);
+        auto meanTensor = executor->ConvertToTensor(meanScalar2, selfContiguous->GetDataType());
+        return l0op::Add(mulOut, meanTensor, executor);
+    }
 }
 
 /**
@@ -326,47 +355,8 @@ aclnnStatus aclnnInplaceNormalTensorGetWorkspaceSize(
                     op::ToString(offsetTensor->GetDataType()).GetString());
             return ACLNN_ERR_PARAM_INVALID;
         }
-        // int64 -> uint64 reinterpret（内存布局相同，仅改 dtype 标签）
-        auto seedU64 = l0op::Cast(seedTensor, op::DataType::DT_UINT64, uniqueExecutor.get());
-        CHECK_RET(seedU64 != nullptr, ACLNN_ERR_INNER_NULLPTR);
-        auto offsetU64 = l0op::Cast(offsetTensor, op::DataType::DT_UINT64, uniqueExecutor.get());
-        CHECK_RET(offsetU64 != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-        FVector<int64_t> offsetVector{0, static_cast<int64_t>(offset)};
-        aclIntArray* offsetList = uniqueExecutor.get()->AllocIntArray(offsetVector.data(), 2);
-        auto tmpTensor = uniqueExecutor.get()->ConvertToTensor(offsetList, op::DataType::DT_UINT64);
-        auto resultAddOut = l0op::Add(offsetU64, tmpTensor, uniqueExecutor.get());
-        CHECK_RET(resultAddOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-
-        if (selfContiguous->GetDataType() != DataType::DT_DOUBLE) {
-            FVector<float> meanVector = {mean};
-            auto meanTensorV3 =
-                uniqueExecutor.get()->ConvertToTensor(meanVector.data(), meanVector.size(), op::DataType::DT_FLOAT);
-
-            FVector<float> stdVector = {std};
-            auto stdTensorV3 =
-                uniqueExecutor.get()->ConvertToTensor(stdVector.data(), stdVector.size(), op::DataType::DT_FLOAT);
-
-            computeOut = l0op::StatelessRandomNormalV3(
-                selfContiguous, seedU64, resultAddOut, meanTensorV3, stdTensorV3,
-                uniqueExecutor.get());
-        } else {
-            int64_t alg = 1;
-            auto algScalar = uniqueExecutor.get()->AllocScalar((void*)&alg, DataType::DT_INT32);
-            const aclTensor* algTensor =
-                uniqueExecutor.get()->ConvertToTensor(algScalar, op::ToOpDataType(ACL_INT32));
-            auto stateLessOut =
-                l0op::StatelessRandomNormalV2(selfContiguous, seedU64, resultAddOut, algTensor,
-                    uniqueExecutor.get());
-            CHECK_RET(stateLessOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-            auto stdScalar2 = uniqueExecutor.get()->AllocScalar(std);
-            auto stdTensor = uniqueExecutor.get()->ConvertToTensor(stdScalar2, selfContiguous->GetDataType());
-            auto mulOut = l0op::Mul(stateLessOut, stdTensor, uniqueExecutor.get());
-            CHECK_RET(mulOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
-            auto meanScalar2 = uniqueExecutor.get()->AllocScalar(mean);
-            auto meanTensor = uniqueExecutor.get()->ConvertToTensor(meanScalar2, selfContiguous->GetDataType());
-            computeOut = l0op::Add(mulOut, meanTensor, uniqueExecutor.get());
-        }
+        computeOut = normalTensorDavidPath(
+            selfContiguous, seedTensor, offsetTensor, offset, mean, std, uniqueExecutor.get());
     }
     CHECK_RET(computeOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
