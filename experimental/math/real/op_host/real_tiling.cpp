@@ -79,7 +79,10 @@ static void SetSingleCore(RealTilingParam& tilingParam, const int64_t &ubAvailab
         // 不满足 inplace 约束: 切换到 non-inplace (inQueue 2x + outQueue 1x) × 2缓冲 = 6x
         int64_t ubMultiplier = 6;
         int64_t ubPartLength = ubAvailable / ubMultiplier / REAL_BUFFER_NUM;
-        int64_t ubPartBlockNum = ubPartLength / alignSize;
+        int64_t ubPartBlockNum = ubPartLength;
+        if (alignSize > 0) {
+            ubPartBlockNum = ubPartLength / alignSize;
+        }
         ubPartDataNum = (ubPartBlockNum * alignSize) / tilingParam.dataTypeLength;
     }
     tilingParam.totalUsedCoreNum = 1;
@@ -94,10 +97,18 @@ static void SetSingleCore(RealTilingParam& tilingParam, const int64_t &ubAvailab
     tilingParam.useNonInplace = useNonInplace ? 1 : 0;
 }
 
-static ge::graphStatus CalcRealTilingParam(
-    const gert::TilingContext* context, RealTilingParam& tilingParam, ge::DataType inputDtype, ge::DataType outputDtype)
+static void SetBigCore(
+    const int64_t &bigCoreDataNum, const int64_t &ubPartDataNum, int64_t &bigCoreLoopNum, int64_t &bigCoreTailDataNum)
 {
-    OP_LOGD(context->GetNodeName(), "TilingReal Enter CalcRealTilingParam function.");
+    bigCoreLoopNum = Ops::Base::CeilDiv(bigCoreDataNum, ubPartDataNum);
+    bigCoreTailDataNum = bigCoreDataNum - ubPartDataNum * (bigCoreLoopNum - 1);
+    if (bigCoreTailDataNum == 0) {
+        bigCoreTailDataNum = ubPartDataNum;
+    }
+}
+
+static ge::graphStatus CalcRealTilingParam(RealTilingParam& tilingParam, ge::DataType inputDtype, ge::DataType outputDtype)
+{
     int32_t outputSize = ge::GetSizeByDataType(outputDtype);
     tilingParam.dataTypeLength = static_cast<int64_t>(outputSize);
     tilingParam.isComplexInput = (inputDtype == ge::DT_COMPLEX32 || inputDtype == ge::DT_COMPLEX64);
@@ -136,11 +147,7 @@ static ge::graphStatus CalcRealTilingParam(
     if (tailBlockNum > 0) {
         int64_t bigCoreBlockNum = everyCoreBlockNum + 1;
         bigCoreDataNum = bigCoreBlockNum * alignSize / tilingParam.dataTypeLength;
-        bigCoreLoopNum = Ops::Base::CeilDiv(bigCoreDataNum, ubPartDataNum);
-        bigCoreTailDataNum = bigCoreDataNum - ubPartDataNum * (bigCoreLoopNum - 1);
-        if (bigCoreTailDataNum == 0) {
-            bigCoreTailDataNum = ubPartDataNum;
-        }
+        SetBigCore(bigCoreDataNum, ubPartDataNum, bigCoreLoopNum, bigCoreTailDataNum);
     }
     tilingParam.totalUsedCoreNum = coreNum;
     tilingParam.tailBlockNum = tailBlockNum;
