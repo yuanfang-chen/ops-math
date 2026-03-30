@@ -46,6 +46,8 @@ static constexpr uint32_t SMALL_C_BUFFER_NUM = 2;
 static constexpr uint32_t SMALL_C_BUFFER_FACTOR = 2;
 // 最大UB大小
 static constexpr uint32_t SMALL_C_MAX_BUFFER_SIZE = 64 * 1024U;
+// 每块预留大小
+static constexpr uint32_t SMALL_C_RESERVE_BUFFER_SIZE = 256U;
 
 // SIMT 常量
 static constexpr size_t MIN_RANK_FOR_SIMT = 6;
@@ -672,7 +674,7 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4SmallC()
     // 可用UB大小
     uint32_t validBufSize = ubSize_ / SMALL_C_BUFFER_NUM;
     tilingData->ubTileSize = std::min(validBufSize / SMALL_C_BUFFER_FACTOR, SMALL_C_MAX_BUFFER_SIZE);
-    uint32_t inputElements = tilingData->ubTileSize / dSize_;
+    uint32_t inputElements = (tilingData->ubTileSize - SMALL_C_RESERVE_BUFFER_SIZE) / dSize_;
 
     // 输入输出双切分
     auto tiling = DualSideTiling(

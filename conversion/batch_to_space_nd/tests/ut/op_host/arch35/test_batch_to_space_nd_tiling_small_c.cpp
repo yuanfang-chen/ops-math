@@ -21,6 +21,8 @@ using ::testing::ElementsAreArray;
 using ::testing::Not;
 
 class BatchToSpaceNDTilingSmallCTest : public testing::Test {
+    static constexpr uint32_t SMALL_C_RESERVE_BUFFER_SIZE = 256U;
+
 protected:
     static void SetUpTestCase()
     {
@@ -146,10 +148,10 @@ protected:
         // 计算输入需要bufsize
         uint64_t xNeedBufSize =
             ComputeNeedBuffSize(dSize, data, xInner, xOutter, data->inUbFactor, data->outUbFactor, true);
-        EXPECT_GE(data->ubTileSize, xNeedBufSize);
+        EXPECT_GE(data->ubTileSize - SMALL_C_RESERVE_BUFFER_SIZE, xNeedBufSize);
         // 计算输出需要bufsize
         uint64_t yNeedBufSize = ComputeNeedBuffSize(dSize, data, yInner, yOutter, data->outUbFactor, data->inUbFactor);
-        EXPECT_GE(data->ubTileSize, yNeedBufSize);
+        EXPECT_GE(data->ubTileSize - SMALL_C_RESERVE_BUFFER_SIZE, yNeedBufSize);
     }
 };
 
@@ -312,8 +314,8 @@ TEST_F(BatchToSpaceNDTilingSmallCTest, BatchToSpaceNDTilingSmallCTest_nocrop_cut
     EXPECT_EQ(data->coreNum, 64);
     EXPECT_EQ(data->inUbAxis, 4);
     EXPECT_EQ(data->outUbAxis, 4);
-    EXPECT_EQ(data->inUbFactor, 1364);
-    EXPECT_EQ(data->outUbFactor, 1364);
+    EXPECT_EQ(data->inUbFactor, 1360);
+    EXPECT_EQ(data->outUbFactor, 1360);
     EXPECT_EQ(data->ubTotalCount, 12000);
     EXPECT_EQ(data->ubPerCount, 188);
     EXPECT_EQ(tilingInfo.blockNum, 64);
