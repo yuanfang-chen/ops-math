@@ -47,9 +47,9 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::Init(
         AscendC::WaitFlag<AscendC::HardEvent::MTE3_MTE2>(eventIdMTE3ToMTE2);
     }
 
-    pipe_.InitBuffer(inputQueueX_, DOUBLE_BUFFER_NUM, fullInputBlockLen * sizeof(T));
-    pipe_.InitBuffer(inputQueueCount_, DOUBLE_BUFFER_NUM, fullInputBlockLen * sizeof(T));
-    pipe_.InitBuffer(inputQueueCountSum_, DOUBLE_BUFFER_NUM, fullInputBlockLen * sizeof(T));
+    pipe_.InitBuffer(inputQueueX_, SINGLE_BUFFER_NUM, fullInputBlockLen * sizeof(T));
+    pipe_.InitBuffer(inputQueueCount_, SINGLE_BUFFER_NUM, fullInputBlockLen * sizeof(T));
+    pipe_.InitBuffer(inputQueueCountSum_, SINGLE_BUFFER_NUM, fullInputBlockLen * sizeof(T));
 
     if constexpr (!std::is_same<T, DTYPE>::value) {
         // 转换类型
@@ -74,7 +74,7 @@ __aicore__ inline void ReduceMeanWithCount<T, DTYPE>::Init(
     pipe_.InitBuffer(calcTmp10, outBlockLen * sizeof(DTYPE));
     pipe_.InitBuffer(calcTmp11, 4 * sizeof(uint64_t));
 
-    pipe_.InitBuffer(outputQueueY_, DOUBLE_BUFFER_NUM, reduce1BlockLen * sizeof(T));
+    pipe_.InitBuffer(outputQueueY_, SINGLE_BUFFER_NUM, reduce1BlockLen * sizeof(T));
 
     this->tilingData = tilingData;
     AscendC::SyncAll();

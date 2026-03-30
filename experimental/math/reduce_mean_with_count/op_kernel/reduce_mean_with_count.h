@@ -79,10 +79,10 @@ private:
         
 private:
     TPipe pipe_;
-    TQue<QuePosition::VECIN, DOUBLE_BUFFER_NUM> inputQueueX_;
-    TQue<QuePosition::VECIN, DOUBLE_BUFFER_NUM> inputQueueCount_;
-    TQue<QuePosition::VECIN, DOUBLE_BUFFER_NUM> inputQueueCountSum_;
-    TQue<QuePosition::VECIN, DOUBLE_BUFFER_NUM> outputQueueY_;
+    TQue<QuePosition::VECIN, SINGLE_BUFFER_NUM> inputQueueX_;
+    TQue<QuePosition::VECIN, SINGLE_BUFFER_NUM> inputQueueCount_;
+    TQue<QuePosition::VECIN, SINGLE_BUFFER_NUM> inputQueueCountSum_;
+    TQue<QuePosition::VECIN, SINGLE_BUFFER_NUM> outputQueueY_;
 
     TBuf<QuePosition::VECCALC> calcTmp1; 
     TBuf<QuePosition::VECCALC> calcTmp2;
