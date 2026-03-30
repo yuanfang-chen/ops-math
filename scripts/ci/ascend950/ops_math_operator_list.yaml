@@ -24,6 +24,7 @@ operator_group_1:
   - arg_min_with_value
   - assign_add
   - assign_sub
+  - asin
   - atan
   - axpy
   - axpy_v2
@@ -143,6 +144,7 @@ operator_group_5:
   - trunc
   - assign
   - as_strided
+  - batch_to_space_nd
   - broadcast_to
   - clip_by_value
   - clip_by_value_v2
