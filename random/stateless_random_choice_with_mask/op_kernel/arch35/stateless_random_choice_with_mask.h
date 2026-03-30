@@ -326,6 +326,7 @@ __aicore__ inline void StatelessRandomChoiceWithMask::Process()
         outShapeGM[Y_DIM_ADDR] = tiling_->inputDim;
         outShapeGM[MASK_DIM_ADDR] = 1;
         outShapeGM[MASK_LENGTH_ADDR] = 0;
+        ;
         return;
     }
 
