@@ -46,6 +46,7 @@ static ge::graphStatus CosTilingFunc(gert::TilingContext* context)
     uint64_t inputLength = inputDataNum * dataTypeLength;
     if (coreNum == 0 || BLOCK_SIZE == 0) 
     {
+        OP_LOGE(context, "coreNum or BLOCK_SIZE is 0");
         return ge::GRAPH_FAILED;
     }
 
