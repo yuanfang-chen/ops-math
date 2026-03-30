@@ -24,11 +24,7 @@ constexpr int64_t RESERVED_UB_SIZE = 256;
 constexpr size_t RESERVED_WORKSPACE = static_cast<size_t>(16 * 1024 * 1024);
 
 struct RealTilingData {
-    int64_t totalCoreNum = 0;
-    int64_t totalUbSize = 0;
-    int64_t totalLength = 0;
     int64_t usedCoreNum = 0;
-    int64_t ubOneLoopNum = 0;
     int64_t numOfPerCore = 0;
     int64_t loopOfPerCore = 0;
     int64_t perOfPerCore = 0;

@@ -279,11 +279,7 @@ ge::graphStatus RealMemBaseTilingClass::PostTiling()
     RealTilingData* tiling = context_->GetTilingData<RealTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context_, tiling);
 
-    tiling->totalCoreNum = tilingParam_.totalCoreNum;
-    tiling->totalUbSize = tilingParam_.totalUbSize;
-    tiling->totalLength = tilingParam_.totalLength;
     tiling->usedCoreNum = tilingParam_.usedCoreNum;
-    tiling->ubOneLoopNum = tilingParam_.ubOneLoopNum;
     tiling->numOfPerCore = tilingParam_.numOfPerCore;
     tiling->loopOfPerCore = tilingParam_.loopOfPerCore;
     tiling->perOfPerCore = tilingParam_.perOfPerCore;
@@ -304,11 +300,10 @@ ge::graphStatus RealMemBaseTilingClass::PostTiling()
 
     OP_LOGD(
         context_->GetNodeName(),
-        "tilingData: totalLength=%ld, totalCoreNum=%ld, totalUbSize=%ld, usedCoreNum=%ld, ubOneLoopNum=%ld, "
+        "tilingData: usedCoreNum=%ld, "
         "numOfPerCore=%ld, loopOfPerCore=%ld, perOfPerCore=%ld, tailOfPerCore=%ld, "
         "numOfTailCore=%ld, loopOfTailCore=%ld, perOfTailCore=%ld, tailOfTailCore=%ld, tilingKey=%ld",
-        tiling->totalLength, tiling->totalCoreNum, tiling->totalUbSize,
-        tiling->usedCoreNum, tiling->ubOneLoopNum,
+        tiling->usedCoreNum,
         tiling->numOfPerCore, tiling->loopOfPerCore, tiling->perOfPerCore,
         tiling->tailOfPerCore, tiling->numOfTailCore, tiling->loopOfTailCore,
         tiling->perOfTailCore, tiling->tailOfTailCore, tiling->tilingKey);
