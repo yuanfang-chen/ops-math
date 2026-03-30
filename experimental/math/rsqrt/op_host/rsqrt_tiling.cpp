@@ -2,12 +2,16 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 >>>>>>> cd13c8133 ([add][normal]1.更新copyright；2.解决codecheck问题)
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
 =======
  * Copyright (c) 2026 Huawei Technologies Co., Ltd.
 >>>>>>> d15b6c495 (feat(math/rsqrt): 新增Rsqrt算子API实现及文档)
+=======
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+>>>>>>> 38b00fb0e4f7f9a4ee2d2728a59f6857de7af2bc
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -15,6 +19,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+<<<<<<< HEAD
 <<<<<<< HEAD
 =======
  * This program is free software, you can redistribute it and/or modify it.
@@ -29,6 +34,8 @@
 >>>>>>> 43bc66545 ([add][normal]1.提交Ascend C实现的Rsqrt算子)
 =======
 >>>>>>> cd13c8133 ([add][normal]1.更新copyright；2.解决codecheck问题)
+=======
+>>>>>>> 38b00fb0e4f7f9a4ee2d2728a59f6857de7af2bc
 
 /*!
  * \file rsqrt_tiling.cpp
@@ -64,6 +71,7 @@ static ge::graphStatus RsqrtTilingFunc(gert::TilingContext* context)
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
     OP_CHECK_IF(inputNum == 0, OP_LOGE(context, "inputNum is 0"), return ge::GRAPH_FAILED);    uint32_t typeLength = 0;
 =======
     uint32_t typeLength = 0;
@@ -75,6 +83,10 @@ static ge::graphStatus RsqrtTilingFunc(gert::TilingContext* context)
     OP_CHECK_IF(inputNum == 0, OP_LOGE(context, "inputNum is 0"), return ge::GRAPH_FAILED);
     uint32_t typeLength = 0;
 >>>>>>> 38b00fb0e ([dbg][normal]1.解决编译问题)
+=======
+    OP_CHECK_IF(inputNum == 0, OP_LOGE(context, "inputNum is 0"), return ge::GRAPH_FAILED);
+    uint32_t typeLength = 0;
+>>>>>>> 38b00fb0e4f7f9a4ee2d2728a59f6857de7af2bc
     ge::TypeUtils::GetDataTypeLength(context->GetInputDesc(0)->GetDataType(), typeLength);
     uint64_t inputLength = inputNum * typeLength;
     uint64_t inputBytes = inputLength / inputNum;
@@ -97,6 +109,7 @@ static ge::graphStatus RsqrtTilingFunc(gert::TilingContext* context)
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
     OP_CHECK_IF(coreNum == 0, OP_LOGE(context, "coreNum is 0"), return ge::GRAPH_FAILED);    uint32_t typeLength = 0;
     OP_CHECK_IF(inputBytes == 0, OP_LOGE(context, "inputBytes is 0"), return ge::GRAPH_FAILED);    uint32_t typeLength = 0;
 =======
@@ -109,6 +122,10 @@ static ge::graphStatus RsqrtTilingFunc(gert::TilingContext* context)
     OP_CHECK_IF(coreNum == 0, OP_LOGE(context, "coreNum is 0"), return ge::GRAPH_FAILED);
     OP_CHECK_IF(inputBytes == 0, OP_LOGE(context, "inputBytes is 0"), return ge::GRAPH_FAILED);
 >>>>>>> 38b00fb0e ([dbg][normal]1.解决编译问题)
+=======
+    OP_CHECK_IF(coreNum == 0, OP_LOGE(context, "coreNum is 0"), return ge::GRAPH_FAILED);
+    OP_CHECK_IF(inputBytes == 0, OP_LOGE(context, "inputBytes is 0"), return ge::GRAPH_FAILED);
+>>>>>>> 38b00fb0e4f7f9a4ee2d2728a59f6857de7af2bc
     uint64_t everyCoreInputBlockNum = inputLengthAlgin32 / BLOCK_SIZE / coreNum;
     uint64_t tailBlockNum = (inputLengthAlgin32 / BLOCK_SIZE) % coreNum;
 
