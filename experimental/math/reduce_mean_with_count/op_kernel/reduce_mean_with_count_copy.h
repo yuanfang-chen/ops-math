@@ -148,7 +148,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
             );
         }
         if(i<block.snA) {
-            AscendC::Cast(
+            AscendC::Duplicate(
                 outputLocal[i*tilingData->sfa_AlignedToBlockSizeT],
                 static_cast<T>(0),
                 mask,
