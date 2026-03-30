@@ -16,6 +16,8 @@
 #ifndef CANN_CUSTOM_OPS_REAL_KERNEL_H
 #define CANN_CUSTOM_OPS_REAL_KERNEL_H
 
+#define K_MAX_SHAPE_DIM 0
+
 #include "kernel_operator.h"
 #include "kernel_tiling/kernel_tiling.h"
 #include "real_tiling.h"
