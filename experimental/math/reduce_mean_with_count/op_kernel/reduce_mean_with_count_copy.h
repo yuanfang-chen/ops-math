@@ -64,8 +64,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
     int64_t GM_offset, int64_t local_offset, int64_t local_len, int64_t sfAligned)
 {
     DataCopyExtParams dataCopyExtParams{1, static_cast<uint32_t>(local_len*sizeof(T)), 0, 0, 0};
-    uint8_t unaligned = local_len % (BLOCK_SIZE / sizeof(T));
-    uint8_t right_padding = unaligned ? BLOCK_SIZE / sizeof(T) - unaligned : 0;
+    uint8_t unaligned = local_len % sfAligned;
+    uint8_t right_padding = unaligned ? sfAligned - unaligned : 0;
     DataCopyPadExtParams<T> dataCopyPadExtParams{
         unaligned!=0,
         0,                                   // left

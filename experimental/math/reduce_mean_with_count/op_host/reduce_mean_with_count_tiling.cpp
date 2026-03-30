@@ -336,7 +336,7 @@ static double CalcCacheScore(int64_t F, int64_t e, size_t elementSize)
  * @return 最优小块信息
  */
 static SmallBlockInfo SearchSmallBlockInfo(
-    size_t elementSizeT, size_t elementSizeD,
+    size_t elementSizeD,
     const MergedDimInfo &dimInfo,
     int blockSize
 )
@@ -360,7 +360,7 @@ static SmallBlockInfo SearchSmallBlockInfo(
         next_F*=e;
 
         if (next_F > kSmallBlockLenLower) {
-            double cacheScore = CalcCacheScore(now_F, e, elementSizeT);
+            double cacheScore = CalcCacheScore(now_F, e, elementSizeD);
             // 搜索 s，使得
             // s*now_F >= smallBlockLenLower
             // now_F <= smallBlockLenUpper，所以 now_s >= 1
@@ -399,7 +399,7 @@ static SmallBlockInfo SearchSmallBlockInfo(
         // s=1，整个输入放进UB
         int64_t now_F = next_F;
         size_t e=1;
-        double cacheScore = CalcCacheScore(now_F, e, elementSizeT);
+        double cacheScore = CalcCacheScore(now_F, e, elementSizeD);
         double vectorScore = CalcVectorScore(1, now_F, e, elementSizeD, blockSize);
             double totalScore = cacheScore + vectorScore;
         if(totalScore >= maxScore) {
@@ -641,7 +641,7 @@ static void FillMask(
 }
 
 static void FillTilingInfo(
-    int elementSizeT,
+    int elementSizeD,
     int blockSize,
     const SmallBlockInfo &smallBlockInfo,
     const BigBlockInfo &bigBlockInfo,
@@ -720,7 +720,7 @@ static void FillTilingInfo(
         out->sf[kComplete] = completeLen * smallBlockInfo.f;
         out->sf[kIncomplete] = incompleteLen * smallBlockInfo.f;
         out->sf_AlignedToBlockSize = Ops::Base::CeilAlign(out->sf[kComplete],
-            blockSize / elementSizeT);
+            blockSize / elementSizeD);
         if(dimInfo.isR[dim_e]) {
             out->sfa[kComplete] = fa;
             out->sfa[kIncomplete] = fa;
@@ -730,9 +730,9 @@ static void FillTilingInfo(
         }
         out->sfr = smallBlockInfo.sfr;
         out->sfa_AlignedToBlockSize = Ops::Base::CeilAlign(out->sfa[kComplete],
-            blockSize / elementSizeT);
+            blockSize / elementSizeD);
         out->sfr_AlignedToBlockSize = Ops::Base::CeilAlign(smallBlockInfo.sfr,
-            static_cast<int64_t>(blockSize / elementSizeT));
+            static_cast<int64_t>(blockSize / elementSizeD));
         out->f = smallBlockInfo.f;
         out->e = dimInfo.dim[smallBlockInfo.dim_e];
         out->s = smallBlockInfo.s;
@@ -753,12 +753,12 @@ static void FillTilingInfo(
 
         out->sf[kComplete] = dimInfo.totalLen;
         out->sf[kIncomplete] = dimInfo.totalLen;
-        out->sf_AlignedToBlockSize = Ops::Base::CeilAlign(dimInfo.totalLen, static_cast<size_t>(blockSize / elementSizeT));
+        out->sf_AlignedToBlockSize = Ops::Base::CeilAlign(dimInfo.totalLen, static_cast<size_t>(blockSize / elementSizeD));
         out->sfa[kComplete] = dimInfo.ylen;
         out->sfa[kIncomplete] = dimInfo.ylen;
-        out->sfa_AlignedToBlockSize = Ops::Base::CeilAlign(dimInfo.ylen, static_cast<size_t>(blockSize / elementSizeT));
+        out->sfa_AlignedToBlockSize = Ops::Base::CeilAlign(dimInfo.ylen, static_cast<size_t>(blockSize / elementSizeD));
         out->sfr = smallBlockInfo.sfr;
-        out->sfr_AlignedToBlockSize = Ops::Base::CeilAlign(static_cast<size_t>(smallBlockInfo.sfr), static_cast<size_t>(blockSize / elementSizeT));
+        out->sfr_AlignedToBlockSize = Ops::Base::CeilAlign(static_cast<size_t>(smallBlockInfo.sfr), static_cast<size_t>(blockSize / elementSizeD));
         out->f = dimInfo.totalLen;
         out->e = 1;
         out->s = 1;
@@ -785,20 +785,19 @@ static void FillTilingInfo(
  * @brief 计算容量C=sna*snr
  * @param ubSize UB大小
  * @param blockSize BLOCK_SIZE
- * @param elementSizeT 输入元素类型大小
+ * @param elementSizeD 输入元素类型大小
  * @param isBfloat16 输入是否为bfloat16
  * @param elementSizeD 计算元素类型大小
  * @param sfa sfa值
  * @return 容量C
  */
 static inline int64_t CalcC(
-    uint64_t ubSize, int blockSize, uint64_t elementSizeT, bool isBfloat16, 
-    uint64_t elementSizeD, uint64_t sf, uint64_t sfa, uint64_t sfr
+    uint64_t ubSize, int blockSize, uint64_t elementSizeD, bool isBfloat16, uint64_t sf, uint64_t sfa, uint64_t sfr
 )
 {
-    const auto sf_aligned = Ops::Base::CeilAlign(sf, blockSize / elementSizeT);
-    const auto sfa_aligned = Ops::Base::CeilAlign(sfa, blockSize / elementSizeT);
-    const auto sfr_aligned = Ops::Base::CeilAlign(sfr, blockSize / elementSizeT);
+    const auto sf_aligned = Ops::Base::CeilAlign(sf, blockSize / elementSizeD);
+    const auto sfa_aligned = Ops::Base::CeilAlign(sfa, blockSize / elementSizeD);
+    const auto sfr_aligned = Ops::Base::CeilAlign(sfr, blockSize / elementSizeD);
     
     uint64_t denominator = 0;
     
@@ -809,7 +808,7 @@ static inline int64_t CalcC(
     ubSize -=  sizeof(uint64_t) * 4;
 
     // 输入输出
-    denominator += 8 * elementSizeT * sf_aligned;
+    denominator += 8 * elementSizeD * sf_aligned;
 
     // CalcTmp1
     if(isBfloat16) {
@@ -819,10 +818,10 @@ static inline int64_t CalcC(
     }
 
     // calcTmp2~calcTmp5
-    denominator += 4 * elementSizeT * sf_aligned;
+    denominator += 4 * elementSizeD * sf_aligned;
 
     // calcTmp6,8,9,10
-    denominator += 4 * elementSizeT * sfa_aligned;
+    denominator += 4 * elementSizeD * sfa_aligned;
 
     return Ops::Base::FloorDiv(ubSize, denominator);
 }
@@ -945,12 +944,12 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
         return ge::GRAPH_FAILED
     );
 
-    const size_t elementSizeT = GetSizeByDataType(dataTypeT);
+    // const size_t elementSizeT = GetSizeByDataType(dataTypeT);
     const size_t elementSizeD = GetSizeByDataType(dataTypeD);
-    SmallBlockInfo smallBlockInfo = SearchSmallBlockInfo(elementSizeT, elementSizeD, mergedDimInfo, blockSize);
+    SmallBlockInfo smallBlockInfo = SearchSmallBlockInfo(elementSizeD, mergedDimInfo, blockSize);
 
     const int64_t C = CalcC(
-        ubSize, blockSize, elementSizeT, dataTypeT==ge::DataType::DT_BF16, elementSizeD,
+        ubSize, blockSize, elementSizeD, dataTypeT==ge::DataType::DT_BF16,
         smallBlockInfo.s*smallBlockInfo.f, smallBlockInfo.sfa, smallBlockInfo.sfr
     );
 
@@ -968,7 +967,7 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
         OP_LOGE(context, "Set tiling data error"), return ge::GRAPH_FAILED
     );
 
-    FillTilingInfo(elementSizeT, blockSize, smallBlockInfo, bigBlockInfo, mergedDimInfo, tiling);
+    FillTilingInfo(elementSizeD, blockSize, smallBlockInfo, bigBlockInfo, mergedDimInfo, tiling);
 
     // 分配GlobalMemory
     if(optimalMethod == REDUCE_MEAN_WITH_COUNT_MEHOD_0) {
