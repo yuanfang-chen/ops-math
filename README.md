@@ -10,7 +10,7 @@
 
 ## 🚀概述
 
-ops-math是[CANN](https://hiascend.com/software/cann) （Compute Architecture for Neural Networks）算子库中提供数学类计算的基础算子库，包括math类、conversion类等算子，全量的算子信息和算子aclnn API请参见[算子列表](docs/zh/op_list.md)和[aclnn API列表](docs/zh/op_api_list.md)。算子库架构图如下：
+ops-math是[CANN](https://hiascend.com/software/cann) （Compute Architecture for Neural Networks）算子库中提供数学类计算的基础算子库，包括math类、conversion类等，全量算子信息参见[算子列表](docs/zh/op_list.md)。本项目在算子库架构图中位置如下：
 
 <img src="docs/zh/figures/architecture.png" alt="架构图"  width="700px" height="320px">
 
@@ -23,7 +23,7 @@ ops-math是[CANN](https://hiascend.com/software/cann) （Compute Architecture fo
 
 若您希望**从零到一快速体验**项目能力，请访问下述简易教程。
 
-1. [环境部署](docs/zh/install/quick_install.md)：本文是**QuickStart和各类教程的操作前提**，请先完成基础环境搭建和源码下载。
+1. [环境部署](docs/zh/install/quick_install.md)：本文是**QuickStart和各类教程的操作前提**，请先完成基础环境搭建。
 2. [QuickStart](docs/QUICKSTART.md)：针对源码编译、算子调用/开发/调试等关键能力，提供快速上手的简易指南。
 
 ## 📖学习教程
@@ -31,11 +31,11 @@ ops-math是[CANN](https://hiascend.com/software/cann) （Compute Architecture fo
 若您已学习完**快速入门**章节，对本项目有一定认知，并希望**深入了解和体验项目**，请访问下述详细教程。
 
 1. [源码构建](docs/zh/install/compile.md)：提供多种源码编译方法。
-2. [算子调用](docs/zh/invocation/quick_op_invocation.md)：提供执行算子样例的方法。
+2. [算子调用](docs/zh/invocation/quick_op_invocation.md)：提供不同场景下执行算子样例的方法。
 3. [算子开发](docs/zh/develop/aicore_develop_guide.md)：提供算子端到端开发指南，从零学习创建算子工程、实现Tiling和Kernel核心交付件。
 4. [算子调试调优](docs/zh/debug/op_debug_prof.md)：提供常见算子调试和调优方法，如DumpTensor、msProf、Simulator等。
 
-除了上述指南教程，还提供其他文档介绍，例如算子调用方式、build参数说明、术语概念等，更多文档请访问[docs](docs/README.md)。
+除了上述教程，还提供其他文档介绍，例如算子接口（aclnn API）、算子调用方式、build参数说明、术语等，更多文档请访问[docs](docs/README.md)。
 
 ## 🔍目录结构
 
@@ -85,3 +85,5 @@ ops-math是[CANN](https://hiascend.com/software/cann) （Compute Architecture fo
 - **问题反馈**：通过GitCode[【Issues】](https://gitcode.com/cann/ops-math/issues)提交问题。
 - **社区互动**：通过GitCode[【讨论】](https://gitcode.com/cann/ops-math/discussions)参与交流。
 - **技术专栏**：通过GitCode[【Wiki】](https://gitcode.com/cann/ops-math/wiki)获取技术文章。
+
+[算子列表]: 
