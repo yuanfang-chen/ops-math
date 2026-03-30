@@ -37,7 +37,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
             inputAddressBlock = ToPhysicalAddressBlockInput(ARPos{block.A+a, block.R+r}, tilingData);
 
             DataCopyExtParams dataCopyExtParams{1, static_cast<uint32_t>(inputAddressBlock.len*sizeof(T)), 0, 0, 0};
-            uint8_t unaligned = tilingData->sf_AlignedToBlockSize-inputAddressBlock.len;
+            uint8_t unaligned = tilingData->sf_AlignedToBlockSizeT-inputAddressBlock.len;
             DataCopyPadExtParams<T> dataCopyPadExtParams{
                 unaligned!=0,
                 0,                                   // left
