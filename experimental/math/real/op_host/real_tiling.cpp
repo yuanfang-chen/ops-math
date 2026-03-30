@@ -47,20 +47,20 @@ static ge::graphStatus CheckDtypeIsValid(
     gert::TilingContext* context, ge::DataType input, ge::DataType output)
 {
     std::set<ge::DataType> inputDtype = {ge::DT_COMPLEX32, ge::DT_COMPLEX64, ge::DT_FLOAT16, ge::DT_FLOAT};
-    std::set<ge::DataType> outputDtype = {ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE};
+    std::set<ge::DataType> outputDtype = {ge::DT_FLOAT16, ge::DT_FLOAT};
 
     OP_CHECK_IF(
         inputDtype.count(input) == 0,
         OP_LOGE(
             context->GetNodeName(),
-            "Input dtype(%s) is invalid, it should be complex32, complex64, complex128, float16 or float.",
+            "Input dtype(%s) is invalid, it should be complex32, complex64, float16 or float.",
             Ops::Base::ToString(input).c_str()),
         return ge::GRAPH_FAILED);
     OP_CHECK_IF(
         outputDtype.count(output) == 0,
         OP_LOGE(
             context->GetNodeName(),
-            "Output dtype(%s) is invalid, it should be float16, float or double.",
+            "Output dtype(%s) is invalid, it should be float16 or float.",
             Ops::Base::ToString(output).c_str()),
         return ge::GRAPH_FAILED);
     return ge::GRAPH_SUCCESS;
