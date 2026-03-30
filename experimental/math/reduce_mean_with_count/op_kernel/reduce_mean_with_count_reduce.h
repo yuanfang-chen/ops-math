@@ -54,7 +54,6 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMAL
             AscendC::LocalTensor<half> countHalfLocal = countLocal.template ReinterpretCast<half>();
             AscendC::LocalTensor<half> countSumHalfLocal = countSumLocal.template ReinterpretCast<half>();
             
-            // TODO 想个办法换种写法
             AscendC::Cast<float, bfloat16_t>(castTmp1Local, xLocal, RoundMode::CAST_NONE, coreUBLen);
             AscendC::Cast<float, bfloat16_t>(castTmp2Local, countLocal, RoundMode::CAST_NONE, coreUBLen);
             AscendC::Cast<float, bfloat16_t>(castTmp3Local, countSumLocal, RoundMode::CAST_NONE, coreUBLen);
@@ -128,8 +127,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMAL
     } else if constexpr(SMALL_REDUCE_METHOD==SMALL_REDUCE_METHOD_GATHER) {
         ProcessGatherReduce(block);
     } else if constexpr(SMALL_REDUCE_METHOD==SMALL_REDUCE_METHOD_NO_REDUCE) {
-        // TODO 直接复制到x1Local中
-        // AscendC::DataCopy(outputLocal, accumulatedResult, block.snA * tilingData->sfa_AlignedToBlockSize);
+        AscendC::DataCopy(outputLocal, accumulatedResult, block.snA * tilingData->sfa_AlignedToBlockSize);
     }
     static_assert(
         SMALL_REDUCE_METHOD == SMALL_REDUCE_METHOD_FULL_REDUCE ||
@@ -289,7 +287,6 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMAL
             }
         }
 
-        // TODO 放在tiling中计算
         // 左移mask
         for(int i=0; i<4; i++) {
             int64_t k_local = static_cast<int64_t>(AscendC::ScalarGetSFFValue<1>(maskA[i]));
