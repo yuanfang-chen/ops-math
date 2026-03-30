@@ -110,6 +110,24 @@ aclnnStatus aclnnReal(
   </tbody>
   </table>
 
+<p id="表-1-输入输出数据类型对应关系"><strong>表 1</strong>  输入/输出数据类型对应关系</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="width: 150px; text-align: center;">self类型</th>
+      <th style="width: 150px; text-align: center;">out类型</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td style="text-align: center;">FLOAT</td><td style="text-align: center;">FLOAT</td></tr>
+    <tr><td style="text-align: center;">FLOAT16</td><td style="text-align: center;">FLOAT16</td></tr>
+    <tr><td style="text-align: center;">COMPLEX64</td><td style="text-align: center;">FLOAT</td></tr>
+    <tr><td style="text-align: center;">COMPLEX32</td><td style="text-align: center;">FLOAT16</td></tr>
+    <tr><td style="text-align: center;">COMPLEX128</td><td style="text-align: center;">DOUBLE</td></tr>
+  </tbody>
+</table>
+
 - **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
@@ -186,26 +204,10 @@ aclnnStatus aclnnReal(
 
 ## 约束说明
 
-- 确定性计算：
-  - aclnnReal默认确定性实现。
-
-<p id="表-1-输入输出数据类型对应关系"><strong>表 1</strong>  输入/输出数据类型对应关系</p>
-
-<table>
-  <thead>
-    <tr>
-      <th style="width: 150px; text-align: center;">self类型</th>
-      <th style="width: 150px; text-align: center;">out类型</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr><td style="text-align: center;">FLOAT</td><td style="text-align: center;">FLOAT</td></tr>
-    <tr><td style="text-align: center;">FLOAT16</td><td style="text-align: center;">FLOAT16</td></tr>
-    <tr><td style="text-align: center;">COMPLEX64</td><td style="text-align: center;">FLOAT</td></tr>
-    <tr><td style="text-align: center;">COMPLEX32</td><td style="text-align: center;">FLOAT16</td></tr>
-    <tr><td style="text-align: center;">COMPLEX128</td><td style="text-align: center;">DOUBLE</td></tr>
-  </tbody>
-</table>
+- self与out的shape必须相同。
+- 支持动态shape和动态rank。
+- 输入数据不能为空。
+- 确定性计算：aclnnReal默认确定性实现。
 
 ## 调用示例
 
@@ -244,7 +246,7 @@ void PrintOutResult(std::vector<int64_t> &shape, void** deviceAddr) {
                          *deviceAddr, size * sizeof(resultData[0]), ACL_MEMCPY_DEVICE_TO_HOST);
   CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret); return);
   for (int64_t i = 0; i < size; i++) {
-    LOG_PRINT("mean result[%ld] is: %f\n", i, resultData[i]);
+    LOG_PRINT("result[%ld] is: %f\n", i, resultData[i]);
   }
 }
 
