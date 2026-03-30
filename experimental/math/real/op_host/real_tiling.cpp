@@ -70,16 +70,16 @@ static ge::graphStatus CheckDtypeIsValid(
     return ge::GRAPH_SUCCESS;
 }
 
-static void SetSingleCore(RealTilingParam& tilingParam, const int64_t &ubAvailable, const int64_t &alignSize)
+static void SetSingleCore(RealTilingParam& tilingParam, const int64_t &ubAvailable, const int64_t &alignSize, int64_t &ubPartDataNum)
 {
     // 检查是否满足 inplace GatherMask 的 256B 对齐约束
     int64_t totalSourceBytes = tilingParam.totalLength * COMPLEX_COEFF * tilingParam.dataTypeLength;
     bool useNonInplace = tilingParam.isComplexInput && (totalSourceBytes < 256 || totalSourceBytes % 256 != 0);
     if (useNonInplace) {
         // 不满足 inplace 约束: 切换到 non-inplace (inQueue 2x + outQueue 1x) × 2缓冲 = 6x
-        ubMultiplier = 6;
-        ubPartLength = ubAvailable / ubMultiplier / REAL_BUFFER_NUM;
-        ubPartBlockNum = ubPartLength / alignSize;
+        int64_t ubMultiplier = 6;
+        int64_t ubPartLength = ubAvailable / ubMultiplier / REAL_BUFFER_NUM;
+        int64_t ubPartBlockNum = ubPartLength / alignSize;
         ubPartDataNum = (ubPartBlockNum * alignSize) / tilingParam.dataTypeLength;
     }
     tilingParam.totalUsedCoreNum = 1;
@@ -97,6 +97,7 @@ static void SetSingleCore(RealTilingParam& tilingParam, const int64_t &ubAvailab
 static ge::graphStatus CalcRealTilingParam(
     const gert::TilingContext* context, RealTilingParam& tilingParam, ge::DataType inputDtype, ge::DataType outputDtype)
 {
+    OP_LOGD(context->GetNodeName(), "TilingReal Enter CalcRealTilingParam function.");
     int32_t outputSize = ge::GetSizeByDataType(outputDtype);
     tilingParam.dataTypeLength = static_cast<int64_t>(outputSize);
     tilingParam.isComplexInput = (inputDtype == ge::DT_COMPLEX32 || inputDtype == ge::DT_COMPLEX64);
@@ -115,7 +116,7 @@ static ge::graphStatus CalcRealTilingParam(
         coreNum = std::min(tilingParam.totalCoreNum, maxCoreNum);
     }
     if (coreNum == 1) {
-        SetSingleCore(tilingParam, ubAvailable, alignSize);
+        SetSingleCore(tilingParam, ubAvailable, alignSize, ubPartDataNum);
         return ge::GRAPH_SUCCESS;
     }
 
