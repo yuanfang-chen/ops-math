@@ -121,7 +121,7 @@ def main():
     parser = argparse.ArgumentParser(description='根据 CI 变更文件生成 UT 构建命令')
     parser.add_argument('-f', '--file', required=True, help='变更文件列表')
     parser.add_argument('--exec', action='store_true', help='直接执行生成的命令')
-    parser.add_argument('--experimental', choices=['TRUE', 'FALSE'], default='FALSE', help='是否包含 experimental 算子构建 (TRUE/FALSE)')
+    parser.add_argument('--experimental', choices=['TRUE', 'FALSE'], default='FALSE', help='是否指定 experimental 算子构建 (TRUE/FALSE)')
     parser.add_argument('--cann_3rd_lib_path', help='CANN third party lib path')
     args = parser.parse_args()
 
