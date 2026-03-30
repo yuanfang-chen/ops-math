@@ -38,11 +38,10 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
 
             DataCopyExtParams dataCopyExtParams{1, static_cast<uint32_t>(inputAddressBlock.len*sizeof(T)), 0, 0, 0};
             uint8_t unaligned = tilingData->sf_AlignedToBlockSize-inputAddressBlock.len;
-            uint8_t right_padding = unaligned;
             DataCopyPadExtParams<T> dataCopyPadExtParams{
                 unaligned!=0,
                 0,                                   // left
-                static_cast<uint8_t>(right_padding), // right
+                static_cast<uint8_t>(unaligned), // right
                 static_cast<T>(0)};
 
             // T按sf_AlignedToBlockSizeT对齐
@@ -54,8 +53,17 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
             dataCopyPadExtParams.paddingValue = static_cast<T>(1);
 
             AscendC::DataCopyPad(countSumLocal[local_offset], countSumGm[inputAddressBlock.begin], dataCopyExtParams, dataCopyPadExtParams);
+
         }
     }
+    PRINTF("======COPY RESULT======\n");
+    PRINTF("x[R=%d, A=%d] == \n", block.R, block.A);
+    DumpTensor(xLocal, __LINE__+2110000, tilingData->sf_AlignedToBlockSizeT*block.snR*block.snA);
+    PRINTF("count[R=%d, A=%d] == \n", block.R, block.A);
+    DumpTensor(countLocal, __LINE__+2110000, tilingData->sf_AlignedToBlockSizeT*block.snR*block.snA);
+    PRINTF("count_sum[R=%d, A=%d] == \n", block.R, block.A);
+    DumpTensor(countSumLocal, __LINE__+2110000, tilingData->sf_AlignedToBlockSizeT*block.snR*block.snA);
+    SyncAll();
 
     inputQueueX_.EnQue(xLocal);
     inputQueueCount_.EnQue(countLocal);

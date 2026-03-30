@@ -99,8 +99,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
             SyncAll();
 
             // 直接用elementwise计算，不管形状
-            AscendC::Mul(x_count[local_offsetD], castTmp1Local[local_offsetD], castTmp2Local[local_offsetD], coreUBLen);
-            AscendC::Div(x_count_sum[local_offsetD], x_count[local_offsetD], castTmp3Local[local_offsetD], coreUBLen);
+            AscendC::Mul(x_count, castTmp1Local, castTmp2Local, coreUBLen);
+            AscendC::Div(x_count_sum, x_count, castTmp3Local, coreUBLen);
         }
     } else {
         AscendC::LocalTensor<DTYPE> x_count = calcTmp4.Get<DTYPE>();

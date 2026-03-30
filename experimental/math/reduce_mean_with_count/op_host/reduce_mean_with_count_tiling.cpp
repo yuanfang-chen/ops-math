@@ -1093,8 +1093,10 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
     
     std::cerr << "  sf[2]: [" << tiling->sf[0] << ", " << tiling->sf[1] << "]" << std::endl;
     std::cerr << "  sf_AlignedToBlockSize: " << tiling->sf_AlignedToBlockSize << std::endl;
+    std::cerr << "  sf_AlignedToBlockSizeT: " << tiling->sf_AlignedToBlockSizeT << std::endl;
     std::cerr << "  sfa[2]: [" << tiling->sfa[0] << ", " << tiling->sfa[1] << "]" << std::endl;
     std::cerr << "  sfa_AlignedToBlockSize: " << tiling->sfa_AlignedToBlockSize << std::endl;
+    std::cerr << "  sfa_AlignedToBlockSizeT: " << tiling->sfa_AlignedToBlockSizeT << std::endl;
     std::cerr << "  sfr_AlignedToBlockSize: " << tiling->sfr_AlignedToBlockSize << std::endl;
     std::cerr << "  f: " << tiling->f << std::endl;
     std::cerr << "  e: " << tiling->e << std::endl;
