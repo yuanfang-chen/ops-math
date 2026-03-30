@@ -18,8 +18,7 @@ __golden__ = {
     }
 }
 
-# todo
-def cumsum_golden(x, axis=None, *, exclusive, reverse, **kwargs):
+def cumsum_golden(x, axis, *, exclusive, reverse, **kwargs):
     '''
     Golden function for cumsum.
     All the parameters (names and order) follow @cumsum_def.cpp without outputs.

@@ -37,7 +37,7 @@ def broadcast_to_maxshape(shapes: list):
     return (*input_shapes, max_shape)
 
 
-def div_golden(x, *, data_format, **kwargs):
+def div_golden(x1, x2, **kwargs):
     '''
     Golden function for div.
     All the parameters (names and order) follow @div_def.cpp without outputs.
@@ -50,11 +50,11 @@ def div_golden(x, *, data_format, **kwargs):
     Returns:
         Output tensor
     '''
-    ori_dtype = x.dtype
-    input_dtypes = kwargs.get('input_dtypes', [None, None])
+    ori_dtype = x1.dtype
+    input_dtypes = kwargs.get('input_dtypes', [ori_dtype.name, ori_dtype.name])
     
-    if "bfloat16" in str(ori_dtype):
-        x, data_format = x.astype("float32"), data_format.astype("float32")
+    if "float16" in str(ori_dtype): #include bfloat16 & float16
+        x1, x2 = x1.astype("float32"), x2.astype("float32")
 
     if "complex32" in input_dtypes:
         import torch
@@ -83,9 +83,9 @@ def div_golden(x, *, data_format, **kwargs):
 
             return real_, imag_
 
-        x, data_format = numpy.broadcast_arrays(x, data_format)
-        xreal, ximag = numpy.split(x, 2, axis=-1)
-        yreal, yimag = numpy.split(data_format, 2, axis=-1)
+        x1, x2 = numpy.broadcast_arrays(x1, x2)
+        xreal, ximag = numpy.split(x1, 2, axis=-1)
+        yreal, yimag = numpy.split(x2, 2, axis=-1)
         ori_shape = xreal.shape
         xreal = xreal.reshape(-1)
         ximag = ximag.reshape(-1)
@@ -109,13 +109,13 @@ def div_golden(x, *, data_format, **kwargs):
     else:
         import tensorflow as tf
         tf.compat.v1.disable_eager_execution()
-        _, _, shape_max = broadcast_to_maxshape([x.shape, data_format.shape])
-        x = numpy.broadcast_to(x, shape_max)
-        data_format = numpy.broadcast_to(data_format, shape_max)
-        x = tf.compat.v1.placeholder(shape=x.shape, dtype=x.dtype)
-        y = tf.compat.v1.placeholder(shape=data_format.shape, dtype=data_format.dtype)
+        _, _, shape_max = broadcast_to_maxshape([x1.shape, x2.shape])
+        x1 = numpy.broadcast_to(x1, shape_max)
+        x2 = numpy.broadcast_to(x2, shape_max)
+        x = tf.compat.v1.placeholder(shape=x1.shape, dtype=x1.dtype)
+        y = tf.compat.v1.placeholder(shape=x2.shape, dtype=x2.dtype)
         out = tf.compat.v1.div(x, y)
-        feed_dict = {x: x, y: data_format}
+        feed_dict = {x: x1, y: x2}
         init_op = tf.compat.v1.global_variables_initializer()
 
         with tf.compat.v1.Session() as sess:
