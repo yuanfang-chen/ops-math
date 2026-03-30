@@ -199,18 +199,6 @@ static const aclTensor* uniformTensorDavidPath(
     }
 }
 
-// 从 device 侧 tensor 读取 seed/offset 标量值
-static inline void ReadSeedOffsetFromTensor(
-    const aclTensor* seedTensor, const aclTensor* offsetTensor, uint64_t offsetScalar,
-    uint64_t& seed, uint64_t& offset)
-{
-    seed = 0;
-    aclrtMemcpy(&seed, sizeof(uint64_t), seedTensor->GetData(), sizeof(uint64_t), ACL_MEMCPY_DEVICE_TO_HOST);
-    offset = 0;
-    aclrtMemcpy(&offset, sizeof(uint64_t), offsetTensor->GetData(), sizeof(uint64_t), ACL_MEMCPY_DEVICE_TO_HOST);
-    offset += offsetScalar;
-}
-
 aclnnStatus aclnnInplaceUniformGetWorkspaceSize(
     const aclTensor* selfRef, double from, double to, uint64_t seed, uint64_t offset, uint64_t* workspaceSize,
     aclOpExecutor** executor)
