@@ -642,6 +642,29 @@ static void FillMask(
 
 }
 
+// 填充maskClear
+// sfa：完整小块大小
+static void FillClearMask(
+    int64_t sfa_AlignedToBlockSizeT,
+    int64_t sfa,
+    uint64_t maskClear[2][2]
+)
+{
+    uint64_t *maskFlat = &maskClear[0][0];
+    for (int i = 0; i < 4; i++) {
+        // 如果结束边界在当前字之前，掩码为 0
+        if (sfa_AlignedToBlockSizeT <= i * 64) {
+            maskFlat[i] = 0;
+            continue;
+        }
+        uint64_t A = (sfa_AlignedToBlockSizeT < (i+1)*64) ?
+                     (sfa_AlignedToBlockSizeT < i*64 ? 0 : (1ull << (sfa_AlignedToBlockSizeT - i*64))) : 0;
+        uint64_t B = (sfa < (i+1)*64) ?
+                     (sfa < i*64 ? 1 : (1ull << (sfa - i*64))) : 0;
+        maskFlat[i] = A - B;
+    }
+}
+
 static void FillTilingInfo(
     int elementSizeD,
     int elementSizeT,
@@ -745,8 +768,6 @@ static void FillTilingInfo(
         out->s = smallBlockInfo.s;
         out->es = out->e / out->s;
 
-        FillMask(smallBlockInfo.dim_e, smallBlockInfo.s, dimInfo, out->maskA, out->maskR, out->sf[0]);
-
         out->N_r = smallBlockInfo.N_r;
         out->N_a = smallBlockInfo.N_a;
         out->sn_r = bigBlockInfo.sn_r;
@@ -777,14 +798,15 @@ static void FillTilingInfo(
         out->s = 1;
         out->es = 1;
 
-        FillMask(smallBlockInfo.dim_e, smallBlockInfo.s, dimInfo, out->maskA, out->maskR, out->sf[0]);
-
         out->N_r = 1;
         out->N_a = 1;
         out->sn_r = 1;
         out->sn_a = 1;
 
     }
+
+    FillMask(smallBlockInfo.dim_e, smallBlockInfo.s, dimInfo, out->maskA, out->maskR, out->sf[0]);
+    FillClearMask(out->sfa_AlignedToBlockSizeT, out->sfa[kComplete], out->maskClear);
     out->ylen = dimInfo.ylen;
 }
 
