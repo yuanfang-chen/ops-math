@@ -948,9 +948,9 @@ checkopts() {
 
   check_param
   set_create_libs
-  parse_changed_files
   set_ut_mode
   check_group_compile_config
+  parse_changed_files
 }
 
 parse_changed_files() {
@@ -969,7 +969,11 @@ parse_changed_files() {
   echo $dotted_line
 
   # 直接调用 resolve_config.py 生成命令并执行
-  python3 scripts/ci/resolve_config.py -f $CHANGED_FILES --exec
+  local resolve_cmd="python3 scripts/ci/resolve_config.py -f $CHANGED_FILES --exec"
+  if [[ -n "$CANN_3RD_LIB_PATH" && "$CANN_3RD_LIB_PATH" != "${BASE_PATH}/third_party" ]]; then
+    resolve_cmd="$resolve_cmd --cann_3rd_lib_path=$CANN_3RD_LIB_PATH"
+  fi
+  $resolve_cmd
 
   # 执行完成后退出
   exit 0
