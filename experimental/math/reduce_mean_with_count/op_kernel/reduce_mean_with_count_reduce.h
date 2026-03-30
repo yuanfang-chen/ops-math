@@ -232,8 +232,6 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
     size_t reducedTempTensorOffset = 0;
     size_t smallBlockOffset = 0;
 
-    AscendC::Duplicate(x1Local, static_cast<DTYPE>(0), block.snA * block.snR * sfa_aligned);
-
     uint64_t maskR[4] = {tilingData->maskR[0], tilingData->maskR[1], tilingData->maskR[2], tilingData->maskR[3]};
     uint64_t maskA[4] = {tilingData->maskA[0]^1, tilingData->maskA[1], tilingData->maskA[2], tilingData->maskA[3]};
     uint64_t lastk=0;
@@ -426,9 +424,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
 template <typename T, typename DTYPE, int METHOD, int SMALL_REDUCE_METHOD>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::Accumulate(const WorkBlock &block) {
     LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
-
     LocalTensor<DTYPE> x = calcTmp6.Get<DTYPE>(); //reducedTempTensor
-
     const auto length = tilingData->sfa_AlignedToBlockSize * block.snA;
 
     AscendC::Add(accumulatedResult, accumulatedResult, x, length);

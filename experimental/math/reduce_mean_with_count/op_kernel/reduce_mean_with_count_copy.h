@@ -84,10 +84,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
         // 相同类型无需转换
         AscendC::DataCopy(outputLocal, accumulatedResult, block.snA * tilingData->sfa_AlignedToBlockSize);
     } else {
-        // 补0
-        AscendC::Duplicate(outputLocal, static_cast<T>(0), block.snA * tilingData->sfa_AlignedToBlockSizeT);
-        // 输入保证了每一个块中元素不会超过512字节
-        // TODO 针对非归约情形，设计单独的搬运函数
+        // 输入保证了每一个块中元素不会超过512字节，因此对齐后sfa不会超过256字节
+        // TODO 针对小块非归约情形，设计单独的搬运函数
         // 搬运snA次，每次搬sfa_AlignedToBlockSize，因为T的长度更短，
         // 所以sfa_AlignedToBlockSizeT>=sfa_AlignedToBlockSize，需要在后面补0，
         // 避免影响其他内存
@@ -108,7 +106,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
                 accumulatedResult[i*tilingData->sfa_AlignedToBlockSize],
                 RoundMode::CAST_RINT,
                 tilingData->sfa_AlignedToBlockSize,
-                block.snA,
+                255,
                 params
             );
         }
@@ -122,9 +120,47 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
                 params
             );
         }
+        // 清空每一行sfa之后的元素
+        uint64_t mask[2];
+        if constexpr (sizeof(T) == 2) {
+            mask[0] = tilingData->sfa_AlignedToBlockSizeT < 64 ?
+                (-1ull<<tilingData->sfa_AlignedToBlockSizeT) : 0;
+            mask[1] = tilingData->sfa_AlignedToBlockSizeT < 64 ?
+                    -1ull :
+                    tilingData->sfa_AlignedToBlockSizeT < 128 ?
+                        (-1ull<<tilingData->sfa_AlignedToBlockSizeT) :
+                        0;
+        } else if constexpr (sizeof(T)==4) {
+            mask[0] = tilingData->sfa_AlignedToBlockSizeT < 64 ?
+                (-1ull<<tilingData->sfa_AlignedToBlockSizeT) : 0;
+            mask[1] = 0;
+        }
+        static_assert(sizeof(T)==2 || sizeof(T)==4, "Unsupported type");
+
+        for(i=0; i+255 < block.snA; i+=255) {
+            AscendC::Duplicate(
+                outputLocal[i*tilingData->sfa_AlignedToBlockSizeT],
+                static_cast<T>(0),
+                mask,
+                255,
+                1,
+                8
+            );
+        }
+        if(i<block.snA) {
+            AscendC::Cast(
+                outputLocal[i*tilingData->sfa_AlignedToBlockSizeT],
+                static_cast<T>(0),
+                mask,
+                block.snA-i,
+                1,
+                8
+            );
+        }
         PRINTF("meanCast[R=%d, A=%d] == \n", block.R, block.A);
         DumpTensor(outputLocal, __LINE__+2110000, tilingData->sfa_AlignedToBlockSizeT*block.snA);
     }
+
 
     // 同步
     
