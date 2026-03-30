@@ -86,6 +86,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
     } else {
         // 补0
         AscendC::Duplicate(outputLocal, static_cast<T>(0), block.snA * tilingData->sfa_AlignedToBlockSizeT);
+        // 输入保证了每一个块中元素不会超过512字节
+        // TODO 针对非归约情形，设计单独的搬运函数
         // 搬运snA次，每次搬sfa_AlignedToBlockSize，因为T的长度更短，
         // 所以sfa_AlignedToBlockSizeT>=sfa_AlignedToBlockSize，需要在后面补0，
         // 避免影响其他内存
@@ -117,6 +119,9 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
                 params
             );
         }
+        PRINTF("======CAST RESULT======\n");
+        PRINTF("mean[R=%d, A=%d] == \n", block.R, block.A);
+        DumpTensor(outputLocal, __LINE__+2110000, tilingData->sfa_AlignedToBlockSizeT*block.snR*block.snA);
     }
 
     // 同步
