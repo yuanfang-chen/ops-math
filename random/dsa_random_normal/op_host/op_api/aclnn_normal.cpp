@@ -143,6 +143,25 @@ static aclTensor* ProcessOffsetTensor(const aclTensor* offsetTensor, int64_t off
     return concatTensor;
 }
 
+// DT_DOUBLE 路径：StatelessRandomNormalV2 + Mul(std) + Add(mean)
+static const aclTensor* normalDoublePath(
+    const aclTensor* selfContiguous, const aclTensor* stateLessOut,
+    float mean, float std, aclOpExecutor* executor)
+{
+    CHECK_RET(stateLessOut != nullptr, nullptr);
+
+    // 调用mul_算子kernel function(AI Core算子), 将float -> stdScalar -> stdTensor类型
+    auto stdScalar2 = executor->AllocScalar(std);
+    auto stdTensor = executor->ConvertToTensor(stdScalar2, selfContiguous->GetDataType());
+    auto mulOut = l0op::Mul(stateLessOut, stdTensor, executor);
+    CHECK_RET(mulOut != nullptr, nullptr);
+
+    // 调用add_算子kernel function(AI Core算子)， 将float -> meanScalar -> meanTensor类型
+    auto meanScalar2 = executor->AllocScalar(mean);
+    auto meanTensor = executor->ConvertToTensor(meanScalar2, selfContiguous->GetDataType());
+    return l0op::Add(mulOut, meanTensor, executor);
+}
+
 // 非DSA路径的 normal 正态分布计算
 static const aclTensor* normalDavidPath(
     const aclTensor* selfContiguous, int64_t seed, int64_t offset,
@@ -172,18 +191,7 @@ static const aclTensor* normalDavidPath(
         const aclTensor* algTensor = executor->ConvertToTensor(algScalar, op::ToOpDataType(ACL_INT32));
         auto stateLessOut =
             l0op::StatelessRandomNormalV2(selfContiguous, keyArr, counterArr, algTensor, executor);
-        CHECK_RET(stateLessOut != nullptr, nullptr);
-
-        // 调用mul_算子kernel function(AI Core算子), 将float -> stdScalar -> stdTensor类型
-        auto stdScalar2 = executor->AllocScalar(std);
-        auto stdTensor = executor->ConvertToTensor(stdScalar2, selfContiguous->GetDataType());
-        auto mulOut = l0op::Mul(stateLessOut, stdTensor, executor);
-        CHECK_RET(mulOut != nullptr, nullptr);
-
-        // 调用add_算子kernel function(AI Core算子)， 将float -> meanScalar -> meanTensor类型
-        auto meanScalar2 = executor->AllocScalar(mean);
-        auto meanTensor = executor->ConvertToTensor(meanScalar2, selfContiguous->GetDataType());
-        return l0op::Add(mulOut, meanTensor, executor);
+        return normalDoublePath(selfContiguous, stateLessOut, mean, std, executor);
     }
 }
 
@@ -192,6 +200,16 @@ static const aclTensor* normalTensorDavidPath(
     const aclTensor* selfContiguous, const aclTensor* seedTensor, const aclTensor* offsetTensor,
     int64_t offset, float mean, float std, aclOpExecutor* executor)
 {
+    if (seedTensor->GetDataType() != op::DataType::DT_INT64) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "seedTensor dtype must be DT_INT64, got %s.",
+                op::ToString(seedTensor->GetDataType()).GetString());
+        return nullptr;
+    }
+    if (offsetTensor->GetDataType() != op::DataType::DT_INT64) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "offsetTensor dtype must be DT_INT64, got %s.",
+                op::ToString(offsetTensor->GetDataType()).GetString());
+        return nullptr;
+    }
     // int64 -> uint64 reinterpret（内存布局相同，仅改 dtype 标签）
     auto seedU64 = l0op::Cast(seedTensor, op::DataType::DT_UINT64, executor);
     CHECK_RET(seedU64 != nullptr, nullptr);
@@ -217,14 +235,7 @@ static const aclTensor* normalTensorDavidPath(
         const aclTensor* algTensor = executor->ConvertToTensor(algScalar, op::ToOpDataType(ACL_INT32));
         auto stateLessOut =
             l0op::StatelessRandomNormalV2(selfContiguous, seedU64, resultAddOut, algTensor, executor);
-        CHECK_RET(stateLessOut != nullptr, nullptr);
-        auto stdScalar2 = executor->AllocScalar(std);
-        auto stdTensor = executor->ConvertToTensor(stdScalar2, selfContiguous->GetDataType());
-        auto mulOut = l0op::Mul(stateLessOut, stdTensor, executor);
-        CHECK_RET(mulOut != nullptr, nullptr);
-        auto meanScalar2 = executor->AllocScalar(mean);
-        auto meanTensor = executor->ConvertToTensor(meanScalar2, selfContiguous->GetDataType());
-        return l0op::Add(mulOut, meanTensor, executor);
+        return normalDoublePath(selfContiguous, stateLessOut, mean, std, executor);
     }
 }
 
@@ -345,16 +356,6 @@ aclnnStatus aclnnInplaceNormalTensorGetWorkspaceSize(
         computeOut = l0op::DSARandomNormalTensor(
             inputShapeArray, seedTensor, concatTensor, meanScalar, stdScalar, uniqueExecutor.get());
     } else {
-        if (seedTensor->GetDataType() != op::DataType::DT_INT64) {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "seedTensor dtype must be DT_INT64, got %s.",
-                    op::ToString(seedTensor->GetDataType()).GetString());
-            return ACLNN_ERR_PARAM_INVALID;
-        }
-        if (offsetTensor->GetDataType() != op::DataType::DT_INT64) {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "offsetTensor dtype must be DT_INT64, got %s.",
-                    op::ToString(offsetTensor->GetDataType()).GetString());
-            return ACLNN_ERR_PARAM_INVALID;
-        }
         computeOut = normalTensorDavidPath(
             selfContiguous, seedTensor, offsetTensor, offset, mean, std, uniqueExecutor.get());
     }

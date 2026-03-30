@@ -209,6 +209,26 @@ static aclTensor* ProcessOffsetTensor(const aclTensor* offsetTensor, int64_t off
     return concatTensor;
 }
 
+// DT_DOUBLE 路径：StatelessRandomUniformV2 + Muls(from) + Sub + Muls(to) + Sub
+static const aclTensor* randomDoublePath(
+    const aclTensor* uniformOpOut, int64_t from, int64_t to, aclOpExecutor* executor)
+{
+    CHECK_RET(uniformOpOut != nullptr, nullptr);
+
+    auto mulFromOut = l0op::Muls(uniformOpOut, from, executor);
+    CHECK_RET(mulFromOut != nullptr, nullptr);
+
+    int64_t size = 1;
+    auto fromTensor = executor->ConvertToTensor(&from, size, mulFromOut->GetDataType());
+    auto temp = l0op::Sub(mulFromOut, fromTensor, executor);
+    CHECK_RET(temp != nullptr, nullptr);
+
+    auto mulToOpOut = l0op::Muls(uniformOpOut, to, executor);
+    CHECK_RET(mulToOpOut != nullptr, nullptr);
+
+    return l0op::Sub(mulToOpOut, temp, executor);
+}
+
 // 非DSA路径的 random 离散均匀计算
 // uniformV3ScaleMode: 1 = random (离散)
 static const aclTensor* randomDavidPath(
@@ -224,20 +244,7 @@ static const aclTensor* randomDavidPath(
     } else {
         int32_t alg = 1;
         auto uniformOpOut = l0op::StatelessRandomUniformV2(selfRef, seed, offset, alg, executor);
-        CHECK_RET(uniformOpOut != nullptr, nullptr);
-
-        auto mulFromOut = l0op::Muls(uniformOpOut, from, executor);
-        CHECK_RET(mulFromOut != nullptr, nullptr);
-
-        int64_t size = 1;
-        auto fromTensor = executor->ConvertToTensor(&from, size, mulFromOut->GetDataType());
-        auto temp = l0op::Sub(mulFromOut, fromTensor, executor);
-        CHECK_RET(temp != nullptr, nullptr);
-
-        auto mulToOpOut = l0op::Muls(uniformOpOut, to, executor);
-        CHECK_RET(mulToOpOut != nullptr, nullptr);
-
-        return l0op::Sub(mulToOpOut, temp, executor);
+        return randomDoublePath(uniformOpOut, from, to, executor);
     }
 }
 
@@ -247,6 +254,18 @@ static const aclTensor* randomTensorDavidPath(
     const aclTensor* selfRef, const aclTensor* seedTensor, const aclTensor* offsetTensor,
     int64_t offset, int64_t from, int64_t to, aclOpExecutor* executor)
 {
+    // seedTensor/offsetTensor 必须是 int64
+    if (seedTensor->GetDataType() != op::DataType::DT_INT64) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "seedTensor dtype must be DT_INT64, got %s.",
+                op::ToString(seedTensor->GetDataType()).GetString());
+        return nullptr;
+    }
+    if (offsetTensor->GetDataType() != op::DataType::DT_INT64) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "offsetTensor dtype must be DT_INT64, got %s.",
+                op::ToString(offsetTensor->GetDataType()).GetString());
+        return nullptr;
+    }
+
     // seedTensor/offsetTensor 从 int64 Cast 为 uint64（V3 OpDef 要求 uint64）
     auto seedU64 = l0op::Cast(seedTensor, op::DataType::DT_UINT64, executor);
     CHECK_RET(seedU64 != nullptr, nullptr);
@@ -268,20 +287,7 @@ static const aclTensor* randomTensorDavidPath(
     } else {
         int32_t alg = 1;
         auto uniformOpOut = l0op::StatelessRandomUniformV2(selfRef, seedU64, resultAddOut, alg, executor);
-        CHECK_RET(uniformOpOut != nullptr, nullptr);
-
-        auto mulFromOut = l0op::Muls(uniformOpOut, from, executor);
-        CHECK_RET(mulFromOut != nullptr, nullptr);
-
-        int64_t size = 1;
-        auto fromTensor = executor->ConvertToTensor(&from, size, mulFromOut->GetDataType());
-        auto temp = l0op::Sub(mulFromOut, fromTensor, executor);
-        CHECK_RET(temp != nullptr, nullptr);
-
-        auto mulToOpOut = l0op::Muls(uniformOpOut, to, executor);
-        CHECK_RET(mulToOpOut != nullptr, nullptr);
-
-        return l0op::Sub(mulToOpOut, temp, executor);
+        return randomDoublePath(uniformOpOut, from, to, executor);
     }
 }
 
@@ -388,17 +394,6 @@ aclnnStatus aclnnInplaceRandomTensorGetWorkspaceSize(
         computeOut =
             l0op::DSARandomUniformTensor(inputShapeArray, seedTensor, concatTensor, low, high, uniqueExecutor.get());
     } else {
-        // seedTensor/offsetTensor 必须是 uint64（与 V3 OpDef 一致）
-        if (seedTensor->GetDataType() != op::DataType::DT_INT64) {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "seedTensor dtype must be DT_INT64, got %s.",
-                    op::ToString(seedTensor->GetDataType()).GetString());
-            return ACLNN_ERR_PARAM_INVALID;
-        }
-        if (offsetTensor->GetDataType() != op::DataType::DT_INT64) {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "offsetTensor dtype must be DT_INT64, got %s.",
-                    op::ToString(offsetTensor->GetDataType()).GetString());
-            return ACLNN_ERR_PARAM_INVALID;
-        }
         computeOut = randomTensorDavidPath(
             selfRef, seedTensor, offsetTensor, offset, from, to, uniqueExecutor.get());
     }
