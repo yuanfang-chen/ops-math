@@ -61,7 +61,7 @@ aclnnStatus aclnnSlice(
     void             *workspace, 
     uint64_t          workspaceSize, 
     aclOpExecutor    *executor, 
-    const aclrtStream stream)
+    aclrtStream       stream)
 ```
 
 ## aclnnSliceGetWorkspaceSize
@@ -406,4 +406,3 @@ int main() {
   return 0;
 }
 ```
-

@@ -45,6 +45,7 @@ static constexpr size_t DIMS_FIVE = 5;
 static constexpr size_t DIMS_SIX = 6;
 static constexpr size_t DIMS_EIGHT = 8;
 static constexpr int64_t BLOCK_SIZE = 32;
+static constexpr size_t FRACTAL_NZ_C0_4B = 64;
 
 const std::set<std::pair<op::Format, op::Format>> kTransdataForwardFormatPairs = {
     {op::Format::FORMAT_ND, op::Format::FORMAT_FRACTAL_NZ},
@@ -59,11 +60,11 @@ const std::set<std::pair<op::Format, op::Format>> kTransdataForwardFormatPairs =
 
 static const std::initializer_list<DataType> ASCEND950_WEIGHT_DTYPE_SUPPORT_LIST = {
     DataType::DT_INT8, DataType::DT_FLOAT, DataType::DT_FLOAT16, DataType::DT_BF16,
-    DataType::DT_INT32, DataType::DT_FLOAT8_E4M3FN, DataType::DT_FLOAT4_E2M1};
+    DataType::DT_INT32, DataType::DT_FLOAT8_E4M3FN, DataType::DT_FLOAT4_E2M1, DataType::DT_HIFLOAT8, DataType::DT_UINT8};
 
 static const std::initializer_list<DataType> WEIGHT_DTYPE_SUPPORT_LIST = {
     DataType::DT_INT8, DataType::DT_UINT8, DataType::DT_FLOAT, DataType::DT_FLOAT16,
-    DataType::DT_BF16, DataType::DT_INT32, DataType::DT_UINT32, DataType::DT_FLOAT8_E4M3FN, DataType::DT_FLOAT4_E2M1};
+    DataType::DT_BF16, DataType::DT_INT32, DataType::DT_UINT32, DataType::DT_FLOAT8_E4M3FN, DataType::DT_FLOAT4_E2M1, DataType::DT_HIFLOAT8};
 
 static const std::initializer_list<op::Format> INPUT_FORMAT_TO_NZ_SUPPORT_LIST = {
     op::Format::FORMAT_ND, op::Format::FORMAT_NCL, op::Format::FORMAT_NCHW, op::Format::FORMAT_NCDHW};
@@ -79,7 +80,8 @@ static bool IsNonQuantMatmulDtype(int dtype, op::Format dstFormat = op::Format::
 static bool IsQuantMatmulDtype(const DataType srcDtype, const DataType dstDtype)
 {
     return srcDtype == dstDtype &&
-           (srcDtype == ge::DT_INT8 || srcDtype == ge::DT_UINT8 || srcDtype == ge::DT_FLOAT8_E4M3FN);
+           (srcDtype == ge::DT_INT8 || srcDtype == ge::DT_UINT8 || srcDtype == ge::DT_FLOAT8_E4M3FN ||
+            srcDtype == ge::DT_HIFLOAT8 || srcDtype == ge::DT_UINT8 || srcDtype == ge::DT_FLOAT4_E2M1);
 }
 
 static bool CheckInputFormatSupportedToNz(const op::Format inputFormat)
@@ -135,10 +137,12 @@ static aclnnStatus ValidateQuantMatmulParams(
     int32_t additionalDtype, [[maybe_unused]] const gert::Shape& viewShape, size_t viewShapeDim)
 {
     OP_CHECK(
-        additionalDtype == ge::DT_INT8 || additionalDtype == ge::DT_UINT8 || additionalDtype == ge::DT_FLOAT8_E4M3FN,
+        additionalDtype == ge::DT_INT8 || additionalDtype == ge::DT_UINT8 || additionalDtype == ge::DT_FLOAT8_E4M3FN ||
+            additionalDtype == ge::DT_HIFLOAT8 || additionalDtype == ge::DT_FLOAT4_E2M1,
         OP_LOGE(
             ACLNN_ERR_PARAM_INVALID,
-            "Only support additionalDtype is int8/uint8/float8_e4m3fn when additionalDtype equals srcTensors's dtype and "
+            "Only support additionalDtype is int8/uint8/float8_e4m3fn/hifloat8 when additionalDtype equals "
+            "srcTensors's dtype and "
             "additionalDtype "
             "is not float16 or bfloat16, current additionalDtype: [%s].",
             op::ToString(static_cast<op::DataType>(additionalDtype)).GetString()),
@@ -170,10 +174,10 @@ static aclnnStatus ValidateWeightQuantMatmulParams(
     } else if (srcDtype == ge::DT_FLOAT) {
         OP_CHECK(
             additionalDtype == ge::DT_FLOAT16 || additionalDtype == ge::DT_BF16 ||
-                additionalDtype == ge::DT_FLOAT8_E4M3FN,
+                additionalDtype == ge::DT_FLOAT8_E4M3FN || additionalDtype == ge::DT_HIFLOAT8 || additionalDtype == ge::DT_UINT8,
             OP_LOGE(
                 ACLNN_ERR_PARAM_INVALID,
-                "Only support additionalDtype is float16 or bfloat16 or float8_e4m3fn when srcTensors's dtype is "
+                "Only support additionalDtype is float16 or bfloat16 or float8_e4m3fn or hifloat8 or uint8 when srcTensors's dtype is "
                 "float32, current additionalDtype: [%s].",
                 op::ToString(static_cast<op::DataType>(additionalDtype)).GetString()),
             return ACLNN_ERR_PARAM_INVALID);
@@ -266,7 +270,7 @@ static bool CheckFormatValid(DataType srcDtype, DataType dstDtype, op::Format sr
             OP_LOGE(
                 ACLNN_ERR_PARAM_INVALID,
                 "Only support srcFormat is ND/NCL/NCHW/NCDHW and dstFormat is FRACTAL_NZ when srtDtype equals "
-                "int8/uint8/float8_e4m3fn, "
+                "int8/uint8/float8_e4m3fn/hifloat8, "
                 "which are "
                 "[%s] and [%s].",
                 op::ToString(srcFormat).GetString(), op::ToString(dstFormat).GetString()),
@@ -285,14 +289,14 @@ static bool CheckFormatValid(DataType srcDtype, DataType dstDtype, op::Format sr
     } else {
         // WeightQuantBatchMatmul 拦截场景
         OP_CHECK(
-            (srcDtype == ge::DT_INT32 || srcDtype == ge::DT_FLOAT || srcDtype == ge::DT_FLOAT8_E4M3FN) &&
+            (srcDtype == ge::DT_INT32 || srcDtype == ge::DT_FLOAT || srcDtype == ge::DT_FLOAT8_E4M3FN || srcDtype == ge::DT_HIFLOAT8 || srcDtype == ge::DT_UINT8) &&
                 srcFormat == op::Format::FORMAT_ND &&
                 (dstFormat == op::Format::FORMAT_FRACTAL_NZ_C0_16 || dstFormat == op::Format::FORMAT_FRACTAL_NZ_C0_32 ||
                  dstFormat == op::Format::FORMAT_FRACTAL_NZ),
             OP_LOGE(
                 ACLNN_ERR_PARAM_INVALID,
                 "Only support srcFormat is ND and dstFormat is FRACTAL_NZ_C0_16 or FRACTAL_NZ_C0_32 when srcDtype "
-                "equals int32 or float32, which are [%s] "
+                "equals int32 or float32 or float8_e4m3fn or hifloat8 or uint8, which are [%s] "
                 "and [%s].",
                 op::ToString(srcFormat).GetString(), op::ToString(dstFormat).GetString()),
             return false);
@@ -385,6 +389,9 @@ aclnnStatus CalcNdToNz(
         static_cast<op::DataType>(additionalDtype) == srcDtype) {
         // 当前要求C0 * ge::GetSizeByDataType(dtype) = 32B
         c0 = BLOCK_SIZE / ge::GetSizeByDataType(srcDtype);
+        if (additionalDtype == ge::DT_FLOAT4_E2M1) {
+            c0 = FRACTAL_NZ_C0_4B;
+        }
         *actualFormat = op::Format::FORMAT_FRACTAL_NZ;
     } else {
         // 当A矩阵数据类型大小为2B，C0 = 16

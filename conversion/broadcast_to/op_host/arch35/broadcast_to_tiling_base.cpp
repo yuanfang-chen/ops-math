@@ -348,6 +348,23 @@ uint32_t BroadcastToTilingAscendC::CalcAxisWeight(int64_t lpCnt)
     return weight;
 }
 
+void BroadcastToTilingAscendC::OptimizeMCTilingForDoubleMode()
+{
+    // 优化：当U轴切分导致核数不足时，改为A轴切分，以便利用doubleMode在U轴二次切分
+    // 条件：1.核数不足 2.当前是U轴切分 3.A轴可切分 4.U轴有二次切分空间
+    if (usedCoreCnt_ < coreNum_ / nTwo && blockAxis_ == nTwo && aAxisLen_ > 1 && uAxisLen_ > uLpUnit_) {
+        OP_LOGD("BroadcastTo","Enter BroadcastToTilingAscendC::GetMCTilingInfo");
+        blockAxis_ = 0;
+        usedCoreCnt_ = Ops::Base::CeilDiv(aAxisLen_, Ops::Base::CeilDiv(aAxisLen_, coreNum_));
+        ntcALen_ = Ops::Base::CeilDiv(aAxisLen_, usedCoreCnt_);
+        tcALen_ = aAxisLen_ - ntcALen_ * (usedCoreCnt_ - 1);
+        ntcBLen_ = bAxisLen_;
+        tcBLen_ = bAxisLen_;
+        ntcULen_ = uAxisLen_;
+        tcULen_ = uAxisLen_;
+    }
+}
+
 void BroadcastToTilingAscendC::GetMCTilingInfo()
 {
     int64_t aLpCnt = aAxisLen_;
@@ -385,6 +402,7 @@ void BroadcastToTilingAscendC::GetMCTilingInfo()
         ntcULen_ = uAxisLen_;
         tcULen_ = uAxisLen_;
     }
+    OptimizeMCTilingForDoubleMode();
     aLpUnit_ = ntcALen_ > tensorSize_ ? tensorSize_ : ntcALen_;
 }
 
@@ -503,9 +521,15 @@ void BroadcastToTilingAscendC::CalcTensorSize()
     bool isBrwd = false;
 
     int64_t ubGate = maxTensorSize_ / nTwo / nTwo;
+    int64_t r4DimSize = minTensorSize_;
+    if (dimNum > 5) {
+        r4DimSize = CalcDimSize(inShapePtr_, dimNum - 4, dimNum);
+    }
+     
     isDMABrcA_ =
         (dimNum > 1 && (nTwo * outLastDim <= LAST_DIM_GATE || (outLastDim == LAST_DIM_GATE / nTwo + 1 &&
-                                                               outShapePtr_->GetDim(dimNum - nTwo) <= LAST_DIM_GATE)));
+                                                               outShapePtr_->GetDim(dimNum - nTwo) <= LAST_DIM_GATE)
+                                                           || ((outLastDim < 8) && (r4DimSize < minTensorSize_))));
     if ((!abInfo_[dimNum - 1] && outLastDim <= ubGate && !isDMABrcA_) ||
         (abInfo_[dimNum - 1] && outLastDim >= LAST_DIM_GATE)) {  // UB broadcast
         tmpTensorSize = std::min(ubGate, MAX_TENSOR_SIZE);
