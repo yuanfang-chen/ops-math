@@ -449,28 +449,18 @@ static uint64_t CeilLog2(uint64_t x) {
     return x>0 ? 64 - __builtin_clzll(x) : 1;
 }
 
-static double LossA(uint64_t K, uint64_t N_r, uint64_t N_a, uint64_t C, uint64_t sn_r) {
-    uint64_t sn_a = std::min(N_a, Ops::Base::FloorDiv(C, sn_r));
-    uint64_t unbalance = 0;
-    if(sn_r <= N_r / K ) {
-        unbalance = N_r % (sn_r * K);
-    } else {
-        unbalance = N_r;
-    }
-    
-    return 1.0 * (sn_r*sn_a + CeilLog2(K)) *
+static double LossA(uint64_t K, uint64_t N_r, uint64_t N_a, uint64_t sn_r, uint64_t sn_a) {
+    K = std::min(Ops::Base::CeilDiv(N_r, sn_r), K);
+    return 1.0 * (sn_r*sn_a + 10*CeilLog2(K)) *
         Ops::Base::CeilDiv(N_r, sn_r*K) *
-        Ops::Base::CeilDiv(N_a, sn_a) +
-        1e3*unbalance*sn_r/N_r; //不平衡数据惩罚项
+        Ops::Base::CeilDiv(N_a, sn_a);
 }
 
-static double LossB(uint64_t K, uint64_t N_r, uint64_t N_a, uint64_t C, uint64_t sn_r) {
-    uint64_t sn_a = std::min(N_a, Ops::Base::FloorDiv(C, sn_r));
-    uint64_t unbalance = N_r % sn_r;
+static double LossB(uint64_t K, uint64_t N_r, uint64_t N_a, uint64_t sn_r, uint64_t sn_a) {
+    K = std::min(Ops::Base::CeilDiv(N_a, sn_a), K);
     return static_cast<double>(sn_r*sn_a) *
         Ops::Base::CeilDiv(N_r, sn_r) *
-        Ops::Base::CeilDiv(N_a, sn_a*K) +
-        1e3*unbalance*sn_r/N_r; //不平衡数据惩罚项
+        Ops::Base::CeilDiv(N_a, sn_a*K);
 }
 
 /**
@@ -495,6 +485,7 @@ static BigBlockInfo SearchBigBlockInfo(
     BigBlockInfo res;
 
     int64_t sn_r = 1, best_sn_r=1;
+    int64_t sn_a = 1, best_sn_a=1;
     int64_t N_r=smallBlockInfo.N_r, N_a=smallBlockInfo.N_a;
     uint32_t currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_1;
     double lossA, lossB, minLoss = std::numeric_limits<double>::max();
@@ -502,14 +493,25 @@ static BigBlockInfo SearchBigBlockInfo(
     C = std::min(C, N_r*N_a);
 
     while(sn_r<=C && sn_r<=N_r) {
-        lossA = LossA(coreNum, N_r, N_a, C, sn_r);
-        lossB = LossB(coreNum, N_r, N_a, C, sn_r);
+        sn_a = 1;
+        while(sn_a*sn_r<=C && sn_a <= N_a) {
+            if(sn_r * coreNum >= N_r) {
+                lossA = LossA(coreNum, N_r, N_a, sn_r, sn_a);
+            } else {
+                lossA = std::numeric_limits<double>::max();
+            }
+            if(sn_a * coreNum >= N_a) {
+                lossB = LossB(coreNum, N_r, N_a, sn_r, sn_a);
+            } else {
+                lossB = std::numeric_limits<double>::max();
+            }
 
         if(lossA < lossB) {
             if(lossA < minLoss) {
                 minLoss = lossA;
                 currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_0;
                 best_sn_r = sn_r;
+                    best_sn_a = sn_a;
             }
         } else {
             // 相同情况用B，因为归约核心利用率低
@@ -517,7 +519,19 @@ static BigBlockInfo SearchBigBlockInfo(
                 minLoss = lossB;
                 currentMethod = REDUCE_MEAN_WITH_COUNT_MEHOD_1;
                 best_sn_r = sn_r;
+                    best_sn_a = sn_a;
+                }
             }
+
+            int64_t next_sn_a = sn_a + 1;
+            if(sn_a < N_a) {
+                next_sn_a = GoNext(N_a, sn_a);
+            }
+            if(sn_a < C) {
+                next_sn_a = std::min(next_sn_a, GoNext(C, sn_a));
+            }
+            sn_a = next_sn_a;
+
         }
 
         int64_t next_sn_r = sn_r + 1;
@@ -533,7 +547,7 @@ static BigBlockInfo SearchBigBlockInfo(
     optimalMethod = currentMethod;
 
     res.sn_r = best_sn_r;
-    res.sn_a = std::min(Ops::Base::FloorDiv(C, best_sn_r), N_a);
+    res.sn_a = best_sn_a;
     return res;
 }
 
