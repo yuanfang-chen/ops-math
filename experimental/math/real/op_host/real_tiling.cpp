@@ -35,7 +35,10 @@ constexpr static size_t WORKSPACE_COUNT = 1;
 
 static inline int64_t AlignCeil(int64_t value, int64_t align)
 {
-    return static_cast<int64_t>(((value + align - 1) / align) * align);
+    if (align > 0) {
+        return static_cast<int64_t>(((value + align - 1) / align) * align);
+    }
+    return value;
 }
 
 // GatherMask inplace requires: count * COMPLEX_COEFFICIENT * sizeof(T) % 256 == 0
@@ -67,99 +70,58 @@ static ge::graphStatus CheckDtypeIsValid(
     return ge::GRAPH_SUCCESS;
 }
 
+static void SetSingleCore(RealTilingParam& tilingParam, const int64_t &ubAvailable, const int64_t &alignSize)
+{
+    // 检查是否满足 inplace GatherMask 的 256B 对齐约束
+    int64_t totalSourceBytes = tilingParam.totalLength * COMPLEX_COEFF * tilingParam.dataTypeLength;
+    bool useNonInplace = tilingParam.isComplexInput && (totalSourceBytes < 256 || totalSourceBytes % 256 != 0);
+    if (useNonInplace) {
+        // 不满足 inplace 约束: 切换到 non-inplace (inQueue 2x + outQueue 1x) × 2缓冲 = 6x
+        ubMultiplier = 6;
+        ubPartLength = ubAvailable / ubMultiplier / REAL_BUFFER_NUM;
+        ubPartBlockNum = ubPartLength / alignSize;
+        ubPartDataNum = (ubPartBlockNum * alignSize) / tilingParam.dataTypeLength;
+    }
+    tilingParam.totalUsedCoreNum = 1;
+    tilingParam.tailBlockNum = 0;
+    tilingParam.ubPartDataNum = ubPartDataNum;
+    tilingParam.smallCoreDataNum = tilingParam.totalLength;
+    tilingParam.smallCoreLoopNum = 1;
+    tilingParam.smallCoreTailDataNum = tilingParam.totalLength;
+    tilingParam.bigCoreDataNum = 0;
+    tilingParam.bigCoreLoopNum = 0;
+    tilingParam.bigCoreTailDataNum = 0;
+    tilingParam.useNonInplace = useNonInplace ? 1 : 0;
+}
+
 static ge::graphStatus CalcRealTilingParam(
     const gert::TilingContext* context, RealTilingParam& tilingParam, ge::DataType inputDtype, ge::DataType outputDtype)
 {
-    OP_LOGD(context->GetNodeName(), "TilingReal Enter CalcRealTilingParam function.");
-
-    // 输出元素的字节长度
     int32_t outputSize = ge::GetSizeByDataType(outputDtype);
-    if (outputSize <= 0) {
-        OP_LOGE(context->GetNodeName(), "Invalid output dtype size: %d.", outputSize);
-        return ge::GRAPH_FAILED;
-    }
     tilingParam.dataTypeLength = static_cast<int64_t>(outputSize);
     tilingParam.isComplexInput = (inputDtype == ge::DT_COMPLEX32 || inputDtype == ge::DT_COMPLEX64);
-
-    // 对齐粒度: complex需128B对齐以满足GatherMask inplace的256B约束, real用32B
     int64_t alignSize = tilingParam.isComplexInput ? GATHER_MASK_ALIGN_BYTES : REAL_BLOCK_SIZE;
-
-    // UB切分 - 区分 complex 和 real 类型
-    // Complex inplace: inQueue(2x) × 2缓冲 = 4倍系数
-    // Complex non-inplace: inQueue(2x) + outQueue(1x) × 2缓冲 = 6倍系数
-    // Real: TQueBind复用buffer × 2缓冲 = 2倍系数
     int64_t ubAvailable = std::max(static_cast<int64_t>(1), (tilingParam.totalUbSize - RESERVED_UB_SIZE));
-    if (ubAvailable <= 0) {
-        OP_LOGE(context->GetNodeName(), "Insufficient UB size after reserved space.");
-        return ge::GRAPH_FAILED;
-    }
-
-    // 先按 inplace (4x) 计算, 单核不对齐时切到 non-inplace (6x)
     int64_t ubMultiplier = tilingParam.isComplexInput ? 4 : 2;
     int64_t ubPartLength = ubAvailable / ubMultiplier / REAL_BUFFER_NUM;
     int64_t ubPartBlockNum = ubPartLength / alignSize;
     int64_t ubPartDataNum = (ubPartBlockNum * alignSize) / tilingParam.dataTypeLength;
-    if (ubPartDataNum <= 0) {
-        OP_LOGE(context->GetNodeName(), "ubPartDataNum should be positive.");
-        return ge::GRAPH_FAILED;
-    }
-
-    // 按输出元素总字节数做对齐
     int64_t totalBytes = tilingParam.totalLength * tilingParam.dataTypeLength;
     int64_t totalBytesAlign = AlignCeil(totalBytes, alignSize);
     int64_t totalBlocks = totalBytesAlign / alignSize;
-    if (totalBlocks <= 0) {
-        OP_LOGE(context->GetNodeName(), "totalBlocks should be positive, got %ld.", totalBlocks);
-        return ge::GRAPH_FAILED;
-    }
-
-    // 核数计算
     int64_t coreNum = 1;
     if (ubPartDataNum < tilingParam.totalLength) {
-        int64_t maxCoreNum = totalBlocks; // 至少每核 1 block
+        int64_t maxCoreNum = totalBlocks;
         coreNum = std::min(tilingParam.totalCoreNum, maxCoreNum);
     }
-
-    // 单核场景: 直接使用totalLength
     if (coreNum == 1) {
-        // 检查是否满足 inplace GatherMask 的 256B 对齐约束
-        int64_t totalSourceBytes = tilingParam.totalLength * COMPLEX_COEFF * tilingParam.dataTypeLength;
-        bool useNonInplace = tilingParam.isComplexInput && (totalSourceBytes < 256 || totalSourceBytes % 256 != 0);
-
-        if (useNonInplace) {
-            // 不满足 inplace 约束: 切换到 non-inplace (inQueue 2x + outQueue 1x) × 2缓冲 = 6x
-            ubMultiplier = 6;
-            ubPartLength = ubAvailable / ubMultiplier / REAL_BUFFER_NUM;
-            ubPartBlockNum = ubPartLength / alignSize;
-            ubPartDataNum = (ubPartBlockNum * alignSize) / tilingParam.dataTypeLength;
-            if (ubPartDataNum <= 0) {
-                OP_LOGE(context->GetNodeName(), "ubPartDataNum should be positive (non-inplace).");
-                return ge::GRAPH_FAILED;
-            }
-        }
-
-        tilingParam.totalUsedCoreNum = 1;
-        tilingParam.tailBlockNum = 0;
-        tilingParam.ubPartDataNum = ubPartDataNum;
-        tilingParam.smallCoreDataNum = tilingParam.totalLength;
-        tilingParam.smallCoreLoopNum = 1;
-        tilingParam.smallCoreTailDataNum = tilingParam.totalLength;
-        tilingParam.bigCoreDataNum = 0;
-        tilingParam.bigCoreLoopNum = 0;
-        tilingParam.bigCoreTailDataNum = 0;
-        tilingParam.useNonInplace = useNonInplace ? 1 : 0;
-
-        OP_LOGD(context->GetNodeName(),
-            "CalcRealTilingParam(single core): totalLength=%ld, ubPartDataNum=%ld, useNonInplace=%d",
-            tilingParam.totalLength, ubPartDataNum, tilingParam.useNonInplace);
+        SetSingleCore(tilingParam, ubAvailable, alignSize);
         return ge::GRAPH_SUCCESS;
     }
 
-    // 多核场景: 大小核分配
     int64_t everyCoreBlockNum = totalBlocks / coreNum;
     int64_t tailBlockNum = totalBlocks % coreNum;
 
-    // 小核参数
     int64_t smallCoreDataNum = everyCoreBlockNum * alignSize / tilingParam.dataTypeLength;
     int64_t smallCoreLoopNum = Ops::Base::CeilDiv(smallCoreDataNum, ubPartDataNum);
     int64_t smallCoreTailDataNum = smallCoreDataNum - ubPartDataNum * (smallCoreLoopNum - 1);
@@ -167,7 +129,6 @@ static ge::graphStatus CalcRealTilingParam(
         smallCoreTailDataNum = ubPartDataNum;
     }
 
-    // 大核参数
     int64_t bigCoreDataNum = 0;
     int64_t bigCoreLoopNum = 0;
     int64_t bigCoreTailDataNum = 0;
@@ -180,8 +141,6 @@ static ge::graphStatus CalcRealTilingParam(
             bigCoreTailDataNum = ubPartDataNum;
         }
     }
-
-    // 赋值给tilingParam
     tilingParam.totalUsedCoreNum = coreNum;
     tilingParam.tailBlockNum = tailBlockNum;
     tilingParam.ubPartDataNum = ubPartDataNum;
@@ -191,16 +150,6 @@ static ge::graphStatus CalcRealTilingParam(
     tilingParam.bigCoreDataNum = bigCoreDataNum;
     tilingParam.bigCoreLoopNum = bigCoreLoopNum;
     tilingParam.bigCoreTailDataNum = bigCoreTailDataNum;
-
-    OP_LOGD(context->GetNodeName(),
-        "CalcRealTilingParam: totalLength=%ld, totalCoreNum=%ld, totalUbSize=%ld, "
-        "totalUsedCoreNum=%ld, tailBlockNum=%ld, ubPartDataNum=%ld, "
-        "smallCoreDataNum=%ld, smallCoreLoopNum=%ld, smallCoreTailDataNum=%ld, "
-        "bigCoreDataNum=%ld, bigCoreLoopNum=%ld, bigCoreTailDataNum=%ld",
-        tilingParam.totalLength, tilingParam.totalCoreNum, tilingParam.totalUbSize,
-        tilingParam.totalUsedCoreNum, tilingParam.tailBlockNum, tilingParam.ubPartDataNum,
-        tilingParam.smallCoreDataNum, tilingParam.smallCoreLoopNum, tilingParam.smallCoreTailDataNum,
-        tilingParam.bigCoreDataNum, tilingParam.bigCoreLoopNum, tilingParam.bigCoreTailDataNum);
 
     return ge::GRAPH_SUCCESS;
 }
