@@ -122,7 +122,7 @@ real/
 ### Tiling参数说明
 - `totalUsedCoreNum`: 实际使用的总核数
 - `tailBlockNum`: 大核数量（余数block数）
-- `ubPartDataNum`: 每次UB循环处理的元素数（32B block对齐）
+- `ubPartDataNum`: 每次UB循环处理的元素数
 - `smallCoreDataNum`: 小核数据量（元素数）
 - `smallCoreLoopNum`: 小核UB循环次数
 - `smallCoreTailDataNum`: 小核最后一次循环的元素数
@@ -130,24 +130,42 @@ real/
 - `bigCoreLoopNum`: 大核UB循环次数
 - `bigCoreTailDataNum`: 大核最后一次循环的元素数
 - `tilingKey`: 算子类型标识（1=complex32, 2=complex64, 4=float16, 5=float）
+- `useNonInplace`: 是否使用非inplace GatherMask路径（0=inplace, 1=非inplace）
 
 ### 多核处理策略（大小核分核）
-1. **分核策略**（参考Exp算子）：
-   - 按输出数据类型字节数将总数据量对齐到32B block
-   - `totalBlocks = Align32(totalLength * dataTypeLength) / 32`
+1. **对齐粒度**：
+   - Complex类型：128B对齐（满足GatherMask inplace的256B源数据约束）
+   - Real类型：32B对齐
+
+2. **分核策略**（参考Exp算子）：
+   - 按输出数据类型字节数将总数据量对齐到对应block
+   - `totalBlocks = Align(totalLength * dataTypeLength, alignSize) / alignSize`
    - 若 `ubPartDataNum >= totalLength`：使用1核
    - 否则：`coreNum = min(totalCoreNum, totalBlocks)`
    - `everyCoreBlockNum = totalBlocks / coreNum`，`tailBlockNum = totalBlocks % coreNum`
 
-2. **大小核分配**：
-   - 前 `tailBlockNum` 个核为大核，数据量 = `(everyCoreBlockNum + 1) * 32 / dataTypeLength`
-   - 其余核为小核，数据量 = `everyCoreBlockNum * 32 / dataTypeLength`
-   - 大小核负载差 ≤ 1 个 block（32字节）
+3. **大小核分配**：
+   - 前 `tailBlockNum` 个核为大核，数据量 = `(everyCoreBlockNum + 1) * alignSize / dataTypeLength`
+   - 其余核为小核，数据量 = `everyCoreBlockNum * alignSize / dataTypeLength`
+   - 大小核负载差 ≤ 1 个 block
 
-3. **偏移计算**：
+4. **偏移计算**：
    - 大核：`globalOffset = blockIdx * bigCoreDataNum`
    - 小核：`globalOffset = blockIdx * bigCoreDataNum - (bigCoreDataNum - smallCoreDataNum) * (blockIdx - tailBlockNum)`
    - Complex类型输入：`inputOffset = globalOffset * 2`（每个元素占2个output元素空间）
+
+### Complex双路径策略
+GatherMask inplace要求 `count * 2 * sizeof(T) % 256 == 0`，tiling据此选择路径：
+
+1. **Inplace路径**（`useNonInplace=0`）：
+   - 适用：多核场景 / 单核且totalLength满足256B对齐
+   - UB分配：`inQueue(2x) × 2缓冲 = 4倍系数`
+   - GatherMask inplace：`GatherMask(src, src, mode=1, ...)`，pipeline prefetch优化
+
+2. **非Inplace路径**（`useNonInplace=1`）：
+   - 适用：单核且totalLength不满足256B对齐（如complex32 [4,4]=16元素，16×2×2=64 < 256）
+   - UB分配：`inQueue(2x) + outQueue(1x) × 2缓冲 = 6倍系数`
+   - GatherMask非inplace：`GatherMask(dst, src, mode=1, mask=count*2, repeatTimes=1)`
 
 ## 调用说明
 
