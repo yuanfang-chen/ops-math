@@ -950,10 +950,10 @@ checkopts() {
   set_create_libs
   set_ut_mode
   check_group_compile_config
-  parse_changed_files
+  run_ci_mode
 }
 
-parse_changed_files() {
+run_ci_mode() {
   if [[ -z "$CHANGED_FILES" ]]; then
     return
   fi
