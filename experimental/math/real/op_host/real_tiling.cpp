@@ -94,10 +94,8 @@ static ge::graphStatus CalcRealTilingParam(
     }
     int64_t numOfTailCore = tilingParam.totalLength - (usedCoreNum - 1) * numOfPerCore;
 
-    // UB切分 - 区分 complex 和 real 类型
-    // Complex类型: inQueue(2x) + outQueue(1x) × 2缓冲 = 4倍系数
-    // Real类型: TQueBind复用buffer × 2缓冲 = 2倍系数
-    bool isComplexInput = (inputDtype == ge::DT_COMPLEX32 || inputDtype == ge::DT_COMPLEX64);
+    // UB切分 - 统一使用 TQueBind + 2缓冲
+    // Complex/Real 均为: TQueBind复用buffer × 2缓冲 = 2倍系数
     int32_t outputSize = ge::GetSizeByDataType(outputDtype);
 
     int64_t ubAvailable = std::max(static_cast<int64_t>(1), (tilingParam.totalUbSize - RESERVED_UB_SIZE));
@@ -106,11 +104,18 @@ static ge::graphStatus CalcRealTilingParam(
         return ge::GRAPH_FAILED;
     }
 
-    // UB倍数: complex=6, real=2
-    int64_t ubMultiplier = isComplexInput ? 6 : 2;
+    // UB倍数: 统一为2 (TQueBind × 2缓冲)
+    int64_t ubMultiplier = 2;
 
     // 直接计算每循环可处理元素数
     int64_t ubOneLoopNum = Align128FloorSize(ubAvailable / (outputSize * ubMultiplier));
+
+    // Complex类型使用stride copy, blockCount=元素数, 需受uint16_t上限约束
+    bool isComplexInput = (inputDtype == ge::DT_COMPLEX32 || inputDtype == ge::DT_COMPLEX64);
+    if (isComplexInput) {
+        constexpr int64_t MAX_STRIDED_COPY_PER_LOOP = 65535;
+        ubOneLoopNum = Align128FloorSize(std::min(ubOneLoopNum, MAX_STRIDED_COPY_PER_LOOP));
+    }
 
     // kernel 切分参数
     int64_t perOfPerCore = (numOfPerCore < ubOneLoopNum) ? numOfPerCore : ubOneLoopNum;

@@ -115,35 +115,33 @@ __aicore__ inline void RealKernel<S, T>::Init(GM_ADDR x, GM_ADDR y, const RealTi
 template <typename S, typename T>
 __aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
 {
-    pipe_->InitBuffer(inQueue, BUFFER_NUM, perOfCore * sizeof(T) * COMPLEX_COEFFICIENT);
-    pipe_->InitBuffer(outQueue, BUFFER_NUM, perOfCore * sizeof(T));
+    // Only need buffer for real parts; strided DataCopyPad skips imaginary parts
+    pipe_->InitBuffer(ioQueue, BUFFER_NUM, perOfCore * sizeof(T));
 
     uint64_t currentOffset = 0;  // uint64_t to prevent overflow for large tensors
 
     for (uint32_t loopIdx = 0; loopIdx < loopOfCore; loopIdx++) {
         uint32_t currentTileLength = (loopIdx < loopOfCore - 1) ? perOfCore : tailOfCore;
-        uint32_t complexTileLength = currentTileLength * COMPLEX_COEFFICIENT;
 
-        LocalTensor<T> xLocal = inQueue.AllocTensor<T>();
-        DataCopyExtParams copyParamsX{
-            static_cast<uint16_t>(1), static_cast<uint32_t>(complexTileLength * sizeof(T)), static_cast<uint32_t>(0),
-            static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
+        // GM → UB: strided copy to extract only real parts from interleaved complex data
+        LocalTensor<T> localTensor = ioQueue.AllocTensor<T>();
+        DataCopyExtParams copyParamsIn{
+            static_cast<uint16_t>(currentTileLength),                    // blockCount: one block per real element
+            static_cast<uint32_t>(sizeof(T)),                            // blockLen: one element per block
+            static_cast<uint32_t>(sizeof(T)),                            // srcStride: gap of sizeof(T) to skip imaginary
+            static_cast<uint32_t>(0),                                    // dstStride: contiguous in UB
+            static_cast<uint32_t>(0)};
         DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
-        DataCopyPad(xLocal, xGm[currentOffset * COMPLEX_COEFFICIENT], copyParamsX, padParams);
-        inQueue.EnQue(xLocal);
+        DataCopyPad(localTensor, xGm[currentOffset * COMPLEX_COEFFICIENT], copyParamsIn, padParams);
+        ioQueue.EnQue(localTensor);
 
-        LocalTensor<T> input = inQueue.DeQue<T>();
-        LocalTensor<T> result = outQueue.AllocTensor<T>();
-        ExtractRealPart(result, input, currentTileLength);
-        outQueue.EnQue(result);
-        inQueue.FreeTensor(input);
-
-        LocalTensor<T> output = outQueue.DeQue<T>();
-        DataCopyExtParams copyParamsY{
+        // UB → GM: normal contiguous copy of real parts
+        localTensor = ioQueue.DeQue<T>();
+        DataCopyExtParams copyParamsOut{
             static_cast<uint16_t>(1), static_cast<uint32_t>(currentTileLength * sizeof(T)), static_cast<uint32_t>(0),
             static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
-        DataCopyPad(yGm[currentOffset], output, copyParamsY);
-        outQueue.FreeTensor(output);
+        DataCopyPad(yGm[currentOffset], localTensor, copyParamsOut);
+        ioQueue.FreeTensor(localTensor);
 
         currentOffset += currentTileLength;
     }
