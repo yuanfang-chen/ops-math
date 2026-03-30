@@ -95,8 +95,8 @@ static ge::graphStatus CalcRealTilingParam(
     int64_t numOfTailCore = tilingParam.totalLength - (usedCoreNum - 1) * numOfPerCore;
 
     // UB切分 - 区分 complex 和 real 类型
-    // Complex类型: inQueue(2x) + outQueue(1x) × 2缓冲 = 4倍系数
-    // Real类型: TQueBind复用buffer × 2缓冲 = 2倍系数
+    // Complex类型: ioQueue(TQueBind) × 2缓冲, 每个buffer存complex数据(2x) = 4倍系数
+    // Real类型: ioQueue(TQueBind) × 2缓冲 = 2倍系数
     bool isComplexInput = (inputDtype == ge::DT_COMPLEX32 || inputDtype == ge::DT_COMPLEX64);
     int32_t outputSize = ge::GetSizeByDataType(outputDtype);
 
@@ -106,8 +106,8 @@ static ge::graphStatus CalcRealTilingParam(
         return ge::GRAPH_FAILED;
     }
 
-    // UB倍数: complex=6, real=2
-    int64_t ubMultiplier = isComplexInput ? 6 : 2;
+    // UB倍数: complex=4 (in-place GatherMask), real=2
+    int64_t ubMultiplier = isComplexInput ? 4 : 2;
 
     // 直接计算每循环可处理元素数
     int64_t ubOneLoopNum = Align128FloorSize(ubAvailable / (outputSize * ubMultiplier));
