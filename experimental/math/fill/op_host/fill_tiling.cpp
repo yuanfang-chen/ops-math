@@ -1,8 +1,11 @@
 /**
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 >>>>>>> 3f685f5cb ([chg][normal]1.更新copyright；2.解决codecheck问题)
+=======
+>>>>>>> 71088cac892cc2cfaf303e12cdbd59a3c7047cfa
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
@@ -11,6 +14,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+<<<<<<< HEAD
 <<<<<<< HEAD
 =======
  * This program is free software, you can redistribute it and/or modify it.
@@ -25,6 +29,8 @@
 >>>>>>> b06578234 ([add][normal]1.提交Ascend C实现的Fill算子)
 =======
 >>>>>>> 3f685f5cb ([chg][normal]1.更新copyright；2.解决codecheck问题)
+=======
+>>>>>>> 71088cac892cc2cfaf303e12cdbd59a3c7047cfa
 
 /*!
  * \file fill_tiling.cpp
@@ -36,12 +42,17 @@
 #include "tiling_base/tiling_util.h"
 #include "tiling_base/tiling_templates_registry.h"
 <<<<<<< HEAD
+<<<<<<< HEAD
 #include "../op_kernel/fill_tiling_data.h"
 #include "../op_kernel/fill_tiling_key.h"
 =======
 #include "fill/op_kernel/fill_tiling_data.h"
 #include "fill/op_kernel/fill_tiling_key.h"
 >>>>>>> b06578234 ([add][normal]1.提交Ascend C实现的Fill算子)
+=======
+#include "../op_kernel/fill_tiling_data.h"
+#include "../op_kernel/fill_tiling_key.h"
+>>>>>>> 71088cac892cc2cfaf303e12cdbd59a3c7047cfa
 
 namespace optiling {
 
