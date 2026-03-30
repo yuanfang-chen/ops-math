@@ -256,26 +256,26 @@ static const aclTensor* randomTensorDavidPath(
 {
     // seedTensor/offsetTensor 必须是 int64
     if (seedTensor->GetDataType() != op::DataType::DT_INT64) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "seedTensor dtype must be DT_INT64, got %s.",
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Random seedTensor dtype must be DT_INT64, got %s.",
                 op::ToString(seedTensor->GetDataType()).GetString());
         return nullptr;
     }
     if (offsetTensor->GetDataType() != op::DataType::DT_INT64) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "offsetTensor dtype must be DT_INT64, got %s.",
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "Random offsetTensor dtype must be DT_INT64, got %s.",
                 op::ToString(offsetTensor->GetDataType()).GetString());
         return nullptr;
     }
 
     // seedTensor/offsetTensor 从 int64 Cast 为 uint64（V3 OpDef 要求 uint64）
-    auto seedU64 = l0op::Cast(seedTensor, op::DataType::DT_UINT64, executor);
-    CHECK_RET(seedU64 != nullptr, nullptr);
-    auto offsetU64 = l0op::Cast(offsetTensor, op::DataType::DT_UINT64, executor);
-    CHECK_RET(offsetU64 != nullptr, nullptr);
+    auto randomSeedU64 = l0op::Cast(seedTensor, op::DataType::DT_UINT64, executor);
+    CHECK_RET(randomSeedU64 != nullptr, nullptr);
+    auto randomOffsetU64 = l0op::Cast(offsetTensor, op::DataType::DT_UINT64, executor);
+    CHECK_RET(randomOffsetU64 != nullptr, nullptr);
 
     FVector<int64_t> offsetVector{0, static_cast<int64_t>(offset)};
     aclIntArray* offsetList = executor->AllocIntArray(offsetVector.data(), 2);
     auto tmpTensor = executor->ConvertToTensor(offsetList, op::DataType::DT_UINT64);
-    auto resultAddOut = l0op::Add(offsetU64, tmpTensor, executor);
+    auto resultAddOut = l0op::Add(randomOffsetU64, tmpTensor, executor);
     CHECK_RET(resultAddOut != nullptr, nullptr);
 
     int32_t uniformV3ScaleMode = 1;
@@ -283,10 +283,10 @@ static const aclTensor* randomTensorDavidPath(
         auto fromOut = static_cast<float>(from);
         auto toOut = static_cast<float>(to);
         return l0op::StatelessRandomUniformV3(
-            selfRef, seedU64, resultAddOut, fromOut, toOut, uniformV3ScaleMode, executor);
+            selfRef, randomSeedU64, resultAddOut, fromOut, toOut, uniformV3ScaleMode, executor);
     } else {
         int32_t alg = 1;
-        auto uniformOpOut = l0op::StatelessRandomUniformV2(selfRef, seedU64, resultAddOut, alg, executor);
+        auto uniformOpOut = l0op::StatelessRandomUniformV2(selfRef, randomSeedU64, resultAddOut, alg, executor);
         return randomDoublePath(uniformOpOut, from, to, executor);
     }
 }
