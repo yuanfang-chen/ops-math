@@ -81,8 +81,70 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
 
     AscendC::LocalTensor<T> outputLocal = calcTmpOut.Get<T>();
     if constexpr(std::is_same<T,DTYPE>::value) {
-        // 相同类型无需转换
-        AscendC::DataCopy(outputLocal, accumulatedResult, block.snA * tilingData->sfa_AlignedToBlockSize);
+        // 相同类型无需转换，但是需要清零
+        
+        AscendC::Duplicate(outputLocal, static_cast<T>(0), block.snA * tilingData->sfa_AlignedToBlockSizeT);
+        AscendC::DataCopy(
+            outputLocal,
+            accumulatedResult,
+            block.snA * tilingData->sfa_AlignedToBlockSize
+        );
+        // 清空每一行sfa之后的元素
+        {
+            int i=0;
+            const auto sfa = tilingData->sfa[0];
+            uint64_t mask[2];
+            if constexpr (sizeof(T) == 2) {
+                mask[0] = 
+                    (
+                        tilingData->sfa_AlignedToBlockSizeT<64 ?
+                        (1ull<<tilingData->sfa_AlignedToBlockSizeT) :
+                        0
+                    ) -
+                    (
+                        sfa<64 ?
+                        (1ull<<sfa) :
+                        0
+                    );
+                mask[1] = 
+                    (
+                        tilingData->sfa_AlignedToBlockSizeT<64 ?
+                        1 :
+                        (1ull<<(tilingData->sfa_AlignedToBlockSizeT-64))
+                    ) -
+                    (
+                        sfa<64 ?
+                        1 :
+                        (1ull<<(sfa-64))
+                    );
+            } else if constexpr (sizeof(T)==4) {
+                mask[0] = sfa < 64 ?
+                    (-1ull<<sfa) : 0;
+                mask[1] = 0;
+            }
+            static_assert(sizeof(T)==2 || sizeof(T)==4, "Unsupported type");
+
+            for(i=0; i+255 < block.snA; i+=255) {
+                AscendC::Duplicate(
+                    outputLocal[i*tilingData->sfa_AlignedToBlockSizeT],
+                    static_cast<T>(0),
+                    mask,
+                    255,
+                    1,
+                    tilingData->sfa_AlignedToBlockSizeT / BLOCK_SIZE
+                );
+            }
+            if(i<block.snA) {
+                AscendC::Duplicate(
+                    outputLocal[i*tilingData->sfa_AlignedToBlockSizeT],
+                    static_cast<T>(0),
+                    mask,
+                    block.snA-i,
+                    1,
+                    tilingData->sfa_AlignedToBlockSizeT / BLOCK_SIZE
+                );
+            }
+        }
     } else {
         // 输入保证了每一个块中元素不会超过512字节，因此对齐后sfa不会超过256字节
         // TODO 针对小块非归约情形，设计单独的搬运函数
