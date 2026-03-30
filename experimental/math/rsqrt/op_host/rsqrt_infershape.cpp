@@ -1,9 +1,13 @@
 /**
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 >>>>>>> cd13c8133 ([add][normal]1.更新copyright；2.解决codecheck问题)
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+=======
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+>>>>>>> d15b6c495 (feat(math/rsqrt): 新增Rsqrt算子API实现及文档)
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -27,7 +31,7 @@
 >>>>>>> cd13c8133 ([add][normal]1.更新copyright；2.解决codecheck问题)
 
 /*!
- * \file rsqrt_infer.cpp
+ * \file rsqrt_infershape.cpp
  * \brief
  */
 #include "register/op_impl_registry.h"
