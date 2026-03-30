@@ -39,14 +39,13 @@ public:
     __aicore__ inline void Process();
 
 private:
-    __aicore__ inline void ExtractRealPart(LocalTensor<T>& dst, LocalTensor<T>& src, uint32_t count);
+    __aicore__ inline void ExtractRealPart(LocalTensor<T>& src, uint32_t count);
     __aicore__ inline void ProcessRealIdentity();
     __aicore__ inline void ProcessComplexTiling();
 
 private:
     TPipe* pipe_;
     TQue<QuePosition::VECIN, DEPTH_NUM> inQueue;
-    TQue<QuePosition::VECOUT, DEPTH_NUM> outQueue;
     TQueBind<QuePosition::VECIN, QuePosition::VECOUT, DEPTH_NUM> ioQueue;  // For pure copy
     GlobalTensor<T> xGm;
     GlobalTensor<T> yGm;
@@ -59,14 +58,14 @@ private:
 };
 
 template <typename S, typename T>
-__aicore__ inline void RealKernel<S, T>::ExtractRealPart(LocalTensor<T>& dst, LocalTensor<T>& src, uint32_t count)
+__aicore__ inline void RealKernel<S, T>::ExtractRealPart(LocalTensor<T>& src, uint32_t count)
 {
     constexpr uint8_t GATHER_MASK_MODE_ONE = 1;
-    GatherMaskParams params;
+    GatherMaskParams params = {1, 4, 8, 0};
+    params.repeatTimes = count * COMPLEX_COEFFICIENT * sizeof(T) / 256;
     uint64_t rsvdCnt = 0;
-    uint32_t mask = count * COMPLEX_COEFFICIENT;
-    params.repeatTimes = 1;
-    GatherMask(dst, src, GATHER_MASK_MODE_ONE, true, mask, params, rsvdCnt);
+    uint32_t mask = 0;
+    GatherMask(src, src, GATHER_MASK_MODE_ONE, false, mask, params, rsvdCnt);
     PipeBarrier<PIPE_V>();
 }
 
@@ -116,7 +115,6 @@ template <typename S, typename T>
 __aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
 {
     pipe_->InitBuffer(inQueue, BUFFER_NUM, perOfCore * sizeof(T) * COMPLEX_COEFFICIENT);
-    pipe_->InitBuffer(outQueue, BUFFER_NUM, perOfCore * sizeof(T));
 
     uint64_t currentOffset = 0;
     DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
@@ -147,19 +145,12 @@ __aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
             inQueue.EnQue(nextBuf);
         }
 
-        // GatherMask: dst(outQueue) != src(inQueue)
-        LocalTensor<T> result = outQueue.AllocTensor<T>();
-        ExtractRealPart(result, input, curLen);
-        outQueue.EnQue(result);
-        inQueue.FreeTensor(input);
-
-        // DMA out
-        LocalTensor<T> output = outQueue.DeQue<T>();
+        ExtractRealPart(input, curLen);
         DataCopyExtParams copyOut{
             static_cast<uint16_t>(1), static_cast<uint32_t>(curLen * sizeof(T)),
             static_cast<uint32_t>(0), static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
-        DataCopyPad(yGm[currentOffset], output, copyOut);
-        outQueue.FreeTensor(output);
+        DataCopyPad(yGm[currentOffset], input, copyOut);
+        inQueue.FreeTensor(input);
 
         currentOffset += curLen;
     }
