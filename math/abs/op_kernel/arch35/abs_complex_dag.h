@@ -1,70 +1,131 @@
-/**
- * Copyright (c) 2026 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
-
-/* !
- * \file abs_dag_complex.h
- * \brief
- */
-
-#ifndef CANN_CUSTOM_OPS_ABS_DAG_COMPLEX_H
-#define CANN_CUSTOM_OPS_ABS_DAG_COMPLEX_H
-#include "atvoss/util/dag.h"
-#include "atvoss/util/vec.h"
-#include "atvoss/util/placeholder.h"
-#include "atvoss/util/elems.h"
-
 namespace AbsOp {
 using namespace AscendC;
 using namespace Ops::Base;
 
-namespace AbsComplexVf {
+namespace ComplexNormalizeVf {
 
+// 复数归一化算子 (complex64: 实部和虚部都是float，输出float)
 template <class T, class U>
-struct AbscomplexCustom : public Vec::ElemwiseUnaryOP<T, U> {
-    __aicore__ inline AbscomplexCustom(LocalTensor<T>& dst, LocalTensor<U>& src, uint32_t count)
+struct ComplexNormalizeCustom : public Vec::ElemwiseUnaryOP<T, U> {
+    __aicore__ inline ComplexNormalizeCustom(LocalTensor<T>& dst, LocalTensor<U>& src, uint32_t count)
     {
 #ifdef __CCE_AICORE__
+        // 常量定义 - float精度
+        constexpr float FLT_MIN_NORMAL = 1.1754943508222875e-38f;
+        constexpr float SCALE_UP = 16777216.0f;              // 2^24
+        constexpr float SCALE_DOWN = 5.9604644775390625e-8f; // 2^-24
+
+        // 寄存器定义
         MicroAPI::RegTensor<U, MicroAPI::RegTraitNumTwo> vSrcReg0;
-        MicroAPI::RegTensor<T, MicroAPI::RegTraitNumOne> vDstReg0;
+        MicroAPI::RegTensor<float, MicroAPI::RegTraitNumOne> vDstReg0;
+        MicroAPI::RegTensor<float, MicroAPI::RegTraitNumOne> vA1;
+        MicroAPI::RegTensor<float, MicroAPI::RegTraitNumOne> vB1;
+        MicroAPI::RegTensor<float, MicroAPI::RegTraitNumOne> vSumSq;
+        MicroAPI::RegTensor<float, MicroAPI::RegTraitNumOne> vS;
+        MicroAPI::RegTensor<float, MicroAPI::RegTraitNumOne> vResult;
+
+        MicroAPI::RegTensor<float, MicroAPI::RegTraitNumOne> vRealFloat;
+        MicroAPI::RegTensor<float, MicroAPI::RegTraitNumOne> vImagFloat;
+        MicroAPI::RegTensor<float, MicroAPI::RegTraitNumOne> vAbsRealFloat;
+        MicroAPI::RegTensor<float, MicroAPI::RegTraitNumOne> vAbsImagFloat;
+        MicroAPI::RegTensor<float, MicroAPI::RegTraitNumOne> vAFloat;
+        MicroAPI::RegTensor<float, MicroAPI::RegTraitNumOne> vBFloat;
+        MicroAPI::RegTensor<float, MicroAPI::RegTraitNumOne> vANormalFloat;
+
+        MicroAPI::RegTensor<uint32_t, MicroAPI::RegTraitNumOne> vABits;
+        MicroAPI::RegTensor<uint32_t, MicroAPI::RegTraitNumOne> vExponentBits;
+        MicroAPI::RegTensor<float, MicroAPI::RegTraitNumOne> vExponentFloat;
+
+        MicroAPI::RegTensor<float, MicroAPI::RegTraitNumOne> vFLT_MIN_NORMAL;
+        MicroAPI::RegTensor<float, MicroAPI::RegTraitNumOne> vSCALE_UP;
+        MicroAPI::RegTensor<float, MicroAPI::RegTraitNumOne> vSCALE_DOWN;
+        MicroAPI::RegTensor<float, MicroAPI::RegTraitNumOne> vZero;
+        MicroAPI::RegTensor<uint32_t, MicroAPI::RegTraitNumOne> vExponentMask;
+        MicroAPI::RegTensor<uint32_t, MicroAPI::RegTraitNumOne> vShiftBits;
+
         uint32_t sreg = (uint32_t)count;
         MicroAPI::MaskReg preg;
+
         static constexpr uint32_t repeatStride =
             static_cast<uint32_t>(VECTOR_REG_WIDTH / sizeof(U) * MicroAPI::RegTraitNumTwo.REG_NUM);
         uint16_t repeatTime = static_cast<uint16_t>(CeilDivision(count, repeatStride));
+
         __ubuf__ U* srcAddr = (__ubuf__ U*)(src.GetPhyAddr());
-        __ubuf__ T* dstAddr = (__ubuf__ T*)(dst.GetPhyAddr());
+        __ubuf__ float* dstAddr = (__ubuf__ float*)(dst.GetPhyAddr());
+
+        // 加载常量
+        MicroAPI::Duplicate(vFLT_MIN_NORMAL, FLT_MIN_NORMAL);
+        MicroAPI::Duplicate(vSCALE_UP, SCALE_UP);
+        MicroAPI::Duplicate(vSCALE_DOWN, SCALE_DOWN);
+        MicroAPI::Duplicate(vZero, 0);
+        MicroAPI::Duplicate(vExponentMask, 0xFF);
+        MicroAPI::Duplicate(vShiftBits, 23);
+
+        if constexpr (calcMode == ModeTwo)
+
+            preg = MicroAPI::UpdateMask<U, MicroAPI::RegTraitNumTwo>(sreg);
+        preg2 = MicroAPI::UpdateMask<T, MicroAPI::RegTraitNumOne>(sreg);
+
         __VEC_SCOPE__
         {
             for (uint16_t i = 0; i < repeatTime; ++i) {
-                preg = MicroAPI::UpdateMask<U, MicroAPI::RegTraitNumTwo>(sreg);
                 MicroAPI::LoadAlign(vSrcReg0, srcAddr + i * repeatStride);
-                MicroAPI::Abs<
-                    T, U, MicroAPI::MaskMergeMode::ZEROING, MicroAPI::RegTensor<T, MicroAPI::RegTraitNumOne>,
-                    MicroAPI::RegTensor<U, MicroAPI::RegTraitNumTwo>>(vDstReg0, vSrcReg0, preg);
-                MicroAPI::StoreAlign(dstAddr + i * repeatStride, vDstReg0, preg);
+
+                MicroAPI::Real<U, float, MicroAPI::RegTraitNumOne>(vRealFloat, vSrcReg0);
+                MicroAPI::Imag<U, float, MicroAPI::RegTraitNumOne>(vImagFloat, vSrcReg0);
+
+                MicroAPI::Abs<float, MicroAPI::RegTraitNumOne>(vAbsRealFloat, vRealFloat);
+                MicroAPI::Abs<float, MicroAPI::RegTraitNumOne>(vAbsImagFloat, vImagFloat);
+
+                MicroAPI::Max<float, MicroAPI::RegTraitNumOne>(vAFloat, vAbsRealFloat, vAbsImagFloat, preg2);
+                MicroAPI::Min<float, MicroAPI::RegTraitNumOne>(vBFloat, vAbsRealFloat, vAbsImagFloat, preg2);
+
+                if constexpr (complexchoice == 0) {
+                    MicroAPI::StoreAlign(dstAddr + i * repeatStride, vAFloat, preg2);
+                } else {
+                    if constexpr (complexchoice == 1) {
+                        // 提取A的指数因子 (对vAForExp操作)
+                        MicroAPI::ShiftRight<uint32_t, MicroAPI::RegTraitNumOne>(
+                            vExponentBits, MicroAPI::Reinterpret<float, uint32_t>(vAFloat), vShiftBits);
+                        MicroAPI::And<uint32_t, MicroAPI::RegTraitNumOne>(vExponentBits, vExponentBits, vExponentMask);
+                        MicroAPI::ShiftLeft<uint32_t, MicroAPI::RegTraitNumOne>(
+                            vExponentBits, vExponentBits, vShiftBits);
+                        MicroAPI::Reinterpret<uint32_t, float, MicroAPI::RegTraitNumOne>(vExponentFloat, vExponentBits);
+                        // 计算归化值
+                        MicroAPI::Div(vA1, vAFloat, vExponentFloat, preg2);
+                        MicroAPI::Div(vB1, vBFloat, vExponentFloat, preg2);
+                        MicroAPI::Mul(vA1Sq, vA1, vA1, preg2);
+                        MicroAPI::Mul(vB1Sq, vB1, vB1, preg2);
+                        MicroAPI::Add(vSumSq, vA1Sq, vB1Sq, preg2);
+                        MicroAPI::Sqrt(vS, vSumSq, preg2);
+                        MicroAPI::Mul(vResult, vExponentFloat, vS, preg2);
+                        MicroAPI::Mul(vResult, vSCALE_DOWN, vResult, preg2);
+                        MicroAPI::StoreAlign(dstAddr + i * repeatStride, vResult, preg2);
+                    } else {
+                        MicroAPI::Mul(vA1Sq, vAFloat, vAFloat, preg2);
+                        MicroAPI::Mul(vB1Sq, vBFloat, vBFloat, preg2);
+                        MicroAPI::Add(vSumSq, vA1Sq, vB1Sq, preg2);
+                        MicroAPI::Sqrt(vS, vSumSq, preg2);
+                        MicroAPI::StoreAlign(dstAddr + i * repeatStride, vS, preg2);
+                    }
+                }
             }
         }
 #endif
     }
 };
-} // namespace AbsComplexVf
+} // namespace ComplexNormalizeVf
 
+// DAG 定义
 template <typename U, typename T = float>
-struct AbscomplexDag {
+struct ComplexNormalizeDag {
     using OpCopyIn0 = Bind<Vec::CopyIn<U>, Placeholder::In0<U>>;
-    using OpResult = Bind<AbsComplexVf::AbscomplexCustom<T, U>, OpCopyIn0>;
+    using OpResult = Bind<ComplexNormalizeVf::ComplexNormalizeCustom<T, U>, OpCopyIn0>;
     using OpCopyOut = Bind<Vec::CopyOut<T>, Placeholder::Out0<T>, OpResult>;
 
     using Outputs = Elems<OpCopyOut>;
     using MemCfg = MemOptCfg<MemLevel::LEVEL_2>;
     using OpDag = DAGSch<Outputs, void, MemCfg>;
 };
+
 } // namespace AbsOp
-#endif // CANN_CUSTOM_OPS_ABS_COMPLEX_DAG_H
