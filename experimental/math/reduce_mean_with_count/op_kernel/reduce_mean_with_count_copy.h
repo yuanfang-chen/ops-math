@@ -121,18 +121,19 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
             );
         }
         // 清空每一行sfa之后的元素
+        const auto sfa = tilingData->sfa[0];
         uint64_t mask[2];
         if constexpr (sizeof(T) == 2) {
-            mask[0] = tilingData->sfa_AlignedToBlockSizeT < 64 ?
-                (-1ull<<tilingData->sfa_AlignedToBlockSizeT) : 0;
-            mask[1] = tilingData->sfa_AlignedToBlockSizeT < 64 ?
+            mask[0] = sfa < 64 ?
+                (-1ull<<sfa) : 0;
+            mask[1] = sfa < 64 ?
                     -1ull :
-                    tilingData->sfa_AlignedToBlockSizeT < 128 ?
-                        (-1ull<<tilingData->sfa_AlignedToBlockSizeT) :
+                    sfa < 128 ?
+                        (-1ull<<sfa) :
                         0;
         } else if constexpr (sizeof(T)==4) {
-            mask[0] = tilingData->sfa_AlignedToBlockSizeT < 64 ?
-                (-1ull<<tilingData->sfa_AlignedToBlockSizeT) : 0;
+            mask[0] = sfa < 64 ?
+                (-1ull<<sfa[0]) : 0;
             mask[1] = 0;
         }
         static_assert(sizeof(T)==2 || sizeof(T)==4, "Unsupported type");
