@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-解析 CI 变更文件并生成 build.sh 命令
+根据 CI 变更文件生成 UT 构建命令
 
 用法:
-    python3 resolve_config.py -f changes.txt           # 打印命令
-    python3 resolve_config.py -f changes.txt --exec    # 直接执行
+    python3 gen_ut_cmd.py -f changes.txt           # 打印命令
+    python3 gen_ut_cmd.py -f changes.txt --exec    # 直接执行
 """
 import argparse
 import os

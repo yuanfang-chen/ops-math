@@ -966,8 +966,8 @@ run_ci_mode() {
   cat $CHANGED_FILES
   echo $dotted_line
 
-  # 直接调用 resolve_config.py 生成命令并执行
-  local resolve_cmd="python3 scripts/ci/resolve_config.py -f $CHANGED_FILES --exec"
+  # 直接调用 gen_ut_cmd.py 生成命令并执行
+  local resolve_cmd="python3 scripts/ci/gen_ut_cmd.py -f $CHANGED_FILES --exec"
   if [[ -n "$CANN_3RD_LIB_PATH" && "$CANN_3RD_LIB_PATH" != "${BASE_PATH}/third_party" ]]; then
     resolve_cmd="$resolve_cmd --cann_3rd_lib_path=$CANN_3RD_LIB_PATH"
   fi
