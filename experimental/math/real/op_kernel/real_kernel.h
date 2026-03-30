@@ -60,13 +60,23 @@ private:
 template <typename S, typename T>
 __aicore__ inline void RealKernel<S, T>::ExtractRealPart(LocalTensor<T>& src, uint32_t count)
 {
-    constexpr uint8_t GATHER_MASK_MODE_ONE = 1;
-    GatherMaskParams params = {1, 4, 8, 0};
-    params.repeatTimes = count * COMPLEX_COEFFICIENT * sizeof(T) / 256;
-    uint64_t rsvdCnt = 0;
-    uint32_t mask = 0;
-    GatherMask(src, src, GATHER_MASK_MODE_ONE, false, mask, params, rsvdCnt);
-    PipeBarrier<PIPE_V>();
+    // GatherMask inplace requires: count * COMPLEX_COEFFICIENT * sizeof(T) % 256 == 0
+    constexpr uint32_t gatherMaskAlignElems = 256 / (COMPLEX_COEFFICIENT * sizeof(T));
+    if (count >= gatherMaskAlignElems && (count * COMPLEX_COEFFICIENT * sizeof(T)) % 256 == 0) {
+        // Aligned path: GatherMask inplace
+        constexpr uint8_t GATHER_MASK_MODE_ONE = 1;
+        GatherMaskParams params = {1, 4, 8, 0};
+        params.repeatTimes = count * COMPLEX_COEFFICIENT * sizeof(T) / 256;
+        uint64_t rsvdCnt = 0;
+        uint32_t mask = 0;
+        GatherMask(src, src, GATHER_MASK_MODE_ONE, false, mask, params, rsvdCnt);
+        PipeBarrier<PIPE_V>();
+    } else {
+        // Unaligned fallback: element-by-element extraction
+        for (uint32_t i = 0; i < count; i++) {
+            src.SetValue(i, src.GetValue(i * COMPLEX_COEFFICIENT));
+        }
+    }
 }
 
 template <typename S, typename T>

@@ -33,15 +33,15 @@ constexpr static int32_t INDEX_INPUT_X = 0;
 constexpr static int32_t INDEX_OUTPUT_Y = 0;
 constexpr static size_t WORKSPACE_COUNT = 1;
 
-static inline int64_t Align32Ceil(int64_t value)
+static inline int64_t AlignCeil(int64_t value, int64_t align)
 {
-    return static_cast<int64_t>(((value + REAL_BLOCK_SIZE - 1) / REAL_BLOCK_SIZE) * REAL_BLOCK_SIZE);
+    return static_cast<int64_t>(((value + align - 1) / align) * align);
 }
 
-static inline int64_t Align32Floor(int64_t value)
-{
-    return static_cast<int64_t>((value / REAL_BLOCK_SIZE) * REAL_BLOCK_SIZE);
-}
+// GatherMask inplace requires: count * COMPLEX_COEFFICIENT * sizeof(T) % 256 == 0
+// For complex: count * 2 * sizeof(T) % 256 == 0 → count * sizeof(T) % 128 == 0
+// So use 128B alignment for complex, 32B for real.
+constexpr int64_t GATHER_MASK_ALIGN_BYTES = 128;
 
 static ge::graphStatus CheckDtypeIsValid(
     gert::TilingContext* context, ge::DataType input, ge::DataType output)
@@ -80,8 +80,11 @@ static ge::graphStatus CalcRealTilingParam(
     tilingParam.dataTypeLength = static_cast<int64_t>(outputSize);
     tilingParam.isComplexInput = (inputDtype == ge::DT_COMPLEX32 || inputDtype == ge::DT_COMPLEX64);
 
+    // 对齐粒度: complex需128B对齐以满足GatherMask inplace的256B约束, real用32B
+    int64_t alignSize = tilingParam.isComplexInput ? GATHER_MASK_ALIGN_BYTES : REAL_BLOCK_SIZE;
+
     // UB切分 - 区分 complex 和 real 类型
-    // Complex类型: inQueue(2x) + outQueue(1x) × 2缓冲 = 6倍系数
+    // Complex类型: inQueue(2x) × 2缓冲 = 4倍系数
     // Real类型: TQueBind复用buffer × 2缓冲 = 2倍系数
     int64_t ubAvailable = std::max(static_cast<int64_t>(1), (tilingParam.totalUbSize - RESERVED_UB_SIZE));
     if (ubAvailable <= 0) {
@@ -91,17 +94,17 @@ static ge::graphStatus CalcRealTilingParam(
 
     int64_t ubMultiplier = tilingParam.isComplexInput ? 4 : 2;
     int64_t ubPartLength = ubAvailable / ubMultiplier / REAL_BUFFER_NUM;
-    int64_t ubPartBlockNum = ubPartLength / REAL_BLOCK_SIZE;
-    int64_t ubPartDataNum = (ubPartBlockNum * REAL_BLOCK_SIZE) / tilingParam.dataTypeLength;
+    int64_t ubPartBlockNum = ubPartLength / alignSize;
+    int64_t ubPartDataNum = (ubPartBlockNum * alignSize) / tilingParam.dataTypeLength;
     if (ubPartDataNum <= 0) {
         OP_LOGE(context->GetNodeName(), "ubPartDataNum should be positive.");
         return ge::GRAPH_FAILED;
     }
 
-    // 按输出元素总字节数做 32B 对齐
+    // 按输出元素总字节数做对齐
     int64_t totalBytes = tilingParam.totalLength * tilingParam.dataTypeLength;
-    int64_t totalBytesAlign32 = Align32Ceil(totalBytes);
-    int64_t totalBlocks = totalBytesAlign32 / REAL_BLOCK_SIZE;
+    int64_t totalBytesAlign = AlignCeil(totalBytes, alignSize);
+    int64_t totalBlocks = totalBytesAlign / alignSize;
     if (totalBlocks <= 0) {
         OP_LOGE(context->GetNodeName(), "totalBlocks should be positive, got %ld.", totalBlocks);
         return ge::GRAPH_FAILED;
@@ -114,16 +117,31 @@ static ge::graphStatus CalcRealTilingParam(
         coreNum = std::min(tilingParam.totalCoreNum, maxCoreNum);
     }
 
-    // 大小核分配
+    // 单核场景: 直接使用totalLength, kernel的ExtractRealPart对非对齐tail有逐元素fallback
+    if (coreNum == 1) {
+        tilingParam.totalUsedCoreNum = 1;
+        tilingParam.tailBlockNum = 0;
+        tilingParam.ubPartDataNum = ubPartDataNum;
+        tilingParam.smallCoreDataNum = tilingParam.totalLength;
+        tilingParam.smallCoreLoopNum = 1;
+        tilingParam.smallCoreTailDataNum = tilingParam.totalLength;
+        tilingParam.bigCoreDataNum = 0;
+        tilingParam.bigCoreLoopNum = 0;
+        tilingParam.bigCoreTailDataNum = 0;
+
+        OP_LOGD(context->GetNodeName(),
+            "CalcRealTilingParam(single core): totalLength=%ld, ubPartDataNum=%ld",
+            tilingParam.totalLength, ubPartDataNum);
+        return ge::GRAPH_SUCCESS;
+    }
+
+    // 多核场景: 大小核分配
     int64_t everyCoreBlockNum = totalBlocks / coreNum;
     int64_t tailBlockNum = totalBlocks % coreNum;
 
     // 小核参数
-    int64_t smallCoreDataNum = everyCoreBlockNum * REAL_BLOCK_SIZE / tilingParam.dataTypeLength;
+    int64_t smallCoreDataNum = everyCoreBlockNum * alignSize / tilingParam.dataTypeLength;
     int64_t smallCoreLoopNum = Ops::Base::CeilDiv(smallCoreDataNum, ubPartDataNum);
-    if (everyCoreBlockNum % ubPartBlockNum != 0) {
-        smallCoreLoopNum = Ops::Base::CeilDiv(smallCoreDataNum, ubPartDataNum);
-    }
     int64_t smallCoreTailDataNum = smallCoreDataNum - ubPartDataNum * (smallCoreLoopNum - 1);
     if (smallCoreTailDataNum == 0) {
         smallCoreTailDataNum = ubPartDataNum;
@@ -135,11 +153,8 @@ static ge::graphStatus CalcRealTilingParam(
     int64_t bigCoreTailDataNum = 0;
     if (tailBlockNum > 0) {
         int64_t bigCoreBlockNum = everyCoreBlockNum + 1;
-        bigCoreDataNum = bigCoreBlockNum * REAL_BLOCK_SIZE / tilingParam.dataTypeLength;
+        bigCoreDataNum = bigCoreBlockNum * alignSize / tilingParam.dataTypeLength;
         bigCoreLoopNum = Ops::Base::CeilDiv(bigCoreDataNum, ubPartDataNum);
-        if (bigCoreBlockNum % ubPartBlockNum != 0) {
-            bigCoreLoopNum = Ops::Base::CeilDiv(bigCoreDataNum, ubPartDataNum);
-        }
         bigCoreTailDataNum = bigCoreDataNum - ubPartDataNum * (bigCoreLoopNum - 1);
         if (bigCoreTailDataNum == 0) {
             bigCoreTailDataNum = ubPartDataNum;
