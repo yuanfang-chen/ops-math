@@ -37,15 +37,16 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMAL
             inputAddressBlock = ToPhysicalAddressBlockInput(ARPos{block.A+a, block.R+r}, tilingData);
 
             DataCopyExtParams dataCopyExtParams{1, static_cast<uint32_t>(inputAddressBlock.len*sizeof(T)), 0, 0, 0};
-            uint8_t unaligned = tilingData->sf_AlignedToBlockSizeT-inputAddressBlock.len;
+            uint8_t unaligned = inputAddressBlock.len % (BLOCK_SIZE/sizeof(T));
+            uint8_t right_padding = (BLOCK_SIZE/sizeof(T)) - unaligned;
             DataCopyPadExtParams<T> dataCopyPadExtParams{
                 unaligned!=0,
                 0,                                   // left
-                static_cast<uint8_t>(unaligned), // right
+                static_cast<uint8_t>(right_padding), // right
                 static_cast<T>(0)};
 
-            // T按sf_AlignedToBlockSizeT对齐
             int64_t local_offset =  (r * block.snA + a) * tilingData->sf_AlignedToBlockSizeT;
+            int64_t padded_offset = local_offset + inputAddressBlock.len + right_padding;
 
             AscendC::DataCopyPad(xLocal[local_offset], xGm[inputAddressBlock.begin], dataCopyExtParams, dataCopyPadExtParams);
             AscendC::DataCopyPad(countLocal[local_offset], countGm[inputAddressBlock.begin], dataCopyExtParams, dataCopyPadExtParams);
@@ -54,15 +55,20 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMAL
 
             AscendC::DataCopyPad(countSumLocal[local_offset], countSumGm[inputAddressBlock.begin], dataCopyExtParams, dataCopyPadExtParams);
 
+            if(padded_offset < tilingData->sf_AlignedToBlockSizeT) {
+                AscendC::Duplicate(xLocal[padded_offset], static_cast<T>(0), tilingData->sf_AlignedToBlockSizeT - padded_offset);
+                AscendC::Duplicate(countLocal[padded_offset], static_cast<T>(0), tilingData->sf_AlignedToBlockSizeT - padded_offset);
+                AscendC::Duplicate(countSumLocal[padded_offset], static_cast<T>(1), tilingData->sf_AlignedToBlockSizeT - padded_offset);
+            }
         }
     }
-    // PRINTF("======COPY RESULT======\n");
-    // PRINTF("x[R=%d, A=%d] == \n", block.R, block.A);
-    // DumpTensor(xLocal, __LINE__+2110000, tilingData->sf_AlignedToBlockSizeT*block.snR*block.snA);
-    // PRINTF("count[R=%d, A=%d] == \n", block.R, block.A);
-    // DumpTensor(countLocal, __LINE__+2110000, tilingData->sf_AlignedToBlockSizeT*block.snR*block.snA);
-    // PRINTF("count_sum[R=%d, A=%d] == \n", block.R, block.A);
-    // DumpTensor(countSumLocal, __LINE__+2110000, tilingData->sf_AlignedToBlockSizeT*block.snR*block.snA);
+    PRINTF("======COPY RESULT======\n");
+    PRINTF("x[R=%d, A=%d] == \n", block.R, block.A);
+    DumpTensor(xLocal, __LINE__+2110000, tilingData->sf_AlignedToBlockSizeT*block.snR*block.snA);
+    PRINTF("count[R=%d, A=%d] == \n", block.R, block.A);
+    DumpTensor(countLocal, __LINE__+2110000, tilingData->sf_AlignedToBlockSizeT*block.snR*block.snA);
+    PRINTF("count_sum[R=%d, A=%d] == \n", block.R, block.A);
+    DumpTensor(countSumLocal, __LINE__+2110000, tilingData->sf_AlignedToBlockSizeT*block.snR*block.snA);
 
     inputQueueX_.EnQue(xLocal);
     inputQueueCount_.EnQue(countLocal);
@@ -74,11 +80,11 @@ template <typename T, typename DTYPE, int METHOD, int SMALL_BLOCK_WIDTH, int SMA
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMALL_REDUCE_METHOD>::CopyOut(const WorkBlock &block)
 {
     LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
-    // PRINTF("======OUTPUT RESULT======\n");
-    // PRINTF("mean[R=%d, A=%d] == \n", block.R, block.A);
-    // DumpTensor(accumulatedResult, __LINE__+2110000, tilingData->sfa_AlignedToBlockSize*block.snA);
+    PRINTF("======OUTPUT RESULT======\n");
+    PRINTF("mean[R=%d, A=%d] == \n", block.R, block.A);
+    DumpTensor(accumulatedResult, __LINE__+2110000, tilingData->sfa_AlignedToBlockSize*block.snA);
 
-    AscendC::LocalTensor<T> outputLocal = calcTmpOut.Get<T>();
+    AscendC::LocalTensor<T> outputLocal = calcTmpOut.AllocTensor<T>();
     // 搬到outputLocal上
     if constexpr(std::is_same<T,DTYPE>::value) {
         // 相同类型无需转换
@@ -249,9 +255,10 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMAL
             PipeBarrier<PIPE_MTE3>();
         }
         
-        AscendC::SetAtomicAdd<T>();
-        AscendC::DataCopy(yGM[out.begin], outputLocal[local_begin], tilingData->sfa_AlignedToBlockSizeT);
-        AscendC::SetAtomicNone();
+        // AscendC::SetAtomicAdd<T>();
+        // AscendC::DataCopy(yGM[out.begin], outputLocal[local_begin], tilingData->sfa_AlignedToBlockSizeT);
+        // AscendC::SetAtomicNone();
+        AscendC::DataCopyPad(yGM[out.begin], outputLocal[local_begin], dataCopyExtParams);
         
         local_begin += tilingData->sfa_AlignedToBlockSizeT;
     }
