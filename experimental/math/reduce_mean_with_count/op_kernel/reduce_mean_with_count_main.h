@@ -28,6 +28,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
     const int64_t sn_r = tilingData->sn_r;
     const int64_t sn_a = tilingData->sn_a;
 
+    const int64_t fullCopyBlockLen = sn_a * sn_r * tilingData->sf_AlignedToBlockSizeT;
     const int64_t fullInputBlockLen = sn_a * sn_r * tilingData->sf_AlignedToBlockSize;
     const int64_t reduce1BlockLen = sn_a * sn_r * tilingData->sfa_AlignedToBlockSize;
     const int64_t reduce1BlockOutLen = sn_a * sn_r * tilingData->sfa_AlignedToBlockSizeT;
@@ -48,9 +49,9 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
         AscendC::WaitFlag<AscendC::HardEvent::MTE3_MTE2>(eventIdMTE3ToMTE2);
     }
 
-    pipe_.InitBuffer(inputQueueX_, SINGLE_BUFFER_NUM, fullInputBlockLen * sizeof(T));
-    pipe_.InitBuffer(inputQueueCount_, SINGLE_BUFFER_NUM, fullInputBlockLen * sizeof(T));
-    pipe_.InitBuffer(inputQueueCountSum_, SINGLE_BUFFER_NUM, fullInputBlockLen * sizeof(T));
+    pipe_.InitBuffer(inputQueueX_, SINGLE_BUFFER_NUM, fullCopyBlockLen * sizeof(T));
+    pipe_.InitBuffer(inputQueueCount_, SINGLE_BUFFER_NUM, fullCopyBlockLen * sizeof(T));
+    pipe_.InitBuffer(inputQueueCountSum_, SINGLE_BUFFER_NUM, fullCopyBlockLen * sizeof(T));
 
     if constexpr (!std::is_same<T, DTYPE>::value) {
         // 转换类型

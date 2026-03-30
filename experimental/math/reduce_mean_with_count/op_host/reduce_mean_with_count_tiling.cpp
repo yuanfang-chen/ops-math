@@ -836,7 +836,7 @@ static inline int64_t CalcC(
     // calcTmp6,8,9,10
     denominator += 4 * elementSizeD * sfa_aligned;
 
-    return Ops::Base::FloorDiv(ubSize, denominator);
+    return Ops::Base::FloorDiv(ubSize, denominator)*4/3;
 }
 
 /**
