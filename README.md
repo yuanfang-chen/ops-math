@@ -10,32 +10,47 @@
 
 ## 🚀概述
 
-ops-math是[CANN](https://hiascend.com/software/cann) （Compute Architecture for Neural Networks）算子库中提供数学类计算的基础算子库，包括math类、conversion类等，全量算子信息参见[算子列表](docs/zh/op_list.md)。本项目在算子库架构图中位置如下：
+ops-math是CANN算子库中提供数学类计算的基础算子库，包括math类、conversion类等，其在架构图中的位置如下。
 
 <img src="docs/zh/figures/architecture.png" alt="架构图"  width="700px" height="320px">
 
-## 📝版本配套
+本项目的**全量算子和算子接口范围**（aclnn API）请参见[算子列表](docs/zh/op_list.md)和[aclnn API列表](docs/zh/op_api_list.md)。
+
+## 📌版本配套
 
 本项目源码会跟随CANN软件版本发布，关于CANN软件版本与本项目标签的对应关系请参阅[release仓库](https://gitcode.com/cann/release-management)中的相应版本说明。
 请注意，为确保您的源码定制开发顺利进行，请选择配套的CANN版本与Gitcode标签源码，使用master分支可能存在版本不匹配的风险。
 
-## ⚡️快速入门
+## 🛠️环境准备
 
-若您希望**从零到一快速体验**项目能力，请访问下述简易教程。
+[环境部署](docs/zh/install/quick_install.md)是QuickStart和各类教程的操作前提，请先完成基础环境搭建，包括NPU驱动和CANN包安装等。
 
-1. [环境部署](docs/zh/install/quick_install.md)：本文是**QuickStart和各类教程的操作前提**，请先完成基础环境搭建。
-2. [QuickStart](docs/QUICKSTART.md)：针对源码编译、算子调用/开发/调试等关键能力，提供快速上手的简易指南。
+## ⬇️源码准备
+
+检查环境中CANN版本，根据版本配套要求下载对应分支源码，\$\{tag\_version\}表示分支标签名。
+
+```bash
+git clone -b ${tag_version} https://gitcode.com/cann/ops-math.git
+```
+说明：对于WebIDE环境，已默认提供最新商发版CANN配套源码，如需获取其他版本源码，参考上述命令获取。
+
+## ⚡快速入门
+
+准备好环境和源码后，参考[QuickStart](docs/QUICKSTART.md)从零到一快速体验项目是如何进行源码编译、算子调用/开发/调试等。
 
 ## 📖学习教程
 
-若您已学习完**快速入门**章节，对本项目有一定认知，并希望**深入了解和体验项目**，请访问下述详细教程。
+完成QuickStart学习后，若希望深入了解和体验项目各项能力，请访问下述详细教程。
 
-1. [源码构建](docs/zh/install/compile.md)：提供多种源码编译方法。
-2. [算子调用](docs/zh/invocation/quick_op_invocation.md)：提供不同场景下执行算子样例的方法。
-3. [算子开发](docs/zh/develop/aicore_develop_guide.md)：提供算子端到端开发指南，从零学习创建算子工程、实现Tiling和Kernel核心交付件。
-4. [算子调试调优](docs/zh/debug/op_debug_prof.md)：提供常见算子调试和调优方法，如DumpTensor、msProf、Simulator等。
+- [源码构建](docs/zh/install/compile.md)：提供多种源码编译方法。
 
-除了上述教程，还提供其他文档介绍，例如算子接口（aclnn API）、算子调用方式、build参数说明、术语等，更多文档请访问[docs](docs/README.md)。
+- [算子调用](docs/zh/invocation/quick_op_invocation.md)：提供不同场景下执行算子样例的方法。
+
+- [算子开发](docs/zh/develop/aicore_develop_guide.md)：提供算子端到端开发指南，从零学习创建算子工程、实现Tiling和Kernel核心交付件。
+
+- [算子调试调优](docs/zh/debug/op_debug_prof.md)：提供常见算子调试和调优方法，如DumpTensor、msProf、Simulator等。
+
+除此外，还提供其他文档教程，例如算子接口文档（aclnn API）、build参数说明、术语等，更多文档请访问[docs](docs/README.md)。
 
 ## 🔍目录结构
 
@@ -78,12 +93,8 @@ ops-math是[CANN](https://hiascend.com/software/cann) （Compute Architecture fo
 - [许可证](LICENSE)
 - [所属SIG](https://gitcode.com/cann/community/tree/master/CANN/sigs/ops-basic)
 
-## 🤝联系我们
-
 本项目功能和文档正在持续更新和完善中，欢迎您关注最新版本。
 
 - **问题反馈**：通过GitCode[【Issues】](https://gitcode.com/cann/ops-math/issues)提交问题。
 - **社区互动**：通过GitCode[【讨论】](https://gitcode.com/cann/ops-math/discussions)参与交流。
 - **技术专栏**：通过GitCode[【Wiki】](https://gitcode.com/cann/ops-math/wiki)获取技术文章。
-
-[算子列表]: 
