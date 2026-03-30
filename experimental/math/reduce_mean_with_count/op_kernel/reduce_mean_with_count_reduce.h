@@ -150,14 +150,12 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
     // sna*snr*sfa_aligned
     AscendC::LocalTensor<DTYPE> x1Local = calcTmp6.Get<DTYPE>();
 
+    AscendC::Duplicate(x1Local, static_cast<DTYPE>(0), block.snA * block.snR * sfa_aligned);
+
     for (int32_t i = 0; i < block.snR; i++) {
         for (int32_t j = 0; j < block.snA; j++) {
             size_t x0_offset = (i*block.snA+j)*sf_aligned;
             size_t x1_offset = (i*block.snA+j)*sfa_aligned;
-
-            bool isIncomplete = IsBlockIncomplete(
-                ARPos{block.A+j, block.R+i}, tilingData
-            );
 
             AscendC::WholeReduceSum<DTYPE>(
                 x1Local[x1_offset],                        // dst
@@ -185,6 +183,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
 
     // sna*snr*sfa_aligned
     AscendC::LocalTensor<DTYPE> x1Local = calcTmp6.Get<DTYPE>();
+
+    AscendC::Duplicate(x1Local, static_cast<DTYPE>(0), block.snA * block.snR * sfa_aligned);
     
     // 计算256字节对应的元素数量
     constexpr int32_t kVectorOpDataBlockLen = VECTOR_OP_MASK_LENGTH / sizeof(DTYPE) * 2;
@@ -231,6 +231,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
 
     size_t reducedTempTensorOffset = 0;
     size_t smallBlockOffset = 0;
+
+    AscendC::Duplicate(x1Local, static_cast<DTYPE>(0), block.snA * block.snR * sfa_aligned);
 
     uint64_t maskR[4] = {tilingData->maskR[0], tilingData->maskR[1], tilingData->maskR[2], tilingData->maskR[3]};
     uint64_t maskA[4] = {tilingData->maskA[0]^1, tilingData->maskA[1], tilingData->maskA[2], tilingData->maskA[3]};
