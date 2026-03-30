@@ -1,4 +1,5 @@
 [
+    {"name": "Signbit", "compute_units": ["ascend950"], "auto_sync" : false, "impl_mode" : "", "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
     {"name":"AdaptiveAvgPool3d", "compute_units": ["ascend310p", "ascend910b", "ascend910_93"], "auto_sync" : true},
     {"name":"AdaptiveAvgPool3dGrad", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : true},
     {"name":"AdaptiveMaxPool3d", "compute_units": ["ascend910b", "ascend910_93"], "auto_sync" : true},
@@ -60,6 +61,7 @@
     {"name":"Gelu", "compute_units": ["ascend950"], "auto_sync" : false, "impl_mode" : "" },
     {"name":"GeluGrad", "compute_units": ["ascend950"], "auto_sync" : false, "impl_mode" : ""},
     {"name":"SwishGrad", "compute_units": ["ascend950"], "auto_sync" : false, "impl_mode" : "" },
+    {"name":"Asin", "compute_units": ["ascend950"], "auto_sync" : false, "impl_mode" : "", "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
     {"name":"Sin", "compute_units": ["ascend950"], "auto_sync" : false, "impl_mode" : "", "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
     {"name":"Cos", "compute_units": ["ascend950"], "auto_sync" : false, "impl_mode": "", "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
     {"name":"Swish", "compute_units": ["ascend950"], "auto_sync": true, "impl_mode" : ""},
@@ -379,6 +381,7 @@
     {"name":"MrgbaCustom", "compute_units": ["ascend310p"], "auto_sync" : true},
     {"name":"GeGluV2", "compute_units": ["ascend950", "ascend910_93", "ascend910b", "ascend310p"], "auto_sync": true, "compile_options": {"ascend950":["--cce-simd-vf-fusion=true"]}},
     {"name":"IsFinite", "compute_units": ["ascend950", "ascend910_93", "ascend910b", "ascend310p", "kirinx90", "kirin9030"], "auto_sync": true, "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
+    {"name": "BatchToSpaceND", "compute_units": ["ascend950"], "auto_sync": false, "impl_mode": "", "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
     {"name": "MatrixDiag", "compute_units": ["ascend950"], "auto_sync": false, "impl_mode": "", "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
     {"name": "MatrixSetDiag", "compute_units": ["ascend950"], "auto_sync": false, "impl_mode": "", "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
     {"name": "Im2col", "compute_units": ["ascend950"], "auto_sync": false, "impl_mode": "", "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
@@ -450,6 +453,7 @@
     {"name":"MatMulV3", "compute_units": ["ascend910b", "ascend310p", "ascend910_93", "ascend950"], "auto_sync" : false, "compile_options":{"ascend310p":["-mllvm -cce-aicore-jump-expand=true"]}},
     {"name":"MirrorPad", "compute_units": ["ascend950"], "auto_sync": false, "impl_mode": "", "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
     {"name":"PadV3", "compute_units": ["ascend950"], "auto_sync": false, "impl_mode": "", "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
+    {"name":"PadV3Grad", "compute_units": ["ascend950"], "auto_sync": false, "impl_mode": "", "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
     {"name":"Pad", "compute_units": ["ascend950"], "auto_sync": false, "impl_mode" : "", "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
     {"name":"EmbeddingHashTableExport", "compute_units": ["ascend950"], "auto_sync" : false, "impl_mode" : ""},
     {"name":"EmbeddingHashTableLookupOrInsert", "compute_units": ["ascend950"], "auto_sync" : false, "impl_mode" : ""},
@@ -625,7 +629,7 @@
     {"name":"Arange", "compute_units": ["ascend910b", "ascend310b"], "auto_sync" : true, "impl_mode" : "high_performance"},
     {"name":"SubV2", "compute_units": ["ascend910b"], "auto_sync" : true, "impl_mode" : "high_performance"},
     {"name":"Onehot", "compute_units": ["ascend910b"], "auto_sync" : true, "impl_mode" : "high_performance"},
-    {"name":"Erf", "compute_units": ["ascend910b"], "auto_sync" : true, "impl_mode" : "high_performance"},
+    {"name":"Erf", "compute_units": ["ascend910b", "ascend950"], "auto_sync" : false, "compile_options": {"ascend950":["--cce-simd-vf-fusion=true", "-mllvm -cce-aicore-dcci-before-kernel-end=false"]}, "impl_mode" : ""},
     {"name":"Sinh", "compute_units": ["ascend910b"], "auto_sync" : true, "impl_mode" : "high_performance"},
     {"name":"MaximumV2", "compute_units": ["ascend910b"], "auto_sync" : true, "impl_mode" : "high_performance"},
     {"name":"ReflectionPad1dV2", "compute_units": ["ascend910b"], "auto_sync":true, "impl_mode" : "high_performance"},
@@ -641,5 +645,8 @@
     {"name": "DropOutDoMaskV3", "compute_units": ["ascend950"], "auto_sync": false, "impl_mode": "", "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
     {"name": "DropOutDoMaskV3D", "compute_units": ["ascend950"], "auto_sync": false, "impl_mode": "", "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
     {"name": "StatelessRandomChoiceWithMask", "compute_units": ["ascend950"], "auto_sync": false, "impl_mode" : ""},
-    {"name": "Signbit", "compute_units": ["ascend950"], "auto_sync" : false, "impl_mode" : "", "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}}
+    {"name":"Atan", "compute_units": ["ascend950"], "auto_sync": false, "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
+ 	{"name":"Expm1", "compute_units": ["ascend950"], "auto_sync": false, "compile_options": {"ascend950": ["--cce-simd-vf-fusion=true", "-mllvm -cce-aicore-dcci-before-kernel-end=false"]}, "impl_mode": ""},
+    {"name":"RightShift", "compute_units": ["ascend950"], "auto_sync": false, "impl_mode": "", "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}},
+    {"name":"NanToNum", "compute_units": ["ascend950"], "auto_sync": false, "impl_mode": "", "compile_options": {"ascend950": ["-mllvm -cce-aicore-dcci-before-kernel-end=false"]}}
 ]
