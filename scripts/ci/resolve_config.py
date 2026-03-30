@@ -102,15 +102,16 @@ def build_commands(filepath):
     # experimental 算子命令
     if exp_ops:
         commands.extend(make_command(exp_ops, socs, uts, is_experimental=True))
+    else:
+        # 没有 exp 算子变更，跑默认 exp 算子
+        commands.extend(make_command({DEFAULT_EXP_OP}, socs, uts, is_experimental=True))
 
     # 普通算子命令
     if normal_ops:
         commands.extend(make_command(normal_ops, socs, uts, is_experimental=False))
-
-    # 无算子变更，使用默认算子
-    if not exp_ops and not normal_ops:
-        commands.append(f'bash build.sh -u --experimental --ops={DEFAULT_EXP_OP} --soc={DEFAULT_SOC}')
-        commands.append(f'bash build.sh -u --ops={DEFAULT_NORMAL_OP} --soc={DEFAULT_SOC}')
+    else:
+        # 没有 normal 算子变更，跑默认 normal 算子
+        commands.extend(make_command({DEFAULT_NORMAL_OP}, socs, uts, is_experimental=False))
 
     return commands
 
