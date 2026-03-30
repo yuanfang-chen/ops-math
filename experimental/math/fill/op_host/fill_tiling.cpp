@@ -25,6 +25,8 @@ namespace optiling {
 const uint32_t BLOCK_SIZE = 32;
 const uint32_t BUFFER_NUM = 1;
 
+struct FillCompileInfo {};
+
 // tiling 分发入口
 static ge::graphStatus FillTilingFunc(gert::TilingContext* context)
 {
@@ -124,6 +126,11 @@ static ge::graphStatus FillTilingFunc(gert::TilingContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
+static ge::graphStatus TilingParseForFill([[maybe_unused]] gert::TilingParseContext* context)
+{
+    return ge::GRAPH_SUCCESS;
+}
+
 // tiling注册入口.
-IMPL_OP_OPTILING(Fill).Tiling(FillTilingFunc);
+IMPL_OP_OPTILING(Fill).Tiling(FillTilingFunc).TilingParse<FillCompileInfo>(TilingParseForFill);
 } // namespace optiling
