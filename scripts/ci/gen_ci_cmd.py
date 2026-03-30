@@ -42,14 +42,12 @@ RULES = [
     {'pattern': r'experimental/(?:math|conversion|random)/([^/]+)', 'type': 'exp_ops'},
     # 普通算子
     {'pattern': r'^(?:math|conversion|random)/([^/]+)', 'type': 'ops'},
-    # SOC：arch35 目录变更需要跑 ascend950
-    {'pattern': r'/arch35/', 'type': 'soc', 'value': 'ascend950'},
 ]
 
 
 def parse_changed_files(filepath):
-    """解析变更文件，提取算子、SOC"""
-    exp_ops, normal_ops, socs = set(), set(), set()
+    """解析变更文件，提取算子"""
+    exp_ops, normal_ops = set(), set()
 
     try:
         with open(filepath) as f:
@@ -71,15 +69,20 @@ def parse_changed_files(filepath):
                 exp_ops.add(m.group(1))
             elif rule_type == 'ops':
                 normal_ops.add(m.group(1))
-            elif rule_type == 'soc':
-                socs.add(rule['value'])
 
-    return {'exp_ops': exp_ops, 'normal_ops': normal_ops, 'socs': socs}
+    return {'exp_ops': exp_ops, 'normal_ops': normal_ops}
 
 
 def get_op_ut_types(op_name, files, is_experimental):
-    """获取单个算子的 UT 类型"""
+    """获取单个算子的 UT 类型和 SOC
+
+    Returns:
+        tuple: (uts, socs)
+        - uts: UT 类型集合，如 {'ophost', 'opapi'}
+        - socs: 该算子检测到的 SOC 集合（通过 arch35 目录），如 {'ascend950'}
+    """
     uts = set()
+    socs = set()
 
     # 算子可能的路径前缀
     prefixes = ['math/', 'conversion/', 'random/']
@@ -105,7 +108,11 @@ def get_op_ut_types(op_name, files, is_experimental):
             if '/op_graph/' in f or '/tests/ut/op_graph/' in f:
                 uts.add('opgraph')
 
-    return uts
+            # 检测该算子的 SOC（通过 arch35 目录）
+            if '/arch35/' in f:
+                socs.add('ascend950')
+
+    return uts, socs
 
 
 def make_command(op, uts, soc, cann_3rd_lib_path=None, is_experimental=False):
@@ -155,13 +162,12 @@ def make_merged_command(merged_ops, ut_type, soc, cann_3rd_lib_path=None, is_exp
 def build_commands(filepath, experimental=False, cann_3rd_lib_path=None):
     """构建 UT 命令列表
 
+    按算子维度检测 SOC（arch35），每个算子只跑它实际支持的 SOC。
+
     Args:
         filepath: 变更文件路径
         experimental: 是否为 experimental 算子
         cann_3rd_lib_path: 第三方库路径
-
-    Note:
-        SOC 由 arch35 自动检测决定，--soc 参数仅用于过滤生成的命令
     """
     parsed = parse_changed_files(filepath)
 
@@ -170,7 +176,7 @@ def build_commands(filepath, experimental=False, cann_3rd_lib_path=None):
         default_op = DEFAULT_EXP_OP if experimental else DEFAULT_NORMAL_OP
         return [make_command(default_op, DEFAULT_UTS, DEFAULT_SOC, cann_3rd_lib_path, experimental)]
 
-    # 读取所有文件用于按算子提取 UT 类型
+    # 读取所有文件用于按算子提取 UT 类型和 SOC
     try:
         with open(filepath) as f:
             files = [line.strip() for line in f if line.strip() and not line.strip().startswith('#')]
@@ -179,7 +185,6 @@ def build_commands(filepath, experimental=False, cann_3rd_lib_path=None):
 
     exp_ops = parsed['exp_ops']
     normal_ops = parsed['normal_ops']
-    detected_socs = parsed['socs']  # arch35 变更检测到的 SOC
 
     # 根据参数确定跑哪类算子
     ops = exp_ops if experimental else normal_ops
@@ -189,15 +194,16 @@ def build_commands(filepath, experimental=False, cann_3rd_lib_path=None):
     if not ops:
         return [make_command(default_op, DEFAULT_UTS, DEFAULT_SOC, cann_3rd_lib_path, experimental)]
 
-    # SOC 列表：默认 + 检测到的（arch35 -> ascend950）
-    socs_to_run = {DEFAULT_SOC} | detected_socs
-
     # 分组收集：{(soc, ut_type): set(op_names)}
-    # 将同一 SOC 和 UT 类型的算子合并到一起
+    # 按算子维度检测 SOC，每个算子只跑它实际支持的 SOC
     groups = {}
 
     for op in ops:
-        uts = get_op_ut_types(op, files, experimental)
+        # 按算子维度获取 UT 类型和 SOC
+        uts, op_socs = get_op_ut_types(op, files, experimental)
+
+        # 该算子的 SOC 列表：默认 + 该算子检测到的 arch35
+        op_socs_to_run = {DEFAULT_SOC} | op_socs
 
         # opapi/opgraph 不区分 SOC，只跑默认 SOC，合并所有算子
         if 'opapi' in uts:
@@ -207,10 +213,10 @@ def build_commands(filepath, experimental=False, cann_3rd_lib_path=None):
             key = (DEFAULT_SOC, 'opgraph')
             groups.setdefault(key, set()).add(op)
 
-        # ophost/opkernel 需要区分 SOC
+        # ophost/opkernel 按该算子检测到的 SOC 分组
         host_kernel_uts = uts - {'opapi', 'opgraph'}
         for ut in host_kernel_uts:
-            for soc in socs_to_run:
+            for soc in op_socs_to_run:
                 key = (soc, ut)
                 groups.setdefault(key, set()).add(op)
 
@@ -311,17 +317,17 @@ def main():
         commands = build_commands(args.file, args.experimental == 'TRUE', args.cann_3rd_lib_path)
 
     # 打印生成的命令
-    print(f"生成 {len(commands)} 条命令:")
+    print(f"生成 {len(commands)} 条命令:", flush=True)
     for cmd in commands:
-        print(f"  {cmd}")
-    print()
+        print(f"  {cmd}", flush=True)
+    print(flush=True)
 
     if args.exec:
         for cmd in commands:
-            print(f"执行: {cmd}")
+            print(f"执行: {cmd}", flush=True)
             result = subprocess.run(cmd, shell=True)
             if result.returncode != 0:
-                print(f"命令失败: {cmd} (返回码: {result.returncode})")
+                print(f"命令失败: {cmd} (返回码: {result.returncode})", flush=True)
                 sys.exit(result.returncode)
 
 
