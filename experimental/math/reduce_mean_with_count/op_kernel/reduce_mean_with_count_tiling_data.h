@@ -27,6 +27,7 @@ struct ReduceMeanWithCountTilingData {
     int sf_AlignedToBlockSize;
     int sfa[2];
     int sfa_AlignedToBlockSize;
+    int sfa_AlignedToBlockSizeT;
     int sfr;
     int sfr_AlignedToBlockSize;
 

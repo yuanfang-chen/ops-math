@@ -95,6 +95,7 @@ private:
     TBuf<QuePosition::VECCALC> calcTmp9;
     TBuf<QuePosition::VECCALC> calcTmp10;
     TBuf<QuePosition::VECCALC> calcTmp11;
+    TBuf<QuePosition::VECCALC> calcTmpOut;
 
     AscendC::GlobalTensor<T> xGm;
     AscendC::GlobalTensor<T> countGm;

@@ -30,6 +30,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
 
     const int64_t fullInputBlockLen = sn_a * sn_r * tilingData->sf_AlignedToBlockSize;
     const int64_t reduce1BlockLen = sn_a * sn_r * tilingData->sfa_AlignedToBlockSize;
+    const int64_t reduce1BlockOutLen = sn_a * sn_r * tilingData->sfa_AlignedToBlockSizeT;
     const int64_t reduce2BlockLen = AscendC::Std::max(2 * tilingData->sfa_AlignedToBlockSize, tilingData->sfr_AlignedToBlockSize);
     const int64_t outBlockLen = sn_a * tilingData->sfa_AlignedToBlockSize;
 
@@ -74,7 +75,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
     pipe_.InitBuffer(calcTmp10, outBlockLen * sizeof(DTYPE));
     pipe_.InitBuffer(calcTmp11, 4 * sizeof(uint64_t));
 
-    pipe_.InitBuffer(outputQueueY_, SINGLE_BUFFER_NUM, reduce1BlockLen * sizeof(T));
+    pipe_.InitBuffer(calcTmpOut, reduce1BlockOutLen * sizeof(T));
 
     this->tilingData = tilingData;
     AscendC::SyncAll();

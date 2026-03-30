@@ -642,6 +642,7 @@ static void FillMask(
 
 static void FillTilingInfo(
     int elementSizeD,
+    int elementSizeT,
     int blockSize,
     const SmallBlockInfo &smallBlockInfo,
     const BigBlockInfo &bigBlockInfo,
@@ -731,6 +732,8 @@ static void FillTilingInfo(
         out->sfr = smallBlockInfo.sfr;
         out->sfa_AlignedToBlockSize = Ops::Base::CeilAlign(out->sfa[kComplete],
             blockSize / elementSizeD);
+        out->sfa_AlignedToBlockSizeT = Ops::Base::CeilAlign(out->sfa[kComplete],
+            blockSize / elementSizeT);
         out->sfr_AlignedToBlockSize = Ops::Base::CeilAlign(smallBlockInfo.sfr,
             static_cast<int64_t>(blockSize / elementSizeD));
         out->f = smallBlockInfo.f;
@@ -756,7 +759,10 @@ static void FillTilingInfo(
         out->sf_AlignedToBlockSize = Ops::Base::CeilAlign(dimInfo.totalLen, static_cast<size_t>(blockSize / elementSizeD));
         out->sfa[kComplete] = dimInfo.ylen;
         out->sfa[kIncomplete] = dimInfo.ylen;
-        out->sfa_AlignedToBlockSize = Ops::Base::CeilAlign(dimInfo.ylen, static_cast<size_t>(blockSize / elementSizeD));
+        out->sfa_AlignedToBlockSize = Ops::Base::CeilAlign(dimInfo.ylen, 
+            static_cast<size_t>(blockSize / elementSizeD));
+        out->sfa_AlignedToBlockSizeT = Ops::Base::CeilAlign(dimInfo.ylen,
+            static_cast<size_t>(blockSize / elementSizeT));
         out->sfr = smallBlockInfo.sfr;
         out->sfr_AlignedToBlockSize = Ops::Base::CeilAlign(static_cast<size_t>(smallBlockInfo.sfr), static_cast<size_t>(blockSize / elementSizeD));
         out->f = dimInfo.totalLen;
@@ -944,7 +950,7 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
         return ge::GRAPH_FAILED
     );
 
-    // const size_t elementSizeT = GetSizeByDataType(dataTypeT);
+    const size_t elementSizeT = GetSizeByDataType(dataTypeT);
     const size_t elementSizeD = GetSizeByDataType(dataTypeD);
     SmallBlockInfo smallBlockInfo = SearchSmallBlockInfo(elementSizeD, mergedDimInfo, blockSize);
 
@@ -967,7 +973,7 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
         OP_LOGE(context, "Set tiling data error"), return ge::GRAPH_FAILED
     );
 
-    FillTilingInfo(elementSizeD, blockSize, smallBlockInfo, bigBlockInfo, mergedDimInfo, tiling);
+    FillTilingInfo(elementSizeD, elementSizeT, blockSize, smallBlockInfo, bigBlockInfo, mergedDimInfo, tiling);
 
     // 分配GlobalMemory
     if(optimalMethod == REDUCE_MEAN_WITH_COUNT_MEHOD_0) {
