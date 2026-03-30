@@ -246,7 +246,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMAL
         dataCopyExtParams.blockLen = out.len*sizeof(T);
 
         // 避免同核心地址重叠踩踏
-        if(out.len < tilingData->sfa_AlignedToBlockSize) {
+        if(out.len < tilingData->sfa_AlignedToBlockSizeT) {
             PipeBarrier<PIPE_MTE3>();
         }
         
