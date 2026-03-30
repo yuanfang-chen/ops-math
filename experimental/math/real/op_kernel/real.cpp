@@ -31,6 +31,7 @@ extern "C" __global__ __aicore__ void real(GM_ADDR x, GM_ADDR y, GM_ADDR workspa
     GET_TILING_DATA_WITH_STRUCT(RealTilingData, realTilingData, tiling);
 
     TPipe pipe;
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     if (TILING_KEY_IS(COMPLEX32_MODE)) {  // COMPLEX32_MODE
         RealKernel<int32_t, half> op;
         op.Init(x, y, &realTilingData, &pipe);
