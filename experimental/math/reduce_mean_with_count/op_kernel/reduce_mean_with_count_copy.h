@@ -133,7 +133,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
                         0;
         } else if constexpr (sizeof(T)==4) {
             mask[0] = sfa < 64 ?
-                (-1ull<<sfa[0]) : 0;
+                (-1ull<<sfa) : 0;
             mask[1] = 0;
         }
         static_assert(sizeof(T)==2 || sizeof(T)==4, "Unsupported type");
