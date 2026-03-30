@@ -76,7 +76,7 @@ $$
 | FLOAT | FLOAT | 5 | 0 | 恒等操作 |
 
 **注：**
-- COMPLEX128 类型仅支持 AICPU 实现（其他芯片），ascend910b 的 AICore 不支持该类型。
+- COMPLEX128 类型仅支持 AICPU 实现，ascend910b 的 AICore 不支持该类型。
 - Tout值为数据类型枚举值（DT_FLOAT=0, DT_FLOAT16=1, DT_DOUBLE=11），可通过Tout属性可选指定输出类型。
 
 ## 约束说明
@@ -171,9 +171,6 @@ aclnnStatus aclnnReal(void* workspace,
 ```
 
 **注意：** ACLNN API使用`self`和`out`作为参数名，与图模式的`input`/`output`不同。
-
-### 图模式调用
-通过GE IR构图方式调用Real算子。
 
 ## 参考文献
 
