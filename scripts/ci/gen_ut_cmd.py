@@ -86,13 +86,13 @@ def make_command(ops, socs, uts, cann_3rd_lib_path=None, is_experimental=False):
         yield ' '.join(cmd_parts + [f"--soc={soc}"])
 
 
-def build_commands(filepath, cann_3rd_lib_path=None):
+def build_commands(filepath, include_experimental=False, cann_3rd_lib_path=None):
     """构建 build.sh 命令列表"""
     parsed = parse_changed_files(filepath)
 
     # 文件不存在，返回默认命令
     if parsed is None:
-        cmd = f'bash build.sh -u --ops={DEFAULT_NORMAL_OP} --soc={DEFAULT_SOC}'
+        cmd = f'bash build.sh -u -j16 --ops={DEFAULT_NORMAL_OP} --soc={DEFAULT_SOC}'
         if cann_3rd_lib_path:
             cmd += f' --cann_3rd_lib_path={cann_3rd_lib_path}'
         return [cmd]
@@ -105,31 +105,27 @@ def build_commands(filepath, cann_3rd_lib_path=None):
 
     commands = []
 
-    # experimental 算子命令
-    if exp_ops:
-        commands.extend(make_command(exp_ops, socs, uts, cann_3rd_lib_path, is_experimental=True))
-    else:
-        # 没有 exp 算子变更，跑默认 exp 算子
-        commands.extend(make_command({DEFAULT_EXP_OP}, socs, uts, cann_3rd_lib_path, is_experimental=True))
+    # experimental 算子命令：只有明确要求或检测到 exp 算子变更才生成
+    if include_experimental or exp_ops:
+        ops = exp_ops if exp_ops else {DEFAULT_EXP_OP}
+        commands.extend(make_command(ops, socs, uts, cann_3rd_lib_path, is_experimental=True))
 
-    # 普通算子命令
-    if normal_ops:
-        commands.extend(make_command(normal_ops, socs, uts, cann_3rd_lib_path, is_experimental=False))
-    else:
-        # 没有 normal 算子变更，跑默认 normal 算子
-        commands.extend(make_command({DEFAULT_NORMAL_OP}, socs, uts, cann_3rd_lib_path, is_experimental=False))
+    # 普通算子命令：检测到 normal 算子变更才生成，否则跑默认算子
+    ops = normal_ops if normal_ops else {DEFAULT_NORMAL_OP}
+    commands.extend(make_command(ops, socs, uts, cann_3rd_lib_path, is_experimental=False))
 
     return commands
 
 
 def main():
-    parser = argparse.ArgumentParser(description='解析变更文件生成 build.sh 命令')
+    parser = argparse.ArgumentParser(description='根据 CI 变更文件生成 UT 构建命令')
     parser.add_argument('-f', '--file', required=True, help='变更文件列表')
     parser.add_argument('--exec', action='store_true', help='直接执行生成的命令')
+    parser.add_argument('--experimental', choices=['TRUE', 'FALSE'], default='FALSE', help='是否包含 experimental 算子构建 (TRUE/FALSE)')
     parser.add_argument('--cann_3rd_lib_path', help='CANN third party lib path')
     args = parser.parse_args()
 
-    commands = build_commands(args.file, args.cann_3rd_lib_path)
+    commands = build_commands(args.file, args.experimental == 'TRUE', args.cann_3rd_lib_path)
 
     if args.exec:
         for cmd in commands:
