@@ -11,7 +11,6 @@
 |  <term>Atlas 推理系列产品</term>    |     ×    |
 |  <term>Atlas 训练系列产品</term>    |     ×    |
 
-
 ## 功能说明
 
 - 接口功能：计算输入在滑动窗口内的傅里叶变换。
@@ -29,7 +28,6 @@
     X[w,m]=\frac{1}{\sqrt{nFft}}(\sum_{k=0}^{winLength-1}window[k]*self[m*hopLength+k]*exp(-j*\frac{2{\pi}wk}{nFft}))
     $$
 
-  
   其中：
   - $w$为FFT的频点。
   - $m$为滑动窗口的index。
@@ -58,7 +56,7 @@ aclnnStatus aclStftGetWorkspaceSize(
 ```
 
 ```Cpp
-aclnnStatus aclnnExpSegsum(
+aclnnStatus aclStft(
   void          *workspace,
   uint64_t       workspaceSize,
   aclOpExecutor *executor,
@@ -68,7 +66,6 @@ aclnnStatus aclnnExpSegsum(
 ## aclStftGetWorkspaceSize
 
 - **参数说明：**
-
 
   <table style="undefined;table-layout: fixed; width: 1550px"><colgroup>
   <col style="width: 170px">
@@ -295,7 +292,7 @@ aclnnStatus aclnnExpSegsum(
 ## 约束说明
 
 - 输入self与PyTorch接口的不同：PyTorch接口的输入self为原始输入；aclStftGetWorkspaceSize的入参self是原始输入经过前端PyTorch补pad后得到的结果。
-- 当输入self的shpe为[B, L]时，如下公式的计算结果较大时，当前接口的计算可能会超时。
+- 当输入self的shape为[B, L]时，如下公式的计算结果较大时，当前接口的计算可能会超时。
   
   $$
   B * ((L - nFft) / hopLength + 1) * nFft
@@ -324,7 +321,6 @@ aclnnStatus aclnnExpSegsum(
 
 - 确定性计算：
   - aclStft默认确定性实现。
-
 
 ## 调用示例
 

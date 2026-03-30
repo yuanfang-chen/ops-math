@@ -13,7 +13,6 @@
 | <term>Atlas 推理系列产品</term>                             |    √     |
 | <term>Atlas 训练系列产品</term>                              |    √     |
 
-
 ## 功能说明
 
 返回输入tensor给定维度上每行的乘积。
@@ -45,15 +44,15 @@ aclnnStatus aclnnProdDim(
 
 - **参数说明：**
 
-  <table style="undefined;table-layout: fixed; width: 1555px"><colgroup>
-  <col style="width: 217px">
-  <col style="width: 125px">
-  <col style="width: 247px">
-  <col style="width: 317px">
-  <col style="width: 233px">
-  <col style="width: 126px">
-  <col style="width: 144px">
-  <col style="width: 146px">
+  <table style="undefined;table-layout: fixed; width: 1545px"><colgroup>
+  <col style="width: 180px">
+  <col style="width: 120px">
+  <col style="width: 250px">
+  <col style="width: 300px">
+  <col style="width: 300px">
+  <col style="width: 120px">
+  <col style="width: 130px">
+  <col style="width: 145px">
   </colgroup>
   <thead>
     <tr>
@@ -139,7 +138,7 @@ aclnnStatus aclnnProdDim(
     </tr>
   </tbody></table>
 
-  - Atlas 推理系列产品、Atlas 训练系列产品不支持BFLOAT16数据类型
+  - <term>Atlas 推理系列产品</term>、<term>Atlas 训练系列产品</term>：不支持BFLOAT16数据类型。
 
 - **返回值：**
 
@@ -223,7 +222,6 @@ aclnnStatus aclnnProdDim(
   </tbody>
   </table>
 
-
 - **返回值：**
 
   aclnnStatus：返回状态码，具体参见[aclnn返回码](../../../docs/zh/context/aclnn返回码.md)。
@@ -232,7 +230,6 @@ aclnnStatus aclnnProdDim(
 
 - 确定性计算：
   - aclnnProdDim默认确定性实现。
-
 
 ## 调用示例
 
@@ -374,4 +371,3 @@ int main() {
   return 0;
 }
 ```
-
