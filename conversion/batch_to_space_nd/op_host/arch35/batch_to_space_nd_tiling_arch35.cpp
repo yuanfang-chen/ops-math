@@ -116,8 +116,9 @@ private:
         uint32_t maxUBElements, const std::vector<uint64_t>& ubFactorAlign, const std::vector<uint64_t>& leftAlign,
         const std::vector<uint64_t>& dimValue, int32_t minCutAxis, B2SNDLargeCTilingData* tilingData);
     // SmallC
-    void SmallCSetInput(B2SNDSmallCTilingData* tilingData, size_t yAxisPerm[]);
-    void SmallCDoubleTiling(uint32_t inputElements, size_t yAxisPerm[], B2SNDSmallCTilingData* tilingData);
+    void SmallCSetInput(B2SNDSmallCTilingData* tilingData);
+    std::array<size_t, MAX_EXPAND_RANK> SmallCComputeOutputAxisPerm();
+    std::array<bool, MAX_EXPAND_RANK> SmallCComputeInputNeedAlign(uint64_t oriInShape[], uint64_t croppedInShape[]);
     // SIMT
 
     // 公共方法
@@ -584,7 +585,7 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4LargeC()
     return ge::GRAPH_SUCCESS;
 }
 
-void BatchToSpaceNDTiling::SmallCSetInput(B2SNDSmallCTilingData* tilingData, size_t yAxisPerm[])
+void BatchToSpaceNDTiling::SmallCSetInput(B2SNDSmallCTilingData* tilingData)
 {
     // 展开 x shape
     size_t rank = blockShapeDimNum_ + mergedInput_.rank;
@@ -619,7 +620,15 @@ void BatchToSpaceNDTiling::SmallCSetInput(B2SNDSmallCTilingData* tilingData, siz
     // remain
     tilingData->croppedInShape[rank - 1] = mergedInput_.inShape[mergedInput_.rank - 1];
 
+    // crops
+    std::copy(*mergedInput_.crops, (*mergedInput_.crops) + blockShapeDimNum_ * 2, *(tilingData->crops));
+}
+
+std::array<size_t, MAX_EXPAND_RANK> BatchToSpaceNDTiling::SmallCComputeOutputAxisPerm()
+{
     // 输出轴映射输入轴
+    size_t rank = blockShapeDimNum_ + mergedInput_.rank;
+    std::array<size_t, MAX_EXPAND_RANK> yAxisPerm{};
     // batch
     yAxisPerm[0] = blockShapeDimNum_;
     // remain
@@ -630,9 +639,18 @@ void BatchToSpaceNDTiling::SmallCSetInput(B2SNDSmallCTilingData* tilingData, siz
         // space
         yAxisPerm[1 + i * 2] = blockShapeDimNum_ + 1 + i;
     }
+    return yAxisPerm;
+}
 
-    // crops
-    std::copy(*mergedInput_.crops, (*mergedInput_.crops) + blockShapeDimNum_ * 2, *(tilingData->crops));
+std::array<bool, MAX_EXPAND_RANK> BatchToSpaceNDTiling::SmallCComputeInputNeedAlign(
+    uint64_t oriInShape[], uint64_t croppedInShape[])
+{
+    std::array<bool, MAX_EXPAND_RANK> needAlign{};
+    size_t rank = blockShapeDimNum_ + mergedInput_.rank;
+    for (size_t i = 0; i < rank; ++i) {
+        needAlign[i] = (oriInShape[i] != croppedInShape[i]);
+    }
+    return needAlign;
 }
 
 ge::graphStatus BatchToSpaceNDTiling::Tiling4SmallC()
@@ -645,8 +663,11 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4SmallC()
     auto tilingData = context_->GetTilingData<B2SNDSmallCTilingData>();
     OP_CHECK_NULL_WITH_CONTEXT(context_, tilingData);
     // 处理输入数据
-    size_t yAxisPerm[MAX_EXPAND_RANK]{};
-    SmallCSetInput(tilingData, yAxisPerm);
+    SmallCSetInput(tilingData);
+    // 轴排列
+    auto yAxisPerm = SmallCComputeOutputAxisPerm();
+    // 是否对齐
+    auto needAlign = SmallCComputeInputNeedAlign(tilingData->oriInShape, tilingData->croppedInShape);
 
     // 可用UB大小
     uint32_t validBufSize = ubSize_ / SMALL_C_BUFFER_NUM;
@@ -655,7 +676,8 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4SmallC()
 
     // 输入输出双切分
     auto tiling = DualSideTiling(
-        context_, ubBlockElements_, tilingData->croppedInShape, yAxisPerm, blockShapeDimNum_ + mergedInput_.rank);
+        context_, ubBlockElements_, tilingData->croppedInShape, yAxisPerm.data(), needAlign.data(),
+        blockShapeDimNum_ + mergedInput_.rank);
     tiling.DoTiling(inputElements);
     tilingData->inUbAxis = tiling.inAxis;
     tilingData->inUbFactor = tiling.inFactor;
