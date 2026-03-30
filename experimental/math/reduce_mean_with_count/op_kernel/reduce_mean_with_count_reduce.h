@@ -90,12 +90,13 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
                 }
             }
             PRINTF("======CAST RESULT======\n");
-            PRINTF("x[R=%d, A=%d] == \n", block.R+r, block.A+a);
+            PRINTF("x[R=%d, A=%d] == \n", block.R, block.A);
             DumpTensor(castTmp1Local, __LINE__+2110000, coreUBLen);
-            PRINTF("count[R=%d, A=%d] == \n", block.R+r, block.A+a);
+            PRINTF("count[R=%d, A=%d] == \n", block.R, block.A);
             DumpTensor(castTmp2Local, __LINE__+2110000, coreUBLen);
-            PRINTF("count_sum[R=%d, A=%d] == \n", block.R+r, block.A+a);
+            PRINTF("count_sum[R=%d, A=%d] == \n", block.R, block.A);
             DumpTensor(castTmp3Local, __LINE__+2110000, coreUBLen);
+            SyncAll();
 
             // 直接用elementwise计算，不管形状
             AscendC::Mul(x_count[local_offsetD], castTmp1Local[local_offsetD], castTmp2Local[local_offsetD], coreUBLen);
