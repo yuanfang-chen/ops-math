@@ -25,7 +25,7 @@ ops-math是CANN算子库中提供数学类计算的基础算子库，包括math�
 
 [环境部署](docs/zh/install/quick_install.md)是QuickStart和各类教程的操作前提，请先完成基础环境搭建，包括NPU驱动和CANN包安装等。
 
-## ⬇️源码准备
+## ⬇️源码下载
 
 检查环境中CANN版本，根据版本配套要求下载对应分支源码，\$\{tag\_version\}表示分支标签名。
 
