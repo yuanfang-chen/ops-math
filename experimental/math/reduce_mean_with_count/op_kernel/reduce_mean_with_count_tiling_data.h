@@ -25,6 +25,7 @@ struct ReduceMeanWithCountTilingData {
     // 完整小块、不完整小块
     int sf[2];
     int sf_AlignedToBlockSize;
+    int sf_AlignedToBlockSizeT;
     int sfa[2];
     int sfa_AlignedToBlockSize;
     int sfa_AlignedToBlockSizeT;

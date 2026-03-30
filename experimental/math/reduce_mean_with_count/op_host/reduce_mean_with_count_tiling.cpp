@@ -722,6 +722,8 @@ static void FillTilingInfo(
         out->sf[kIncomplete] = incompleteLen * smallBlockInfo.f;
         out->sf_AlignedToBlockSize = Ops::Base::CeilAlign(out->sf[kComplete],
             blockSize / elementSizeD);
+        out->sf_AlignedToBlockSizeT = Ops::Base::CeilAlign(out->sf[kComplete],
+            blockSize / elementSizeT);
         if(dimInfo.isR[dim_e]) {
             out->sfa[kComplete] = fa;
             out->sfa[kIncomplete] = fa;
@@ -757,6 +759,9 @@ static void FillTilingInfo(
         out->sf[kComplete] = dimInfo.totalLen;
         out->sf[kIncomplete] = dimInfo.totalLen;
         out->sf_AlignedToBlockSize = Ops::Base::CeilAlign(dimInfo.totalLen, static_cast<size_t>(blockSize / elementSizeD));
+        out->sf_AlignedToBlockSizeT = Ops::Base::CeilAlign(dimInfo.totalLen,
+            static_cast<size_t>(blockSize / elementSizeT)
+        );
         out->sfa[kComplete] = dimInfo.ylen;
         out->sfa[kIncomplete] = dimInfo.ylen;
         out->sfa_AlignedToBlockSize = Ops::Base::CeilAlign(dimInfo.ylen, 

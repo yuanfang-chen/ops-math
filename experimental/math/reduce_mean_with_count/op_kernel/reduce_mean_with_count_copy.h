@@ -36,17 +36,23 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
     for (uint64_t r = 0; r < block.snR; r++) {
         for (uint64_t a = 0; a < block.snA; a++) {
             inputAddressBlock = ToPhysicalAddressBlockInput(ARPos{block.A+a, block.R+r}, tilingData);
-            local_offset =  (r * block.snA + a) * tilingData->sf_AlignedToBlockSize;
+            local_offset =  (r * block.snA + a) * tilingData->sf_AlignedToBlockSizeT;
 
-            CopyInSmallBlock(
-                xLocal,
-                countLocal,
-                countSumLocal,
-                inputAddressBlock.begin,
-                local_offset,
-                inputAddressBlock.len,
-                tilingData->sf_AlignedToBlockSize
-            );
+            DataCopyExtParams dataCopyExtParams{1, static_cast<uint32_t>(inputAddressBlock.len*sizeof(T)), 0, 0, 0};
+            uint8_t unaligned = tilingData->sf_AlignedToBlockSizeT-inputAddressBlock.len;
+            uint8_t right_padding = unaligned ? unaligned : 0;
+            DataCopyPadExtParams<T> dataCopyPadExtParams{
+                unaligned!=0,
+                0,                                   // left
+                static_cast<uint8_t>(right_padding), // right
+                static_cast<T>(0)};
+
+            AscendC::DataCopyPad(xLocal[local_offset], xGm[inputAddressBlock.begin], dataCopyExtParams, dataCopyPadExtParams);
+            AscendC::DataCopyPad(countLocal[local_offset], countGm[inputAddressBlock.begin], dataCopyExtParams, dataCopyPadExtParams);
+
+            dataCopyPadExtParams.paddingValue = static_cast<T>(1);
+
+            AscendC::DataCopyPad(countSumLocal[local_offset], countSumGm[inputAddressBlock.begin], dataCopyExtParams, dataCopyPadExtParams);
         }
     }
 
@@ -55,40 +61,6 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
     inputQueueCountSum_.EnQue(countSumLocal);
 }
 
-// 将 GM 中的小块 复制到localtensor中
-template <typename T, typename DTYPE, int METHOD, int SMALL_REDUCE_METHOD>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::CopyInSmallBlock(
-    AscendC::LocalTensor<T>& x,
-    AscendC::LocalTensor<T>& count,
-    AscendC::LocalTensor<T>& count_sum,
-    int64_t GM_offset, int64_t local_offset, int64_t local_len, int64_t sfAligned)
-{
-    DataCopyExtParams dataCopyExtParams{1, static_cast<uint32_t>(local_len*sizeof(T)), 0, 0, 0};
-    uint8_t unaligned = local_len % sfAligned;
-    uint8_t right_padding = unaligned ? sfAligned - unaligned : 0;
-    DataCopyPadExtParams<T> dataCopyPadExtParams{
-        unaligned!=0,
-        0,                                   // left
-        static_cast<uint8_t>(right_padding), // right
-        static_cast<T>(0)};
-
-    AscendC::DataCopyPad(x[local_offset], xGm[GM_offset], dataCopyExtParams, dataCopyPadExtParams);
-    AscendC::DataCopyPad(count[local_offset], countGm[GM_offset], dataCopyExtParams, dataCopyPadExtParams);
-
-    dataCopyPadExtParams.paddingValue = static_cast<T>(1);
-
-    AscendC::DataCopyPad(count_sum[local_offset], countSumGm[GM_offset], dataCopyExtParams, dataCopyPadExtParams);
-    // PRINTF("local_len = %ld, padded_len = %ld, sfAligned = %ld\n", local_len, local_len + right_padding, sfAligned);
-    // if (local_len + right_padding < sfAligned) {
-    //     size_t len1 =  local_len + right_padding;
-    //     size_t len2 = sfAligned - len1;
-    //     size_t begin = local_offset + len1;
-    //     AscendC::Duplicate<T>(x[begin], 0, len2);
-    //     AscendC::Duplicate<T>(count[begin], 0, len2);
-    //     AscendC::Duplicate<T>(count_sum[begin], 1, len2);
-    // }
-
-}
 
 template <typename T, typename DTYPE, int METHOD, int SMALL_REDUCE_METHOD>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::CopyOut(const WorkBlock &block)
