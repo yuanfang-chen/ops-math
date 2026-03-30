@@ -119,8 +119,10 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
                 params
             );
         }
-        PRINTF("======CAST RESULT======\n");
+        PRINTF("======OUTPUT RESULT======\n");
         PRINTF("mean[R=%d, A=%d] == \n", block.R, block.A);
+        DumpTensor(accumulatedResult, __LINE__+2110000, tilingData->sfa_AlignedToBlockSize*block.snR*block.snA);
+        PRINTF("meanCast[R=%d, A=%d] == \n", block.R, block.A);
         DumpTensor(outputLocal, __LINE__+2110000, tilingData->sfa_AlignedToBlockSizeT*block.snR*block.snA);
     }
 
@@ -144,7 +146,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
         }
         
         AscendC::SetAtomicAdd<T>();
-        AscendC::DataCopy(yGM[out.begin], outputLocal[local_begin], tilingData->sfa_AlignedToBlockSizeT);
+        AscendC::DataCopy(yGM[out.begin], outputLocal[local_begin], tilingData->sfa_AlignedToBlockSize);
         AscendC::SetAtomicNone();
         
         local_begin += tilingData->sfa_AlignedToBlockSizeT;
