@@ -469,7 +469,7 @@
             {
                 "name": "is_out_dtype_int32",
                 "dtype": "bool",
-                "value": true
+                "value": false
             }
         ]
       },
@@ -528,7 +528,7 @@
             {
                 "name": "is_out_dtype_int32",
                 "dtype": "bool",
-                "value": true
+                "value": false
             }
         ]
       }

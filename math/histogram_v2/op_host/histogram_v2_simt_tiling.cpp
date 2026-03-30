@@ -33,11 +33,10 @@ constexpr int64_t DEFAULT_BINS = 100;
 constexpr int64_t TILING_KEY_UB_FULL = 100;
 constexpr int64_t TILING_KEY_UB_NOT_FULL = 200;
 constexpr int64_t TILING_KEY_UB_NOT_FULL_SIMT = 300;
-// fp32 output key offset: add 900 to the base (1000/2000/3000 instead of 100/200/300)
-constexpr int64_t OUTPUT_FP32_KEY_OFFSET = 900;
-// deterministic key offset: add 3000 to the base (3900+/4900+/5900+ for deterministic variants)
-// Note: 3000 avoids conflict with non-det fp32-out keys at 3001/3007 (UB_NOT_FULL_SIMT fp32-out)
-constexpr int64_t DETERM_OFFSET = 3000;
+// fp32 output key offset: set tens digit to 1 (e.g. 101->111, 201->211, 301->311)
+constexpr int64_t OUTPUT_FP32_KEY_OFFSET = 10;
+// deterministic key offset: set thousands digit to 1 (e.g. 111->1111, 117->1117)
+constexpr int64_t DETERM_OFFSET = 1000;
 constexpr uint64_t SIMT_DCACHE_SIZE = 32 * 1024;
 
 class HistogramV2SimtTiling : public HistogramV2BaseClass
