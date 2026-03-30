@@ -112,7 +112,7 @@ private:
 
     // 辅助函数
     // LargeC
-    ge::graphStatus moveAlignTilingBlock(
+    ge::graphStatus MoveAlignTilingBlock(
         uint32_t maxUBElements, const std::vector<uint64_t>& ubFactorAlign, const std::vector<uint64_t>& leftAlign,
         const std::vector<uint64_t>& dimValue, int32_t minCutAxis, B2SNDLargeCTilingData* tilingData);
     // SmallC
@@ -123,7 +123,7 @@ private:
 
     // 公共方法
     template <typename T>
-    inline T AlignBlockElement(T elementCount);
+    inline T CeilAlignBlockElement(T elementCount);
 
     // 打印
     void ShowBaseTilingData();
@@ -158,7 +158,7 @@ ge::graphStatus BatchToSpaceNDTiling::DoTiling()
 }
 
 template <typename T>
-inline T BatchToSpaceNDTiling::AlignBlockElement(T elementCount)
+inline T BatchToSpaceNDTiling::CeilAlignBlockElement(T elementCount)
 {
     return Ops::Base::CeilAlign(elementCount, static_cast<T>(ubBlockElements_));
 }
@@ -467,7 +467,7 @@ ge::graphStatus BatchToSpaceNDTiling::ParamCheck()
     return MergeInput();
 }
 
-ge::graphStatus BatchToSpaceNDTiling::moveAlignTilingBlock(
+ge::graphStatus BatchToSpaceNDTiling::MoveAlignTilingBlock(
     uint32_t maxUBElements, const std::vector<uint64_t>& ubFactorAlign, const std::vector<uint64_t>& leftAlign,
     const std::vector<uint64_t>& dimValue, int32_t minCutAxis, B2SNDLargeCTilingData* tilingData)
 {
@@ -481,7 +481,7 @@ ge::graphStatus BatchToSpaceNDTiling::moveAlignTilingBlock(
     for (int32_t i = tailIdx; i >= minIdx; --i) {
         ubAxis = i;
         // 尾轴要ub block对齐
-        uint64_t dimVal = (i == tailIdx) ? AlignBlockElement(dimValue[i]) : dimValue[i];
+        uint64_t dimVal = (i == tailIdx) ? CeilAlignBlockElement(dimValue[i]) : dimValue[i];
         // 塞得下就直接算，但最小维要做对齐处理
         if (restFactor >= dimVal && i != minIdx) {
             // 剩余空间充足，按维度值对齐后赋值
@@ -573,7 +573,7 @@ ge::graphStatus BatchToSpaceNDTiling::Tiling4LargeC()
 
     // 分块
     auto ret =
-        moveAlignTilingBlock(maxUBElements, ubFactorAlign, leftAlign, dimValue, LARGE_C_OUTMOST_CUT_AXIS, tilingData);
+        MoveAlignTilingBlock(maxUBElements, ubFactorAlign, leftAlign, dimValue, LARGE_C_OUTMOST_CUT_AXIS, tilingData);
     OP_CHECK_IF(ret != ge::GRAPH_SUCCESS, OP_LOGE(context_, "large C tiling failed"), return ret);
 
     // 分核
