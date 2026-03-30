@@ -4,7 +4,7 @@
 #include <vector>
 #include <chrono>
 #include <acl/acl.h>
-#include <aclnn/aclnn_sign_bits_unpack.h>
+#include <aclnnop/aclnn_sign_bits_unpack.h>
 
 // 读取二进制文件
 std::vector<uint8_t> read_binary_file(const std::string& filename) {
