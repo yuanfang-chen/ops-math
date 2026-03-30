@@ -255,6 +255,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMAL
         
         local_begin += tilingData->sfa_AlignedToBlockSizeT;
     }
+    
+    calcTmpOut.FreeTensor(outputLocal);
 }
 
 } // namespace NsReduceMeanWithCount

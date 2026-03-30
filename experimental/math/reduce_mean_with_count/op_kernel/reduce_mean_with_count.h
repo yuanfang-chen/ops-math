@@ -85,6 +85,7 @@ private:
     TQue<QuePosition::VECIN, SINGLE_BUFFER_NUM> inputQueueCount_;
     TQue<QuePosition::VECIN, SINGLE_BUFFER_NUM> inputQueueCountSum_;
     TQue<QuePosition::VECIN, SINGLE_BUFFER_NUM> outputQueueY_;
+    TQue<QuePosition::VECOUT, SINGLE_BUFFER_NUM> calcTmpOut;
 
     TBuf<QuePosition::VECCALC> calcTmp1;
     TBuf<QuePosition::VECCALC> calcTmp2;
@@ -97,7 +98,6 @@ private:
     TBuf<QuePosition::VECCALC> calcTmp9;
     TBuf<QuePosition::VECCALC> calcTmp10;
     TBuf<QuePosition::VECCALC> calcTmp11;
-    TBuf<QuePosition::VECCALC> calcTmpOut;
 
     AscendC::GlobalTensor<T> xGm;
     AscendC::GlobalTensor<T> countGm;

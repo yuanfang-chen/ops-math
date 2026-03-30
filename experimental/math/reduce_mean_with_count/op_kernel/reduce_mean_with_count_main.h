@@ -54,7 +54,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMAL
     pipe_.InitBuffer(inputQueueX_, SINGLE_BUFFER_NUM, fullCopyBlockLen * sizeof(T));
     pipe_.InitBuffer(inputQueueCount_, SINGLE_BUFFER_NUM, fullCopyBlockLen * sizeof(T));
     pipe_.InitBuffer(inputQueueCountSum_, SINGLE_BUFFER_NUM, fullCopyBlockLen * sizeof(T));
-    pipe_.InitBuffer(calcTmpOut, outBlockLen2 * sizeof(T));
+    pipe_.InitBuffer(calcTmpOut, SINGLE_BUFFER_NUM, outBlockLen2 * sizeof(T));
 
     if constexpr (!std::is_same<T, DTYPE>::value) {
         // 转换类型
