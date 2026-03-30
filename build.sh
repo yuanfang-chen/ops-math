@@ -969,22 +969,7 @@ parse_changed_files() {
   echo $dotted_line
 
   # 直接调用 resolve_config.py 生成命令并执行
-  local commands=$(python3 scripts/ci/resolve_config.py -f $CHANGED_FILES)
-  echo "$commands"
-  echo $dotted_line
-
-  # 逐条执行生成的命令
-  while IFS= read -r cmd; do
-    if [[ -n "$cmd" ]]; then
-      echo "执行: $cmd"
-      eval "$cmd"
-      local ret=$?
-      if [[ $ret -ne 0 ]]; then
-        echo "命令执行失败: $cmd"
-        exit $ret
-      fi
-    fi
-  done <<< "$commands"
+  python3 scripts/ci/resolve_config.py -f $CHANGED_FILES --exec
 
   # 执行完成后退出
   exit 0
