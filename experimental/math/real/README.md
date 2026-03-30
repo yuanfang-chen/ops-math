@@ -177,3 +177,9 @@ aclnnStatus aclnnReal(void* workspace,
 - [PyTorch torch.real](https://pytorch.org/docs/stable/generated/torch.real.html)
 - [NumPy np.real](https://numpy.org/doc/stable/reference/generated/numpy.real.html)
 - [AscendC编程指南](https://www.hiascend.com/document)
+
+## 贡献说明
+
+| 贡献者 | 贡献方 | 贡献算子 | 贡献时间 | 贡献内容 |
+| ---- | ---- | ---- | ---- | ---- |
+| alfengyuan | 个人开发者 | Real | 2026/3/30 | 新增Real算子 |
