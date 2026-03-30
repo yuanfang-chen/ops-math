@@ -675,6 +675,9 @@ static void FillTilingInfo(
     ReduceMeanWithCountTilingData *out
 )
 {
+    constexpr int kComplete = 0;
+    constexpr int kIncomplete = 1;
+
     out->R_QAxis.dimCount=0;
     out->A_QAxis.dimCount=0;
 
@@ -737,10 +740,6 @@ static void FillTilingInfo(
             stride *= dimInfo.dim[i];
         }
 
-
-        const int kComplete = 0;
-        const int kIncomplete = 1;
-
         const int completeLen = s;
         const int incompleteLen = dimInfo.dim[dim_e] % smallBlockInfo.s;
         out->sf[kComplete] = completeLen * smallBlockInfo.f;
@@ -776,8 +775,6 @@ static void FillTilingInfo(
 
     } else { //static_cast<uint64_t>(dim_e) >= dimInfo.dimSize
         // 单块归约
-        const int kComplete = 0;
-        const int kIncomplete = 1;
 
         out->sf[kComplete] = dimInfo.totalLen;
         out->sf[kIncomplete] = dimInfo.totalLen;
@@ -1038,17 +1035,20 @@ static ge::graphStatus ReduceMeanWithCountTilingFunc(gert::TilingContext* contex
 
     // tilingKey
     uint32_t D_T_X = static_cast<int>(dataTypeT);
-    uint32_t smallMethod=-1;
-    if(tiling->sfa[0]==1) {
-        if(tiling->sf_AlignedToBlockSize <= kVectorOpDataBlockLen) {
-            smallMethod = SMALL_REDUCE_METHOD_1;
-        } else {
-            smallMethod = SMALL_REDUCE_METHOD_2;
-        }
+    uint32_t smallBlockWidth, smallReduceMethod=-1;
+    if(tiling->sf_AlignedToBlockSize <= kVectorOpDataBlockLen) {
+        smallBlockWidth = SMALL_BLOCK_WIDTH_1;
     } else {
-        smallMethod = SMALL_REDUCE_METHOD_GATHER;
+        smallBlockWidth = SMALL_BLOCK_WIDTH_2;
     }
-    ASCENDC_TPL_SEL_PARAM(context, D_T_X, optimalMethod, smallMethod);
+    if(tiling->sfa[0]==1) {
+        smallReduceMethod = SMALL_REDUCE_METHOD_FULL_REDUCE;
+    } else if(tiling->sfr==1) {
+        smallReduceMethod = SMALL_REDUCE_METHOD_NO_REDUCE;
+    } else {
+        smallReduceMethod = SMALL_REDUCE_METHOD_GATHER;
+    }
+    ASCENDC_TPL_SEL_PARAM(context, D_T_X, optimalMethod, smallBlockWidth, smallReduceMethod);
 
 
     OP_LOGD(context, "TileFinished");

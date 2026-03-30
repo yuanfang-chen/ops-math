@@ -122,17 +122,22 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMAL
 template <typename T, typename DTYPE, int METHOD, int SMALL_BLOCK_WIDTH, int SMALL_REDUCE_METHOD>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMALL_REDUCE_METHOD>::SmallReduce(const WorkBlock &block)
 {
-    if constexpr(SMALL_REDUCE_METHOD==SMALL_REDUCE_METHOD_1) {
-        ProcessSingleReduce(block);
-    } else if constexpr(SMALL_REDUCE_METHOD==SMALL_REDUCE_METHOD_2) {
-        ProcessDoubleReduce(block);
+    if constexpr(SMALL_REDUCE_METHOD==SMALL_REDUCE_METHOD_FULL_REDUCE) {
+        if constexpr(SMALL_BLOCK_WIDTH == SMALL_BLOCK_WIDTH_1) {
+            ProcessSingleReduce(block);
+        } else {
+            ProcessDoubleReduce(block);
+        }
     } else if constexpr(SMALL_REDUCE_METHOD==SMALL_REDUCE_METHOD_GATHER) {
         ProcessGatherReduce(block);
+    } else if constexpr(SMALL_REDUCE_METHOD==SMALL_REDUCE_METHOD_NO_REDUCE) {
+        // TODO 直接复制到x1Local中
+        // AscendC::DataCopy(outputLocal, accumulatedResult, block.snA * tilingData->sfa_AlignedToBlockSize);
     }
     static_assert(
-        SMALL_REDUCE_METHOD == SMALL_REDUCE_METHOD_1 ||
-        SMALL_REDUCE_METHOD == SMALL_REDUCE_METHOD_2 ||
-        SMALL_REDUCE_METHOD == SMALL_REDUCE_METHOD_GATHER,
+        SMALL_REDUCE_METHOD == SMALL_REDUCE_METHOD_FULL_REDUCE ||
+        SMALL_REDUCE_METHOD == SMALL_REDUCE_METHOD_GATHER ||
+        SMALL_REDUCE_METHOD == SMALL_REDUCE_METHOD_NO_REDUCE,
         "Unsupported small reduce method"
     );
 }

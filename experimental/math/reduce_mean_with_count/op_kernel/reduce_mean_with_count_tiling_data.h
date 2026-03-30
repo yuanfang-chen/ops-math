@@ -49,7 +49,6 @@ struct ReduceMeanWithCountTilingData {
     int64_t ylen;
     int method;
 
-    // TODO
     // 清空sfa之后直到sfa_AlignedToBlockSizeT的元素掩码，清空为1,不清空为0
     // [0:前256字节，1:后256字节][]
     uint64_t maskClear[2][2];

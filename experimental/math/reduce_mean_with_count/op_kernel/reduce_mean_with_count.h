@@ -30,6 +30,8 @@ using namespace AscendC;
 constexpr static int BLOCK_SIZE = Ops::Base::GetUbBlockSize();
 constexpr static const int32_t DOUBLE_BUFFER_NUM = 2;
 constexpr static const int32_t SINGLE_BUFFER_NUM = 1;
+constexpr static const int SMALL_BLOCK_SIZE_LOWER = 256;
+constexpr static const int SMALL_BLOCK_SIZE_UPPER = 512;
 
 template <typename T, typename DTYPE, int METHOD, int SMALL_BLOCK_WIDTH, int SMALL_REDUCE_METHOD>
 class ReduceMeanWithCount {
