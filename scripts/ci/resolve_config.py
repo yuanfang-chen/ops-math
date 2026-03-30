@@ -67,7 +67,7 @@ def parse_changed_files(filepath):
     return {'exp_ops': exp_ops, 'normal_ops': normal_ops, 'uts': uts, 'socs': socs}
 
 
-def make_command(ops, socs, uts, is_experimental=False):
+def make_command(ops, socs, uts, cann_3rd_lib_path=None, is_experimental=False):
     """生成构建命令"""
     cmd_parts = ['bash build.sh', '-u', '-j16']
 
@@ -79,17 +79,23 @@ def make_command(ops, socs, uts, is_experimental=False):
     for ut in sorted(uts):
         cmd_parts.append(f"--{ut}")
 
+    if cann_3rd_lib_path:
+        cmd_parts.append(f"--cann_3rd_lib_path={cann_3rd_lib_path}")
+
     for soc in sorted(socs):
         yield ' '.join(cmd_parts + [f"--soc={soc}"])
 
 
-def build_commands(filepath):
+def build_commands(filepath, cann_3rd_lib_path=None):
     """构建 build.sh 命令列表"""
     parsed = parse_changed_files(filepath)
 
     # 文件不存在，返回默认命令
     if parsed is None:
-        return [f'bash build.sh -u --ops={DEFAULT_NORMAL_OP} --soc={DEFAULT_SOC}']
+        cmd = f'bash build.sh -u --ops={DEFAULT_NORMAL_OP} --soc={DEFAULT_SOC}'
+        if cann_3rd_lib_path:
+            cmd += f' --cann_3rd_lib_path={cann_3rd_lib_path}'
+        return [cmd]
 
     exp_ops = parsed['exp_ops']
     normal_ops = parsed['normal_ops']
@@ -101,17 +107,17 @@ def build_commands(filepath):
 
     # experimental 算子命令
     if exp_ops:
-        commands.extend(make_command(exp_ops, socs, uts, is_experimental=True))
+        commands.extend(make_command(exp_ops, socs, uts, cann_3rd_lib_path, is_experimental=True))
     else:
         # 没有 exp 算子变更，跑默认 exp 算子
-        commands.extend(make_command({DEFAULT_EXP_OP}, socs, uts, is_experimental=True))
+        commands.extend(make_command({DEFAULT_EXP_OP}, socs, uts, cann_3rd_lib_path, is_experimental=True))
 
     # 普通算子命令
     if normal_ops:
-        commands.extend(make_command(normal_ops, socs, uts, is_experimental=False))
+        commands.extend(make_command(normal_ops, socs, uts, cann_3rd_lib_path, is_experimental=False))
     else:
         # 没有 normal 算子变更，跑默认 normal 算子
-        commands.extend(make_command({DEFAULT_NORMAL_OP}, socs, uts, is_experimental=False))
+        commands.extend(make_command({DEFAULT_NORMAL_OP}, socs, uts, cann_3rd_lib_path, is_experimental=False))
 
     return commands
 
@@ -120,9 +126,10 @@ def main():
     parser = argparse.ArgumentParser(description='解析变更文件生成 build.sh 命令')
     parser.add_argument('-f', '--file', required=True, help='变更文件列表')
     parser.add_argument('--exec', action='store_true', help='直接执行生成的命令')
+    parser.add_argument('--cann_3rd_lib_path', help='CANN third party lib path')
     args = parser.parse_args()
 
-    commands = build_commands(args.file)
+    commands = build_commands(args.file, args.cann_3rd_lib_path)
 
     if args.exec:
         for cmd in commands:
