@@ -220,27 +220,43 @@ __aicore__ inline void RealKernel<S, T>::ProcessRealIdentity()
 {
     pipe_->InitBuffer(ioQueue, BUFFER_NUM, perOfCore * sizeof(T));
 
-    uint64_t currentOffset = 0;  // uint64_t to prevent overflow for large tensors
+    uint64_t currentOffset = 0;
+    DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
+
+    // Prologue: launch DMA in for first tile
+    uint32_t firstTileLen = (loopOfCore > 1) ? perOfCore : tailOfCore;
+    LocalTensor<T> firstBuf = ioQueue.AllocTensor<T>();
+    DataCopyExtParams copyFirstIn{
+        static_cast<uint16_t>(1), static_cast<uint32_t>(firstTileLen * sizeof(T)),
+        static_cast<uint32_t>(0), static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
+    DataCopyPad(firstBuf, xGm[0], copyFirstIn, padParams);
+    ioQueue.EnQue(firstBuf);
 
     for (uint32_t loopIdx = 0; loopIdx < loopOfCore; loopIdx++) {
-        uint32_t currentTileLength = (loopIdx < loopOfCore - 1) ? perOfCore : tailOfCore;
+        uint32_t curLen = (loopIdx < loopOfCore - 1) ? perOfCore : tailOfCore;
 
-        LocalTensor<T> localTensor = ioQueue.AllocTensor<T>();
-        DataCopyExtParams copyParams{
-            static_cast<uint16_t>(1), static_cast<uint32_t>(currentTileLength * sizeof(T)), static_cast<uint32_t>(0),
-            static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
-        DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
+        // Wait for DMA in completion
+        LocalTensor<T> input = ioQueue.DeQue<T>();
 
-        // Copy from xGm to local
-        DataCopyPad(localTensor, xGm[currentOffset], copyParams, padParams);
-        ioQueue.EnQue(localTensor);
+        // Prefetch: launch DMA in for next tile (overlaps with DMA out below)
+        if (loopIdx + 1 < loopOfCore) {
+            uint32_t nextLen = (loopIdx + 1 < loopOfCore - 1) ? perOfCore : tailOfCore;
+            LocalTensor<T> nextBuf = ioQueue.AllocTensor<T>();
+            DataCopyExtParams copyNextIn{
+                static_cast<uint16_t>(1), static_cast<uint32_t>(nextLen * sizeof(T)),
+                static_cast<uint32_t>(0), static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
+            DataCopyPad(nextBuf, xGm[currentOffset + curLen], copyNextIn, padParams);
+            ioQueue.EnQue(nextBuf);
+        }
 
-        // Dequeue and copy to yGm (pure copy, no transformation)
-        localTensor = ioQueue.DeQue<T>();
-        DataCopyPad(yGm[currentOffset], localTensor, copyParams);
-        ioQueue.FreeTensor(localTensor);
+        // DMA out: copy to yGm
+        DataCopyExtParams copyOut{
+            static_cast<uint16_t>(1), static_cast<uint32_t>(curLen * sizeof(T)),
+            static_cast<uint32_t>(0), static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
+        DataCopyPad(yGm[currentOffset], input, copyOut);
+        ioQueue.FreeTensor(input);
 
-        currentOffset += currentTileLength;
+        currentOffset += curLen;
     }
 }
 
