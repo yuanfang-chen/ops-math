@@ -65,7 +65,6 @@ TEST_F(RealTest, test_case_complex32)
     system("cd ./real_data/ && python3 gen_data.py '(1, 32)' 'complex32'");
 
     uint32_t dataCount = 32;
-    // complex32在kernel中用int32_t表示（4字节）
     size_t inputByteSize = dataCount * sizeof(int32_t);
     std::string xfileName = "./real_data/complex32_input_real.bin";
 
@@ -80,18 +79,17 @@ TEST_F(RealTest, test_case_complex32)
 
     RealTilingData* tilingData = reinterpret_cast<RealTilingData*>(tiling);
 
-    tilingData->usedCoreNum = 1;
-    tilingData->numOfPerCore = dataCount;
-    tilingData->loopOfPerCore = 1;
-    tilingData->perOfPerCore = dataCount;
-    tilingData->tailOfPerCore = dataCount;
-    tilingData->numOfTailCore = dataCount;
-    tilingData->loopOfTailCore = 1;
-    tilingData->perOfTailCore = dataCount;
-    tilingData->tailOfTailCore = dataCount;
+    tilingData->totalUsedCoreNum = 1;
+    tilingData->tailBlockNum = 0;
+    tilingData->ubPartDataNum = dataCount;
+    tilingData->smallCoreDataNum = dataCount;
+    tilingData->smallCoreLoopNum = 1;
+    tilingData->smallCoreTailDataNum = dataCount;
+    tilingData->bigCoreDataNum = 0;
+    tilingData->bigCoreLoopNum = 0;
+    tilingData->bigCoreTailDataNum = 0;
     tilingData->tilingKey = 1;  // COMPLEX32_MODE
 
-    // 执行核函数
     ICPU_SET_TILING_KEY(tilingData->tilingKey);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
     using RealFuncType = void(*)(GM_ADDR, GM_ADDR, GM_ADDR, GM_ADDR);
@@ -119,7 +117,6 @@ TEST_F(RealTest, test_case_complex64)
     system("cd ./real_data/ && python3 gen_data.py '(1, 32)' 'complex64'");
 
     uint32_t dataCount = 32;
-    // complex64 = 2 * float32 = 8 bytes
     size_t inputByteSize = dataCount * sizeof(std::complex<float>);
     std::string xfileName = "./real_data/complex64_input_real.bin";
 
@@ -134,18 +131,17 @@ TEST_F(RealTest, test_case_complex64)
 
     RealTilingData* tilingData = reinterpret_cast<RealTilingData*>(tiling);
 
-    tilingData->usedCoreNum = 1;
-    tilingData->numOfPerCore = dataCount;
-    tilingData->loopOfPerCore = 1;
-    tilingData->perOfPerCore = dataCount;
-    tilingData->tailOfPerCore = dataCount;
-    tilingData->numOfTailCore = dataCount;
-    tilingData->loopOfTailCore = 1;
-    tilingData->perOfTailCore = dataCount;
-    tilingData->tailOfTailCore = dataCount;
+    tilingData->totalUsedCoreNum = 1;
+    tilingData->tailBlockNum = 0;
+    tilingData->ubPartDataNum = dataCount;
+    tilingData->smallCoreDataNum = dataCount;
+    tilingData->smallCoreLoopNum = 1;
+    tilingData->smallCoreTailDataNum = dataCount;
+    tilingData->bigCoreDataNum = 0;
+    tilingData->bigCoreLoopNum = 0;
+    tilingData->bigCoreTailDataNum = 0;
     tilingData->tilingKey = 2;  // COMPLEX64_MODE
 
-    // 执行核函数
     ICPU_SET_TILING_KEY(tilingData->tilingKey);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
     using RealFuncType = void(*)(GM_ADDR, GM_ADDR, GM_ADDR, GM_ADDR);
@@ -187,18 +183,17 @@ TEST_F(RealTest, test_case_float16)
 
     RealTilingData* tilingData = reinterpret_cast<RealTilingData*>(tiling);
 
-    tilingData->usedCoreNum = 1;
-    tilingData->numOfPerCore = dataCount;
-    tilingData->loopOfPerCore = 1;
-    tilingData->perOfPerCore = dataCount;
-    tilingData->tailOfPerCore = dataCount;
-    tilingData->numOfTailCore = dataCount;
-    tilingData->loopOfTailCore = 1;
-    tilingData->perOfTailCore = dataCount;
-    tilingData->tailOfTailCore = dataCount;
+    tilingData->totalUsedCoreNum = 1;
+    tilingData->tailBlockNum = 0;
+    tilingData->ubPartDataNum = dataCount;
+    tilingData->smallCoreDataNum = dataCount;
+    tilingData->smallCoreLoopNum = 1;
+    tilingData->smallCoreTailDataNum = dataCount;
+    tilingData->bigCoreDataNum = 0;
+    tilingData->bigCoreLoopNum = 0;
+    tilingData->bigCoreTailDataNum = 0;
     tilingData->tilingKey = 4;  // FLOAT16_MODE
 
-    // 执行核函数
     ICPU_SET_TILING_KEY(tilingData->tilingKey);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
     using RealFuncType = void(*)(GM_ADDR, GM_ADDR, GM_ADDR, GM_ADDR);
@@ -240,18 +235,17 @@ TEST_F(RealTest, test_case_float32)
 
     RealTilingData* tilingData = reinterpret_cast<RealTilingData*>(tiling);
 
-    tilingData->usedCoreNum = 1;
-    tilingData->numOfPerCore = dataCount;
-    tilingData->loopOfPerCore = 1;
-    tilingData->perOfPerCore = dataCount;
-    tilingData->tailOfPerCore = dataCount;
-    tilingData->numOfTailCore = dataCount;
-    tilingData->loopOfTailCore = 1;
-    tilingData->perOfTailCore = dataCount;
-    tilingData->tailOfTailCore = dataCount;
+    tilingData->totalUsedCoreNum = 1;
+    tilingData->tailBlockNum = 0;
+    tilingData->ubPartDataNum = dataCount;
+    tilingData->smallCoreDataNum = dataCount;
+    tilingData->smallCoreLoopNum = 1;
+    tilingData->smallCoreTailDataNum = dataCount;
+    tilingData->bigCoreDataNum = 0;
+    tilingData->bigCoreLoopNum = 0;
+    tilingData->bigCoreTailDataNum = 0;
     tilingData->tilingKey = 5;  // FLOAT_MODE
 
-    // 执行核函数
     ICPU_SET_TILING_KEY(tilingData->tilingKey);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
     using RealFuncType = void(*)(GM_ADDR, GM_ADDR, GM_ADDR, GM_ADDR);

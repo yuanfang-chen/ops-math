@@ -50,7 +50,7 @@ private:
     TQueBind<QuePosition::VECIN, QuePosition::VECOUT, DEPTH_NUM> ioQueue;  // For pure copy
     GlobalTensor<T> xGm;
     GlobalTensor<T> yGm;
-    uint32_t blockIdx = 0;
+    uint32_t blockIdx_ = 0;
     uint64_t blockLength = 0;     // uint64_t to prevent overflow for large tensors
     uint64_t blockOffset = 0;     // uint64_t to prevent overflow for large tensors
     uint32_t perOfCore = 0;       // Bounded by UB size, uint32_t is sufficient
@@ -80,24 +80,32 @@ template <typename S, typename T>
 __aicore__ inline void RealKernel<S, T>::Init(GM_ADDR x, GM_ADDR y, const RealTilingData* __restrict tilingData, TPipe* pipeIn)
 {
     pipe_ = pipeIn;
-    blockIdx = GetBlockIdx();
+    blockIdx_ = GetBlockIdx();
 
-    // Determine block parameters based on whether this is a tail core
-    if (blockIdx < tilingData->usedCoreNum - 1) {
-        // Non-tail core
-        blockLength = static_cast<uint64_t>(tilingData->numOfPerCore);
-        perOfCore = static_cast<uint32_t>(tilingData->perOfPerCore);
-        loopOfCore = static_cast<uint32_t>(tilingData->loopOfPerCore);
-        tailOfCore = static_cast<uint32_t>(tilingData->tailOfPerCore);
-        blockOffset = static_cast<uint64_t>(blockIdx) * blockLength;
+    // Initial offset: assume all cores are big cores
+    uint64_t globalOffset = static_cast<uint64_t>(tilingData->bigCoreDataNum) * blockIdx_;
+
+    if (static_cast<uint64_t>(tilingData->tailBlockNum) > 0 &&
+        blockIdx_ < static_cast<uint64_t>(tilingData->tailBlockNum)) {
+        // Big core: first tailBlockNum cores
+        blockLength = static_cast<uint64_t>(tilingData->bigCoreDataNum);
+        loopOfCore = static_cast<uint32_t>(tilingData->bigCoreLoopNum);
+        tailOfCore = static_cast<uint32_t>(tilingData->bigCoreTailDataNum);
     } else {
-        // Tail core
-        blockLength = static_cast<uint64_t>(tilingData->numOfTailCore);
-        perOfCore = static_cast<uint32_t>(tilingData->perOfTailCore);
-        loopOfCore = static_cast<uint32_t>(tilingData->loopOfTailCore);
-        tailOfCore = static_cast<uint32_t>(tilingData->tailOfTailCore);
-        blockOffset = static_cast<uint64_t>(blockIdx) * static_cast<uint64_t>(tilingData->numOfPerCore);
+        // Small core: rest of cores
+        blockLength = static_cast<uint64_t>(tilingData->smallCoreDataNum);
+        loopOfCore = static_cast<uint32_t>(tilingData->smallCoreLoopNum);
+        tailOfCore = static_cast<uint32_t>(tilingData->smallCoreTailDataNum);
+        // Adjust offset: subtract over-counted data from big cores
+        if (tilingData->bigCoreDataNum > 0) {
+            globalOffset -= (static_cast<uint64_t>(tilingData->bigCoreDataNum) -
+                static_cast<uint64_t>(tilingData->smallCoreDataNum)) *
+                (blockIdx_ - static_cast<uint64_t>(tilingData->tailBlockNum));
+        }
     }
+
+    perOfCore = static_cast<uint32_t>(tilingData->ubPartDataNum);
+    blockOffset = globalOffset;
 
     if constexpr (IsSameType<S, T>::value) {
         xGm.SetGlobalBuffer((__gm__ S*)x + blockOffset, blockLength);
