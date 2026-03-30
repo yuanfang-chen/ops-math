@@ -105,14 +105,14 @@ def build_commands(filepath, include_experimental=False, cann_3rd_lib_path=None)
 
     commands = []
 
-    # experimental 算子命令：只有明确要求或检测到 exp 算子变更才生成
-    if include_experimental or exp_ops:
+    if include_experimental:
+        # experimental=TRUE: 跑 exp 算子，有修改跑修改的，无修改跑默认
         ops = exp_ops if exp_ops else {DEFAULT_EXP_OP}
         commands.extend(make_command(ops, socs, uts, cann_3rd_lib_path, is_experimental=True))
-
-    # 普通算子命令：检测到 normal 算子变更才生成，否则跑默认算子
-    ops = normal_ops if normal_ops else {DEFAULT_NORMAL_OP}
-    commands.extend(make_command(ops, socs, uts, cann_3rd_lib_path, is_experimental=False))
+    else:
+        # experimental=FALSE: 跑 normal 算子，有修改跑修改的，无修改跑默认
+        ops = normal_ops if normal_ops else {DEFAULT_NORMAL_OP}
+        commands.extend(make_command(ops, socs, uts, cann_3rd_lib_path, is_experimental=False))
 
     return commands
 
