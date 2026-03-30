@@ -53,4 +53,3 @@
         <td><a href="./examples/test_aclnn_fill.cpp"> test_aclnn_fill.cpp</td><td>通过aclnn调用的方式调用Fill算子。</td>
     </tr>
 </table>
-
