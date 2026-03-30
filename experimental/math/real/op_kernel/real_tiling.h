@@ -13,8 +13,8 @@
  * \brief real tiling h
  */
 
-#ifndef CANN_CUSTOM_OPS_REAL_TILING_H
-#define CANN_CUSTOM_OPS_REAL_TILING_H
+#ifndef REAL_TILING_H
+#define REAL_TILING_H
 
 #include "register/op_impl_registry.h"
 #include "register/tilingdata_base.h"
@@ -76,4 +76,4 @@ constexpr int64_t RESERVED_UB_SIZE = 256;
 constexpr size_t RESERVED_WORKSPACE = static_cast<size_t>(16 * 1024 * 1024);
 
 } // namespace optiling
-#endif // CANN_CUSTOM_OPS_REAL_TILING_H
+#endif // REAL_TILING_H

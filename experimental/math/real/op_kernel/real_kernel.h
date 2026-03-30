@@ -13,8 +13,8 @@
  * \brief real kernel
  */
 
-#ifndef CANN_CUSTOM_OPS_REAL_KERNEL_H
-#define CANN_CUSTOM_OPS_REAL_KERNEL_H
+#ifndef REAL_KERNEL_H
+#define REAL_KERNEL_H
 
 #define K_MAX_SHAPE_DIM 0
 
@@ -61,7 +61,6 @@ private:
 template <typename S, typename T>
 __aicore__ inline void RealKernel<S, T>::ExtractRealPart(LocalTensor<T>& dst, LocalTensor<T>& src, uint32_t count)
 {
-#if (__CCE_AICORE__ >= 200)
     constexpr uint8_t GATHER_MASK_MODE_ONE = 1;
     GatherMaskParams params;
     uint64_t rsvdCnt = 0;
@@ -69,11 +68,6 @@ __aicore__ inline void RealKernel<S, T>::ExtractRealPart(LocalTensor<T>& dst, Lo
     params.repeatTimes = 1;
     GatherMask(dst, src, GATHER_MASK_MODE_ONE, true, mask, params, rsvdCnt);
     PipeBarrier<PIPE_V>();
-#else
-    for (uint32_t i = 0; i < count; i++) {
-        dst.SetValue(i, src.GetValue(i * COMPLEX_COEFFICIENT));
-    }
-#endif
 }
 
 template <typename S, typename T>
@@ -212,4 +206,4 @@ __aicore__ inline void RealKernel<S, T>::Process()
 
 } // namespace RealNs
 
-#endif // CANN_CUSTOM_OPS_REAL_KERNEL_H
+#endif // REAL_KERNEL_H
