@@ -86,7 +86,7 @@ def make_command(ops, socs, uts, cann_3rd_lib_path=None, is_experimental=False):
         yield ' '.join(cmd_parts + [f"--soc={soc}"])
 
 
-def build_commands(filepath, include_experimental=False, cann_3rd_lib_path=None):
+def build_commands(filepath, experimental=False, cann_3rd_lib_path=None):
     """构建 build.sh 命令列表"""
     parsed = parse_changed_files(filepath)
 
@@ -105,7 +105,7 @@ def build_commands(filepath, include_experimental=False, cann_3rd_lib_path=None)
 
     commands = []
 
-    if include_experimental:
+    if experimental:
         # experimental=TRUE: 跑 exp 算子，有修改跑修改的，无修改跑默认
         ops = exp_ops if exp_ops else {DEFAULT_EXP_OP}
         commands.extend(make_command(ops, socs, uts, cann_3rd_lib_path, is_experimental=True))
