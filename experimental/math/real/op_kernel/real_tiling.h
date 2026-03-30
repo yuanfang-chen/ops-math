@@ -19,20 +19,21 @@
 #include "register/op_impl_registry.h"
 #include "register/tilingdata_base.h"
 
-constexpr int64_t CORE_MINEST_NUM = 128;
+constexpr int64_t REAL_BLOCK_SIZE = 32;
+constexpr int32_t REAL_BUFFER_NUM = 2;
 constexpr int64_t RESERVED_UB_SIZE = 256;
 constexpr size_t RESERVED_WORKSPACE = static_cast<size_t>(16 * 1024 * 1024);
 
 struct RealTilingData {
-    int64_t usedCoreNum = 0;
-    int64_t numOfPerCore = 0;
-    int64_t loopOfPerCore = 0;
-    int64_t perOfPerCore = 0;
-    int64_t tailOfPerCore = 0;
-    int64_t numOfTailCore = 0;
-    int64_t loopOfTailCore = 0;
-    int64_t perOfTailCore = 0;
-    int64_t tailOfTailCore = 0;
+    int64_t totalUsedCoreNum = 0;
+    int64_t tailBlockNum = 0;
+    int64_t ubPartDataNum = 0;
+    int64_t smallCoreDataNum = 0;
+    int64_t smallCoreLoopNum = 0;
+    int64_t smallCoreTailDataNum = 0;
+    int64_t bigCoreDataNum = 0;
+    int64_t bigCoreLoopNum = 0;
+    int64_t bigCoreTailDataNum = 0;
     int64_t tilingKey = 0;
 };
 
@@ -40,16 +41,17 @@ struct RealTilingParam {
     int64_t totalCoreNum;
     int64_t totalUbSize;
     int64_t totalLength;
-    int64_t usedCoreNum;
-    int64_t ubOneLoopNum;
-    int64_t numOfPerCore;
-    int64_t loopOfPerCore;
-    int64_t perOfPerCore;
-    int64_t tailOfPerCore;
-    int64_t numOfTailCore;
-    int64_t loopOfTailCore;
-    int64_t perOfTailCore;
-    int64_t tailOfTailCore;
+    int64_t dataTypeLength;
+    bool isComplexInput;
+    int64_t totalUsedCoreNum;
+    int64_t tailBlockNum;
+    int64_t ubPartDataNum;
+    int64_t smallCoreDataNum;
+    int64_t smallCoreLoopNum;
+    int64_t smallCoreTailDataNum;
+    int64_t bigCoreDataNum;
+    int64_t bigCoreLoopNum;
+    int64_t bigCoreTailDataNum;
     int64_t tilingKey;
 };
 
@@ -68,7 +70,8 @@ enum class RealTilingKey : int64_t {
 
 namespace optiling {
 
-constexpr int64_t CORE_MINEST_NUM = 128;
+constexpr int64_t REAL_BLOCK_SIZE = 32;
+constexpr int32_t REAL_BUFFER_NUM = 2;
 constexpr int64_t RESERVED_UB_SIZE = 256;
 constexpr size_t RESERVED_WORKSPACE = static_cast<size_t>(16 * 1024 * 1024);
 
