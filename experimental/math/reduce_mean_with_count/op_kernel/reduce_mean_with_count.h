@@ -31,7 +31,7 @@ constexpr static int BLOCK_SIZE = Ops::Base::GetUbBlockSize();
 constexpr static const int32_t DOUBLE_BUFFER_NUM = 2;
 constexpr static const int32_t SINGLE_BUFFER_NUM = 1;
 
-template <typename T, typename DTYPE, int METHOD, int SMALL_REDUCE_METHOD>
+template <typename T, typename DTYPE, int METHOD, int SMALL_BLOCK_WIDTH, int SMALL_REDUCE_METHOD>
 class ReduceMeanWithCount {
 public:
     __aicore__ inline ReduceMeanWithCount(){};

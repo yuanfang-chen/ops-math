@@ -22,8 +22,8 @@ namespace NsReduceMeanWithCount {
 
 // 搬入数据按 R 为行 A 为列进行存储，便于单个核心Add
 // 每行 snA 个大块，每个块对齐至 sF_AlignedToBlockSize
-template <typename T, typename DTYPE, int METHOD, int SMALL_REDUCE_METHOD>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::CopyIn(const WorkBlock &block)
+template <typename T, typename DTYPE, int METHOD, int SMALL_BLOCK_WIDTH, int SMALL_REDUCE_METHOD>
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMALL_REDUCE_METHOD>::CopyIn(const WorkBlock &block)
 {
     AscendC::LocalTensor<T> xLocal = inputQueueX_.AllocTensor<T>();
     AscendC::LocalTensor<T> countLocal = inputQueueCount_.AllocTensor<T>();
@@ -71,90 +71,28 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
 }
 
 
-template <typename T, typename DTYPE, int METHOD, int SMALL_REDUCE_METHOD>
-__aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::CopyOut(const WorkBlock &block)
+template <typename T, typename DTYPE, int METHOD, int SMALL_BLOCK_WIDTH, int SMALL_REDUCE_METHOD>
+__aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_BLOCK_WIDTH,SMALL_REDUCE_METHOD>::CopyOut(const WorkBlock &block)
 {
     static_assert(sizeof(T) <= sizeof(DTYPE), "sizeof(T) must less or equal then sizeof(DTYPE)");
-    // 转换
 
     LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
+    PRINTF("======OUTPUT RESULT======\n");
+    PRINTF("mean[R=%d, A=%d] == \n", block.R, block.A);
+    DumpTensor(accumulatedResult, __LINE__+2110000, tilingData->sfa_AlignedToBlockSize*block.snA);
 
     AscendC::LocalTensor<T> outputLocal = calcTmpOut.Get<T>();
+    // 搬到outputLocal上
     if constexpr(std::is_same<T,DTYPE>::value) {
         // 相同类型无需转换，但是需要清零
-        
-        AscendC::Duplicate(outputLocal, static_cast<T>(0), block.snA * tilingData->sfa_AlignedToBlockSizeT);
-        AscendC::DataCopy(
-            outputLocal,
-            accumulatedResult,
-            block.snA * tilingData->sfa_AlignedToBlockSize
-        );
-        // 清空每一行sfa之后的元素
-        {
-            int i=0;
-            const auto sfa = tilingData->sfa[0];
-            uint64_t mask[2];
-            if constexpr (sizeof(T) == 2) {
-                mask[0] = 
-                    (
-                        tilingData->sfa_AlignedToBlockSizeT<64 ?
-                        (1ull<<tilingData->sfa_AlignedToBlockSizeT) :
-                        0
-                    ) -
-                    (
-                        sfa<64 ?
-                        (1ull<<sfa) :
-                        0
-                    );
-                mask[1] = 
-                    (
-                        tilingData->sfa_AlignedToBlockSizeT<64 ?
-                        1 :
-                        (1ull<<(tilingData->sfa_AlignedToBlockSizeT-64))
-                    ) -
-                    (
-                        sfa<64 ?
-                        1 :
-                        (1ull<<(sfa-64))
-                    );
-            } else if constexpr (sizeof(T)==4) {
-                mask[0] = sfa < 64 ?
-                    (-1ull<<sfa) : 0;
-                mask[1] = 0;
-            }
-            static_assert(sizeof(T)==2 || sizeof(T)==4, "Unsupported type");
-
-            for(i=0; i+255 < block.snA; i+=255) {
-                AscendC::Duplicate(
-                    outputLocal[i*tilingData->sfa_AlignedToBlockSizeT],
-                    static_cast<T>(0),
-                    mask,
-                    255,
-                    1,
-                    tilingData->sfa_AlignedToBlockSizeT / BLOCK_SIZE
-                );
-            }
-            if(i<block.snA) {
-                AscendC::Duplicate(
-                    outputLocal[i*tilingData->sfa_AlignedToBlockSizeT],
-                    static_cast<T>(0),
-                    mask,
-                    block.snA-i,
-                    1,
-                    tilingData->sfa_AlignedToBlockSizeT / BLOCK_SIZE
-                );
-            }
-        }
-    } else {
+        AscendC::DataCopy(outputLocal, accumulatedResult, block.snA * tilingData->sfa_AlignedToBlockSize);
+    } else if constexpr(SMALL_REDUCE_METHOD != SMALL_REDUCE_METHOD_NO_REDUCE) {
+        // 转换
         // 输入保证了每一个块中元素不会超过512字节，因此对齐后sfa不会超过256字节
-        // TODO 针对小块非归约情形，设计单独的搬运函数
         // 搬运snA次，每次搬sfa_AlignedToBlockSize，因为T的长度更短，
         // 所以sfa_AlignedToBlockSizeT>=sfa_AlignedToBlockSize，需要在后面补0，
         // 避免影响其他内存
-        PRINTF("======OUTPUT RESULT======\n");
-        PRINTF("mean[R=%d, A=%d] == \n", block.R, block.A);
-        DumpTensor(accumulatedResult, __LINE__+2110000, tilingData->sfa_AlignedToBlockSize*block.snA);
-        AscendC::Duplicate(outputLocal, static_cast<T>(0), block.snA * tilingData->sfa_AlignedToBlockSizeT);
+        
         const auto sfa = tilingData->sfa[0];
         {
             int64_t i=0;
@@ -185,9 +123,60 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
                 );
             }
         }
-        PRINTF("meanCast[R=%d, A=%d] == \n", block.R, block.A);
-        DumpTensor(outputLocal, __LINE__+2110000, tilingData->sfa_AlignedToBlockSizeT*block.snA);
     }
+
+    // 清零
+    {
+        int i=0;
+        // 未归约时，
+        for(i=0; i+255 < block.snA; i+=255) {
+            // 先清第一列（前256字节）
+            AscendC::Duplicate(
+                outputLocal[i*tilingData->sfa_AlignedToBlockSizeT],
+                static_cast<T>(0),
+                &tilingData->maskClear[0][0],
+                255,
+                1,
+                tilingData->sfa_AlignedToBlockSizeT / BLOCK_SIZE
+            );
+            // 再清第二列（后256字节）
+            if constexpr(SMALL_BLOCK_WIDTH == SMALL_BLOCK_WIDTH_2) {
+                AscendC::Duplicate(
+                    outputLocal[i*tilingData->sfa_AlignedToBlockSizeT + 
+                        SMALL_BLOCK_SIZE_LOWER/sizeof(T)],
+                    static_cast<T>(0),
+                    &tilingData->maskClear[1][0],
+                    255,
+                    1,
+                    tilingData->sfa_AlignedToBlockSizeT / BLOCK_SIZE
+                );
+            }
+        }
+        // 尾块
+        if(i<block.snA) {
+            AscendC::Duplicate(
+                outputLocal[i*tilingData->sfa_AlignedToBlockSizeT],
+                static_cast<T>(0),
+                &tilingData->maskClear[0][0],
+                block.snA-i,
+                1,
+                tilingData->sfa_AlignedToBlockSizeT / BLOCK_SIZE
+            );
+            if constexpr(SMALL_BLOCK_WIDTH == SMALL_BLOCK_WIDTH_2) {
+                AscendC::Duplicate(
+                    outputLocal[i*tilingData->sfa_AlignedToBlockSizeT + 
+                        SMALL_BLOCK_SIZE_LOWER/sizeof(T)],
+                    static_cast<T>(0),
+                    &tilingData->maskClear[1][0],
+                    block.snA-i,
+                    1,
+                    tilingData->sfa_AlignedToBlockSizeT / BLOCK_SIZE
+                );
+            }
+        }
+    }
+    PRINTF("meanCast[R=%d, A=%d] == \n", block.R, block.A);
+    DumpTensor(outputLocal, __LINE__+2110000, tilingData->sfa_AlignedToBlockSizeT*block.snA);
 
 
     // 同步
