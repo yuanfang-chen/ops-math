@@ -121,9 +121,9 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
         }
         PRINTF("======OUTPUT RESULT======\n");
         PRINTF("mean[R=%d, A=%d] == \n", block.R, block.A);
-        DumpTensor(accumulatedResult, __LINE__+2110000, tilingData->sfa_AlignedToBlockSize*block.snR*block.snA);
+        DumpTensor(accumulatedResult, __LINE__+2110000, tilingData->sfa_AlignedToBlockSize*block.snA);
         PRINTF("meanCast[R=%d, A=%d] == \n", block.R, block.A);
-        DumpTensor(outputLocal, __LINE__+2110000, tilingData->sfa_AlignedToBlockSizeT*block.snR*block.snA);
+        DumpTensor(outputLocal, __LINE__+2110000, tilingData->sfa_AlignedToBlockSizeT*block.snA);
     }
 
     // 同步
