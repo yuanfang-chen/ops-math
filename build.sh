@@ -956,10 +956,6 @@ checkopts() {
 }
 
 run_ci_mode() {
-  if [[ -z "$CHANGED_FILES" ]]; then
-    return
-  fi
-
   if [[ "$CHANGED_FILES" != /* ]]; then
     CHANGED_FILES=$PWD/$CHANGED_FILES
   fi
