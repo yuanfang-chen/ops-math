@@ -39,8 +39,8 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
             local_offset =  (r * block.snA + a) * tilingData->sf_AlignedToBlockSizeT;
 
             DataCopyExtParams dataCopyExtParams{1, static_cast<uint32_t>(inputAddressBlock.len*sizeof(T)), 0, 0, 0};
-            uint8_t unaligned = tilingData->sf_AlignedToBlockSizeT-inputAddressBlock.len;
-            uint8_t right_padding = unaligned ? unaligned : 0;
+            uint8_t unaligned = tilingData->sf_AlignedToBlockSize-inputAddressBlock.len;
+            uint8_t right_padding = unaligned;
             DataCopyPadExtParams<T> dataCopyPadExtParams{
                 unaligned!=0,
                 0,                                   // left
@@ -89,14 +89,14 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
             params
         );
     }
-    for (int64_t core_a = 0, local_begin = 0; core_a < block.snA; core_a++) {
-        PhysicalAddressBlock out = ToPhysicalAddressBlockOutput(block.A+core_a, tilingData);
-        if(out.len%(BLOCK_SIZE/sizeof(T))) {
-            uint64_t mask[2] = {(1ul<<(BLOCK_SIZE/sizeof(T)))-(1ul<<(out.len%(BLOCK_SIZE/sizeof(T)))), 0};
-            AscendC::Duplicate<T>(outputLocal[local_begin + out.len/(BLOCK_SIZE/sizeof(T))], 0, mask, 1, 1, 1);
-        }
-        local_begin += tilingData->sfa_AlignedToBlockSize;
-    }
+    // for (int64_t core_a = 0, local_begin = 0; core_a < block.snA; core_a++) {
+    //     PhysicalAddressBlock out = ToPhysicalAddressBlockOutput(block.A+core_a, tilingData);
+    //     if(out.len%tilingData->sfa_AlignedToBlockSizeT)) {
+    //         uint64_t mask[2] = {(1ul<<(BLOCK_SIZE/sizeof(T)))-(1ul<<(out.len%(BLOCK_SIZE/sizeof(T)))), 0};
+    //         AscendC::Duplicate<T>(outputLocal[local_begin + out.len/(BLOCK_SIZE/sizeof(T))], 0, mask, 1, 1, 1);
+    //     }
+    //     local_begin += tilingData->sfa_AlignedToBlockSizeT;
+    // }
 
     // 搬出
     

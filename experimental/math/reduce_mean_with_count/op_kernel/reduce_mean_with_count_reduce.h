@@ -65,19 +65,26 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
             AscendC::LocalTensor<DTYPE> castTmp1Local = calcTmp1.Get<DTYPE>();
             AscendC::LocalTensor<DTYPE> castTmp2Local = calcTmp2.Get<DTYPE>();
             AscendC::LocalTensor<DTYPE> castTmp3Local = calcTmp3.Get<DTYPE>();
-            if constexpr (std::is_same<T, half>::value && std::is_same<DTYPE, float>::value) {
-                AscendC::Cast<DTYPE, T>(castTmp1Local, xLocal, RoundMode::CAST_NONE, coreUBLen);
-                AscendC::Cast<DTYPE, T>(castTmp2Local, countLocal, RoundMode::CAST_NONE, coreUBLen);
-                AscendC::Cast<DTYPE, T>(castTmp3Local, countSumLocal, RoundMode::CAST_NONE, coreUBLen);
-                AscendC::Mul(x_count, castTmp1Local, castTmp2Local, coreUBLen);
-                AscendC::Div(x_count_sum, x_count, castTmp3Local, coreUBLen);
-            } else {
-                AscendC::Cast<DTYPE, T>(castTmp1Local, xLocal, RoundMode::CAST_RINT, coreUBLen);
-                AscendC::Cast<DTYPE, T>(castTmp2Local, countLocal, RoundMode::CAST_RINT, coreUBLen);
-                AscendC::Cast<DTYPE, T>(castTmp3Local, countSumLocal, RoundMode::CAST_RINT, coreUBLen);
-                AscendC::Mul(x_count, castTmp1Local, castTmp2Local, coreUBLen);
-                AscendC::Div(x_count_sum, x_count, castTmp3Local, coreUBLen);
+            
+        for (uint64_t r = 0; r < block.snR; r++) {
+            for (uint64_t a = 0; a < block.snA; a++) {
+                int64_t local_offset =  (r * block.snA + a) * tilingData->sf_AlignedToBlockSize;
+                int64_t local_offsetT =  (r * block.snA + a) * tilingData->sf_AlignedToBlockSizeT;
+                if constexpr (std::is_same<T, half>::value && std::is_same<DTYPE, float>::value) {
+                    // block.snR * block.snA
+                    AscendC::Cast<DTYPE, T>(castTmp1Local[local_offset], xLocal[local_offsetT], RoundMode::CAST_NONE, tilingData->sf_AlignedToBlockSize);
+                    AscendC::Cast<DTYPE, T>(castTmp2Local[local_offset], countLocal[local_offsetT], RoundMode::CAST_NONE, tilingData->sf_AlignedToBlockSize);
+                    AscendC::Cast<DTYPE, T>(castTmp3Local[local_offset], countSumLocal[local_offsetT], RoundMode::CAST_NONE, tilingData->sf_AlignedToBlockSize);
+                } else {
+                    AscendC::Cast<DTYPE, T>(castTmp1Local[local_offset], xLocal[local_offsetT], RoundMode::CAST_RINT, tilingData->sf_AlignedToBlockSize);
+                    AscendC::Cast<DTYPE, T>(castTmp2Local[local_offset], countLocal[local_offsetT], RoundMode::CAST_RINT, tilingData->sf_AlignedToBlockSize);
+                    AscendC::Cast<DTYPE, T>(castTmp3Local[local_offset], countSumLocal[local_offsetT], RoundMode::CAST_RINT, tilingData->sf_AlignedToBlockSize);
+                }
+
+                AscendC::Mul(x_count[local_offset], castTmp1Local[local_offset], castTmp2Local[local_offsetT], tilingData->sf_AlignedToBlockSize);
+                AscendC::Div(x_count_sum[local_offset], x_count[local_offset], castTmp3Local[local_offsetT], tilingData->sf_AlignedToBlockSize);
             }
+        }
         }
     } else {
         AscendC::LocalTensor<DTYPE> x_count = calcTmp4.Get<DTYPE>();
