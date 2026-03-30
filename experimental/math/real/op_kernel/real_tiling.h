@@ -35,6 +35,7 @@ struct RealTilingData {
     int64_t bigCoreLoopNum = 0;
     int64_t bigCoreTailDataNum = 0;
     int64_t tilingKey = 0;
+    int64_t useNonInplace = 0;
 };
 
 struct RealTilingParam {
@@ -53,6 +54,7 @@ struct RealTilingParam {
     int64_t bigCoreLoopNum;
     int64_t bigCoreTailDataNum;
     int64_t tilingKey;
+    int64_t useNonInplace;
 };
 
 struct RealCompileInfo {

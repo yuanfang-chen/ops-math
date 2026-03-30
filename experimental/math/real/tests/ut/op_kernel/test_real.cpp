@@ -89,6 +89,7 @@ TEST_F(RealTest, test_case_complex32)
     tilingData->bigCoreLoopNum = 0;
     tilingData->bigCoreTailDataNum = 0;
     tilingData->tilingKey = 1;  // COMPLEX32_MODE
+    tilingData->useNonInplace = 1;  // 32 elements: 32*2*2=128 < 256, non-inplace
 
     ICPU_SET_TILING_KEY(tilingData->tilingKey);
     AscendC::SetKernelMode(KernelMode::AIV_MODE);

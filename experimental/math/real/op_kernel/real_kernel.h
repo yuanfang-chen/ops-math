@@ -40,12 +40,15 @@ public:
 
 private:
     __aicore__ inline void ExtractRealPart(LocalTensor<T>& src, uint32_t count);
+    __aicore__ inline void ExtractRealPartNonInplace(LocalTensor<T>& dst, LocalTensor<T>& src, uint32_t count);
     __aicore__ inline void ProcessRealIdentity();
     __aicore__ inline void ProcessComplexTiling();
+    __aicore__ inline void ProcessComplexNonInplace();
 
 private:
     TPipe* pipe_;
     TQue<QuePosition::VECIN, DEPTH_NUM> inQueue;
+    TQue<QuePosition::VECOUT, DEPTH_NUM> outQueue;
     TQueBind<QuePosition::VECIN, QuePosition::VECOUT, DEPTH_NUM> ioQueue;  // For pure copy
     GlobalTensor<T> xGm;
     GlobalTensor<T> yGm;
@@ -55,28 +58,33 @@ private:
     uint32_t perOfCore = 0;       // Bounded by UB size, uint32_t is sufficient
     uint32_t loopOfCore = 0;      // Number of loops, uint32_t is sufficient
     uint32_t tailOfCore = 0;      // Bounded by UB size, uint32_t is sufficient
+    uint32_t useNonInplace_ = 0;
 };
 
 template <typename S, typename T>
 __aicore__ inline void RealKernel<S, T>::ExtractRealPart(LocalTensor<T>& src, uint32_t count)
 {
-    // GatherMask inplace requires: count * COMPLEX_COEFFICIENT * sizeof(T) % 256 == 0
-    constexpr uint32_t gatherMaskAlignElems = 256 / (COMPLEX_COEFFICIENT * sizeof(T));
-    if (count >= gatherMaskAlignElems && (count * COMPLEX_COEFFICIENT * sizeof(T)) % 256 == 0) {
-        // Aligned path: GatherMask inplace
-        constexpr uint8_t GATHER_MASK_MODE_ONE = 1;
-        GatherMaskParams params = {1, 4, 8, 0};
-        params.repeatTimes = count * COMPLEX_COEFFICIENT * sizeof(T) / 256;
-        uint64_t rsvdCnt = 0;
-        uint32_t mask = 0;
-        GatherMask(src, src, GATHER_MASK_MODE_ONE, false, mask, params, rsvdCnt);
-        PipeBarrier<PIPE_V>();
-    } else {
-        // Unaligned fallback: element-by-element extraction
-        for (uint32_t i = 0; i < count; i++) {
-            src.SetValue(i, src.GetValue(i * COMPLEX_COEFFICIENT));
-        }
-    }
+    // GatherMask inplace: count * COMPLEX_COEFFICIENT * sizeof(T) must be divisible by 256
+    constexpr uint8_t GATHER_MASK_MODE_ONE = 1;
+    GatherMaskParams params = {1, 4, 8, 0};
+    params.repeatTimes = count * COMPLEX_COEFFICIENT * sizeof(T) / 256;
+    uint64_t rsvdCnt = 0;
+    uint32_t mask = 0;
+    GatherMask(src, src, GATHER_MASK_MODE_ONE, false, mask, params, rsvdCnt);
+    PipeBarrier<PIPE_V>();
+}
+
+template <typename S, typename T>
+__aicore__ inline void RealKernel<S, T>::ExtractRealPartNonInplace(
+    LocalTensor<T>& dst, LocalTensor<T>& src, uint32_t count)
+{
+    constexpr uint8_t GATHER_MASK_MODE_ONE = 1;
+    GatherMaskParams params;
+    params.repeatTimes = 1;
+    uint64_t rsvdCnt = 0;
+    uint32_t mask = count * COMPLEX_COEFFICIENT;
+    GatherMask(dst, src, GATHER_MASK_MODE_ONE, true, mask, params, rsvdCnt);
+    PipeBarrier<PIPE_V>();
 }
 
 template <typename S, typename T>
@@ -108,6 +116,7 @@ __aicore__ inline void RealKernel<S, T>::Init(GM_ADDR x, GM_ADDR y, const RealTi
     }
 
     perOfCore = static_cast<uint32_t>(tilingData->ubPartDataNum);
+    useNonInplace_ = static_cast<uint32_t>(tilingData->useNonInplace);
     blockOffset = globalOffset;
 
     if constexpr (IsSameType<S, T>::value) {
@@ -167,6 +176,46 @@ __aicore__ inline void RealKernel<S, T>::ProcessComplexTiling()
 }
 
 template <typename S, typename T>
+__aicore__ inline void RealKernel<S, T>::ProcessComplexNonInplace()
+{
+    pipe_->InitBuffer(inQueue, BUFFER_NUM, perOfCore * sizeof(T) * COMPLEX_COEFFICIENT);
+    pipe_->InitBuffer(outQueue, BUFFER_NUM, perOfCore * sizeof(T));
+
+    uint64_t currentOffset = 0;
+    DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
+
+    for (uint32_t loopIdx = 0; loopIdx < loopOfCore; loopIdx++) {
+        uint32_t curLen = (loopIdx < loopOfCore - 1) ? perOfCore : tailOfCore;
+        uint32_t complexTileLen = curLen * COMPLEX_COEFFICIENT;
+
+        // DMA in: read complex data
+        LocalTensor<T> xLocal = inQueue.AllocTensor<T>();
+        DataCopyExtParams copyIn{
+            static_cast<uint16_t>(1), static_cast<uint32_t>(complexTileLen * sizeof(T)),
+            static_cast<uint32_t>(0), static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
+        DataCopyPad(xLocal, xGm[currentOffset * COMPLEX_COEFFICIENT], copyIn, padParams);
+        inQueue.EnQue(xLocal);
+
+        // GatherMask non-inplace: extract real part to outQueue
+        LocalTensor<T> input = inQueue.DeQue<T>();
+        LocalTensor<T> result = outQueue.AllocTensor<T>();
+        ExtractRealPartNonInplace(result, input, curLen);
+        outQueue.EnQue(result);
+        inQueue.FreeTensor(input);
+
+        // DMA out: write real data
+        LocalTensor<T> output = outQueue.DeQue<T>();
+        DataCopyExtParams copyOut{
+            static_cast<uint16_t>(1), static_cast<uint32_t>(curLen * sizeof(T)),
+            static_cast<uint32_t>(0), static_cast<uint32_t>(0), static_cast<uint32_t>(0)};
+        DataCopyPad(yGm[currentOffset], output, copyOut);
+        outQueue.FreeTensor(output);
+
+        currentOffset += curLen;
+    }
+}
+
+template <typename S, typename T>
 __aicore__ inline void RealKernel<S, T>::ProcessRealIdentity()
 {
     pipe_->InitBuffer(ioQueue, BUFFER_NUM, perOfCore * sizeof(T));
@@ -201,7 +250,11 @@ __aicore__ inline void RealKernel<S, T>::Process()
     if constexpr (IsSameType<S, T>::value) {
         ProcessRealIdentity();
     } else {
-        ProcessComplexTiling();
+        if (useNonInplace_) {
+            ProcessComplexNonInplace();
+        } else {
+            ProcessComplexTiling();
+        }
     }
 }
 
