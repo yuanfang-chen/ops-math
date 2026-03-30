@@ -89,7 +89,7 @@ static ge::graphStatus CalcRealTilingParam(
         return ge::GRAPH_FAILED;
     }
 
-    int64_t ubMultiplier = tilingParam.isComplexInput ? 6 : 2;
+    int64_t ubMultiplier = tilingParam.isComplexInput ? 4 : 2;
     int64_t ubPartLength = ubAvailable / ubMultiplier / REAL_BUFFER_NUM;
     int64_t ubPartBlockNum = ubPartLength / REAL_BLOCK_SIZE;
     int64_t ubPartDataNum = (ubPartBlockNum * REAL_BLOCK_SIZE) / tilingParam.dataTypeLength;
