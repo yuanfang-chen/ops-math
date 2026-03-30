@@ -56,7 +56,6 @@ private:
     uint32_t perOfCore = 0;       // Bounded by UB size, uint32_t is sufficient
     uint32_t loopOfCore = 0;      // Number of loops, uint32_t is sufficient
     uint32_t tailOfCore = 0;      // Bounded by UB size, uint32_t is sufficient
-    uint64_t totalLength = 0;     // uint64_t to prevent overflow for large tensors
 };
 
 template <typename S, typename T>
@@ -82,7 +81,6 @@ __aicore__ inline void RealKernel<S, T>::Init(GM_ADDR x, GM_ADDR y, const RealTi
 {
     pipe_ = pipeIn;
     blockIdx = GetBlockIdx();
-    totalLength = tilingData->totalLength;
 
     // Determine block parameters based on whether this is a tail core
     if (blockIdx < tilingData->usedCoreNum - 1) {

@@ -80,11 +80,7 @@ TEST_F(RealTest, test_case_complex32)
 
     RealTilingData* tilingData = reinterpret_cast<RealTilingData*>(tiling);
 
-    tilingData->totalCoreNum = 1;
-    tilingData->totalUbSize = 1024 * 1024;
-    tilingData->totalLength = dataCount;
     tilingData->usedCoreNum = 1;
-    tilingData->ubOneLoopNum = 1024;
     tilingData->numOfPerCore = dataCount;
     tilingData->loopOfPerCore = 1;
     tilingData->perOfPerCore = dataCount;
@@ -138,11 +134,7 @@ TEST_F(RealTest, test_case_complex64)
 
     RealTilingData* tilingData = reinterpret_cast<RealTilingData*>(tiling);
 
-    tilingData->totalCoreNum = 1;
-    tilingData->totalUbSize = 1024 * 1024;
-    tilingData->totalLength = dataCount;
     tilingData->usedCoreNum = 1;
-    tilingData->ubOneLoopNum = 1024;
     tilingData->numOfPerCore = dataCount;
     tilingData->loopOfPerCore = 1;
     tilingData->perOfPerCore = dataCount;
@@ -195,11 +187,7 @@ TEST_F(RealTest, test_case_float16)
 
     RealTilingData* tilingData = reinterpret_cast<RealTilingData*>(tiling);
 
-    tilingData->totalCoreNum = 1;
-    tilingData->totalUbSize = 1024 * 1024;
-    tilingData->totalLength = dataCount;
     tilingData->usedCoreNum = 1;
-    tilingData->ubOneLoopNum = 1024;
     tilingData->numOfPerCore = dataCount;
     tilingData->loopOfPerCore = 1;
     tilingData->perOfPerCore = dataCount;
@@ -252,11 +240,7 @@ TEST_F(RealTest, test_case_float32)
 
     RealTilingData* tilingData = reinterpret_cast<RealTilingData*>(tiling);
 
-    tilingData->totalCoreNum = 1;
-    tilingData->totalUbSize = 1024 * 1024;
-    tilingData->totalLength = dataCount;
     tilingData->usedCoreNum = 1;
-    tilingData->ubOneLoopNum = 1024;
     tilingData->numOfPerCore = dataCount;
     tilingData->loopOfPerCore = 1;
     tilingData->perOfPerCore = dataCount;
