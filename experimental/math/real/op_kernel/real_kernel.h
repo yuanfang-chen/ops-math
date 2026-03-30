@@ -43,12 +43,9 @@ private:
 
 private:
     TPipe* pipe_;
-    TQue<QuePosition::VECIN, DEPTH_NUM> inQueue;
-    TQue<QuePosition::VECOUT, DEPTH_NUM> outQueue;
     TQueBind<QuePosition::VECIN, QuePosition::VECOUT, DEPTH_NUM> ioQueue;  // For pure copy
     GlobalTensor<T> xGm;
     GlobalTensor<T> yGm;
-    const RealTilingData* __restrict tilingDataInClass = nullptr;
     uint32_t blockIdx = 0;
     uint64_t blockLength = 0;     // uint64_t to prevent overflow for large tensors
     uint64_t blockOffset = 0;     // uint64_t to prevent overflow for large tensors
@@ -79,26 +76,25 @@ __aicore__ inline void RealKernel<S, T>::ExtractRealPart(LocalTensor<T>& dst, Lo
 template <typename S, typename T>
 __aicore__ inline void RealKernel<S, T>::Init(GM_ADDR x, GM_ADDR y, const RealTilingData* __restrict tilingData, TPipe* pipeIn)
 {
-    tilingDataInClass = tilingData;
     pipe_ = pipeIn;
     blockIdx = GetBlockIdx();
-    totalLength = tilingDataInClass->totalLength;
+    totalLength = tilingData->totalLength;
 
     // Determine block parameters based on whether this is a tail core
-    if (blockIdx < tilingDataInClass->usedCoreNum - 1) {
+    if (blockIdx < tilingData->usedCoreNum - 1) {
         // Non-tail core
-        blockLength = static_cast<uint64_t>(tilingDataInClass->numOfPerCore);
-        perOfCore = static_cast<uint32_t>(tilingDataInClass->perOfPerCore);
-        loopOfCore = static_cast<uint32_t>(tilingDataInClass->loopOfPerCore);
-        tailOfCore = static_cast<uint32_t>(tilingDataInClass->tailOfPerCore);
+        blockLength = static_cast<uint64_t>(tilingData->numOfPerCore);
+        perOfCore = static_cast<uint32_t>(tilingData->perOfPerCore);
+        loopOfCore = static_cast<uint32_t>(tilingData->loopOfPerCore);
+        tailOfCore = static_cast<uint32_t>(tilingData->tailOfPerCore);
         blockOffset = static_cast<uint64_t>(blockIdx) * blockLength;
     } else {
         // Tail core
-        blockLength = static_cast<uint64_t>(tilingDataInClass->numOfTailCore);
-        perOfCore = static_cast<uint32_t>(tilingDataInClass->perOfTailCore);
-        loopOfCore = static_cast<uint32_t>(tilingDataInClass->loopOfTailCore);
-        tailOfCore = static_cast<uint32_t>(tilingDataInClass->tailOfTailCore);
-        blockOffset = static_cast<uint64_t>(blockIdx) * static_cast<uint64_t>(tilingDataInClass->numOfPerCore);
+        blockLength = static_cast<uint64_t>(tilingData->numOfTailCore);
+        perOfCore = static_cast<uint32_t>(tilingData->perOfTailCore);
+        loopOfCore = static_cast<uint32_t>(tilingData->loopOfTailCore);
+        tailOfCore = static_cast<uint32_t>(tilingData->tailOfTailCore);
+        blockOffset = static_cast<uint64_t>(blockIdx) * static_cast<uint64_t>(tilingData->numOfPerCore);
     }
 
     if constexpr (IsSameType<S, T>::value) {
