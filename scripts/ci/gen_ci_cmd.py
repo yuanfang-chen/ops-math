@@ -299,6 +299,11 @@ def main():
     parser.add_argument('--cann_3rd_lib_path', help='可选参数 CANN third party lib path')
     args = parser.parse_args()
 
+    # 出包模式下强制使用普通算子（experimental=FALSE）
+    # 因为出包不支持 experimental 算子
+    if args.pkg == 'TRUE' and args.experimental == 'TRUE':
+        args.experimental = 'FALSE'
+
     # 根据模式选择不同的命令生成函数
     if args.pkg == 'TRUE':
         commands = build_package_commands(args.file, args.experimental == 'TRUE', args.cann_3rd_lib_path)
