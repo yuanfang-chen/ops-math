@@ -46,7 +46,7 @@ static inline int64_t Align32Floor(int64_t value)
 static ge::graphStatus CheckDtypeIsValid(
     gert::TilingContext* context, ge::DataType input, ge::DataType output)
 {
-    std::set<ge::DataType> inputDtype = {ge::DT_COMPLEX32, ge::DT_COMPLEX64, ge::DT_COMPLEX128, ge::DT_FLOAT16, ge::DT_FLOAT};
+    std::set<ge::DataType> inputDtype = {ge::DT_COMPLEX32, ge::DT_COMPLEX64, ge::DT_FLOAT16, ge::DT_FLOAT};
     std::set<ge::DataType> outputDtype = {ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_DOUBLE};
 
     OP_CHECK_IF(
