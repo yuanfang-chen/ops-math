@@ -74,45 +74,58 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
 template <typename T, typename DTYPE, int METHOD, int SMALL_REDUCE_METHOD>
 __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::CopyOut(const WorkBlock &block)
 {
+    static_assert(sizeof(T) <= sizeof(DTYPE), "sizeof(T) must less or equal then sizeof(DTYPE)");
     // 转换
 
     LocalTensor<DTYPE> accumulatedResult = calcTmp8.Get<DTYPE>();
 
     AscendC::LocalTensor<T> outputLocal = calcTmpOut.Get<T>();
     if constexpr(std::is_same<T,DTYPE>::value) {
+        // 相同类型无需转换
         AscendC::DataCopy(outputLocal, accumulatedResult, block.snA * tilingData->sfa_AlignedToBlockSize);
     } else {
+        // 补0
         AscendC::Duplicate(outputLocal, static_cast<T>(0), block.snA * tilingData->sfa_AlignedToBlockSizeT);
+        // 搬运snA次，每次搬sfa_AlignedToBlockSize，因为T的长度更短，
+        // 所以sfa_AlignedToBlockSizeT>=sfa_AlignedToBlockSize，需要在后面补0，
+        // 避免影响其他内存
+
+        int64_t i=0;
         UnaryRepeatParams params{
             1,
             1,
             static_cast<uint8_t>(tilingData->sfa_AlignedToBlockSizeT*sizeof(T)/BLOCK_SIZE),
             static_cast<uint8_t>(tilingData->sfa_AlignedToBlockSize*sizeof(DTYPE)/BLOCK_SIZE)
         };
-        AscendC::Cast(
-            outputLocal,
-            accumulatedResult,
-            RoundMode::CAST_RINT,
-            tilingData->sfa_AlignedToBlockSize,
-            block.snA,
-            params
-        );
+        for(; i+255 < block.snA; i+=255) {
+            AscendC::Cast(
+                outputLocal,
+                accumulatedResult,
+                RoundMode::CAST_RINT,
+                tilingData->sfa_AlignedToBlockSize,
+                block.snA,
+                params
+            );
+        }
+        if(i<block.snA) {
+            AscendC::Cast(
+                outputLocal,
+                accumulatedResult,
+                RoundMode::CAST_RINT,
+                tilingData->sfa_AlignedToBlockSize,
+                block.snA-i,
+                params
+            );
+        }
     }
-    // for (int64_t core_a = 0, local_begin = 0; core_a < block.snA; core_a++) {
-    //     PhysicalAddressBlock out = ToPhysicalAddressBlockOutput(block.A+core_a, tilingData);
-    //     if(out.len%tilingData->sfa_AlignedToBlockSizeT)) {
-    //         uint64_t mask[2] = {(1ul<<(BLOCK_SIZE/sizeof(T)))-(1ul<<(out.len%(BLOCK_SIZE/sizeof(T)))), 0};
-    //         AscendC::Duplicate<T>(outputLocal[local_begin + out.len/(BLOCK_SIZE/sizeof(T))], 0, mask, 1, 1, 1);
-    //     }
-    //     local_begin += tilingData->sfa_AlignedToBlockSizeT;
-    // }
 
-    // 搬出
+    // 同步
     
     AscendC::TEventID eventIDVToMTE3 = GetTPipePtr()->FetchEventID(AscendC::HardEvent::V_MTE3);
     AscendC::SetFlag<AscendC::HardEvent::V_MTE3>(eventIDVToMTE3);
     AscendC::WaitFlag<AscendC::HardEvent::V_MTE3>(eventIDVToMTE3);
 
+    // 搬出
 
     DataCopyExtParams dataCopyExtParams{1, 0, 0, 0, 0};
     
@@ -120,7 +133,7 @@ __aicore__ inline void ReduceMeanWithCount<T,DTYPE,METHOD,SMALL_REDUCE_METHOD>::
         PhysicalAddressBlock out = ToPhysicalAddressBlockOutput(block.A+core_a, tilingData);
         dataCopyExtParams.blockLen = out.len*sizeof(T);
 
-        // 清空多余数据
+        // 避免同核心地址重叠踩踏
         if(out.len < tilingData->sfa_AlignedToBlockSize) {
             PipeBarrier<PIPE_MTE3>();
         }
