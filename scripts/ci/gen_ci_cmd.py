@@ -34,7 +34,7 @@ import sys
 DEFAULT_SOC = 'ascend910b'
 DEFAULT_EXP_OP = 'acos'
 DEFAULT_NORMAL_OP = 'is_finite'
-DEFAULT_UTS = {'ophost', 'opapi', 'opkernel'} # opgraph 暂不支持，后续放开
+DEFAULT_UTS = {'ophost', 'opapi', 'opkernel', 'opgraph'}
 
 # 规则定义：pattern 匹配路径，提取对应信息
 RULES = [
@@ -102,9 +102,8 @@ def get_op_ut_types(op_name, files, is_experimental):
                 uts.add('opapi')
             if '/op_kernel/' in f or '/tests/ut/op_kernel/' in f:
                 uts.add('opkernel')
-            # opgraph 暂不支持，后续放开
-            # if '/op_graph/' in f or '/tests/ut/op_graph/' in f:
-            #     uts.add('opgraph')
+            if '/op_graph/' in f or '/tests/ut/op_graph/' in f:
+                uts.add('opgraph')
 
     return uts
 
@@ -135,7 +134,7 @@ def make_merged_command(merged_ops, ut_type, soc, cann_3rd_lib_path=None, is_exp
     合并策略：按 (SOC, UT类型) 分组合并算子，减少命令数量
 
     合并规则：
-    - opapi: 只跑默认 SOC (ascend910b)，所有 opapi 算子合并为一条命令
+    - opapi/opgraph: 只跑默认 SOC (ascend910b)，所有算子合并为一条命令
     - ophost/opkernel: 按 SOC 分组（有 arch35 变更时跑多个 SOC），同一 SOC 的算子合并
     """
     cmd_parts = ['bash build.sh', '-u', '-j16']
@@ -200,13 +199,16 @@ def build_commands(filepath, experimental=False, cann_3rd_lib_path=None):
     for op in ops:
         uts = get_op_ut_types(op, files, experimental)
 
-        # opapi 不区分 SOC，只跑默认 SOC，合并所有 opapi 算子
+        # opapi/opgraph 不区分 SOC，只跑默认 SOC，合并所有算子
         if 'opapi' in uts:
             key = (DEFAULT_SOC, 'opapi')
             groups.setdefault(key, set()).add(op)
+        if 'opgraph' in uts:
+            key = (DEFAULT_SOC, 'opgraph')
+            groups.setdefault(key, set()).add(op)
 
         # ophost/opkernel 需要区分 SOC
-        host_kernel_uts = uts - {'opapi'}
+        host_kernel_uts = uts - {'opapi', 'opgraph'}
         for ut in host_kernel_uts:
             for soc in socs_to_run:
                 key = (soc, ut)
