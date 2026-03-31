@@ -1,4 +1,4 @@
-# stateless_random_normal_v3
+# StatelessRandomNormalV3
 
 ## 产品支持情况
 
@@ -14,6 +14,14 @@
 ## 功能说明
 
 - 算子功能：根据指定的均值（mean）和标准差（stdev）生成服从正态分布的随机数张量，使用基于计数器的Philox随机数生成算法，支持mean和stdev为标量或张量。
+
+- 计算公式：
+
+  $$
+  result = StatelessRandomNormalV2 + Mul(std) + Add(mean)
+  $$
+
+## 参数说明
 
 <table style="undefined;table-layout: fixed; width: 980px"><colgroup>
   <col style="width: 100px">
@@ -88,4 +96,9 @@
 
 ## 调用说明
 
-无
+| 调用方式 | 样例代码                                                                   | 说明                                                           |
+|--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
+| aclnn调用 | [test_aclnn_normal_float_float](../stateless_random_normal_v2/examples/test_aclnn_normal_float_float.cpp) | 通过[aclnnNormalFloatFloat](../stateless_random_normal_v2/docs/aclnnNormalFloatFloat.md)接口方式调用stateless_random_normal_v3算子。 |
+| aclnn调用 | [test_aclnn_normal_float_tensor](../stateless_random_normal_v2/examples/test_aclnn_normal_float_tensor.cpp) | 通过[aclnnNormalFloatTensor](../stateless_random_normal_v2/docs/aclnnNormalFloatTensor.md)接口方式调用stateless_random_normal_v3算子。 |
+| aclnn调用 | [test_aclnn_normal_tensor_float](../stateless_random_normal_v2/examples/test_aclnn_normal_tensor_float.cpp) | 通过[aclnnNormalFloatTensor](../stateless_random_normal_v2/docs/aclnnNormalTensorFloat.md)接口方式调用stateless_random_normal_v3算子。 |
+| aclnn调用 | [test_aclnn_normal_tensor_tensor](../stateless_random_normal_v2/examples/test_aclnn_normal_tensor_tensor.cpp) | 通过[aclnnNormalTensorTensor](../stateless_random_normal_v2/docs/aclnnNormalTensorTensor.md)接口方式调用stateless_random_normal_v3算子。 |

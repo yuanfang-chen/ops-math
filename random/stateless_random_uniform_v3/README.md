@@ -58,14 +58,14 @@ auto result = l0op::StatelessRandomUniformV3(self, seed, offset, from, to, v3Ker
 
 ### Original: Uniform mode (aclnn_uniform.cpp, 3 operators)
 ```cpp
-auto uniformOut = l0op::StatelessRandomUniformV2(self, seed, offset, executor);
+auto uniformOut = l0op::StatelessRandomUniformV2(self, seed, offset, alg, executor);
 auto mulsOut = l0op::Muls(uniformOut, to - from, executor);
 auto computeOut = l0op::Add(mulsOut, fromTensor, executor);
 ```
 
 ### Original: Random mode (aclnn_random.cpp, 5 operators)
 ```cpp
-auto uniformOpOut = l0op::StatelessRandomUniformV2(self, seed, offset, executor);
+auto uniformOpOut = l0op::StatelessRandomUniformV2(self, seed, offset, alg, executor);
 auto mulFromOut = l0op::Muls(uniformOpOut, from, executor);
 auto temp = l0op::Sub(mulFromOut, fromTensor, executor);
 auto mulToOpOut = l0op::Muls(uniformOpOut, to, executor);

@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "random/stateless_random_uniform_v3/op_host/op_api/stateless_random_uniform_v3.h"
+#include "random/stateless_random_uniform_v3/op_api/stateless_random_uniform_v3.h"
 #include "aclnn/aclnn_base.h"
 #include "opdev/data_type_utils.h"
 #include "opdev/format_utils.h"
