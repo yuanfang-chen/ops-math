@@ -165,7 +165,7 @@ def {}({}, kernel_name="{}", impl_mode=""):
         return
     __inputs__, __outputs__, __attrs__ = _build_args({})
     options = get_dtype_fmt_options(__inputs__, __outputs__)
-    options += ["-x", "cce"]
+    options += ["-g", "-x", "cce"]
     bisheng = os.environ.get('BISHENG_REAL_PATH')
     if bisheng is None:
         bisheng = shutil.which("bisheng")
