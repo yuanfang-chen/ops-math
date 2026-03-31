@@ -132,7 +132,7 @@ TEST_F(StatelessRandomUniformV3TilingTest, stateless_random_uniform_v3_test_0)
     },
     &compileInfo);
     uint64_t expectTilingKey = 100;
-    string expectTilingData = "32 512 512 21824 0 0 0 16384 0 0 0 ";
+    string expectTilingData = "32 512 512 21824 0 0 0 16384 0 0 0 0";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -163,7 +163,7 @@ TEST_F(StatelessRandomUniformV3TilingTest, stateless_random_uniform_v3_test_1)
     &compileInfo);
     uint64_t expectTilingKey = 100;
     // tilingData[10]: keepProb(0.0f)=0x00000000, v3KernelMode=1 → int64 = (1LL<<32) = 4294967296
-    string expectTilingData = "32 512 512 32768 0 0 0 16384 0 0 4294967296 ";
+    string expectTilingData = "32 512 512 32768 0 0 0 16384 0 0 0 1 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -193,7 +193,7 @@ TEST_F(StatelessRandomUniformV3TilingTest, stateless_random_uniform_v3_test_2)
     },
     &compileInfo);
     uint64_t expectTilingKey = 100;
-    string expectTilingData = "32 512 512 32768 0 0 0 16384 0 0 0 ";
+    string expectTilingData = "32 512 512 32768 0 0 0 16384 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -225,7 +225,7 @@ TEST_F(StatelessRandomUniformV3TilingTest, stateless_random_uniform_v3_test_3)
     },
     &compileInfo);
     uint64_t expectTilingKey = 100;
-    string expectTilingData = "32 512 512 21824 0 0 0 16384 0 0 4294967296 ";
+    string expectTilingData = "32 512 512 21824 0 0 0 16384 0 0 0 1 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -255,7 +255,7 @@ TEST_F(StatelessRandomUniformV3TilingTest, stateless_random_uniform_v3_test_4)
     },
     &compileInfo);
     uint64_t expectTilingKey = 100;
-    string expectTilingData = "32 512 512 32768 0 0 0 16384 0 0 0 ";
+    string expectTilingData = "32 512 512 32768 0 0 0 16384 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -285,7 +285,7 @@ TEST_F(StatelessRandomUniformV3TilingTest, stateless_random_uniform_v3_test_5)
     },
     &compileInfo);
     uint64_t expectTilingKey = 100;
-    string expectTilingData = "32 512 512 32768 0 0 0 16384 0 0 4294967296 ";
+    string expectTilingData = "32 512 512 32768 0 0 0 16384 0 0 0 1 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -317,7 +317,7 @@ TEST_F(StatelessRandomUniformV3TilingTest, stateless_random_uniform_v3_test_6)
     },
     &compileInfo);
     uint64_t expectTilingKey = 100;
-    string expectTilingData = "32 512 512 21824 0 0 0 16384 0 0 0 ";
+    string expectTilingData = "32 512 512 21824 0 0 0 16384 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -347,7 +347,7 @@ TEST_F(StatelessRandomUniformV3TilingTest, stateless_random_uniform_v3_test_7)
     },
     &compileInfo);
     uint64_t expectTilingKey = 100;
-    string expectTilingData = "32 512 512 32768 0 0 0 16384 0 0 0 ";
+    string expectTilingData = "32 512 512 32768 0 0 0 16384 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -377,7 +377,7 @@ TEST_F(StatelessRandomUniformV3TilingTest, stateless_random_uniform_v3_test_8)
     },
     &compileInfo);
     uint64_t expectTilingKey = 100;
-    string expectTilingData = "32 512 512 32768 0 0 0 16384 0 0 4294967296 ";
+    string expectTilingData = "32 512 512 32768 0 0 0 16384 0 0 0 1 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -411,7 +411,7 @@ TEST_F(StatelessRandomUniformV3TilingTest, stateless_random_uniform_v3_test_9)
     uint64_t expectTilingKey = 100;
     // ceil(16/64)=1 → align512=512, max(512,256)=512 → normalCoreProNum=512
     // usedCoreNum=ceil(16/512)=1, tailCoreProNum=16
-    string expectTilingData = "1 512 16 21824 0 0 0 16 0 0 0 ";
+    string expectTilingData = "1 512 16 21824 0 0 0 16 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -442,7 +442,7 @@ TEST_F(StatelessRandomUniformV3TilingTest, stateless_random_uniform_v3_test_10)
     &compileInfo);
     uint64_t expectTilingKey = 100;
     // ceil(32768/64)=512 → align512=512, usedCoreNum=64, tailCoreProNum=32768-512*63=512
-    string expectTilingData = "64 512 512 21824 0 0 0 32768 0 0 4294967296 ";
+    string expectTilingData = "64 512 512 21824 0 0 0 32768 0 0 0 1 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -474,7 +474,7 @@ TEST_F(StatelessRandomUniformV3TilingTest, stateless_random_uniform_v3_test_11)
     uint64_t expectTilingKey = 100;
     // ceil(20000/64)=313 → align512=512, usedCoreNum=ceil(20000/512)=40
     // tailCoreProNum=20000-512*39=20000-19968=32
-    string expectTilingData = "40 512 32 32768 0 0 0 20000 0 0 0 ";
+    string expectTilingData = "40 512 32 32768 0 0 0 20000 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
@@ -506,7 +506,7 @@ TEST_F(StatelessRandomUniformV3TilingTest, stateless_random_uniform_v3_test_12)
     uint64_t expectTilingKey = 100;
     // ceil(19500/64)=305 → align512=512, usedCoreNum=ceil(19500/512)=39
     // tailCoreProNum=19500-512*38=19500-19456=44
-    string expectTilingData = "39 512 44 32768 0 0 0 19500 0 0 4294967296 ";
+    string expectTilingData = "39 512 44 32768 0 0 0 19500 0 0 0 1 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
