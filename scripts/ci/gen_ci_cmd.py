@@ -193,16 +193,20 @@ def make_merged_command(merged_ops, ut_type, soc, cann_3rd_lib_path=None, is_exp
     return ' '.join(cmd_parts)
 
 
-def make_run_example_command(op_name, mode):
+def make_run_example_command(op_name, mode, is_experimental=False):
     """生成算子示例运行命令
 
-    命令格式：bash build.sh --run_example $opname $mode cust
+    命令格式：bash build.sh --run_example $opname $mode cust [--experimental]
 
     Args:
         op_name: 算子名称
         mode: 运行模式，'eager' 或 'graph'
+        is_experimental: 是否为 experimental 算子
     """
-    return f"bash build.sh --run_example {op_name} {mode} cust"
+    cmd_parts = ['bash build.sh', '--run_example', op_name, mode, 'cust']
+    if is_experimental:
+        cmd_parts.append('--experimental')
+    return ' '.join(cmd_parts)
 
 
 def build_commands(filepath, experimental=False, cann_3rd_lib_path=None, run_example=False):
@@ -223,7 +227,9 @@ def build_commands(filepath, experimental=False, cann_3rd_lib_path=None, run_exa
         default_op = DEFAULT_EXP_OP if experimental else DEFAULT_NORMAL_OP
         commands = [make_command(default_op, DEFAULT_UTS, DEFAULT_SOC, cann_3rd_lib_path, experimental)]
         if run_example:
-            commands.append(make_run_example_command(default_op))
+            example_types = get_op_example_types(default_op, files, experimental)
+            for mode in sorted(example_types):
+                commands.append(make_run_example_command(default_op, mode, experimental))
         return commands
 
     # 读取所有文件用于按算子提取 UT 类型和 SOC
@@ -247,7 +253,7 @@ def build_commands(filepath, experimental=False, cann_3rd_lib_path=None, run_exa
             # 默认算子也检查 examples 文件
             example_types = get_op_example_types(default_op, files, experimental)
             for mode in sorted(example_types):
-                commands.append(make_run_example_command(default_op, mode))
+                commands.append(make_run_example_command(default_op, mode, experimental))
         return commands
 
     # 分组收集：{(soc, ut_type): set(op_names)}
@@ -289,7 +295,7 @@ def build_commands(filepath, experimental=False, cann_3rd_lib_path=None, run_exa
         for op in sorted(ops):
             example_types = get_op_example_types(op, files, experimental)
             for mode in sorted(example_types):
-                commands.append(make_run_example_command(op, mode))
+                commands.append(make_run_example_command(op, mode, experimental))
 
     return list(dict.fromkeys(commands))  # 去重保序
 
