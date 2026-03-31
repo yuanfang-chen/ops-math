@@ -33,7 +33,7 @@ $$
 
 ### TBE算子执行流程
 
-​	![TBE算子运行流程](C:\Users\atom\Desktop\TBE算子运行流程.png)
+![TBE算子运行流程.png](https://raw.gitcode.com/user-images/assets/9514426/3b53188a-5cde-447b-97ec-f5aa50fb6bd6/TBE算子运行流程.png 'TBE算子运行流程.png')
 
 
 
@@ -74,7 +74,7 @@ aclnnSignBitsUnpack(workspace, workspaceSize, executor, stream)
 
 **Ascend C算子执行时序图：**
 
-![Ascendc算子运行流程](C:\Users\atom\Desktop\Ascendc算子运行流程.png)
+![Ascendc算子运行流程.png](https://raw.gitcode.com/user-images/assets/9514426/271a0e19-cbe2-45bb-ad10-8e7aa0ddadb0/Ascendc算子运行流程.png 'Ascendc算子运行流程.png')
 
 
 
@@ -143,7 +143,7 @@ aclnnSignBitsUnpack(workspace, workspaceSize, executor, stream)
 
 **Host侧Tiling数据流图：**
 
-   	![Host侧Tiling数据流图](C:\Users\atom\Desktop\Host侧Tiling数据流图.png)
+   ![Host侧Tiling数据流图.png](https://raw.gitcode.com/user-images/assets/9514426/c07cd264-77e5-4963-ba3c-b5b8376c3574/Host侧Tiling数据流图.png 'Host侧Tiling数据流图.png')
 
 
 
