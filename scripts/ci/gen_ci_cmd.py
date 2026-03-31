@@ -425,9 +425,6 @@ def main():
     parser.add_argument('--cann_3rd_lib_path', help='可选参数 CANN third party lib path')
     args = parser.parse_args()
 
-    if args.pkg == 'TRUE' and args.experimental == 'TRUE':
-        args.experimental = 'FALSE'
-
     # 根据模式选择不同的命令生成函数
     if args.run_example == 'TRUE':
         commands = build_example_commands(args.file, args.experimental == 'TRUE')
