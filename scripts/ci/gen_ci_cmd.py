@@ -24,6 +24,26 @@
 
     # 示例运行模式
     python3 gen_ci_cmd.py -f changes.txt --run_example=TRUE       # 每个算子运行示例
+
+CI用法
+    # UT
+    ## experimental
+    bash build.sh --experimental -u -f pr_filelist.txt --cann_3rd_lib_path=/home/jenkins/opensource -j16
+    ## 非experimental
+    bash build.sh -u -f pr_filelist.txt --cann_3rd_lib_path=/home/jenkins/opensource -j16
+
+    # 编译
+    ## experimental
+    bash build.sh --experimental -f pr_filelist.txt --cann_3rd_lib_path=/home/jenkins/opensource -j16
+    ## 非experimental
+    bash build.sh --pkg --jit --cann_3rd_lib_path=/home/jenkins/opensource -j16
+
+    #examples
+    ## experimental
+    bash build.sh --run_example -f pr_filelist.txt --experimental
+    ## 非experimental
+    bash build.sh --run_example -f pr_filelist.txt
+
 """
 import argparse
 import os
