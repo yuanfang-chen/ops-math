@@ -78,7 +78,7 @@ private:
     int64_t needCoreNum_ = 0;
     int64_t totalLength_ = 0; // the length of input
     int64_t tailNum_ = 0;
-    bool isOutDtypeInt32_ = true;
+    bool isFp32Output_ = false;
     int64_t isDeterministic_ = 0;
 
 private:
@@ -170,23 +170,14 @@ ge::graphStatus HistogramV2SimtTiling::GetShapeAttrsInfo()
     OP_CHECK_NULL_WITH_CONTEXT(context_, outputDesc);
     auto outputDType = outputDesc->GetDataType();
 
-    // Parse is_out_dtype_int32 attr (index 1, after bins at index 0)
-    const bool* isOutInt32Ptr = attrs->GetAttrPointer<bool>(1);
-    isOutDtypeInt32_ = (isOutInt32Ptr == nullptr) ? true : *isOutInt32Ptr;
+    // Determine fp32 output flag directly from output dtype
+    isFp32Output_ = (outputDType == ge::DataType::DT_FLOAT);
 
-    // Parse deterministic flag from context
-    isDeterministic_ = (context_->GetDeterministic() == 1) ? 1 : 0;
-
-    if (!isOutDtypeInt32_) {
-        // fp32 output only allowed for fp16 or fp32 input on ascend950
+    // Validate fp32 output: only allowed for fp16 or fp32 input on ascend950
+    if (isFp32Output_) {
         if (inputDtypeVal_ != 1 && inputDtypeVal_ != 7) { // 1=fp32, 7=fp16
-            OP_LOGE(context_, "fp32 output (is_out_dtype_int32=false) only supported for fp16/fp32 input, got %s.",
+            OP_LOGE(context_, "fp32 output only supported for fp16/fp32 input, got %s.",
                 Ops::Base::ToString(dType).c_str());
-            return ge::GRAPH_FAILED;
-        }
-        if (outputDType != ge::DataType::DT_FLOAT) {
-            OP_LOGE(context_, "When is_out_dtype_int32=false, output dtype must be float32, got %s.",
-                Ops::Base::ToString(outputDType).c_str());
             return ge::GRAPH_FAILED;
         }
     } else {
@@ -195,6 +186,10 @@ ge::graphStatus HistogramV2SimtTiling::GetShapeAttrsInfo()
             return ge::GRAPH_FAILED;
         }
     }
+
+    // Parse deterministic flag from context
+    isDeterministic_ = (context_->GetDeterministic() == 1) ? 1 : 0;
+
     return ge::GRAPH_SUCCESS;
 }
 
@@ -210,11 +205,8 @@ ge::graphStatus HistogramV2SimtTiling::Init()
     size_t* currentWorkSpace = context_->GetWorkspaceSizes(1);
     OP_CHECK_NULL_WITH_CONTEXT(context_, currentWorkSpace);
     currentWorkSpace[0] = sysWorkspaceSize;
-    int64_t outElemSize = isOutDtypeInt32_ ? SIZE_OF_INT32 : SIZE_OF_FLOAT32;
-    int64_t ubElemSize = outElemSize;
-    if (!isOutDtypeInt32_ && isDeterministic_ == 1) {
-        ubElemSize = SIZE_OF_INT32 + SIZE_OF_FLOAT32;
-    }
+    // For deterministic fp32 output path, UB needs space for both int32 counting buffer and float32 output buffer
+    int64_t ubElemSize = (isFp32Output_ && isDeterministic_ == 1) ? (SIZE_OF_INT32 + SIZE_OF_FLOAT32) : SIZE_OF_INT32;
     ubNumCanUse_ = aicoreParams_.ubSize / ubElemSize;
     ubLoopNum_ = Ops::Base::CeilDiv(bins_, ubNumCanUse_);
     SetTilingKeyMode(inputDtypeVal_);
@@ -225,7 +217,7 @@ ge::graphStatus HistogramV2SimtTiling::Init()
 
 inline void HistogramV2SimtTiling::SetTilingKeyMode(int64_t inputDtypeVal) const
 {
-    int64_t outputOffset = isOutDtypeInt32_ ? 0 : OUTPUT_FP32_KEY_OFFSET;
+    int64_t outputOffset = isFp32Output_ ? OUTPUT_FP32_KEY_OFFSET : 0;
     int64_t determOffset = isDeterministic_ * DETERM_OFFSET;
     if (bins_ < ubNumCanUse_) {
         context_->SetLocalMemorySize(aicoreParams_.ubSize);
@@ -269,7 +261,6 @@ ge::graphStatus HistogramV2SimtTiling::SetKernelTiling()
     tilingData.set_clearYCoreNum(clearYCoreNum_);
     tilingData.set_clearYFactor(clearYFactor_);
     tilingData.set_clearYTail(clearYTail_);
-    tilingData.set_isOutDtypeInt32(isOutDtypeInt32_ ? 1 : 0);
     tilingData.set_isDeterministic(isDeterministic_);
 
     tilingData.SaveToBuffer(context_->GetRawTilingData()->GetData(), context_->GetRawTilingData()->GetCapacity());

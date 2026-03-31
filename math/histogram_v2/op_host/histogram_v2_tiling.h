@@ -54,7 +54,6 @@ TILING_DATA_FIELD_DEF(int64_t, tailLength);
 TILING_DATA_FIELD_DEF(int64_t, clearYCoreNum);
 TILING_DATA_FIELD_DEF(int64_t, clearYFactor);
 TILING_DATA_FIELD_DEF(int64_t, clearYTail);
-TILING_DATA_FIELD_DEF(int64_t, isOutDtypeInt32);
 TILING_DATA_FIELD_DEF(int64_t, isDeterministic);
 END_TILING_DATA_DEF;
 
