@@ -87,7 +87,7 @@
   </tr>
   <tr>
     <td>math</td>
-    <td><a href="../../conversion/diag_v2/README.md">diag_v2</a></td>
+    <td><a href="../../math/diag_v2/README.md">diag_v2</a></td>
     <td>√</td>
     <td>√</td>
     <td>×</td>
@@ -224,6 +224,16 @@
     <td>×</td>sum
     <td>AI Core</td>
     <td>对输入张量self进行RFFT（傅里叶变换）计算，输出是一个包含非负频率的复数张量。</td>
+  </tr>
+  <tr>
+    <td>math</td>
+    <td><a href="../../math/ring_attention_update/README.md">ring_attention_update</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>RingAttentionUpdate算子功能是将两次FlashAttention的输出根据其不同的softmax的max和sum更新。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -662,7 +672,7 @@
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core/AI CPU</td>
+    <td>AI CPU</td>
     <td>该算子对输入的每个元素进行反正切操作后输出。</td>
   </tr>
   <tr>
@@ -898,12 +908,12 @@
   <tr>
     <td>math</td>
     <td><a href="../../math/erf/README.md">erf</a></td>
-    <td>√</td>
-    <td>√</td>
-    <td>√</td>
+    <td>×</td>
+    <td>×</td>
+    <td>×</td>
     <td>×</td>
     <td>AI Core</td>
-    <td>返回输入张量中每个元素对应的误差函数的值。</td>
+    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -958,12 +968,12 @@
   <tr>
     <td>math</td>
     <td><a href="../../math/expm1/README.md">expm1</a></td>
-    <td>√</td>
-    <td>√</td>
-    <td>√</td>
+    <td>×</td>
+    <td>×</td>
+    <td>×</td>
     <td>×</td>
     <td>AI Core</td>
-    <td>以输入张量为指数，计算自然常数e的幂，并对指数计算结果进行减1计算。对于输入张量取值较小的场景，提供比直接用公式计算结果更高的精度。</td>
+    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1258,12 +1268,12 @@
   <tr>
     <td>math</td>
     <td><a href="../../math/nan_to_num/README.md">nan_to_num</a></td>
-    <td>√</td>
-    <td>√</td>
-    <td>√</td>
+    <td>×</td>
+    <td>×</td>
+    <td>×</td>
     <td>×</td>
     <td>AI Core</td>
-    <td>将输入中的NaN、正无穷大和负无穷大值分别替换为nan、posinf、neginf指定的值。</td>
+    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1512,7 +1522,7 @@
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>AI Core/AI CPU</td>
+    <td>AI CPU</td>
     <td>该算子按元素计算输入张量 x 与 y 的按位右移操作。</td>
   </tr>
   <tr>
@@ -1804,16 +1814,6 @@
     <td>√</td>
     <td>AI Core</td>
     <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
-  </tr>
-  <tr>
-    <td>conversion</td>
-    <td><a href="../../conversion/batch_to_space_nd/README.md">batch_to_space_nd</a></td>
-    <td>√</td>
-    <td>√</td>
-    <td>×</td>
-    <td>√</td>
-    <td>AI Core</td>
-    <td>将批次维度的数据重新排列到空间维度，并裁剪空间维度。</td>
   </tr>
   <tr>
     <td>conversion</td>

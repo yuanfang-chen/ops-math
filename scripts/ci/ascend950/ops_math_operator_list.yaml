@@ -24,7 +24,6 @@ operator_group_1:
   - arg_min_with_value
   - assign_add
   - assign_sub
-  - asin
   - atan
   - axpy
   - axpy_v2
@@ -144,7 +143,6 @@ operator_group_5:
   - trunc
   - assign
   - as_strided
-  - batch_to_space_nd
   - broadcast_to
   - clip_by_value
   - clip_by_value_v2
@@ -200,3 +198,5 @@ operator_group_5:
   - truncated_normal_v2
   - view_copy
   - stateless_random_choice_with_mask
+  - stateless_random_uniform_v3
+  - stateless_random_normal_v3
