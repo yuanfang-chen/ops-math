@@ -40,9 +40,9 @@ CI用法
 
     #examples
     ## experimental
-    bash build.sh --run_example -f pr_filelist.txt --experimental
+    bash build.sh -f pr_filelist.txt --run_example --experimental
     ## 非experimental
-    bash build.sh --run_example -f pr_filelist.txt
+    bash build.sh -f pr_filelist.txt --run_example
 
 """
 import argparse
