@@ -46,6 +46,7 @@ CI用法
 
 """
 import argparse
+import glob
 import os
 import re
 import subprocess
@@ -68,15 +69,31 @@ RULES = [
 ]
 
 
-def parse_changed_files(filepath):
-    """解析变更文件，提取算子"""
-    exp_ops, normal_ops = set(), set()
+def read_file_lines(filepath):
+    """读取文件并返回非空、非注释行列表
 
+    Args:
+        filepath: 文件路径
+
+    Returns:
+        list: 行列表，文件不存在返回空列表
+    """
     try:
         with open(filepath) as f:
-            files = [line.strip() for line in f if line.strip()]
+            return [line.strip() for line in f if line.strip() and not line.strip().startswith('#')]
     except FileNotFoundError:
-        return None
+        return []
+
+
+def parse_changed_files(filepath):
+    """解析变更文件，提取算子
+
+    Returns:
+        dict: {'exp_ops': set(), 'normal_ops': set()}，文件不存在返回空集合字典
+    """
+    exp_ops, normal_ops = set(), set()
+
+    files = read_file_lines(filepath)
 
     for file_path in files:
         if file_path.endswith('.md'):
@@ -241,18 +258,7 @@ def build_ut_commands(filepath, experimental=False, cann_3rd_lib_path=None):
         cann_3rd_lib_path: 第三方库路径
     """
     parsed = parse_changed_files(filepath)
-
-    # 文件不存在，返回默认命令
-    if parsed is None:
-        default_op = DEFAULT_EXP_OP if experimental else DEFAULT_NORMAL_OP
-        return [make_command(default_op, DEFAULT_UTS, DEFAULT_SOC, cann_3rd_lib_path, experimental)]
-
-    # 读取所有文件用于按算子提取 UT 类型和 SOC
-    try:
-        with open(filepath) as f:
-            files = [line.strip() for line in f if line.strip() and not line.strip().startswith('#')]
-    except FileNotFoundError:
-        files = []
+    files = read_file_lines(filepath)
 
     exp_ops = parsed['exp_ops']
     normal_ops = parsed['normal_ops']
@@ -318,16 +324,10 @@ def build_example_commands(filepath, experimental=False):
         bash build.sh --run_example add_n eager cust
     """
     parsed = parse_changed_files(filepath)
+    files = read_file_lines(filepath)
 
-    # 读取所有文件用于检测 examples 类型
-    try:
-        with open(filepath) as f:
-            files = [line.strip() for line in f if line.strip() and not line.strip().startswith('#')]
-    except FileNotFoundError:
-        files = []
-
-    exp_ops = parsed['exp_ops'] if parsed else set()
-    normal_ops = parsed['normal_ops'] if parsed else set()
+    exp_ops = parsed['exp_ops']
+    normal_ops = parsed['normal_ops']
 
     # 根据参数确定跑哪类算子
     ops = exp_ops if experimental else normal_ops
@@ -360,8 +360,6 @@ def get_op_example_types_from_fs(op_name, is_experimental):
     Returns:
         set: 示例类型集合，如 {'eager', 'graph'}
     """
-    import glob
-
     example_types = set()
 
     # 算子可能的路径前缀
@@ -423,11 +421,6 @@ def build_package_commands(filepath, experimental=False, cann_3rd_lib_path=None)
         bash build.sh --pkg -j16 --ops=op1,op2,op3
     """
     parsed = parse_changed_files(filepath)
-
-    # 文件不存在，返回默认命令（根据 experimental 参数选择默认算子）
-    if parsed is None:
-        default_op = DEFAULT_EXP_OP if experimental else DEFAULT_NORMAL_OP
-        return [make_package_command(default_op, cann_3rd_lib_path, experimental)]
 
     exp_ops = parsed['exp_ops']
     normal_ops = parsed['normal_ops']
