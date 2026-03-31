@@ -40,7 +40,7 @@ CI用法
 
     #examples
     ## experimental
-    bash build.sh -f pr_filelist.txt --run_example --experimental
+    bash build.sh -f pr_filelist.txt --experimental --run_example
     ## 非experimental
     bash build.sh -f pr_filelist.txt --run_example
 
@@ -201,16 +201,17 @@ def make_merged_command(merged_ops, ut_type, soc, cann_3rd_lib_path=None, is_exp
 def make_run_example_command(op_name, mode, is_experimental=False):
     """生成算子示例运行命令
 
-    命令格式：bash build.sh --run_example $opname $mode cust [--experimental]
+    命令格式：bash build.sh [--experimental] --run_example $opname $mode cust
 
     Args:
         op_name: 算子名称
         mode: 运行模式，'eager' 或 'graph'
         is_experimental: 是否为 experimental 算子
     """
-    cmd_parts = ['bash build.sh', '--run_example', op_name, mode, 'cust']
     if is_experimental:
-        cmd_parts.append('--experimental')
+        cmd_parts = ['bash build.sh', '--experimental', '--run_example', op_name, mode, 'cust']
+    else:
+        cmd_parts = ['bash build.sh', '--run_example', op_name, mode, 'cust']
     return ' '.join(cmd_parts)
 
 
