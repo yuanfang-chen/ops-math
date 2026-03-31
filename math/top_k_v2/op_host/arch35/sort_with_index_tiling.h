@@ -520,7 +520,6 @@ ge::graphStatus RadixSortTilingOfIdx(gert::TilingContext* context, TopKV2TilingD
     sortTileInfo.sortAxisNum = sortAxisNum;
     sortTileInfo.unSortDimNum = unSortDimNum;
     sortTileInfo.isInt32 = isInInt32Range;
-    sortTileInfo.isDescend = isDescending;
     sortTileInfo.numTileDataSize = tileData;
 
     // 设置高级api tmpUbSize需要的空间

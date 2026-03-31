@@ -80,7 +80,6 @@ __aicore__ inline void generateOpForTopK(GM_ADDR x, GM_ADDR index, GM_ADDR y, GM
             radixSort.Process();
         }
     }
-    
 }
 
 // todo MergeSort适配Int64
