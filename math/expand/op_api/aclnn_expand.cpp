@@ -166,7 +166,6 @@ aclnnStatus aclnnExpandGetWorkspaceSize(
     // 固定写法，参数检查
     auto ret = CheckParams(self, size, out);
     CHECK_RET(ret == ACLNN_SUCCESS, ret);
-
     // 空tensor处理
     if (self->IsEmpty() || out->IsEmpty()) {
         // 根据实际支持情况补充
