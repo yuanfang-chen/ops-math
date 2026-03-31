@@ -282,6 +282,7 @@ static ge::graphStatus CastTilingFunc(gert::TilingContext* context)
     }
     if (coreNum == 0 || BLOCK_SIZE == 0) 
     {
+        OP_LOGE(context, "coreNum or BLOCK_SIZE is 0");
         return ge::GRAPH_FAILED;
     } 
     uint64_t everyCoreInputBlockNum = inputLengthAlgin32 / BLOCK_SIZE / coreNum;
