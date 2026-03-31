@@ -282,6 +282,8 @@ void HistogramV2SimtTiling::TilingDataPrint() const
     OP_LOGD(context_, "clearYCoreNum_: %ld.", clearYCoreNum_);
     OP_LOGD(context_, "clearYFactor_: %ld.", clearYFactor_);
     OP_LOGD(context_, "clearYTail_: %ld.", clearYTail_);
+    OP_LOGD(context_, "isFp32Output_: %d.", isFp32Output_);
+    OP_LOGD(context_, "isDeterministic_: %ld.", isDeterministic_);
 }
 
 REGISTER_OPS_TILING_TEMPLATE(HistogramV2, HistogramV2SimtTiling, 30000);

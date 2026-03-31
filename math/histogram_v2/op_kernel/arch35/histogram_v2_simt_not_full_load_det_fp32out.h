@@ -11,7 +11,11 @@
 /*!
  * \file histogram_v2_simt_not_full_load_det_fp32out.h
  * \brief Deterministic UB not-full-load kernel with float32 output.
- *        Uses int32 accumulation in UB for deterministic results, then casts to float32 per chunk.
+ *
+ * Three-phase deterministic algorithm (no float atomicAdd on GM):
+ *   Phase 1: clearY cores zero the output GM (as int32) → SyncAll
+ *   Phase 2: each core loops over UB chunks, accumulates UB int32 → SetAtomicAdd<int32_t> → write GM → SyncAll
+ *   Phase 3: clearY cores read their slice of GM int32 → Cast to float32 → overwrite GM output
  */
 #ifndef HISTOGRAM_V2_SIMT_NOT_FULL_LOAD_DET_FP32OUT_H
 #define HISTOGRAM_V2_SIMT_NOT_FULL_LOAD_DET_FP32OUT_H
@@ -39,13 +43,15 @@ public:
 
 private:
     __aicore__ inline void ProcessMinMaxValue();
-    __aicore__ inline void SimtCompute(__gm__ X_TYPE* xGmAddr, const int64_t xIndexBase, const int64_t coreDataLength);
-    __aicore__ inline void AtomicAddToGm(LocalTensor<float>& yLocalFloat, int64_t ubLoop, int64_t yLocalNum);
+    __aicore__ inline void Phase2SimtCompute(__gm__ X_TYPE* xGmAddr, const int64_t xIndexBase,
+                                              const int64_t coreDataLength);
 
+    // y GM viewed as int32 for Phase 1/2, and as float for Phase 3 write
     GlobalTensor<X_TYPE> xGm_;
     GlobalTensor<X_TYPE> minGm_;
     GlobalTensor<X_TYPE> maxGm_;
-    GlobalTensor<float> yGm_;
+    GlobalTensor<int32_t> yGmInt_;   // alias of y as int32
+    GlobalTensor<float> yGmFloat_;   // alias of y as float
 
     TPipe* pipe_;
     TBuf<TPosition::VECCALC> yIntBuf_;
@@ -67,50 +73,9 @@ private:
     int64_t clearYTail_ = 0;
 };
 
+// Phase 2 SIMT kernel: per UB chunk, accumulate into UB int32 for the [ubLoop*ubNumCanUse, (ubLoop+1)*ubNumCanUse) slice
 template <typename X_TYPE, typename COMPUTE_TYPE>
-__aicore__ inline void HistogramV2SimtNotFullLoadDetFp32Out<X_TYPE, COMPUTE_TYPE>::Init(
-    GM_ADDR x, GM_ADDR min, GM_ADDR max, GM_ADDR y, const HistogramV2SimtTilingData* __restrict tilingData,
-    TPipe* tPipe)
-{
-    this->pipe_ = tPipe;
-    this->blockIdx_ = static_cast<int32_t>(GetBlockIdx());
-    this->bins_ = tilingData->bins;
-    this->ubNumCanUse_ = tilingData->ubNumCanUse;
-    this->ubLoopNum_ = tilingData->ubLoopNum;
-    this->formerLength_ = tilingData->formerLength;
-    this->tailLength_ = tilingData->tailLength;
-    this->needXCoreNum_ = tilingData->needXCoreNum;
-    this->clearYFactor_ = tilingData->clearYFactor;
-    this->clearYCoreNum_ = tilingData->clearYCoreNum;
-    this->clearYTail_ = tilingData->clearYTail;
-
-    this->xGm_.SetGlobalBuffer(reinterpret_cast<__gm__ X_TYPE*>(x));
-    this->minGm_.SetGlobalBuffer(reinterpret_cast<__gm__ X_TYPE*>(min));
-    this->maxGm_.SetGlobalBuffer(reinterpret_cast<__gm__ X_TYPE*>(max));
-    this->yGm_.SetGlobalBuffer(reinterpret_cast<__gm__ float*>(y));
-
-    this->pipe_->InitBuffer(this->yIntBuf_, this->ubNumCanUse_ * sizeof(int32_t));
-    this->pipe_->InitBuffer(this->yFloatBuf_, this->ubNumCanUse_ * sizeof(float));
-}
-
-template <typename X_TYPE, typename COMPUTE_TYPE>
-__simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void SimtCleanDet(
-    __gm__ float* yGmAddr, const int32_t blockIdx, const int64_t clearYCoreNum, const int64_t clearYIndexBase,
-    const int64_t clearYDataLength)
-{
-    if (blockIdx >= clearYCoreNum) {
-        return;
-    }
-
-    for (int32_t index = static_cast<int32_t>(Simt::GetThreadIdx()); index < clearYDataLength;
-         index += static_cast<int32_t>(Simt::GetThreadNum())) {
-        int64_t yIndex = clearYIndexBase + index;
-        yGmAddr[yIndex] = static_cast<float>(0);
-    }
-}
-
-template <typename X_TYPE, typename COMPUTE_TYPE>
-__simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void UbSimtComputeNotFullDet(
+__simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void UbSimtComputeNotFullDetFp32(
     __gm__ X_TYPE* xGmAddr, __ubuf__ int32_t* yLocalIntAddr, const int32_t blockIdx, const int64_t needXCoreNum,
     const int64_t xIndexBase, const int64_t coreDataLength, const COMPUTE_TYPE minValue,
     const COMPUTE_TYPE maxValue, const int64_t bins, const int64_t ubLoop, const int64_t ubNumCanUse)
@@ -137,25 +102,31 @@ __simt_vf__ __aicore__ LAUNCH_BOUND(THREAD_NUM) inline void UbSimtComputeNotFull
 }
 
 template <typename X_TYPE, typename COMPUTE_TYPE>
-__aicore__ inline void HistogramV2SimtNotFullLoadDetFp32Out<X_TYPE, COMPUTE_TYPE>::Process()
+__aicore__ inline void HistogramV2SimtNotFullLoadDetFp32Out<X_TYPE, COMPUTE_TYPE>::Init(
+    GM_ADDR x, GM_ADDR min, GM_ADDR max, GM_ADDR y, const HistogramV2SimtTilingData* __restrict tilingData,
+    TPipe* tPipe)
 {
-    if (blockIdx_ < GetBlockNum()) {
-        ProcessMinMaxValue();
+    this->pipe_ = tPipe;
+    this->blockIdx_ = static_cast<int32_t>(GetBlockIdx());
+    this->bins_ = tilingData->bins;
+    this->ubNumCanUse_ = tilingData->ubNumCanUse;
+    this->ubLoopNum_ = tilingData->ubLoopNum;
+    this->formerLength_ = tilingData->formerLength;
+    this->tailLength_ = tilingData->tailLength;
+    this->needXCoreNum_ = tilingData->needXCoreNum;
+    this->clearYFactor_ = tilingData->clearYFactor;
+    this->clearYCoreNum_ = tilingData->clearYCoreNum;
+    this->clearYTail_ = tilingData->clearYTail;
 
-        int64_t clearYIndexBase = blockIdx_ * clearYFactor_;
-        int64_t clearYDataLength = (blockIdx_ == clearYCoreNum_ - 1) ? clearYTail_ : clearYFactor_;
-        __gm__ float* yGmAddr = (__gm__ float*)yGm_.GetPhyAddr();
-        __gm__ X_TYPE* xGmAddr = (__gm__ X_TYPE*)xGm_.GetPhyAddr();
+    this->xGm_.SetGlobalBuffer(reinterpret_cast<__gm__ X_TYPE*>(x));
+    this->minGm_.SetGlobalBuffer(reinterpret_cast<__gm__ X_TYPE*>(min));
+    this->maxGm_.SetGlobalBuffer(reinterpret_cast<__gm__ X_TYPE*>(max));
+    // Both views point to the same y GM address
+    this->yGmInt_.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t*>(y));
+    this->yGmFloat_.SetGlobalBuffer(reinterpret_cast<__gm__ float*>(y));
 
-        Simt::VF_CALL<SimtCleanDet<X_TYPE, COMPUTE_TYPE>>(
-            Simt::Dim3{THREAD_NUM, 1, 1}, yGmAddr, blockIdx_, clearYCoreNum_, clearYIndexBase, clearYDataLength);
-#ifndef __CCE_UT_TEST__
-        SyncAll();
-#endif
-        int64_t xIndexBase = blockIdx_ * formerLength_;
-        int64_t coreDataLength = (blockIdx_ == needXCoreNum_ - 1) ? tailLength_ : formerLength_;
-        SimtCompute(xGmAddr, xIndexBase, coreDataLength);
-    }
+    this->pipe_->InitBuffer(this->yIntBuf_, this->ubNumCanUse_ * sizeof(int32_t));
+    this->pipe_->InitBuffer(this->yFloatBuf_, this->ubNumCanUse_ * sizeof(float));
 }
 
 template <typename X_TYPE, typename COMPUTE_TYPE>
@@ -171,38 +142,92 @@ __aicore__ inline void HistogramV2SimtNotFullLoadDetFp32Out<X_TYPE, COMPUTE_TYPE
 }
 
 template <typename X_TYPE, typename COMPUTE_TYPE>
-__aicore__ inline void HistogramV2SimtNotFullLoadDetFp32Out<X_TYPE, COMPUTE_TYPE>::SimtCompute(
+__aicore__ inline void HistogramV2SimtNotFullLoadDetFp32Out<X_TYPE, COMPUTE_TYPE>::Phase2SimtCompute(
     __gm__ X_TYPE* xGmAddr, const int64_t xIndexBase, const int64_t coreDataLength)
 {
     for (int64_t ubLoop = 0; ubLoop < ubLoopNum_; ubLoop++) {
         int64_t yLocalNum = (ubLoop == ubLoopNum_ - 1) ? (bins_ - (ubLoopNum_ - 1) * ubNumCanUse_) : ubNumCanUse_;
         LocalTensor<int32_t> yLocalInt = yIntBuf_.Get<int32_t>();
-        LocalTensor<float> yLocalFloat = yFloatBuf_.Get<float>();
         Duplicate(yLocalInt, static_cast<int32_t>(0), yLocalNum);
         __ubuf__ int32_t* yLocalIntAddr = (__ubuf__ int32_t*)yLocalInt.GetPhyAddr();
 
-        Simt::VF_CALL<UbSimtComputeNotFullDet<X_TYPE, COMPUTE_TYPE>>(
+        Simt::VF_CALL<UbSimtComputeNotFullDetFp32<X_TYPE, COMPUTE_TYPE>>(
             Simt::Dim3{THREAD_NUM, 1, 1}, xGmAddr, yLocalIntAddr, blockIdx_, needXCoreNum_, xIndexBase,
             coreDataLength, minValue_, maxValue_, bins_, ubLoop, ubNumCanUse_);
 
+        // Wait for SIMT VF compute to finish before DMA write
         event_t eventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
         SetFlag<HardEvent::V_MTE3>(eventId);
         WaitFlag<HardEvent::V_MTE3>(eventId);
 
-        Cast(yLocalFloat, yLocalInt, RoundMode::CAST_NONE, yLocalNum);
-        AtomicAddToGm(yLocalFloat, ubLoop, yLocalNum);
+        // Atomic add UB int32 result to GM (int32 atomic, no float non-determinism)
+        DataCopyExtParams dataCopyExtParamsAdd{
+            static_cast<uint16_t>(1), static_cast<uint32_t>(static_cast<int64_t>(yLocalNum) * sizeof(int32_t)), 0, 0, 0};
+        SetAtomicAdd<int32_t>();
+        DataCopyPad(yGmInt_[ubLoop * ubNumCanUse_], yLocalInt, dataCopyExtParamsAdd);
+        SetAtomicNone();
     }
 }
 
 template <typename X_TYPE, typename COMPUTE_TYPE>
-__aicore__ inline void HistogramV2SimtNotFullLoadDetFp32Out<X_TYPE, COMPUTE_TYPE>::AtomicAddToGm(
-    LocalTensor<float>& yLocalFloat, int64_t ubLoop, int64_t yLocalNum)
+__aicore__ inline void HistogramV2SimtNotFullLoadDetFp32Out<X_TYPE, COMPUTE_TYPE>::Process()
 {
-    DataCopyExtParams dataCopyExtParamsAdd{
-        static_cast<uint16_t>(1), static_cast<uint32_t>(yLocalNum * sizeof(float)), 0, 0, 0};
-    SetAtomicAdd<float>();
-    DataCopyPad(yGm_[ubLoop * ubNumCanUse_], yLocalFloat, dataCopyExtParamsAdd);
-    SetAtomicNone();
+    if (blockIdx_ >= GetBlockNum()) {
+        return;
+    }
+
+    ProcessMinMaxValue();
+
+    int64_t clearYIndexBase = blockIdx_ * clearYFactor_;
+    int64_t clearYDataLength = (blockIdx_ == clearYCoreNum_ - 1) ? clearYTail_ : clearYFactor_;
+
+    // --------------- Phase 1: clearY cores zero the output GM (as int32) ---------------
+    if (blockIdx_ < clearYCoreNum_) {
+        LocalTensor<int32_t> yLocalInt = yIntBuf_.Get<int32_t>();
+        Duplicate(yLocalInt, static_cast<int32_t>(0), clearYDataLength);
+        DataCopyExtParams dataCopyExtParamsClear{
+            static_cast<uint16_t>(1), static_cast<uint32_t>(static_cast<int64_t>(clearYDataLength) * sizeof(int32_t)), 0, 0, 0};
+        DataCopyPad(yGmInt_[clearYIndexBase], yLocalInt, dataCopyExtParamsClear);
+    }
+
+#ifndef __CCE_UT_TEST__
+    SyncAll();
+#endif
+
+    // --------------- Phase 2: each X-processing core UB int32 accumulate → GM int32 atomic add ---------------
+    if (blockIdx_ < needXCoreNum_) {
+        int64_t xIndexBase = blockIdx_ * formerLength_;
+        int64_t coreDataLength = (blockIdx_ == needXCoreNum_ - 1) ? tailLength_ : formerLength_;
+        __gm__ X_TYPE* xGmAddr = (__gm__ X_TYPE*)xGm_.GetPhyAddr();
+        Phase2SimtCompute(xGmAddr, xIndexBase, coreDataLength);
+    }
+
+#ifndef __CCE_UT_TEST__
+    SyncAll();
+#endif
+
+    // --------------- Phase 3: clearY cores read GM int32 slice → cast → overwrite GM float ---------------
+    if (blockIdx_ < clearYCoreNum_) {
+        LocalTensor<int32_t> yLocalInt = yIntBuf_.Get<int32_t>();
+        LocalTensor<float> yLocalFloat = yFloatBuf_.Get<float>();
+
+        // Read int32 result from GM (4-param overload: GM→Local)
+        DataCopyParams dataCopyParams{
+            static_cast<uint16_t>(1), static_cast<uint16_t>(clearYDataLength * sizeof(int32_t)), 0, 0};
+        DataCopyPadParams dataCopyPadParams{false, 0, 0, 0};
+        DataCopyPad(yLocalInt, yGmInt_[clearYIndexBase], dataCopyParams, dataCopyPadParams);
+
+        event_t mte2EventId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
+        SetFlag<HardEvent::MTE2_V>(mte2EventId);
+        WaitFlag<HardEvent::MTE2_V>(mte2EventId);
+
+        Cast(yLocalFloat, yLocalInt, RoundMode::CAST_NONE, clearYDataLength);
+
+        // Overwrite GM float output
+        DataCopyExtParams dataCopyExtParamsWrite{
+            static_cast<uint16_t>(1), static_cast<uint32_t>(static_cast<int64_t>(clearYDataLength) * sizeof(float)), 0, 0, 0};
+        DataCopyPad(yGmFloat_[clearYIndexBase], yLocalFloat, dataCopyExtParamsWrite);
+    }
 }
 
 } // namespace HistogramV2SIMT
