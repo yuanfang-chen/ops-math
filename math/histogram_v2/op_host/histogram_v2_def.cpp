@@ -65,7 +65,6 @@ public:
                  ge::FORMAT_ND})
             .InitValue(0);
         this->Attr("bins").AttrType(OPTIONAL).Int(DEFAULT_BINS); // default value
-        this->Attr("is_out_dtype_int32").AttrType(OPTIONAL).Bool(true); // ascend950: false -> fp32 output for fp16/fp32 input
         OpAICoreConfig aicore_config;
         aicore_config.DynamicCompileStaticFlag(true)
             .DynamicFormatFlag(true)
