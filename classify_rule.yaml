@@ -545,6 +545,7 @@ conversion@ops-math:
         - ops/ops-math/conversion/view_copy/op_api/
         - ops/ops-math/conversion/view_copy/README.md
         - ops/ops-math/conversion/view_copy/op_graph/
+        - ops/ops-math/conversion/view_copy/op_kernel/
         - ops/ops-math/conversion/unfold_grad/docs/
         - ops/ops-math/conversion/unfold_grad/README.md
         - ops/ops-math/conversion/unfold_grad/op_kernel/
