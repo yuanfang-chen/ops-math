@@ -15,10 +15,10 @@
 
 #include "log/log.h"
 #include "util/math_util.h"
-#include "tiling_base/tiling_util.h"
-#include "tiling_base/tiling_templates_registry.h"
-#include "addcdiv/op_kernel/addcdiv_tiling_data.h"
-#include "addcdiv/op_kernel/addcdiv_tiling_key.h"
+#include "op_host/tiling_util.h"
+#include "op_host/tiling_templates_registry.h"
+#include "../op_kernel/addcdiv_tiling_data.h"
+#include "../op_kernel/addcdiv_tiling_key.h"
 
 namespace optiling {
 
@@ -114,6 +114,13 @@ static ge::graphStatus AddcdivTilingFunc(gert::TilingContext* context)
 }
 
 
+struct AddcdivCompileInfo {};
+
+static ge::graphStatus TilingParseForAddcdiv([[maybe_unused]] gert::TilingParseContext* context)
+{
+    return ge::GRAPH_SUCCESS;
+}
+
 // tiling注册入口.
-IMPL_OP_OPTILING(Addcdiv).Tiling(AddcdivTilingFunc);
+IMPL_OP_OPTILING(Addcdiv).Tiling(AddcdivTilingFunc).TilingParse<AddcdivCompileInfo>(TilingParseForAddcdiv);
 } // namespace optiling
