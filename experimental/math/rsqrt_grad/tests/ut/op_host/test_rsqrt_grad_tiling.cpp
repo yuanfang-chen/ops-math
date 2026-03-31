@@ -46,7 +46,7 @@ TEST_F(RsqrtGradTiling, ascend910_test_tiling_FLOAT_001)
         },
         &compileInfo);
     uint64_t expectTilingKey = 0;
-    string expectTilingData = "16384 16448 2 2 10880 5504 5568 0 ";
+    string expectTilingData = "16384 16392 1 1 21824 16384 16392 0 0 ";
     std::vector<size_t> expectWorkspaces = {16777216};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
