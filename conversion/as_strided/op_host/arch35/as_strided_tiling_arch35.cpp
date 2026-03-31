@@ -213,6 +213,7 @@ void AsStridedTilingClass::SetWithGatherTilingData(AsStridedUbGatherParam& ubGat
     gatherTilingData_->mainBlockCnt = ubGatherParam.mainBlockCnt;
     gatherTilingData_->outDimNum = ubGatherParam.outDimNum;
     gatherTilingData_->inUbSize = ubGatherParam.inUbSize;
+    gatherTilingData_->inDataLen = ubGatherParam.inDataLen;
     gatherTilingData_->blockAxisIdx = ubGatherParam.blockAxisIdx;
     gatherTilingData_->coreCurAxisFactor = ubGatherParam.coreCurAxisFactor;
     gatherTilingData_->coreInnerAxisFactor = ubGatherParam.coreInnerAxisFactor;
@@ -548,9 +549,9 @@ inline static void CalcMaxUbFactor(AsStridedTilingParam& tilingParam, AsStridedU
     for (size_t i = 0; i < outSize.GetDimNum(); i++) {
         requiredStorageSize += (outSize[i] - 1) * outStride[i];
     }
-    ubGatherParam.inUbSize = tilingParam.storageOffset + requiredStorageSize + 1;
-    uint32_t outUbAlign = ((tilingParam.ubSizePlatForm - ubGatherParam.inUbSize * tilingParam.sizeofDtype) /
-                           UB_ALIGN_SIZE) * UB_ALIGN_SIZE;
+    ubGatherParam.inDataLen = requiredStorageSize + 1;
+    ubGatherParam.inUbSize = Ops::Base::CeilDiv(ubGatherParam.inDataLen * tilingParam.sizeofDtype, UB_ALIGN_SIZE) * UB_ALIGN_SIZE;
+    uint32_t outUbAlign = ((tilingParam.ubSizePlatForm - ubGatherParam.inUbSize) / UB_ALIGN_SIZE) * UB_ALIGN_SIZE;
     if (tilingParam.sizeofDtype == INPUT_DTYPE_B8) {
         // b8对应的索引类型是uint16
         maxUbFactor = outUbAlign / (sizeof(uint16_t) + tilingParam.sizeofDtype * BUFFER_NUM);
