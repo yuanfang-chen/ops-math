@@ -67,6 +67,64 @@ RULES = [
     {'pattern': r'^(?:math|conversion|random)/([^/]+)', 'type': 'ops'},
 ]
 
+# 默认SOC（用于pkg和run_example命令的SOC过滤）
+DEFAULT_FILTER_SOC = 'ascend910b'
+
+
+def check_op_supports_soc(op_name, soc, is_experimental=False):
+    """检查算子是否支持指定的SOC
+
+    检查方法：查找算子的 op_host/*def.cpp 文件，
+    检查是否包含 AddConfig("{soc}") 字符串
+
+    Args:
+        op_name: 算子名称
+        soc: SOC名称，如 'ascend910b'
+        is_experimental: 是否为 experimental 算子
+
+    Returns:
+        bool: 是否支持该SOC
+    """
+    prefixes = ['math/', 'conversion/', 'random/']
+    if is_experimental:
+        prefixes = ['experimental/math/', 'experimental/conversion/', 'experimental/random/']
+
+    for prefix in prefixes:
+        op_host_dir = os.path.join(prefix, op_name, 'op_host')
+        if not os.path.isdir(op_host_dir):
+            continue
+
+        for filename in os.listdir(op_host_dir):
+            if filename.endswith('_def.cpp'):
+                def_file = os.path.join(op_host_dir, filename)
+                try:
+                    with open(def_file, 'r', encoding='utf-8') as f:
+                        content = f.read()
+                        if f'AddConfig("{soc}"' in content:
+                            return True
+                except Exception:
+                    continue
+
+    return False
+
+
+def filter_ops_by_soc_support(ops, soc, is_experimental=False):
+    """过滤出支持指定SOC的算子
+
+    Args:
+        ops: 算子集合
+        soc: 目标SOC
+        is_experimental: 是否为 experimental 算子
+
+    Returns:
+        set: 支持该SOC的算子集合
+    """
+    supported_ops = set()
+    for op in ops:
+        if check_op_supports_soc(op, soc, is_experimental):
+            supported_ops.add(op)
+    return supported_ops
+
 
 def read_file_lines(filepath):
     """读取文件并返回非空、非注释行列表
@@ -336,7 +394,10 @@ def build_example_commands(filepath, experimental=False):
     ops = exp_ops if experimental else normal_ops
     default_op = DEFAULT_EXP_OP if experimental else DEFAULT_NORMAL_OP
 
-    # 如果没有检测到算子，使用默认算子
+    # 过滤不支持 DEFAULT_FILTER_SOC 的算子
+    ops = filter_ops_by_soc_support(ops, DEFAULT_FILTER_SOC, experimental)
+
+    # 如果没有检测到算子或过滤后为空，使用默认算子
     if not ops:
         ops = {default_op}
 
@@ -410,7 +471,10 @@ def build_package_commands(filepath, experimental=False, cann_3rd_lib_path=None)
     ops = exp_ops if experimental else normal_ops
     default_op = DEFAULT_EXP_OP if experimental else DEFAULT_NORMAL_OP
 
-    # 无变更，用默认命令
+    # 过滤不支持 DEFAULT_FILTER_SOC 的算子
+    ops = filter_ops_by_soc_support(ops, DEFAULT_FILTER_SOC, experimental)
+
+    # 无变更或过滤后为空，用默认命令
     if not ops:
         return [make_package_command(default_op, cann_3rd_lib_path, experimental)]
 
