@@ -332,19 +332,56 @@ def build_example_commands(filepath, experimental=False):
     # 根据参数确定跑哪类算子
     ops = exp_ops if experimental else normal_ops
     default_op = DEFAULT_EXP_OP if experimental else DEFAULT_NORMAL_OP
+    is_using_default = not ops
 
     # 如果没有检测到算子，使用默认算子
-    if not ops:
+    if is_using_default:
         ops = {default_op}
 
     # 生成 run_example 命令
     commands = []
     for op in sorted(ops):
-        example_types = get_op_example_types(op, files, experimental)
+        # 使用默认算子时，从文件系统搜索 examples；否则从变更文件列表搜索
+        if is_using_default:
+            example_types = get_op_example_types_from_fs(op, experimental)
+        else:
+            example_types = get_op_example_types(op, files, experimental)
         for mode in sorted(example_types):
             commands.append(make_run_example_command(op, mode, experimental))
 
     return commands
+
+
+def get_op_example_types_from_fs(op_name, is_experimental):
+    """从文件系统搜索算子的示例类型
+
+    当使用默认算子时调用此函数，因为变更文件列表中不包含默认算子的文件。
+
+    Returns:
+        set: 示例类型集合，如 {'eager', 'graph'}
+    """
+    import glob
+
+    example_types = set()
+
+    # 算子可能的路径前缀
+    if is_experimental:
+        base_paths = ['experimental/math', 'experimental/conversion', 'experimental/random']
+    else:
+        base_paths = ['math', 'conversion', 'random']
+
+    for base_path in base_paths:
+        pattern = f"{base_path}/{op_name}/examples/test_aclnn*.cpp"
+        matches = glob.glob(pattern)
+        if matches:
+            example_types.add('eager')
+        # 待原型头文件整改后放开
+        # pattern = f"{base_path}/{op_name}/examples/test_geir*.cpp"
+        # matches = glob.glob(pattern)
+        # if matches:
+        #     example_types.add('graph')
+
+    return example_types
 
 
 def make_package_command(merged_ops, cann_3rd_lib_path=None, is_experimental=False):
@@ -424,6 +461,10 @@ def main():
                         help='是否生成 run_example 命令 (TRUE/FALSE) 可选参数 默认FALSE TRUE表示每个算子运行示例')
     parser.add_argument('--cann_3rd_lib_path', help='可选参数 CANN third party lib path')
     args = parser.parse_args()
+
+    # --pkg 模式下忽略 --experimental 参数（出包不需要区分）
+    if args.pkg == 'TRUE' and args.experimental == 'TRUE':
+        args.experimental = 'FALSE'
 
     # 根据模式选择不同的命令生成函数
     if args.run_example == 'TRUE':
