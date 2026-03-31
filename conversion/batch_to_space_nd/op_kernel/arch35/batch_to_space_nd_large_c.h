@@ -108,31 +108,40 @@ public:
             BSH_ = tdPtr_->input.blockShape[blockShapeSize_ - 2];
             inH_ = tdPtr_->input.inShape[rank_ - 3];
             outH_ = tdPtr_->input.outShape[rank_ - 3];
-            if (inH_ == 1) {
-                headTilesDim_ = 0;
-                tailTilesDim_ = 0;
-                middleLenH_ = tdPtr_->input.outShape[rank_ - 3];
-                ubRealFactorTotal_ = middleLenH_;
-                innerTileNumsDim_ = Ops::Base::CeilDiv(middleLenH_, static_cast<uint64_t>(ubFactor_));
-            } else {
-                headLenH_ = remainToBoundary(cropHtop_, BSH_);
-                tailLenH_ = remainToBoundary(cropHbottom_, BSH_);
-                middleLenH_ = tdPtr_->input.outShape[rank_ - 3] - headLenH_ - tailLenH_;
-                headTilesDim_ = Ops::Base::CeilDiv(headLenH_, static_cast<uint64_t>(ubFactor_));
-                tailTilesDim_ = Ops::Base::CeilDiv(tailLenH_, static_cast<uint64_t>(ubFactor_));
-                if (middleLenH_ > 0) {
-                    if (ubFactor_ < BSH_) {
-                        innerTileNumsDim_ = Ops::Base::CeilDiv(BSH_, static_cast<uint64_t>(ubFactor_));
-                        ubRealFactorTotal_ = BSH_;
-                    } else {
-                        innerTileNumsDim_ = tileQueryNumsDim_ - headTilesDim_ - tailTilesDim_;
-                        ubRealFactorTotal_ =
-                            tdPtr_->input.outShape[rank_ - 3] - headLenH_ % ubFactor_ - tailLenH_ % ubFactor_;
-                    }
+
+            headLenH_ = remainToBoundary(cropHtop_, BSH_);
+            tailLenH_ = remainToBoundary(cropHbottom_, BSH_);
+            if (headLenH_ + tailLenH_ >= outH_) {
+                // 整个 outH_ 要么全在 head 区域，要么全在 tail 区域
+                // 根据 crop 的位置决定归属
+                if (cropHtop_ % BSH_ != 0) {
+                    // 有 head 残块，outH_ 全部属于 head 区域
+                    headLenH_ = outH_;
+                    tailLenH_ = 0;
                 } else {
-                    innerTileNumsDim_ = 0;
-                    ubRealFactorTotal_ = 0;
+                    // 否则属于 tail 区域
+                    headLenH_ = 0;
+                    tailLenH_ = outH_;
                 }
+                middleLenH_ = 0;
+            } else {
+                middleLenH_ = outH_ - headLenH_ - tailLenH_;
+            }
+
+            headTilesDim_ = Ops::Base::CeilDiv(headLenH_, static_cast<uint64_t>(ubFactor_));
+            tailTilesDim_ = Ops::Base::CeilDiv(tailLenH_, static_cast<uint64_t>(ubFactor_));
+
+            if (middleLenH_ > 0) {
+                if (ubFactor_ < BSH_) {
+                    innerTileNumsDim_ = Ops::Base::CeilDiv(BSH_, static_cast<uint64_t>(ubFactor_));
+                    ubRealFactorTotal_ = BSH_;
+                } else {
+                    innerTileNumsDim_ = tileQueryNumsDim_ - headTilesDim_ - tailTilesDim_;
+                    ubRealFactorTotal_ = outH_ - headLenH_ % ubFactor_ - tailLenH_ % ubFactor_;
+                }
+            } else {
+                innerTileNumsDim_ = 0;
+                ubRealFactorTotal_ = 0;
             }
         }
     }
