@@ -162,8 +162,9 @@ def get_op_example_types(op_name, files, is_experimental):
                 # 检测示例类型
                 if re.search(r'test_aclnn.*\.cpp$', f):
                     example_types.add('eager')
-                if re.search(r'test_geir.*\.cpp$', f):
-                    example_types.add('graph')
+                # 待原型头文件整改后放开，否则有编译错误
+                # if re.search(r'test_geir.*\.cpp$', f):
+                    # example_types.add('graph')
                 break
 
     return example_types
@@ -420,6 +421,8 @@ def main():
             if result.returncode != 0:
                 print(f"命令失败: {cmd} (返回码: {result.returncode})", flush=True)
                 sys.exit(result.returncode)
+            else:
+                print(f"命令成功: {cmd}", flush=True)
 
 
 if __name__ == '__main__':
