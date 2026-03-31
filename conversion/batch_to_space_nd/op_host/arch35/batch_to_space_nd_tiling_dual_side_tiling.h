@@ -165,7 +165,7 @@ bool DualSideTiling::TryFullLoad()
     uint64_t needSize = 1;
     for (size_t i = 0; i < rank_; ++i) {
         needSize *= axisSizeList_[i];
-        if (i == needAlignAxis_) {
+        if (static_cast<int16_t>(i) == needAlignAxis_) {
             needSize = CeilAlignBlockElement(needSize);
         }
     }
