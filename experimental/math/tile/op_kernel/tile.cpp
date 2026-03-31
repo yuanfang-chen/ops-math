@@ -20,7 +20,7 @@ __global__ __aicore__ void tile(GM_ADDR x, GM_ADDR multiples, GM_ADDR y, GM_ADDR
 {
     REGISTER_TILING_DEFAULT(TileTilingData);
     GET_TILING_DATA_WITH_STRUCT(TileTilingData, tilingData, tiling);
-    TileKernel::TileOpImpl<DTYPE_X> op;
+    TileKernel::TileOpImpl<DTYPE_X, schMode> op;
     op.Init(x, y, &tilingData);
-    op.template Process<schMode>();
+    op.Process();
 }

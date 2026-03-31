@@ -33,13 +33,12 @@ constexpr int32_t MAX_DIM = 8;
 constexpr int32_t DEFAULT_BUFFER_BYTES = 32 * 1024;
 constexpr int32_t DATA_BLOCK_BYTES = 32;
 
-template <typename T>
+template <typename T, uint32_t schMode = 0>
 class TileOpImpl {
 public:
     __aicore__ inline TileOpImpl() {}
 
     __aicore__ inline void Init(GM_ADDR inputGm, GM_ADDR outputGm, const TileTilingData* tilingPtr);
-    template <uint32_t schMode = 0>
     __aicore__ inline void Process();
 
 private:
@@ -54,6 +53,8 @@ private:
     __aicore__ inline void ProcessScalarBuild(int32_t innerDimAligned, int32_t bufElems);
     __aicore__ inline void ProcessScalarBuildFast(int32_t innerDimAligned, int32_t bufElems);
     __aicore__ inline void ProcessBuildOnceAmplify(int32_t innerDimAligned, int32_t bufElems);
+    __aicore__ inline void ProcessDmaTemplateBuild(int32_t innerDimAligned, int32_t bufElems);
+    __aicore__ inline void ProcessRowReadbackAmplify(int32_t innerDimAligned, int32_t bufElems);
     __aicore__ inline int32_t SrcOff(int32_t outerIdx);
     __aicore__ inline void ProcessFlatResident();
     __aicore__ inline void ProcessChunkedFlatResident();
@@ -73,10 +74,11 @@ private:
     int32_t blockDimVal;
     int32_t bufferBytes;
     int32_t tilingRepeatPeriod, tilingRepeatInputPeriod;
+    int32_t tilingPeriodsPerSource;
 };
 
-template <typename T>
-__aicore__ inline void TileOpImpl<T>::Init(GM_ADDR inputGm, GM_ADDR outputGm, const TileTilingData* tilingPtr)
+template <typename T, uint32_t schMode>
+__aicore__ inline void TileOpImpl<T, schMode>::Init(GM_ADDR inputGm, GM_ADDR outputGm, const TileTilingData* tilingPtr)
 {
     numDims = tilingPtr->numDims;
     totalOutputElems = tilingPtr->totalOutputElems;
@@ -87,6 +89,7 @@ __aicore__ inline void TileOpImpl<T>::Init(GM_ADDR inputGm, GM_ADDR outputGm, co
     bufferBytes = tilingPtr->ubSize > 0 ? tilingPtr->ubSize : DEFAULT_BUFFER_BYTES;
     tilingRepeatPeriod = tilingPtr->repeatPeriod;
     tilingRepeatInputPeriod = tilingPtr->repeatInputPeriod;
+    tilingPeriodsPerSource = tilingPtr->periodsPerSource;
     for (int32_t idx = 0; idx < numDims; idx++) {
         inputShape[idx] = tilingPtr->inputShape[idx];
         multiples[idx] = tilingPtr->multiples[idx];
@@ -149,29 +152,44 @@ __aicore__ inline void TileOpImpl<T>::Init(GM_ADDR inputGm, GM_ADDR outputGm, co
     pipe.InitBuffer(outQue, 1, bufferBytes);
 }
 
-template <typename T>
-template <uint32_t schMode>
-__aicore__ inline void TileOpImpl<T>::Process()
+template <typename T, uint32_t schMode>
+__aicore__ inline void TileOpImpl<T, schMode>::Process()
 {
-    if (myStartRow >= myEndRow) { return; }
     int32_t innerDimAligned = ((innerDim + alignElems - 1) / alignElems) * alignElems;
+    int32_t bufElems = bufferBytes / elemBytes;
+
+    if constexpr (schMode == 0) {
+        if (innerDimAligned > bufElems) {
+            ProcessLargeInner(bufElems);
+            return;
+        }
+    }
+
+    if (myStartRow >= myEndRow) { return; }
 
     if constexpr (schMode == 1) {
-        int32_t bufElems = bufferBytes / elemBytes;
         ProcessScalarBuildFast(innerDimAligned, bufElems);
         return;
     }
 
     if constexpr (schMode == 2) {
-        int32_t bufElems = bufferBytes / elemBytes;
         ProcessBuildOnceAmplify(innerDimAligned, bufElems);
+        return;
+    }
+
+    if constexpr (schMode == 3) {
+        ProcessDmaTemplateBuild(innerDimAligned, bufElems);
+        return;
+    }
+
+    if constexpr (schMode == 4) {
+        ProcessRowReadbackAmplify(innerDimAligned, bufElems);
         return;
     }
 
     int32_t outputDimAligned = ((outputInnerDim + alignElems - 1) / alignElems) * alignElems;
     int32_t inputBytes = innerDim * elemBytes;
     int32_t outputBytes = outputInnerDim * elemBytes;
-    int32_t bufElems = bufferBytes / elemBytes;
     bool isInnerAligned = (innerDim == innerDimAligned);
     bool isOutputAligned = (outputInnerDim == outputDimAligned);
 
@@ -207,9 +225,7 @@ __aicore__ inline void TileOpImpl<T>::Process()
         }
     }
 
-    if (innerDimAligned > bufElems) {
-        ProcessLargeInner(bufElems);
-    } else if (splitByMult) {
+    if (splitByMult) {
         ProcessSplitMult(innerDimAligned, bufElems, isInnerAligned, inputBytes);
     } else if (!isInnerAligned && innerMult > 1 && innerDim <= 12 && outputInnerDim <= bufElems) {
         ProcessScalarBuild(innerDimAligned, bufElems);
@@ -224,10 +240,11 @@ __aicore__ inline void TileOpImpl<T>::Process()
     }
 }
 
-template <typename T>
-__aicore__ inline void TileOpImpl<T>::ProcessSplitMult(int32_t innerDimAligned, int32_t bufElems,
+template <typename T, uint32_t schMode>
+__aicore__ inline void TileOpImpl<T, schMode>::ProcessSplitMult(int32_t innerDimAligned, int32_t bufElems,
                                                        bool isInnerAligned, int32_t inputBytes)
 {
+    if constexpr (schMode != 0) { return; } else {
     for (int32_t outer = myStartRow; outer < myEndRow; outer++) {
         int32_t srcOff = SrcOff(outer);
         int32_t dstBase = outer * outputInnerDim;
@@ -305,11 +322,13 @@ __aicore__ inline void TileOpImpl<T>::ProcessSplitMult(int32_t innerDimAligned, 
             outQue.FreeTensor(outData);
         }
     }
+    }
 }
 
-template <typename T>
-__aicore__ inline void TileOpImpl<T>::ProcessDoubling(int32_t innerDimAligned, int32_t bufElems)
+template <typename T, uint32_t schMode>
+__aicore__ inline void TileOpImpl<T, schMode>::ProcessDoubling(int32_t innerDimAligned, int32_t bufElems)
 {
+    if constexpr (schMode != 0) { return; } else {
     for (int32_t outer = myStartRow; outer < myEndRow; outer++) {
         int32_t srcOff = SrcOff(outer);
         int32_t dstBase = outer * outputInnerDim;
@@ -344,12 +363,14 @@ __aicore__ inline void TileOpImpl<T>::ProcessDoubling(int32_t innerDimAligned, i
         WaitMTE3();
         outQue.FreeTensor(outData);
     }
+    }
 }
 
-template <typename T>
-__aicore__ inline void TileOpImpl<T>::ProcessBuild(int32_t maxBatch, int32_t innerDimAligned, int32_t outputDimAligned,
+template <typename T, uint32_t schMode>
+__aicore__ inline void TileOpImpl<T, schMode>::ProcessBuild(int32_t maxBatch, int32_t innerDimAligned, int32_t outputDimAligned,
                                                     bool isOutputAligned, int32_t outputBytes)
 {
+    if constexpr (schMode != 0) { return; } else {
     int32_t outer = myStartRow;
     bool canBatchRead = (innerDim == innerDimAligned) && (myEndRow - myStartRow > 1) &&
                         (SrcOff(myStartRow + 1) - SrcOff(myStartRow) == innerDim);
@@ -395,12 +416,14 @@ __aicore__ inline void TileOpImpl<T>::ProcessBuild(int32_t maxBatch, int32_t inn
         outQue.FreeTensor(outData);
         outer += batchSize;
     }
+    }
 }
 
-template <typename T>
-__aicore__ inline void TileOpImpl<T>::ProcessPerRow(int32_t maxBatch, int32_t innerDimAligned,
+template <typename T, uint32_t schMode>
+__aicore__ inline void TileOpImpl<T, schMode>::ProcessPerRow(int32_t maxBatch, int32_t innerDimAligned,
                                                      bool isInnerAligned, int32_t inputBytes)
 {
+    if constexpr (schMode != 0) { return; } else {
     int32_t repeatPeriod = tilingRepeatPeriod;
     int32_t repeatInputPeriod = tilingRepeatInputPeriod;
     bool hasRepeat = (repeatPeriod > repeatInputPeriod && repeatInputPeriod > 0);
@@ -436,32 +459,78 @@ __aicore__ inline void TileOpImpl<T>::ProcessPerRow(int32_t maxBatch, int32_t in
             int32_t dstGm = outer * outputInnerDim;
             int32_t copyElems = batchSize * outputInnerDim;
             int32_t bufElemsLocal = bufferBytes / elemBytes;
-            LocalTensor<T> cpBuf = inQue.AllocTensor<T>();
-            int32_t copied = 0;
-            while (copied < copyElems) {
-                int32_t chunk = copyElems - copied;
-                if (chunk > bufElemsLocal) { chunk = (bufElemsLocal / alignElems) * alignElems; }
-                int32_t chunkAligned = ((chunk + alignElems - 1) / alignElems) * alignElems;
-                int32_t chunkBytes = chunk * elemBytes;
-                int32_t srcByteAddr = (repeatSrcGm + copied) * elemBytes;
-                if (srcByteAddr % DATA_BLOCK_BYTES == 0) {
-                    DataCopy(cpBuf, gmOut[repeatSrcGm + copied], chunkAligned);
-                } else {
-                    DataCopyExtParams rp{1, static_cast<uint32_t>(chunkBytes), 0, 0, 0};
-                    DataCopyPadExtParams<T> pp{false, 0, 0, 0};
-                    DataCopyPad(cpBuf, gmOut[repeatSrcGm + copied], rp, pp);
-                }
-                event_t rdId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_MTE3));
-                SetFlag<HardEvent::MTE2_MTE3>(rdId);
-                WaitFlag<HardEvent::MTE2_MTE3>(rdId);
-                DataCopyExtParams wpx{1, static_cast<uint32_t>(chunkBytes), 0, 0, 0};
-                DataCopyPad(gmOut[dstGm + copied], cpBuf, wpx);
-                event_t wrId = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
-                SetFlag<HardEvent::MTE3_MTE2>(wrId);
-                WaitFlag<HardEvent::MTE3_MTE2>(wrId);
-                copied += chunk;
+            int32_t bufChunk = (bufElemsLocal / alignElems) * alignElems;
+            LocalTensor<T> relayBuf0 = inQue.AllocTensor<T>();
+            LocalTensor<T> relayBuf1 = outQue.AllocTensor<T>();
+            int32_t readPos = 0, writePos = 0;
+            int32_t curChunk = (copyElems < bufChunk) ? copyElems : bufChunk;
+            int32_t curBytes = curChunk * elemBytes;
+            int32_t curAligned = ((curChunk + alignElems - 1) / alignElems) * alignElems;
+            int32_t srcBA = (repeatSrcGm + readPos) * elemBytes;
+            if (srcBA % DATA_BLOCK_BYTES == 0) {
+                DataCopy(relayBuf0, gmOut[repeatSrcGm + readPos], curAligned);
+            } else {
+                DataCopyExtParams rp0{1, static_cast<uint32_t>(curBytes), 0, 0, 0};
+                DataCopyPadExtParams<T> pp0{false, 0, 0, 0};
+                DataCopyPad(relayBuf0, gmOut[repeatSrcGm + readPos], rp0, pp0);
             }
-            inQue.FreeTensor(cpBuf);
+            event_t rdEv = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_MTE3));
+            SetFlag<HardEvent::MTE2_MTE3>(rdEv);
+            WaitFlag<HardEvent::MTE2_MTE3>(rdEv);
+            readPos += curChunk;
+            bool curIs0 = true;
+            while (readPos < copyElems) {
+                DataCopyExtParams wpx{1, static_cast<uint32_t>(curBytes), 0, 0, 0};
+                if (curIs0) {
+                    DataCopyPad(gmOut[dstGm + writePos], relayBuf0, wpx);
+                } else {
+                    DataCopyPad(gmOut[dstGm + writePos], relayBuf1, wpx);
+                }
+                event_t wrEv = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
+                SetFlag<HardEvent::MTE3_MTE2>(wrEv);
+                writePos += curChunk;
+                int32_t nChunk = copyElems - readPos;
+                if (nChunk > bufChunk) { nChunk = bufChunk; }
+                int32_t nBytes = nChunk * elemBytes;
+                int32_t nAligned = ((nChunk + alignElems - 1) / alignElems) * alignElems;
+                int32_t nSrcBA = (repeatSrcGm + readPos) * elemBytes;
+                if (curIs0) {
+                    if (nSrcBA % DATA_BLOCK_BYTES == 0) {
+                        DataCopy(relayBuf1, gmOut[repeatSrcGm + readPos], nAligned);
+                    } else {
+                        DataCopyExtParams rp1{1, static_cast<uint32_t>(nBytes), 0, 0, 0};
+                        DataCopyPadExtParams<T> pp1{false, 0, 0, 0};
+                        DataCopyPad(relayBuf1, gmOut[repeatSrcGm + readPos], rp1, pp1);
+                    }
+                } else {
+                    if (nSrcBA % DATA_BLOCK_BYTES == 0) {
+                        DataCopy(relayBuf0, gmOut[repeatSrcGm + readPos], nAligned);
+                    } else {
+                        DataCopyExtParams rp1{1, static_cast<uint32_t>(nBytes), 0, 0, 0};
+                        DataCopyPadExtParams<T> pp1{false, 0, 0, 0};
+                        DataCopyPad(relayBuf0, gmOut[repeatSrcGm + readPos], rp1, pp1);
+                    }
+                }
+                rdEv = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_MTE3));
+                SetFlag<HardEvent::MTE2_MTE3>(rdEv);
+                WaitFlag<HardEvent::MTE2_MTE3>(rdEv);
+                WaitFlag<HardEvent::MTE3_MTE2>(wrEv);
+                readPos += nChunk;
+                curChunk = nChunk;
+                curBytes = nBytes;
+                curIs0 = !curIs0;
+            }
+            DataCopyExtParams wpFinal{1, static_cast<uint32_t>(curBytes), 0, 0, 0};
+            if (curIs0) {
+                DataCopyPad(gmOut[dstGm + writePos], relayBuf0, wpFinal);
+            } else {
+                DataCopyPad(gmOut[dstGm + writePos], relayBuf1, wpFinal);
+            }
+            event_t wrFinal = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
+            SetFlag<HardEvent::MTE3_MTE2>(wrFinal);
+            WaitFlag<HardEvent::MTE3_MTE2>(wrFinal);
+            inQue.FreeTensor(relayBuf0);
+            outQue.FreeTensor(relayBuf1);
             outer += batchSize;
             continue;
         }
@@ -531,11 +600,13 @@ __aicore__ inline void TileOpImpl<T>::ProcessPerRow(int32_t maxBatch, int32_t in
         outQue.FreeTensor(outData);
         outer += batchSize;
     }
+    }
 }
 
-template <typename T>
-__aicore__ inline void TileOpImpl<T>::ProcessScalarBuild(int32_t innerDimAligned, int32_t bufElems)
+template <typename T, uint32_t schMode>
+__aicore__ inline void TileOpImpl<T, schMode>::ProcessScalarBuild(int32_t innerDimAligned, int32_t bufElems)
 {
+    if constexpr (schMode != 0) { return; } else {
     int32_t maxBatchIn = bufElems / innerDimAligned;
     int32_t maxBatchOut = bufElems / outputInnerDim;
     int32_t maxBatch = (maxBatchIn < maxBatchOut) ? maxBatchIn : maxBatchOut;
@@ -745,13 +816,15 @@ __aicore__ inline void TileOpImpl<T>::ProcessScalarBuild(int32_t innerDimAligned
         outQue.FreeTensor(outData);
         outer += batchSize;
     }
+    }
 }
 
 
 
-template <typename T>
-__aicore__ inline void TileOpImpl<T>::ProcessBuildOnceAmplify(int32_t innerDimAligned, int32_t bufElems)
+template <typename T, uint32_t schMode>
+__aicore__ inline void TileOpImpl<T, schMode>::ProcessBuildOnceAmplify(int32_t innerDimAligned, int32_t bufElems)
 {
+    if constexpr (schMode != 2) { return; } else {
     int32_t repeatPeriod = tilingRepeatPeriod;
     int32_t repeatInputPeriod = tilingRepeatInputPeriod;
     int32_t numAmplify = repeatPeriod / repeatInputPeriod;
@@ -759,6 +832,55 @@ __aicore__ inline void TileOpImpl<T>::ProcessBuildOnceAmplify(int32_t innerDimAl
     int32_t seedOutBytes = seedOutElems * elemBytes;
     int32_t seedOutAligned = ((seedOutElems + alignElems - 1) / alignElems) * alignElems;
     int32_t seedInElems = (repeatInputPeriod - 1) * innerDim + innerDimAligned;
+
+    int32_t totalPeriods = outerCount / repeatPeriod;
+    int32_t remainderRows = outerCount - totalPeriods * repeatPeriod;
+    int32_t periodsPS = tilingPeriodsPerSource;
+    bool srcGrp = (periodsPS > 0 && totalPeriods >= blockDimVal);
+    int32_t nSrc = srcGrp ? (totalPeriods / periodsPS) : 0;
+    int32_t srcPerCore = 1;
+    if (srcGrp) {
+        int32_t coreId = GetBlockIdx();
+        if (nSrc <= blockDimVal) {
+            if (coreId >= nSrc) {
+                if (remainderRows > 0 && coreId == nSrc) {
+                    myStartRow = totalPeriods * repeatPeriod; myEndRow = outerCount;
+                    ProcessScalarBuildFast(innerDimAligned, bufElems);
+                }
+                return;
+            }
+        } else {
+            srcPerCore = (nSrc + blockDimVal - 1) / blockDimVal;
+            int32_t mySrcStart = coreId * srcPerCore;
+            if (mySrcStart >= nSrc) {
+                if (remainderRows > 0 && coreId == (nSrc + srcPerCore - 1) / srcPerCore) {
+                    myStartRow = totalPeriods * repeatPeriod; myEndRow = outerCount;
+                    ProcessScalarBuildFast(innerDimAligned, bufElems);
+                }
+                return;
+            }
+        }
+        myStartRow = 0; myEndRow = totalPeriods * repeatPeriod;
+    } else if (totalPeriods > 1) {
+        int32_t coreId = GetBlockIdx();
+        int32_t periodsPerCore = (totalPeriods + blockDimVal - 1) / blockDimVal;
+        int32_t myFirstPeriod = coreId * periodsPerCore;
+        int32_t myLastPeriod = myFirstPeriod + periodsPerCore;
+        if (myLastPeriod > totalPeriods) myLastPeriod = totalPeriods;
+        if (myFirstPeriod >= totalPeriods) {
+            if (remainderRows > 0 && coreId == totalPeriods) {
+                myStartRow = totalPeriods * repeatPeriod; myEndRow = outerCount;
+                ProcessScalarBuildFast(innerDimAligned, bufElems);
+            }
+            return;
+        }
+        myStartRow = myFirstPeriod * repeatPeriod;
+        myEndRow = myLastPeriod * repeatPeriod;
+        if (myLastPeriod == totalPeriods && remainderRows > 0) {
+            myEndRow = outerCount;
+        }
+    }
+
     int32_t firstFullPeriod = ((myStartRow + repeatPeriod - 1) / repeatPeriod) * repeatPeriod;
     int32_t lastFullPeriodEnd = (myEndRow / repeatPeriod) * repeatPeriod;
     bool seedBulkOk = (repeatInputPeriod <= 1)
@@ -778,7 +900,18 @@ __aicore__ inline void TileOpImpl<T>::ProcessBuildOnceAmplify(int32_t innerDimAl
         int32_t curTemplateSrc = -1;
         LocalTensor<T> outData;
         bool templateBuilt = false;
-        for (int32_t pb = extStart; pb < extEnd; pb += repeatPeriod) {
+        int32_t loopN = srcGrp ? (periodsPS * srcPerCore) : ((extEnd - extStart) / repeatPeriod);
+        for (int32_t si = 0; si < loopN; si++) {
+            int32_t pb;
+            if (srcGrp) {
+                int32_t localSrc = si / periodsPS;
+                int32_t srcPeriod = si % periodsPS;
+                int32_t globalSrc = GetBlockIdx() * srcPerCore + localSrc;
+                if (globalSrc >= nSrc) break;
+                pb = (srcPeriod * nSrc + globalSrc) * repeatPeriod;
+            } else {
+                pb = extStart + si * repeatPeriod;
+            }
             int32_t periodSrc = SrcOff(pb);
             if (periodSrc != curTemplateSrc) {
                 if (templateBuilt) { WaitMTE3(); outQue.FreeTensor(outData); }
@@ -796,70 +929,161 @@ __aicore__ inline void TileOpImpl<T>::ProcessBuildOnceAmplify(int32_t innerDimAl
                 for (int32_t bIdx = 0; bIdx < repeatInputPeriod; bIdx++) {
                     int32_t srcBase = bIdx * seedSrcStride;
                     int32_t dstBase = bIdx * outputInnerDim;
-                    if (innerDim <= 3) {
-                        T cv0 = inData.GetValue(srcBase);
-                        T cv1 = (innerDim > 1) ? inData.GetValue(srcBase + 1) : cv0;
-                        T cv2 = (innerDim > 2) ? inData.GetValue(srcBase + 2) : cv0;
-                        int32_t dOff = dstBase;
-                        for (int32_t m = 0; m < innerMult; m++) {
-                            outBuf.SetValue(dOff, cv0);
-                            if (innerDim > 1) outBuf.SetValue(dOff + 1, cv1);
-                            if (innerDim > 2) outBuf.SetValue(dOff + 2, cv2);
-                            dOff += innerDim;
-                        }
-                    } else if (elemBytes == 2 && (innerDim % 2) == 0) {
-                        auto inU32 = inData.template ReinterpretCast<uint32_t>();
-                        auto outU32 = outBuf.template ReinterpretCast<uint32_t>();
-                        int32_t hD = innerDim / 2;
-                        uint32_t pk[6];
-                        for (int32_t e = 0; e < hD; e++) pk[e] = inU32.GetValue(srcBase / 2 + e);
-                        int32_t d = dstBase / 2;
-                        for (int32_t m = 0; m < innerMult; m++) {
-                            switch (hD) {
-                            case 1: outU32.SetValue(d,pk[0]); break;
-                            case 2: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]); break;
-                            case 3: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]);outU32.SetValue(d+2,pk[2]); break;
-                            case 4: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]);outU32.SetValue(d+2,pk[2]);outU32.SetValue(d+3,pk[3]); break;
-                            case 5: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]);outU32.SetValue(d+2,pk[2]);outU32.SetValue(d+3,pk[3]);outU32.SetValue(d+4,pk[4]); break;
-                            case 6: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]);outU32.SetValue(d+2,pk[2]);outU32.SetValue(d+3,pk[3]);outU32.SetValue(d+4,pk[4]);outU32.SetValue(d+5,pk[5]); break;
-                            default: for (int32_t e = 0; e < hD; e++) outU32.SetValue(d+e, pk[e]); break;
+                   {
+                        if constexpr (sizeof(T) == 4) {
+                            if ((innerDim % 2) == 0) {
+                                auto outU64 = outBuf.template ReinterpretCast<uint64_t>();
+                                auto inU64 = inData.template ReinterpretCast<uint64_t>();
+                                int32_t hD = innerDim / 2;
+                                for (int32_t e = 0; e < hD; e++) {
+                                    uint64_t val = inU64.GetValue(srcBase / 2 + e);
+                                    int32_t dOff = dstBase / 2 + e;
+                                    for (int32_t m = 0; m < innerMult; m++) {
+                                        outU64.SetValue(dOff, val);
+                                        dOff += hD;
+                                    }
+                                }
+                            } else if (innerDim <= 3) {
+                                T cv0 = inData.GetValue(srcBase);
+                                T cv1 = (innerDim > 1) ? inData.GetValue(srcBase + 1) : cv0;
+                                T cv2 = (innerDim > 2) ? inData.GetValue(srcBase + 2) : cv0;
+                                int32_t dOff = dstBase;
+                                for (int32_t m = 0; m < innerMult; m++) {
+                                    outBuf.SetValue(dOff, cv0);
+                                    if (innerDim > 1) outBuf.SetValue(dOff + 1, cv1);
+                                    if (innerDim > 2) outBuf.SetValue(dOff + 2, cv2);
+                                    dOff += innerDim;
+                                }
+                            } else if (innerDim <= 12) {
+                                T cc[12];
+                                for (int32_t e = 0; e < innerDim; e++) cc[e] = inData.GetValue(srcBase + e);
+                                int32_t d = dstBase;
+                                for (int32_t m = 0; m < innerMult; m++) {
+                                    switch (innerDim) {
+                                    case 5: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]); break;
+                                    case 7: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]); break;
+                                    case 9: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]);outBuf.SetValue(d+8,cc[8]); break;
+                                    case 11: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]);outBuf.SetValue(d+8,cc[8]);outBuf.SetValue(d+9,cc[9]);outBuf.SetValue(d+10,cc[10]); break;
+                                    default: for (int32_t e = 0; e < innerDim; e++) outBuf.SetValue(d+e, cc[e]); break;
+                                    }
+                                    d += innerDim;
+                                }
+                            } else {
+                                for (int32_t e = 0; e < innerDim; e++) {
+                                    T val = inData.GetValue(srcBase + e);
+                                    int32_t dOff = dstBase + e;
+                                    for (int32_t m = 0; m < innerMult; m++) {
+                                        outBuf.SetValue(dOff, val);
+                                        dOff += innerDim;
+                                    }
+                                }
                             }
-                            d += hD;
-                        }
-                    } else if (elemBytes == 1 && (innerDim % 4) == 0 && innerDim >= 4) {
-                        auto inU32 = inData.template ReinterpretCast<uint32_t>();
-                        auto outU32 = outBuf.template ReinterpretCast<uint32_t>();
-                        int32_t qD = innerDim / 4;
-                        uint32_t pk[3];
-                        for (int32_t e = 0; e < qD; e++) pk[e] = inU32.GetValue(srcBase / 4 + e);
-                        int32_t d = dstBase / 4;
-                        for (int32_t m = 0; m < innerMult; m++) {
-                            switch (qD) {
-                            case 1: outU32.SetValue(d,pk[0]); break;
-                            case 2: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]); break;
-                            case 3: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]);outU32.SetValue(d+2,pk[2]); break;
-                            default: for (int32_t e = 0; e < qD; e++) outU32.SetValue(d+e, pk[e]); break;
+                        } else {
+                        bool packed = false;
+                        if constexpr (sizeof(T) == 2) {
+                            if ((innerDim % 2) == 0) {
+                                packed = true;
+                                auto inU32 = inData.template ReinterpretCast<uint32_t>();
+                                auto outU32 = outBuf.template ReinterpretCast<uint32_t>();
+                                int32_t hD = innerDim / 2;
+                                uint32_t pk[6];
+                                for (int32_t e = 0; e < hD; e++) pk[e] = inU32.GetValue(srcBase / 2 + e);
+                                int32_t d = dstBase / 2;
+                                for (int32_t m = 0; m < innerMult; m++) {
+                                    switch (hD) {
+                                    case 1: outU32.SetValue(d,pk[0]); break;
+                                    case 2: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]); break;
+                                    case 3: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]);outU32.SetValue(d+2,pk[2]); break;
+                                    case 4: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]);outU32.SetValue(d+2,pk[2]);outU32.SetValue(d+3,pk[3]); break;
+                                    case 5: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]);outU32.SetValue(d+2,pk[2]);outU32.SetValue(d+3,pk[3]);outU32.SetValue(d+4,pk[4]); break;
+                                    case 6: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]);outU32.SetValue(d+2,pk[2]);outU32.SetValue(d+3,pk[3]);outU32.SetValue(d+4,pk[4]);outU32.SetValue(d+5,pk[5]); break;
+                                    default: for (int32_t e = 0; e < hD; e++) outU32.SetValue(d+e, pk[e]); break;
+                                    }
+                                    d += hD;
+                                }
+                                }
+                        } else if constexpr (sizeof(T) == 1) {
+                            if ((innerDim % 4) == 0 && innerDim >= 4) {
+                                packed = true;
+                                auto inU32 = inData.template ReinterpretCast<uint32_t>();
+                                auto outU32 = outBuf.template ReinterpretCast<uint32_t>();
+                                int32_t qD = innerDim / 4;
+                                uint32_t pk[3];
+                                for (int32_t e = 0; e < qD; e++) pk[e] = inU32.GetValue(srcBase / 4 + e);
+                                int32_t d = dstBase / 4;
+                                for (int32_t m = 0; m < innerMult; m++) {
+                                    switch (qD) {
+                                    case 1: outU32.SetValue(d,pk[0]); break;
+                                    case 2: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]); break;
+                                    case 3: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]);outU32.SetValue(d+2,pk[2]); break;
+                                    default: for (int32_t e = 0; e < qD; e++) outU32.SetValue(d+e, pk[e]); break;
+                                    }
+                                    d += qD;
+                                }
+                            } else if ((innerDim % 2) == 0) {
+                                packed = true;
+                                auto inU16 = inData.template ReinterpretCast<uint16_t>();
+                                auto outU16 = outBuf.template ReinterpretCast<uint16_t>();
+                                int32_t hD = innerDim / 2;
+                                uint16_t pk[6];
+                                for (int32_t e = 0; e < hD; e++) pk[e] = inU16.GetValue(srcBase / 2 + e);
+                                int32_t d = dstBase / 2;
+                                for (int32_t m = 0; m < innerMult; m++) {
+                                    switch (hD) {
+                                    case 1: outU16.SetValue(d,pk[0]); break;
+                                    case 2: outU16.SetValue(d,pk[0]);outU16.SetValue(d+1,pk[1]); break;
+                                    case 3: outU16.SetValue(d,pk[0]);outU16.SetValue(d+1,pk[1]);outU16.SetValue(d+2,pk[2]); break;
+                                    case 4: outU16.SetValue(d,pk[0]);outU16.SetValue(d+1,pk[1]);outU16.SetValue(d+2,pk[2]);outU16.SetValue(d+3,pk[3]); break;
+                                    case 5: outU16.SetValue(d,pk[0]);outU16.SetValue(d+1,pk[1]);outU16.SetValue(d+2,pk[2]);outU16.SetValue(d+3,pk[3]);outU16.SetValue(d+4,pk[4]); break;
+                                    case 6: outU16.SetValue(d,pk[0]);outU16.SetValue(d+1,pk[1]);outU16.SetValue(d+2,pk[2]);outU16.SetValue(d+3,pk[3]);outU16.SetValue(d+4,pk[4]);outU16.SetValue(d+5,pk[5]); break;
+                                    default: for (int32_t e = 0; e < hD; e++) outU16.SetValue(d+e, pk[e]); break;
+                                    }
+                                    d += hD;
+                                }
                             }
-                            d += qD;
                         }
-                    } else {
-                        T cc[12];
-                        for (int32_t e = 0; e < innerDim; e++) cc[e] = inData.GetValue(srcBase + e);
-                        int32_t d = dstBase;
-                        for (int32_t m = 0; m < innerMult; m++) {
-                            switch (innerDim) {
-                            case 4: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]); break;
-                            case 5: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]); break;
-                            case 6: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]); break;
-                            case 7: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]); break;
-                            case 8: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]); break;
-                            case 9: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]);outBuf.SetValue(d+8,cc[8]); break;
-                            case 10: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]);outBuf.SetValue(d+8,cc[8]);outBuf.SetValue(d+9,cc[9]); break;
-                            case 11: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]);outBuf.SetValue(d+8,cc[8]);outBuf.SetValue(d+9,cc[9]);outBuf.SetValue(d+10,cc[10]); break;
-                            case 12: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]);outBuf.SetValue(d+8,cc[8]);outBuf.SetValue(d+9,cc[9]);outBuf.SetValue(d+10,cc[10]);outBuf.SetValue(d+11,cc[11]); break;
-                            default: for (int32_t e = 0; e < innerDim; e++) outBuf.SetValue(d+e, cc[e]); break;
+                        if (!packed) {
+                            if (innerDim <= 3) {
+                                T cv0 = inData.GetValue(srcBase);
+                                T cv1 = (innerDim > 1) ? inData.GetValue(srcBase + 1) : cv0;
+                                T cv2 = (innerDim > 2) ? inData.GetValue(srcBase + 2) : cv0;
+                                int32_t dOff = dstBase;
+                                for (int32_t m = 0; m < innerMult; m++) {
+                                    outBuf.SetValue(dOff, cv0);
+                                    if (innerDim > 1) outBuf.SetValue(dOff + 1, cv1);
+                                    if (innerDim > 2) outBuf.SetValue(dOff + 2, cv2);
+                                    dOff += innerDim;
+                                }
+                            } else if (innerDim <= 12) {
+                                T cc[12];
+                                for (int32_t e = 0; e < innerDim; e++) cc[e] = inData.GetValue(srcBase + e);
+                                int32_t d = dstBase;
+                                for (int32_t m = 0; m < innerMult; m++) {
+                                    switch (innerDim) {
+                                    case 4: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]); break;
+                                    case 5: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]); break;
+                                    case 6: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]); break;
+                                    case 7: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]); break;
+                                    case 8: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]); break;
+                                    case 9: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]);outBuf.SetValue(d+8,cc[8]); break;
+                                    case 10: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]);outBuf.SetValue(d+8,cc[8]);outBuf.SetValue(d+9,cc[9]); break;
+                                    case 11: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]);outBuf.SetValue(d+8,cc[8]);outBuf.SetValue(d+9,cc[9]);outBuf.SetValue(d+10,cc[10]); break;
+                                    case 12: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]);outBuf.SetValue(d+8,cc[8]);outBuf.SetValue(d+9,cc[9]);outBuf.SetValue(d+10,cc[10]);outBuf.SetValue(d+11,cc[11]); break;
+                                    default: for (int32_t e = 0; e < innerDim; e++) outBuf.SetValue(d+e, cc[e]); break;
+                                    }
+                                    d += innerDim;
+                                }
+                            } else {
+                                for (int32_t e = 0; e < innerDim; e++) {
+                                    T val = inData.GetValue(srcBase + e);
+                                    int32_t dOff = dstBase + e;
+                                    for (int32_t m = 0; m < innerMult; m++) {
+                                        outBuf.SetValue(dOff, val);
+                                        dOff += innerDim;
+                                    }
+                                }
                             }
-                            d += innerDim;
+                        }
                         }
                     }
                 }
@@ -868,15 +1092,29 @@ __aicore__ inline void TileOpImpl<T>::ProcessBuildOnceAmplify(int32_t innerDimAl
                 outData = outQue.DeQue<T>();
                 curTemplateSrc = periodSrc;
                 templateBuilt = true;
-            }
+                }
             for (int32_t p = 0; p < numAmplify; p++) {
                 int32_t destRow = pb + p * repeatInputPeriod;
                 int32_t destEnd = destRow + repeatInputPeriod;
                 if (destRow >= myEndRow) break;
                 if (destEnd <= myStartRow) continue;
                 if (destRow < myStartRow) {
+                    int32_t overlapStart = myStartRow;
                     int32_t overlapEnd = (destEnd <= myEndRow) ? destEnd : myEndRow;
-                    if (overlapEnd > scalarFallbackEnd) { scalarFallbackEnd = overlapEnd; }
+                    if (overlapStart < overlapEnd) {
+                        int32_t tplOff = overlapStart - destRow;
+                        int32_t srcElOff = tplOff * outputInnerDim;
+                        int32_t srcByteOff = srcElOff * elemBytes;
+                        int32_t dstByteOff = overlapStart * outputInnerDim * elemBytes;
+                        if (srcByteOff % DATA_BLOCK_BYTES == 0 && dstByteOff % DATA_BLOCK_BYTES == 0) {
+                            int32_t writeRows = overlapEnd - overlapStart;
+                            int32_t writeBytes = writeRows * outputInnerDim * elemBytes;
+                            DataCopyExtParams owp{1, static_cast<uint32_t>(writeBytes), 0, 0, 0};
+                            DataCopyPad(gmOut[overlapStart * outputInnerDim], outData[srcElOff], owp);
+                        } else {
+                            if (overlapEnd > scalarFallbackEnd) { scalarFallbackEnd = overlapEnd; }
+                        }
+                    }
                     continue;
                 }
                 int32_t wr = (destEnd > myEndRow) ? (myEndRow - destRow) : repeatInputPeriod;
@@ -888,19 +1126,228 @@ __aicore__ inline void TileOpImpl<T>::ProcessBuildOnceAmplify(int32_t innerDimAl
                     DataCopyPad(gmOut[destRow * outputInnerDim], outData, wp);
                 }
             }
-            WaitMTE3();
         }
-        if (templateBuilt) outQue.FreeTensor(outData);
+        if (templateBuilt) { WaitMTE3(); outQue.FreeTensor(outData); }
+        if (scalarFallbackStart >= scalarFallbackEnd) {
+            if (srcGrp && remainderRows > 0) {
+                int32_t lastActiveSrc = nSrc - 1;
+                int32_t lastActiveCoreForSrc = lastActiveSrc / srcPerCore;
+                if (GetBlockIdx() == lastActiveCoreForSrc) {
+                    myStartRow = totalPeriods * repeatPeriod; myEndRow = outerCount;
+                    ProcessScalarBuildFast(innerDimAligned, bufElems);
+                }
+            }
+            return;
+        }
+        myStartRow = scalarFallbackStart;
+        myEndRow = scalarFallbackEnd;
+    }
+    ProcessScalarBuildFast(innerDimAligned, bufElems);
+    }
+}
+
+template <typename T, uint32_t schMode>
+__aicore__ inline void TileOpImpl<T, schMode>::ProcessDmaTemplateBuild(int32_t innerDimAligned, int32_t bufElems)
+{
+    if constexpr (schMode != 3) { return; } else {
+    int32_t repeatPeriod = tilingRepeatPeriod;
+    int32_t repeatInputPeriod = tilingRepeatInputPeriod;
+    int32_t numAmplify = repeatPeriod / repeatInputPeriod;
+    int32_t seedOutElems = repeatInputPeriod * outputInnerDim;
+    int32_t seedOutBytes = seedOutElems * elemBytes;
+    int32_t seedOutAligned = ((seedOutElems + alignElems - 1) / alignElems) * alignElems;
+    int32_t inputBytes = innerDim * elemBytes;
+    DataCopyExtParams writeParams{1, static_cast<uint32_t>(inputBytes), 0, 0, 0};
+    int32_t seedInElems = (repeatInputPeriod - 1) * innerDim + innerDimAligned;
+    bool seedBulkOk = (repeatInputPeriod <= 1)
+        || (SrcOff(1) - SrcOff(0) == innerDim
+            && SrcOff(repeatInputPeriod - 1) == SrcOff(0) + (repeatInputPeriod - 1) * innerDim);
+
+    int32_t firstFullPeriod = ((myStartRow + repeatPeriod - 1) / repeatPeriod) * repeatPeriod;
+    int32_t lastFullPeriodEnd = (myEndRow / repeatPeriod) * repeatPeriod;
+    int32_t extStart = (myStartRow / repeatPeriod) * repeatPeriod;
+    int32_t extEnd = lastFullPeriodEnd;
+    if (lastFullPeriodEnd < myEndRow) { extEnd = lastFullPeriodEnd + repeatPeriod; }
+    int32_t scalarFallbackStart = myStartRow;
+    int32_t scalarFallbackEnd = myStartRow;
+
+    if (extStart < extEnd) {
+        int32_t curTemplateSrc = -1;
+        for (int32_t pb = extStart; pb < extEnd; pb += repeatPeriod) {
+            int32_t periodSrc = SrcOff(pb);
+            if (periodSrc != curTemplateSrc) {
+                LocalTensor<T> inBuf = inQue.AllocTensor<T>();
+                if (seedBulkOk) {
+                    for (int32_t s = 0; s < repeatInputPeriod; s++)
+                        DataCopy(inBuf[s * innerDimAligned], gmIn[periodSrc + s * innerDim], innerDimAligned);
+                } else {
+                    for (int32_t s = 0; s < repeatInputPeriod; s++)
+                        DataCopy(inBuf[s * innerDimAligned], gmIn[periodSrc + SrcOff(s)], innerDimAligned);
+                }
+                inQue.EnQue(inBuf);
+                LocalTensor<T> inData = inQue.DeQue<T>();
+                int32_t destBase = pb * outputInnerDim;
+                for (int32_t row = 0; row < repeatInputPeriod; row++) {
+                    int32_t srcUb = row * innerDimAligned;
+                    int32_t gmRowBase = destBase + row * outputInnerDim;
+                    for (int32_t m = 0; m < innerMult; m++) {
+                        DataCopyPad(gmOut[gmRowBase + m * innerDim], inData[srcUb], writeParams);
+                    }
+                }
+                WaitMTE3();
+                inQue.FreeTensor(inData);
+                curTemplateSrc = periodSrc;
+            }
+            LocalTensor<T> tplBuf = outQue.AllocTensor<T>();
+            int32_t gmTplBase = pb * outputInnerDim;
+            int32_t tplByteAddr = gmTplBase * elemBytes;
+            if (tplByteAddr % DATA_BLOCK_BYTES == 0 && seedOutElems == seedOutAligned) {
+                DataCopy(tplBuf, gmOut[gmTplBase], seedOutAligned);
+            } else {
+                DataCopyExtParams rp{1, static_cast<uint32_t>(seedOutBytes), 0, 0, 0};
+                DataCopyPadExtParams<T> pp{false, 0, 0, 0};
+                DataCopyPad(tplBuf, gmOut[gmTplBase], rp, pp);
+            }
+            event_t rdEv = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_MTE3));
+            SetFlag<HardEvent::MTE2_MTE3>(rdEv);
+            WaitFlag<HardEvent::MTE2_MTE3>(rdEv);
+            outQue.EnQue(tplBuf);
+            LocalTensor<T> outData = outQue.DeQue<T>();
+            for (int32_t p = 1; p < numAmplify; p++) {
+                int32_t destRow = pb + p * repeatInputPeriod;
+                if (destRow >= myEndRow) break;
+                if (destRow + repeatInputPeriod <= myStartRow) {
+                    if (destRow + repeatInputPeriod > scalarFallbackEnd)
+                        scalarFallbackEnd = destRow + repeatInputPeriod;
+                    continue;
+                }
+                if (destRow < myStartRow) {
+                    int32_t overlapEnd = destRow + repeatInputPeriod;
+                    if (overlapEnd > myEndRow) overlapEnd = myEndRow;
+                    if (overlapEnd > scalarFallbackEnd) scalarFallbackEnd = overlapEnd;
+                    continue;
+                }
+                int32_t wr = repeatInputPeriod;
+                if (destRow + wr > myEndRow) wr = myEndRow - destRow;
+                if (wr <= 0) continue;
+                if (wr == repeatInputPeriod && seedOutElems == seedOutAligned) {
+                    DataCopy(gmOut[destRow * outputInnerDim], outData, seedOutElems);
+                } else {
+                    DataCopyExtParams wp{1, static_cast<uint32_t>(wr * outputInnerDim * elemBytes), 0, 0, 0};
+                    DataCopyPad(gmOut[destRow * outputInnerDim], outData, wp);
+                }
+            }
+            WaitMTE3();
+            outQue.FreeTensor(outData);
+        }
         if (scalarFallbackStart >= scalarFallbackEnd) return;
         myStartRow = scalarFallbackStart;
         myEndRow = scalarFallbackEnd;
     }
     ProcessScalarBuildFast(innerDimAligned, bufElems);
+    }
 }
 
-template <typename T>
-__aicore__ inline void TileOpImpl<T>::ProcessScalarBuildFast(int32_t innerDimAligned, int32_t bufElems)
+template <typename T, uint32_t schMode>
+__aicore__ inline void TileOpImpl<T, schMode>::ProcessRowReadbackAmplify(int32_t innerDimAligned, int32_t bufElems)
 {
+    if constexpr (schMode != 4) { return; } else {
+    int32_t repeatPeriod = tilingRepeatPeriod;
+    int32_t repeatInputPeriod = tilingRepeatInputPeriod;
+    if (repeatPeriod <= repeatInputPeriod || repeatInputPeriod <= 0) {
+        ProcessScalarBuildFast(innerDimAligned, bufElems);
+        return;
+    }
+    int32_t numAmplify = repeatPeriod / repeatInputPeriod;
+    int32_t inputBytes = innerDim * elemBytes;
+    int32_t rowOutBytes = outputInnerDim * elemBytes;
+    DataCopyExtParams writeMultParams{1, static_cast<uint32_t>(inputBytes), 0, 0, 0};
+
+    int32_t numPeriods = outerCount / repeatPeriod;
+    int32_t totalSeeds = numPeriods * repeatInputPeriod;
+    int32_t remainder = outerCount - numPeriods * repeatPeriod;
+    if (remainder > 0) {
+        int32_t extraSeeds = (remainder < repeatInputPeriod) ? remainder : repeatInputPeriod;
+        totalSeeds += extraSeeds;
+    }
+
+    int32_t seedsPerCore = (totalSeeds + blockDimVal - 1) / blockDimVal;
+    int32_t coreId = GetBlockIdx();
+    int32_t mySeedStart = coreId * seedsPerCore;
+    int32_t mySeedEnd = mySeedStart + seedsPerCore;
+    if (mySeedEnd > totalSeeds) mySeedEnd = totalSeeds;
+    if (mySeedStart >= totalSeeds) return;
+
+    int32_t maxBatchByIn = bufElems / innerDimAligned;
+    int32_t maxBatchByOut = bufElems / outputInnerDim;
+    int32_t maxBatch = (maxBatchByIn < maxBatchByOut) ? maxBatchByIn : maxBatchByOut;
+    if (maxBatch > repeatInputPeriod) maxBatch = repeatInputPeriod;
+    if (maxBatch < 1) maxBatch = 1;
+
+    int32_t si = mySeedStart;
+    while (si < mySeedEnd) {
+        int32_t periodIdx = si / repeatInputPeriod;
+        int32_t posStart = si % repeatInputPeriod;
+        int32_t periodBase = periodIdx * repeatPeriod;
+        int32_t seedBase = periodBase + posStart;
+
+        int32_t remainInPeriod = repeatInputPeriod - posStart;
+        int32_t remainTotal = mySeedEnd - si;
+        int32_t bc = maxBatch;
+        if (bc > remainInPeriod) bc = remainInPeriod;
+        if (bc > remainTotal) bc = remainTotal;
+
+        LocalTensor<T> inBuf = inQue.AllocTensor<T>();
+        for (int32_t s = 0; s < bc; s++)
+            DataCopy(inBuf[s * innerDimAligned], gmIn[SrcOff(seedBase + s)], innerDimAligned);
+        inQue.EnQue(inBuf);
+        LocalTensor<T> inData = inQue.DeQue<T>();
+
+        for (int32_t r = 0; r < bc; r++) {
+            int32_t gmRow = (seedBase + r) * outputInnerDim;
+            for (int32_t m = 0; m < innerMult; m++)
+                DataCopyPad(gmOut[gmRow + m * innerDim], inData[r * innerDimAligned], writeMultParams);
+        }
+
+        WaitMTE3();
+        inQue.FreeTensor(inData);
+
+        LocalTensor<T> outBuf = outQue.AllocTensor<T>();
+        int32_t readbackBytes = bc * rowOutBytes;
+        int32_t gmReadBase = seedBase * outputInnerDim;
+        DataCopyExtParams rp{1, static_cast<uint32_t>(readbackBytes), 0, 0, 0};
+        DataCopyPadExtParams<T> pp{false, 0, 0, 0};
+        DataCopyPad(outBuf, gmOut[gmReadBase], rp, pp);
+        event_t rdEv = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_MTE3));
+        SetFlag<HardEvent::MTE2_MTE3>(rdEv);
+        WaitFlag<HardEvent::MTE2_MTE3>(rdEv);
+        outQue.EnQue(outBuf);
+        LocalTensor<T> outData = outQue.DeQue<T>();
+
+        DataCopyExtParams ampWp{1, static_cast<uint32_t>(readbackBytes), 0, 0, 0};
+        for (int32_t p = 1; p < numAmplify; p++) {
+            int32_t ampRow = periodBase + p * repeatInputPeriod + posStart;
+            if (ampRow >= outerCount) break;
+            int32_t ampEnd = ampRow + bc;
+            if (ampEnd > outerCount) {
+                int32_t partRows = outerCount - ampRow;
+                DataCopyExtParams partWp{1, static_cast<uint32_t>(partRows * rowOutBytes), 0, 0, 0};
+                DataCopyPad(gmOut[ampRow * outputInnerDim], outData, partWp);
+            } else {
+                DataCopyPad(gmOut[ampRow * outputInnerDim], outData, ampWp);
+            }
+        }
+        WaitMTE3();
+        outQue.FreeTensor(outData);
+        si += bc;
+    }
+    }
+}
+
+template <typename T, uint32_t schMode>
+__aicore__ inline void TileOpImpl<T, schMode>::ProcessScalarBuildFast(int32_t innerDimAligned, int32_t bufElems)
+{
+    if constexpr (schMode == 0) { return; } else {
     int32_t repeatPeriod = tilingRepeatPeriod;
     int32_t repeatInputPeriod = tilingRepeatInputPeriod;
     bool hasRepeat = (repeatPeriod > repeatInputPeriod && repeatInputPeriod > 0);
@@ -922,6 +1369,18 @@ __aicore__ inline void TileOpImpl<T>::ProcessScalarBuildFast(int32_t innerDimAli
             }
         }
     }
+    int32_t coordSrcOff = 0;
+    int32_t coordOut[MAX_DIM];
+    int32_t coordIn[MAX_DIM];
+    {
+        int32_t temp = myStartRow;
+        for (int32_t d = numDims - 2; d >= 0; d--) {
+            coordOut[d] = temp % outputShape[d];
+            temp /= outputShape[d];
+            coordIn[d] = coordOut[d] % inputShape[d];
+            coordSrcOff += coordIn[d] * inputStrides[d];
+        }
+    }
     int32_t outer = myStartRow;
     while (outer < myEndRow) {
         int32_t posInBlock = hasRepeat ? (outer % repeatPeriod) : 0;
@@ -931,12 +1390,32 @@ __aicore__ inline void TileOpImpl<T>::ProcessScalarBuildFast(int32_t innerDimAli
         if (isAmplified) {
             int32_t blockEnd = blockBase + repeatPeriod;
             if (blockEnd > myEndRow) { blockEnd = myEndRow; }
+            int32_t skip = blockEnd - outer;
+            for (int32_t sk = 0; sk < skip; sk++) {
+                for (int32_t d = numDims - 2; d >= 0; d--) {
+                    coordOut[d]++;
+                    if (coordOut[d] < outputShape[d]) {
+                        coordIn[d]++;
+                        if (coordIn[d] >= inputShape[d]) {
+                            coordSrcOff -= (inputShape[d] - 1) * inputStrides[d];
+                            coordIn[d] = 0;
+                        } else {
+                            coordSrcOff += inputStrides[d];
+                        }
+                        break;
+                    }
+                    coordSrcOff -= coordIn[d] * inputStrides[d];
+                    coordOut[d] = 0;
+                    coordIn[d] = 0;
+                }
+            }
             outer = blockEnd;
             continue;
         }
         bool isFallbackRepeat = hasRepeat && (posInBlock >= repeatInputPeriod)
             && outer >= myStartRow + repeatInputPeriod;
         int32_t batchSize = myEndRow - outer;
+        if (batchSize > maxBatch) { batchSize = maxBatch; }
         if (isFallbackRepeat) {
             int32_t srcRow = outer - repeatInputPeriod;
             int32_t repeatSrcGm = srcRow * outputInnerDim;
@@ -972,10 +1451,27 @@ __aicore__ inline void TileOpImpl<T>::ProcessScalarBuildFast(int32_t innerDimAli
                 copied += chunk;
             }
             inQue.FreeTensor(cpBuf);
+            for (int32_t sk = 0; sk < batchSize; sk++) {
+                for (int32_t d = numDims - 2; d >= 0; d--) {
+                    coordOut[d]++;
+                    if (coordOut[d] < outputShape[d]) {
+                        coordIn[d]++;
+                        if (coordIn[d] >= inputShape[d]) {
+                            coordSrcOff -= (inputShape[d] - 1) * inputStrides[d];
+                            coordIn[d] = 0;
+                        } else {
+                            coordSrcOff += inputStrides[d];
+                        }
+                        break;
+                    }
+                    coordSrcOff -= coordIn[d] * inputStrides[d];
+                    coordOut[d] = 0;
+                    coordIn[d] = 0;
+                }
+            }
             outer += batchSize;
             continue;
         }
-        if (batchSize > maxBatch) { batchSize = maxBatch; }
         if (hasRepeat) {
             int32_t seedEnd = blockBase + repeatInputPeriod;
             if (seedEnd > outer && outer + batchSize > seedEnd) { batchSize = seedEnd - outer; }
@@ -986,17 +1482,67 @@ __aicore__ inline void TileOpImpl<T>::ProcessScalarBuildFast(int32_t innerDimAli
         }
         if (batchSize < 1) { batchSize = 1; }
         LocalTensor<T> inBuf = inQue.AllocTensor<T>();
-        bool canBulkRead = (batchSize <= 1)
-            || (SrcOff(outer + 1) - SrcOff(outer) == innerDim
-                && SrcOff(outer + batchSize - 1) == SrcOff(outer) + (batchSize - 1) * innerDim);
+        bool canBulkRead = true;
+        if (batchSize > 1) {
+            int32_t prevOff = coordSrcOff;
+            int32_t tmpCoordOut[MAX_DIM];
+            int32_t tmpCoordIn[MAX_DIM];
+            int32_t tmpSrcOff = coordSrcOff;
+            for (int32_t d = numDims - 2; d >= 0; d--) {
+                tmpCoordOut[d] = coordOut[d];
+                tmpCoordIn[d] = coordIn[d];
+            }
+            for (int32_t d = numDims - 2; d >= 0; d--) {
+                tmpCoordOut[d]++;
+                if (tmpCoordOut[d] < outputShape[d]) {
+                    tmpCoordIn[d]++;
+                    if (tmpCoordIn[d] >= inputShape[d]) {
+                        tmpSrcOff -= (inputShape[d] - 1) * inputStrides[d];
+                        tmpCoordIn[d] = 0;
+                    } else {
+                        tmpSrcOff += inputStrides[d];
+                    }
+                    break;
+                }
+                tmpSrcOff -= tmpCoordIn[d] * inputStrides[d];
+                tmpCoordOut[d] = 0;
+                tmpCoordIn[d] = 0;
+            }
+            canBulkRead = (tmpSrcOff - prevOff == innerDim);
+        }
         if (canBulkRead && batchSize > 1) {
-            int32_t bulkSrc = SrcOff(outer);
             int32_t bulkLen = (batchSize - 1) * innerDim + innerDimAligned;
             int32_t bulkAligned = ((bulkLen + alignElems - 1) / alignElems) * alignElems;
-            DataCopy(inBuf, gmIn[bulkSrc], bulkAligned);
+            DataCopy(inBuf, gmIn[coordSrcOff], bulkAligned);
+        } else if (batchSize == 1) {
+            DataCopy(inBuf, gmIn[coordSrcOff], innerDimAligned);
         } else {
-            for (int32_t bIdx = 0; bIdx < batchSize; bIdx++) {
-                DataCopy(inBuf[bIdx * innerDimAligned], gmIn[SrcOff(outer + bIdx)], innerDimAligned);
+            int32_t tmpCoordOut2[MAX_DIM];
+            int32_t tmpCoordIn2[MAX_DIM];
+            int32_t tmpSrcOff2 = coordSrcOff;
+            for (int32_t d = numDims - 2; d >= 0; d--) {
+                tmpCoordOut2[d] = coordOut[d];
+                tmpCoordIn2[d] = coordIn[d];
+            }
+            DataCopy(inBuf, gmIn[tmpSrcOff2], innerDimAligned);
+            for (int32_t bIdx = 1; bIdx < batchSize; bIdx++) {
+                for (int32_t d = numDims - 2; d >= 0; d--) {
+                    tmpCoordOut2[d]++;
+                    if (tmpCoordOut2[d] < outputShape[d]) {
+                        tmpCoordIn2[d]++;
+                        if (tmpCoordIn2[d] >= inputShape[d]) {
+                            tmpSrcOff2 -= (inputShape[d] - 1) * inputStrides[d];
+                            tmpCoordIn2[d] = 0;
+                        } else {
+                            tmpSrcOff2 += inputStrides[d];
+                        }
+                        break;
+                    }
+                    tmpSrcOff2 -= tmpCoordIn2[d] * inputStrides[d];
+                    tmpCoordOut2[d] = 0;
+                    tmpCoordIn2[d] = 0;
+                }
+                DataCopy(inBuf[bIdx * innerDimAligned], gmIn[tmpSrcOff2], innerDimAligned);
             }
         }
         inQue.EnQue(inBuf);
@@ -1006,72 +1552,161 @@ __aicore__ inline void TileOpImpl<T>::ProcessScalarBuildFast(int32_t innerDimAli
         for (int32_t bIdx = 0; bIdx < batchSize; bIdx++) {
             int32_t srcBase = bIdx * srcStride;
             int32_t dstBase = bIdx * outputInnerDim;
-            if (innerDim <= 3) {
-                T cv0 = inData.GetValue(srcBase);
-                T cv1 = (innerDim > 1) ? inData.GetValue(srcBase + 1) : cv0;
-                T cv2 = (innerDim > 2) ? inData.GetValue(srcBase + 2) : cv0;
-                for (int32_t mIdx = 0; mIdx < innerMult; mIdx++) {
-                    int32_t dstOff = dstBase + mIdx * innerDim;
-                    outBuf.SetValue(dstOff, cv0);
-                    if (innerDim > 1) { outBuf.SetValue(dstOff + 1, cv1); }
-                    if (innerDim > 2) { outBuf.SetValue(dstOff + 2, cv2); }
-                }
-            } else if (elemBytes == 2 && (innerDim % 2) == 0) {
-                auto inU32 = inData.template ReinterpretCast<uint32_t>();
-                auto outU32 = outBuf.template ReinterpretCast<uint32_t>();
-                int32_t hD = innerDim / 2;
-                uint32_t pk[6];
-                for (int32_t e = 0; e < hD; e++) { pk[e] = inU32.GetValue(srcBase / 2 + e); }
-                int32_t d = dstBase / 2;
-                for (int32_t mIdx = 0; mIdx < innerMult; mIdx++) {
-                    switch (hD) {
-                    case 1: outU32.SetValue(d,pk[0]); break;
-                    case 2: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]); break;
-                    case 3: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]);outU32.SetValue(d+2,pk[2]); break;
-                    case 4: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]);outU32.SetValue(d+2,pk[2]);outU32.SetValue(d+3,pk[3]); break;
-                    case 5: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]);outU32.SetValue(d+2,pk[2]);outU32.SetValue(d+3,pk[3]);outU32.SetValue(d+4,pk[4]); break;
-                    case 6: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]);outU32.SetValue(d+2,pk[2]);outU32.SetValue(d+3,pk[3]);outU32.SetValue(d+4,pk[4]);outU32.SetValue(d+5,pk[5]); break;
-                    default: for (int32_t e = 0; e < hD; e++) { outU32.SetValue(d+e, pk[e]); } break;
+            {
+                if constexpr (sizeof(T) == 4) {
+                    if ((innerDim % 2) == 0) {
+                        auto outU64 = outBuf.template ReinterpretCast<uint64_t>();
+                        auto inU64 = inData.template ReinterpretCast<uint64_t>();
+                        int32_t hD = innerDim / 2;
+                        for (int32_t e = 0; e < hD; e++) {
+                            uint64_t val = inU64.GetValue(srcBase / 2 + e);
+                            int32_t dOff = dstBase / 2 + e;
+                            for (int32_t m = 0; m < innerMult; m++) {
+                                outU64.SetValue(dOff, val);
+                                dOff += hD;
+                            }
+                        }
+                    } else if (innerDim <= 3) {
+                        T cv0 = inData.GetValue(srcBase);
+                        T cv1 = (innerDim > 1) ? inData.GetValue(srcBase + 1) : cv0;
+                        T cv2 = (innerDim > 2) ? inData.GetValue(srcBase + 2) : cv0;
+                        int32_t dOff = dstBase;
+                        for (int32_t m = 0; m < innerMult; m++) {
+                            outBuf.SetValue(dOff, cv0);
+                            if (innerDim > 1) outBuf.SetValue(dOff + 1, cv1);
+                            if (innerDim > 2) outBuf.SetValue(dOff + 2, cv2);
+                            dOff += innerDim;
+                        }
+                    } else if (innerDim <= 12) {
+                        T cc[12];
+                        for (int32_t e = 0; e < innerDim; e++) cc[e] = inData.GetValue(srcBase + e);
+                        int32_t d = dstBase;
+                        for (int32_t m = 0; m < innerMult; m++) {
+                            switch (innerDim) {
+                            case 5: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]); break;
+                            case 7: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]); break;
+                            case 9: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]);outBuf.SetValue(d+8,cc[8]); break;
+                            case 11: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]);outBuf.SetValue(d+8,cc[8]);outBuf.SetValue(d+9,cc[9]);outBuf.SetValue(d+10,cc[10]); break;
+                            default: for (int32_t e = 0; e < innerDim; e++) outBuf.SetValue(d+e, cc[e]); break;
+                            }
+                            d += innerDim;
+                        }
+                    } else {
+                        for (int32_t e = 0; e < innerDim; e++) {
+                            T val = inData.GetValue(srcBase + e);
+                            int32_t dOff = dstBase + e;
+                            for (int32_t m = 0; m < innerMult; m++) {
+                                outBuf.SetValue(dOff, val);
+                                dOff += innerDim;
+                            }
+                        }
                     }
-                    d += hD;
-                }
-            } else if (elemBytes == 1 && (innerDim % 4) == 0 && innerDim >= 4) {
-                auto inU32 = inData.template ReinterpretCast<uint32_t>();
-                auto outU32 = outBuf.template ReinterpretCast<uint32_t>();
-                int32_t qD = innerDim / 4;
-                uint32_t pk[3];
-                for (int32_t e = 0; e < qD; e++) { pk[e] = inU32.GetValue(srcBase / 4 + e); }
-                int32_t d = dstBase / 4;
-                for (int32_t mIdx = 0; mIdx < innerMult; mIdx++) {
-                    switch (qD) {
-                    case 1: outU32.SetValue(d,pk[0]); break;
-                    case 2: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]); break;
-                    case 3: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]);outU32.SetValue(d+2,pk[2]); break;
-                    default: for (int32_t e = 0; e < qD; e++) { outU32.SetValue(d+e, pk[e]); } break;
+                } else {
+                bool packed = false;
+                if constexpr (sizeof(T) == 2) {
+                    if ((innerDim % 2) == 0) {
+                        packed = true;
+                        auto inU32 = inData.template ReinterpretCast<uint32_t>();
+                        auto outU32 = outBuf.template ReinterpretCast<uint32_t>();
+                        int32_t hD = innerDim / 2;
+                        uint32_t pk[6];
+                        for (int32_t e = 0; e < hD; e++) pk[e] = inU32.GetValue(srcBase / 2 + e);
+                        int32_t d = dstBase / 2;
+                        for (int32_t m = 0; m < innerMult; m++) {
+                            switch (hD) {
+                            case 1: outU32.SetValue(d,pk[0]); break;
+                            case 2: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]); break;
+                            case 3: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]);outU32.SetValue(d+2,pk[2]); break;
+                            case 4: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]);outU32.SetValue(d+2,pk[2]);outU32.SetValue(d+3,pk[3]); break;
+                            case 5: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]);outU32.SetValue(d+2,pk[2]);outU32.SetValue(d+3,pk[3]);outU32.SetValue(d+4,pk[4]); break;
+                            case 6: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]);outU32.SetValue(d+2,pk[2]);outU32.SetValue(d+3,pk[3]);outU32.SetValue(d+4,pk[4]);outU32.SetValue(d+5,pk[5]); break;
+                            default: for (int32_t e = 0; e < hD; e++) outU32.SetValue(d+e, pk[e]); break;
+                            }
+                            d += hD;
+                        }
                     }
-                    d += qD;
-                }
-            } else {
-                T cc[12];
-                for (int32_t e = 0; e < innerDim; e++) { cc[e] = inData.GetValue(srcBase + e); }
-                int32_t d = dstBase;
-                for (int32_t mIdx = 0; mIdx < innerMult; mIdx++) {
-                    switch (innerDim) {
-                    case 1: outBuf.SetValue(d,cc[0]); break;
-                    case 2: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]); break;
-                    case 3: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]); break;
-                    case 4: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]); break;
-                    case 5: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]); break;
-                    case 6: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]); break;
-                    case 7: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]); break;
-                    case 8: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]); break;
-                    case 9: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]);outBuf.SetValue(d+8,cc[8]); break;
-                    case 10: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]);outBuf.SetValue(d+8,cc[8]);outBuf.SetValue(d+9,cc[9]); break;
-                    case 11: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]);outBuf.SetValue(d+8,cc[8]);outBuf.SetValue(d+9,cc[9]);outBuf.SetValue(d+10,cc[10]); break;
-                    case 12: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]);outBuf.SetValue(d+8,cc[8]);outBuf.SetValue(d+9,cc[9]);outBuf.SetValue(d+10,cc[10]);outBuf.SetValue(d+11,cc[11]); break;
-                    default: for (int32_t e = 0; e < innerDim; e++) { outBuf.SetValue(d+e,cc[e]); } break;
+                } else if constexpr (sizeof(T) == 1) {
+                    if ((innerDim % 4) == 0 && innerDim >= 4) {
+                        packed = true;
+                        auto inU32 = inData.template ReinterpretCast<uint32_t>();
+                        auto outU32 = outBuf.template ReinterpretCast<uint32_t>();
+                        int32_t qD = innerDim / 4;
+                        uint32_t pk[3];
+                        for (int32_t e = 0; e < qD; e++) pk[e] = inU32.GetValue(srcBase / 4 + e);
+                        int32_t d = dstBase / 4;
+                        for (int32_t m = 0; m < innerMult; m++) {
+                            switch (qD) {
+                            case 1: outU32.SetValue(d,pk[0]); break;
+                            case 2: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]); break;
+                            case 3: outU32.SetValue(d,pk[0]);outU32.SetValue(d+1,pk[1]);outU32.SetValue(d+2,pk[2]); break;
+                            default: for (int32_t e = 0; e < qD; e++) outU32.SetValue(d+e, pk[e]); break;
+                            }
+                            d += qD;
+                        }
+                    } else if ((innerDim % 2) == 0) {
+                        packed = true;
+                        auto inU16 = inData.template ReinterpretCast<uint16_t>();
+                        auto outU16 = outBuf.template ReinterpretCast<uint16_t>();
+                        int32_t hD = innerDim / 2;
+                        uint16_t pk[6];
+                        for (int32_t e = 0; e < hD; e++) pk[e] = inU16.GetValue(srcBase / 2 + e);
+                        int32_t d = dstBase / 2;
+                        for (int32_t m = 0; m < innerMult; m++) {
+                            switch (hD) {
+                            case 1: outU16.SetValue(d,pk[0]); break;
+                            case 2: outU16.SetValue(d,pk[0]);outU16.SetValue(d+1,pk[1]); break;
+                            case 3: outU16.SetValue(d,pk[0]);outU16.SetValue(d+1,pk[1]);outU16.SetValue(d+2,pk[2]); break;
+                            case 4: outU16.SetValue(d,pk[0]);outU16.SetValue(d+1,pk[1]);outU16.SetValue(d+2,pk[2]);outU16.SetValue(d+3,pk[3]); break;
+                            case 5: outU16.SetValue(d,pk[0]);outU16.SetValue(d+1,pk[1]);outU16.SetValue(d+2,pk[2]);outU16.SetValue(d+3,pk[3]);outU16.SetValue(d+4,pk[4]); break;
+                            case 6: outU16.SetValue(d,pk[0]);outU16.SetValue(d+1,pk[1]);outU16.SetValue(d+2,pk[2]);outU16.SetValue(d+3,pk[3]);outU16.SetValue(d+4,pk[4]);outU16.SetValue(d+5,pk[5]); break;
+                            default: for (int32_t e = 0; e < hD; e++) outU16.SetValue(d+e, pk[e]); break;
+                            }
+                            d += hD;
+                        }
                     }
-                    d += innerDim;
+                }
+                if (!packed) {
+                    if (innerDim <= 3) {
+                        T cv0 = inData.GetValue(srcBase);
+                        T cv1 = (innerDim > 1) ? inData.GetValue(srcBase + 1) : cv0;
+                        T cv2 = (innerDim > 2) ? inData.GetValue(srcBase + 2) : cv0;
+                        int32_t dOff = dstBase;
+                        for (int32_t m = 0; m < innerMult; m++) {
+                            outBuf.SetValue(dOff, cv0);
+                            if (innerDim > 1) { outBuf.SetValue(dOff + 1, cv1); }
+                            if (innerDim > 2) { outBuf.SetValue(dOff + 2, cv2); }
+                            dOff += innerDim;
+                        }
+                    } else if (innerDim <= 12) {
+                        T cc[12];
+                        for (int32_t e = 0; e < innerDim; e++) cc[e] = inData.GetValue(srcBase + e);
+                        int32_t d = dstBase;
+                        for (int32_t m = 0; m < innerMult; m++) {
+                            switch (innerDim) {
+                            case 4: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]); break;
+                            case 5: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]); break;
+                            case 6: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]); break;
+                            case 7: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]); break;
+                            case 8: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]); break;
+                            case 9: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]);outBuf.SetValue(d+8,cc[8]); break;
+                            case 10: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]);outBuf.SetValue(d+8,cc[8]);outBuf.SetValue(d+9,cc[9]); break;
+                            case 11: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]);outBuf.SetValue(d+8,cc[8]);outBuf.SetValue(d+9,cc[9]);outBuf.SetValue(d+10,cc[10]); break;
+                            case 12: outBuf.SetValue(d,cc[0]);outBuf.SetValue(d+1,cc[1]);outBuf.SetValue(d+2,cc[2]);outBuf.SetValue(d+3,cc[3]);outBuf.SetValue(d+4,cc[4]);outBuf.SetValue(d+5,cc[5]);outBuf.SetValue(d+6,cc[6]);outBuf.SetValue(d+7,cc[7]);outBuf.SetValue(d+8,cc[8]);outBuf.SetValue(d+9,cc[9]);outBuf.SetValue(d+10,cc[10]);outBuf.SetValue(d+11,cc[11]); break;
+                            default: for (int32_t e = 0; e < innerDim; e++) outBuf.SetValue(d+e, cc[e]); break;
+                            }
+                            d += innerDim;
+                        }
+                    } else {
+                        for (int32_t e = 0; e < innerDim; e++) {
+                            T val = inData.GetValue(srcBase + e);
+                            int32_t dOff = dstBase + e;
+                            for (int32_t m = 0; m < innerMult; m++) {
+                                outBuf.SetValue(dOff, val);
+                                dOff += innerDim;
+                            }
+                        }
+                    }
+                }
                 }
             }
         }
@@ -1102,18 +1737,19 @@ __aicore__ inline void TileOpImpl<T>::ProcessScalarBuildFast(int32_t innerDimAli
         outQue.FreeTensor(outData);
         outer += batchSize;
     }
+    }
 }
 
-template <typename T>
-__aicore__ inline void TileOpImpl<T>::WaitMTE3()
+template <typename T, uint32_t schMode>
+__aicore__ inline void TileOpImpl<T, schMode>::WaitMTE3()
 {
     event_t id = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
     SetFlag<HardEvent::MTE3_MTE2>(id);
     WaitFlag<HardEvent::MTE3_MTE2>(id);
 }
 
-template <typename T>
-__aicore__ inline int32_t TileOpImpl<T>::SrcOff(int32_t outerIdx)
+template <typename T, uint32_t schMode>
+__aicore__ inline int32_t TileOpImpl<T, schMode>::SrcOff(int32_t outerIdx)
 {
     int32_t offset = 0;
     int32_t temp = outerIdx;
@@ -1125,9 +1761,10 @@ __aicore__ inline int32_t TileOpImpl<T>::SrcOff(int32_t outerIdx)
     return offset;
 }
 
-template <typename T>
-__aicore__ inline void TileOpImpl<T>::ProcessFlatResident()
+template <typename T, uint32_t schMode>
+__aicore__ inline void TileOpImpl<T, schMode>::ProcessFlatResident()
 {
+    if constexpr (schMode != 0) { return; } else {
     int32_t bufElems = bufferBytes / elemBytes;
     int32_t innerDimAligned = ((innerDim + alignElems - 1) / alignElems) * alignElems;
     int32_t outputDimAligned = ((outputInnerDim + alignElems - 1) / alignElems) * alignElems;
@@ -1371,11 +2008,13 @@ __aicore__ inline void TileOpImpl<T>::ProcessFlatResident()
     }
 
     inQue.FreeTensor(inData);
+    }
 }
 
-template <typename T>
-__aicore__ inline void TileOpImpl<T>::ProcessChunkedFlatResident()
+template <typename T, uint32_t schMode>
+__aicore__ inline void TileOpImpl<T, schMode>::ProcessChunkedFlatResident()
 {
+    if constexpr (schMode != 0) { return; } else {
     int32_t bufElems = bufferBytes / elemBytes;
     int32_t innerDimAligned = ((innerDim + alignElems - 1) / alignElems) * alignElems;
     int32_t outputDimAligned = ((outputInnerDim + alignElems - 1) / alignElems) * alignElems;
@@ -1467,43 +2106,53 @@ __aicore__ inline void TileOpImpl<T>::ProcessChunkedFlatResident()
         WaitMTE3();
         outQue.FreeTensor(outData);
     }
+    }
 }
 
-template <typename T>
-__aicore__ inline void TileOpImpl<T>::ProcessLargeInner(int32_t bufElems)
+template <typename T, uint32_t schMode>
+__aicore__ inline void TileOpImpl<T, schMode>::ProcessLargeInner(int32_t bufElems)
 {
+    if constexpr (schMode != 0) { return; } else {
     int32_t chunkAligned = (bufElems / alignElems) * alignElems;
     if (chunkAligned < alignElems) { chunkAligned = alignElems; }
-    for (int32_t outer = myStartRow; outer < myEndRow; outer++) {
+    int32_t numChunks = (innerDim + chunkAligned - 1) / chunkAligned;
+    int32_t totalUnits = outerCount * numChunks;
+    int32_t coreId = GetBlockIdx();
+    int32_t unitsPerCore = (totalUnits + blockDimVal - 1) / blockDimVal;
+    int32_t myUnitStart = coreId * unitsPerCore;
+    int32_t myUnitEnd = myUnitStart + unitsPerCore;
+    if (myUnitEnd > totalUnits) { myUnitEnd = totalUnits; }
+    if (myUnitStart >= totalUnits) { return; }
+    for (int32_t unit = myUnitStart; unit < myUnitEnd; unit++) {
+        int32_t outer = unit / numChunks;
+        int32_t chunkIdx = unit % numChunks;
         int32_t srcOff = SrcOff(outer);
         int32_t dstBase = outer * outputInnerDim;
-        int32_t copied = 0;
-        while (copied < innerDim) {
-            int32_t remain = innerDim - copied;
-            int32_t chunk = (remain >= chunkAligned) ? chunkAligned : remain;
-            int32_t copySize = ((chunk + alignElems - 1) / alignElems) * alignElems;
-            LocalTensor<T> buf = inQue.AllocTensor<T>();
-            DataCopy(buf, gmIn[srcOff + copied], copySize);
-            inQue.EnQue(buf);
-            LocalTensor<T> bufData = inQue.DeQue<T>();
-            LocalTensor<T> outBuf = outQue.AllocTensor<T>();
-            DataCopy(outBuf, bufData, copySize);
-            inQue.FreeTensor(bufData);
-            outQue.EnQue(outBuf);
-            LocalTensor<T> outData = outQue.DeQue<T>();
-            for (int32_t mIdx = 0; mIdx < innerMult; mIdx++) {
-                int32_t dstOff = dstBase + mIdx * innerDim + copied;
-                if (chunk == copySize) {
-                    DataCopy(gmOut[dstOff], outData, chunk);
-                } else {
-                    DataCopyExtParams writeParams{1, static_cast<uint32_t>(chunk * elemBytes), 0, 0, 0};
-                    DataCopyPad(gmOut[dstOff], outData, writeParams);
-                }
-                WaitMTE3();
+        int32_t copied = chunkIdx * chunkAligned;
+        int32_t remain = innerDim - copied;
+        int32_t chunk = (remain >= chunkAligned) ? chunkAligned : remain;
+        int32_t copySize = ((chunk + alignElems - 1) / alignElems) * alignElems;
+        LocalTensor<T> buf = inQue.AllocTensor<T>();
+        DataCopy(buf, gmIn[srcOff + copied], copySize);
+        inQue.EnQue(buf);
+        LocalTensor<T> bufData = inQue.DeQue<T>();
+        LocalTensor<T> outBuf = outQue.AllocTensor<T>();
+        DataCopy(outBuf, bufData, copySize);
+        inQue.FreeTensor(bufData);
+        outQue.EnQue(outBuf);
+        LocalTensor<T> outData = outQue.DeQue<T>();
+        for (int32_t mIdx = 0; mIdx < innerMult; mIdx++) {
+            int32_t dstOff = dstBase + mIdx * innerDim + copied;
+            if (chunk == copySize) {
+                DataCopy(gmOut[dstOff], outData, chunk);
+            } else {
+                DataCopyExtParams writeParams{1, static_cast<uint32_t>(chunk * elemBytes), 0, 0, 0};
+                DataCopyPad(gmOut[dstOff], outData, writeParams);
             }
-            outQue.FreeTensor(outData);
-            copied += chunk;
         }
+        WaitMTE3();
+        outQue.FreeTensor(outData);
+    }
     }
 }
 

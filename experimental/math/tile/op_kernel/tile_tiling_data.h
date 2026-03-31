@@ -33,6 +33,7 @@ struct TileTilingData {
     int32_t ubSize;
     int32_t repeatPeriod;
     int32_t repeatInputPeriod;
+    int32_t periodsPerSource;
 };
 
 #endif
