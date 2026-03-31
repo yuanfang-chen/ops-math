@@ -1,116 +1,91 @@
-# StatelessRandomUniformV3 Operator
+# StatelessRandomUniformV3
 
-## Overview
+## 产品支持情况
 
-StatelessRandomUniformV3 is an enhanced version of StatelessRandomUniformV2 that directly generates random numbers in a specified range `[from, to)` without requiring multiple arithmetic operations.
+| 产品                                                         | 是否支持 |
+| :----------------------------------------------------------- | :------: |
+| <term>Ascend 950PR/Ascend 950DT</term>                     |     √    |
+| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>    |    ×     |
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>    |    ×     |
+| <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
+| <term>Atlas 推理系列产品</term>                               |    ×     |
+| <term>Atlas 训练系列产品</term>                               |    ×     |
 
-V3 internalizes two different chain-call paths from the upper-layer ACLNN APIs via the attribute `v3KernelMode`:
-- **Uniform mode** (`v3KernelMode=0`): Replaces `V2 + Muls + Add` (3-operator chain from `aclnnInplaceUniform`, float range)
-- **Random mode** (`v3KernelMode=1`): Replaces `V2 + Muls + Sub + Muls + Sub` (5-operator chain from `aclnnInplaceRandom`, integer range)
+## 功能说明
 
-## Key Features
+- 算子功能：返回一个随机数张量，该随机数是从独立均匀分布中获取。
 
-- **Single Operator**: Replaces 3 or 5 chained operators with a single fused kernel
-- **Range Support**: Directly generates random numbers in the range `[from, to)`
-- **Multiple Data Types**: Supports FLOAT32, FLOAT16, and BF16
-- **Dual Scale Mode**: Supports both Uniform mode and Random mode via `v3KernelMode` attribute
-- **Performance**: All intermediate results stay in UB vector registers, eliminating HBM round-trips
+- 计算公式：
 
-## Mathematical Transformation
+  $$
+  UniformResult = StatelessRandomUniformV2 * (to - from) + from
+  $$
 
-### Uniform mode (`v3KernelMode=0`)
+  $$
+  RandomResult = StatelessRandomUniformV2 * to - (StatelessRandomUniformV2 * from - from)
+  $$
 
-Replaces `aclnnInplaceUniform` chain (`from`/`to` are float):
-```
-x = generate_uniform_random()   # generates [0, 1)
-result = x * (to - from) + from
-```
+## 参数说明
 
-### Random mode (`v3KernelMode=1`)
+<table style="undefined;table-layout: fixed; width: 980px"><colgroup>
+  <col style="width: 100px">
+  <col style="width: 150px">
+  <col style="width: 280px">
+  <col style="width: 330px">
+  <col style="width: 120px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出/属性</th>
+      <th>描述</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>shape</td>
+      <td>输入</td>
+      <td>输入张量的形状。</td>
+      <td>INT64、INT32</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>key</td>
+      <td>输入</td>
+      <td>用于基于计数器的随机数生成算法的秘钥。</td>
+      <td>INT64</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>counter</td>
+      <td>输入</td>
+      <td>用于基于计数器的随机数生成算法的初始计数值。</td>
+      <td>INT64</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>alg</td>
+      <td>输入</td>
+      <td>用于生成随机数的算法。</td>
+      <td>INT32</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>out</td>
+      <td>输出</td>
+      <td>输出指定形状的随机值。</td>
+      <td>FLOAT、BF16、FLOAT16</td>
+      <td>ND</td>
+    </tr>
+  </tbody></table>
 
-Replaces `aclnnInplaceRandom` chain (`from`/`to` are integer-valued floats):
-```
-x = generate_uniform_random()   # generates [0, 1)
-result = x * to - (x * from - from)
-```
+## 约束说明
 
-Both formulas are mathematically equivalent to `x * (to - from) + from`, but use different computation orders for floating-point precision reasons.
+无
 
-## Usage Example
+## 调用说明
 
-```cpp
-#include "random/stateless_random_uniform_v3/op_api/stateless_random_uniform_v3.h"
-
-// Parameters
-auto self = CreateTensor(shape, DataType::DT_FLOAT);
-uint64_t seed = 12345;
-uint64_t offset = 0;
-float from = 10.0f;
-float to = 20.0f;
-int32_t v3KernelMode = 0;  // 0 = Uniform mode, 1 = Random mode
-
-// Execute
-auto executor = CREATE_EXECUTOR();
-auto result = l0op::StatelessRandomUniformV3(self, seed, offset, from, to, v3KernelMode, executor.get());
-```
-
-## Comparison with Original Implementation
-
-### Original: Uniform mode (aclnn_uniform.cpp, 3 operators)
-```cpp
-auto uniformOut = l0op::StatelessRandomUniformV2(self, seed, offset, alg, executor);
-auto mulsOut = l0op::Muls(uniformOut, to - from, executor);
-auto computeOut = l0op::Add(mulsOut, fromTensor, executor);
-```
-
-### Original: Random mode (aclnn_random.cpp, 5 operators)
-```cpp
-auto uniformOpOut = l0op::StatelessRandomUniformV2(self, seed, offset, alg, executor);
-auto mulFromOut = l0op::Muls(uniformOpOut, from, executor);
-auto temp = l0op::Sub(mulFromOut, fromTensor, executor);
-auto mulToOpOut = l0op::Muls(uniformOpOut, to, executor);
-auto computeOut = l0op::Sub(mulToOpOut, temp, executor);
-```
-
-### New: StatelessRandomUniformV3 (1 operator, both modes)
-```cpp
-auto computeOut = l0op::StatelessRandomUniformV3(self, seed, offset, from, to, v3KernelMode, executor);
-```
-
-## Benefits
-
-1. **Reduced Kernel Launches**: 3 or 5 kernel launches reduced to 1
-2. **Lower Memory Footprint**: No intermediate tensors in HBM
-3. **Better Performance**: All computation stays in UB vector registers
-4. **Simpler Code**: Cleaner API usage
-
-## Architecture Support
-
-- **Target**: Ascend950 (AIV)
-- **Algorithm**: Philox-4x32-10 (only supported algorithm)
-- **Precision**: FLOAT32, FLOAT16, BF16
-
-## Files Structure
-
-```
-stateless_random_uniform_v3/
-├── CMakeLists.txt                                    # Top-level build config
-├── README.md
-├── op_api/
-|   ├── stateless_random_uniform_v3.h             # ACLNN API header
-│   └── stateless_random_uniform_v3.cpp           # ACLNN API implementation
-├── op_host/
-│   ├── CMakeLists.txt
-│   ├── stateless_random_uniform_v3_def.cpp           # OpDef registration
-│   └── arch35/
-│       ├── stateless_random_uniform_v3_tiling_arch35.h    # Tiling class declaration
-│       └── stateless_random_uniform_v3_tiling_arch35.cpp  # Tiling implementation
-|
-├── op_kernel/
-│   ├── stateless_random_uniform_v3.cpp               # Kernel entry
-│   └── arch35/
-│       └── stateless_random_uniform_v3.h             # Kernel class implementation
-└── examples/
-    └── arch35/
-        └── test_aclnn_stateless_random_uniform_v3.cpp  # Test example
-```
+| 调用方式 | 样例代码                                                                   | 说明                                                           |
+|--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
+| aclnn调用 | [test_aclnn_stateless_random_uniform_v2](examples/arch35/test_aclnn_stateless_random_uniform_v2.cpp) | 通过[StatelessRandomUniformV2](../dsa_random_uniform/docs/aclnnInplaceUniform.md)接口方式调用stateless_random_uniform_v2算子。 |
