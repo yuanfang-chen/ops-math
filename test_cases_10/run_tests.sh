@@ -92,8 +92,13 @@ for i in $(seq 1 $N); do
         echo "" >> "$cmd_file"
 
         echo "=== experimental=${exp_mode}, 安装 ===" >> "$cmd_file"
-        echo "bash build_out/cann-ops-math-custom_linux-x86_64.run" >> "$cmd_file"
-        echo "export LD_LIBRARY_PATH=\$ASCEND_HOME_PATH/cann/opp/vendors/custom_math/op_api/lib/:\${LD_LIBRARY_PATH}" >> "$cmd_file"
+        if [ "$exp_mode" == "TRUE" ]; then
+            echo "bash build_out/cann-ops-math-experimental_linux-x86_64.run" >> "$cmd_file"
+            echo "export LD_LIBRARY_PATH=\$ASCEND_HOME_PATH/cann/opp/vendors/experimental/op_api/lib/:\${LD_LIBRARY_PATH}" >> "$cmd_file"
+        else
+            echo "bash build_out/cann-ops-math-custom_linux-x86_64.run" >> "$cmd_file"
+            echo "export LD_LIBRARY_PATH=\$ASCEND_HOME_PATH/cann/opp/vendors/custom_math/op_api/lib/:\${LD_LIBRARY_PATH}" >> "$cmd_file"
+        fi
         echo "" >> "$cmd_file"
 
         echo "=== experimental=${exp_mode}, run_example模式 ===" >> "$cmd_file"
