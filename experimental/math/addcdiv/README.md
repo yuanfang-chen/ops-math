@@ -37,7 +37,7 @@
 - intput_data,x,y,value,out的数据类型仅支持float32,float16,bfloat16，数据格式仅支持ND
 
 ### 运行验证
-测试命令调用方式：[build.sh](/docs/zh/invocation/quick_op_invocation.md)
+测试命令调用方式：[build.sh](../../../docs/zh/invocation/quick_op_invocation.md)
 
 <table>
     <th>目录</th><th>描述</th>
