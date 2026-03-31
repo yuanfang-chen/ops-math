@@ -401,12 +401,12 @@ __simt_vf__ LAUNCH_BOUND(RADIX_SORT_BIN_NUM)
 __aicore__ inline void CopyCumSumToGmB64(__gm__ T_INDEX *cumSumBinsGm_, __ubuf__ int32_t *tileCusumBuffer, 
                                         uint32_t cumSumBinOffset, uint64_t tileTopkOffsetInUb) 
 {
-    for (int i = Simt::GetThreadIdx(); i < RADIX_SORT_BIN_NUM / 2; i += RADIX_SORT_BIN_NUM) {
-#pragma unroll
+    for (int i = threadIdx.x; i < RADIX_SORT_BIN_NUM / 2; i += RADIX_SORT_BIN_NUM) {
         for (int j = 0; j < 2; j++) {
             uint32_t offset = i + j * RADIX_SORT_BIN_NUM / 2;
             T_INDEX srcData = static_cast<T_INDEX>(tileCusumBuffer[tileTopkOffsetInUb + offset]);
-            Simt::AtomicAdd<T_INDEX>(cumSumBinsGm_ + cumSumBinOffset + offset, srcData);
+            *(T_INDEX*)(cumSumBinsGm_ + cumSumBinOffset + offset) += srcData;
+            // Simt::AtomicAdd<T_INDEX>(cumSumBinsGm_ + cumSumBinOffset + offset, srcData);
         }
     }
 }
@@ -416,10 +416,11 @@ __simt_vf__ LAUNCH_BOUND(RADIX_SORT_BIN_NUM)
 __aicore__ inline void CopyCumSumToGmB8B16B32(__gm__ T_INDEX *cumSumBinsGm_, __ubuf__ int32_t *tileCusumBuffer, 
                                         uint32_t cumSumBinOffset, uint64_t tileTopkOffsetInUb) 
 {   
-    for (int i = Simt::GetThreadIdx(); i < RADIX_SORT_BIN_NUM; i+= RADIX_SORT_BIN_NUM) {
+    for (int i = threadIdx.x; i < RADIX_SORT_BIN_NUM; i+= RADIX_SORT_BIN_NUM) {
         uint32_t offset = i;
         T_INDEX srcData = static_cast<T_INDEX>(tileCusumBuffer[tileTopkOffsetInUb + offset]);
-        Simt::AtomicAdd<T_INDEX>(cumSumBinsGm_ + cumSumBinOffset + offset, srcData);
+        *(T_INDEX*)(cumSumBinsGm_ + cumSumBinOffset + offset) += srcData
+        // Simt::AtomicAdd<T_INDEX>(cumSumBinsGm_ + cumSumBinOffset + offset, srcData);
     }
 }
 
