@@ -46,7 +46,6 @@ CI用法
 
 """
 import argparse
-import glob
 import os
 import re
 import subprocess
@@ -153,38 +152,6 @@ def get_op_ut_types(op_name, files, is_experimental):
                 socs.add('ascend950')
 
     return uts, socs
-
-
-def get_op_example_types(op_name, files, is_experimental):
-    """获取单个算子的示例类型
-
-    根据 examples 目录下的文件判断：
-    - 存在 test_aclnn*.cpp → eager 模式
-    - 存在 test_geir*.cpp → graph 模式
-
-    Returns:
-        set: 示例类型集合，如 {'eager', 'graph'}
-    """
-    example_types = set()
-
-    # 算子可能的路径前缀
-    prefixes = ['math/', 'conversion/', 'random/']
-    if is_experimental:
-        prefixes = ['experimental/math/', 'experimental/conversion/', 'experimental/random/']
-
-    for f in files:
-        # 检查文件是否属于该算子的 examples 目录
-        for prefix in prefixes:
-            if f.startswith(f'{prefix}{op_name}/examples/'):
-                # 检测示例类型
-                if re.search(r'test_aclnn.*\.cpp$', f):
-                    example_types.add('eager')
-                # 待原型头文件整改后放开，否则有编译错误
-                # if re.search(r'test_geir.*\.cpp$', f):
-                    # example_types.add('graph')
-                break
-
-    return example_types
 
 
 def make_command(op, uts, soc, cann_3rd_lib_path=None, is_experimental=False):
@@ -312,9 +279,7 @@ def build_ut_commands(filepath, experimental=False, cann_3rd_lib_path=None):
 def build_example_commands(filepath, experimental=False):
     """构建 run_example 命令列表
 
-    根据算子目录下的 examples 文件检测示例类型：
-    - test_aclnn*.cpp → eager 模式
-    - test_geir*.cpp → graph 模式（暂未放开）
+    只要算子目录下有文件修改，就生成 run_example 命令。
 
     Args:
         filepath: 变更文件路径
@@ -324,7 +289,6 @@ def build_example_commands(filepath, experimental=False):
         bash build.sh --run_example add_n eager cust
     """
     parsed = parse_changed_files(filepath)
-    files = read_file_lines(filepath)
 
     exp_ops = parsed['exp_ops']
     normal_ops = parsed['normal_ops']
@@ -332,55 +296,18 @@ def build_example_commands(filepath, experimental=False):
     # 根据参数确定跑哪类算子
     ops = exp_ops if experimental else normal_ops
     default_op = DEFAULT_EXP_OP if experimental else DEFAULT_NORMAL_OP
-    is_using_default = not ops
 
     # 如果没有检测到算子，使用默认算子
-    if is_using_default:
+    if not ops:
         ops = {default_op}
 
     # 生成 run_example 命令
     commands = []
     for op in sorted(ops):
-        if is_using_default:
-            # 使用默认算子时直接生成 eager 命令，不需要搜索 examples
-            commands.append(make_run_example_command(op, 'eager', experimental))
-        else:
-            # 非默认算子时，从文件系统搜索 examples 类型
-            example_types = get_op_example_types_from_fs(op, experimental)
-            for mode in sorted(example_types):
-                commands.append(make_run_example_command(op, mode, experimental))
+        # 只要算子目录下有文件修改，就生成 run_example 命令
+        commands.append(make_run_example_command(op, 'eager', experimental))
 
     return commands
-
-
-def get_op_example_types_from_fs(op_name, is_experimental):
-    """从文件系统搜索算子的示例类型
-
-    当使用默认算子时调用此函数，因为变更文件列表中不包含默认算子的文件。
-
-    Returns:
-        set: 示例类型集合，如 {'eager', 'graph'}
-    """
-    example_types = set()
-
-    # 算子可能的路径前缀
-    if is_experimental:
-        base_paths = ['experimental/math', 'experimental/conversion', 'experimental/random']
-    else:
-        base_paths = ['math', 'conversion', 'random']
-
-    for base_path in base_paths:
-        pattern = f"{base_path}/{op_name}/examples/test_aclnn*.cpp"
-        matches = glob.glob(pattern)
-        if matches:
-            example_types.add('eager')
-        # 待原型头文件整改后放开
-        # pattern = f"{base_path}/{op_name}/examples/test_geir*.cpp"
-        # matches = glob.glob(pattern)
-        # if matches:
-        #     example_types.add('graph')
-
-    return example_types
 
 
 def make_package_command(merged_ops, cann_3rd_lib_path=None, is_experimental=False):
