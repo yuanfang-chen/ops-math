@@ -52,42 +52,9 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math.git
 
 除此外，还提供其他文档教程，例如算子接口文档（aclnn API）、build参数说明、术语等，更多文档请访问[docs](docs/README.md)。
 
-## 🔍目录结构
-
-关键目录如下，详细目录介绍参见[项目目录](./docs/zh/install/dir_structure.md)。
-
-```
-├── cmake                          # 项目工程编译目录
-├── common                         # 项目公共头文件和公共源码
-├── docs                           # 项目文档介绍
-├── examples                       # 端到端算子开发和调用示例
-├── experimental                   # 用户自定义算子存放目录
-├── math                           # math类算子
-│   ├── is_finite                  # is_finite算子所有交付件，如Tiling、Kernel等
-│   │   ├── CMakeLists.txt         # 算子编译配置文件
-│   │   ├── docs                   # 算子说明文档
-│   │   ├── examples               # 算子使用示例
-│   │   ├── op_graph               # 算子构图相关目录
-│   │   ├── op_host                # 算子信息库、Tiling、InferShape相关实现目录
-│   │   ├── op_api                 # 可选，算子aclnn接口实现目录，如未提供则表示此算子的aclnn接口会让工程自动生成
-│   │   ├── op_kernel              # 算子kernel目录
-│   │   └── README.md              # 算子介绍文档
-│   ├── ...
-│   └── CMakeLists.txt             # 算子编译配置文件
-├── ...
-├── conversion                     # conversion类算子
-├── random                         # random类算子
-├── scripts                        # 脚本目录，包含自定义算子、kernel构建相关配置文件
-├── tests                          # 测试工程目录
-├── CMakeLists.txt
-├── README.md
-├── build.sh                       # 项目工程编译脚本
-├── install_deps.sh                # 安装依赖包脚本
-└── requirements.txt               # 项目需要的第三方依赖包
-```
-
 ## 💬相关信息
 
+- [目录结构](docs/zh/install/dir_structure.md)
 - [贡献指南](CONTRIBUTING.md)
 - [安全声明](SECURITY.md)
 - [许可证](LICENSE)

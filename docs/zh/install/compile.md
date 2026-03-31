@@ -4,26 +4,7 @@
 
 源码构建前，请先参考[环境部署](../install/quick_install.md)完成基础环境搭建和环境验证。
 
-## 源码下载
-
-> **说明**：
->
-> - gitcode平台在使用HTTPS协议的时候要配置并使用个人访问令牌代替登录密码进行克隆，推送等操作。
-> - 若您的编译环境无法访问网络，无法通过git指令下载代码，请先在联网环境中下载源码，再手动上传至目标环境。
-
-请先检查环境中的CANN软件版本，再下载版本对应的分支源码，\$\{tag\_version\}表示分支标签名，分支标签与CANN版本配套关系参见[release仓库](https://gitcode.com/cann/release-management)。
-
-对于WebIDE环境，**已默认提供最新商发版CANN配套的项目源码**，如需获取其他版本源码，也需通过下述命令获取源码。
-
-```bash
-# 下载项目对应分支源码
-git clone -b ${tag_version} https://gitcode.com/cann/ops-math.git
-```
-
-
-## 源码编译
-
-### 安装构建工具
+## 安装构建工具
 
 > **说明**：对于WebIDE或Docker环境，已默认安装源码编译所需的构建工具，无需手动安装，可跳过本章操作。
 
@@ -51,7 +32,7 @@ bash install_deps.sh
 pip3 install -r requirements.txt
 ```
 
-### 安装第三方依赖
+## 安装第三方依赖
 
 > **说明**：对于WebIDE或Docker环境，默认联网，编译过程中会自动下载第三方依赖，无需手动安装，可跳过本章操作。
 
@@ -84,9 +65,9 @@ pip3 install -r requirements.txt
 
   表示整个项目编译为一个静态库文件，包含libcann_math_static.a和aclnn接口头文件。该包仅支持aclnn调用AI Core算子。
 
-### 联网编译部署
+## 联网编译部署
 
-#### 自定义算子包
+### 自定义算子包
 
 1. **编译自定义算子包**
 
@@ -132,7 +113,7 @@ pip3 install -r requirements.txt
     bash ${ASCEND_HOME_PATH}/opp/vendors/${vendor_name}_math/scripts/uninstall.sh
     ```
 
-#### ops-math包
+### ops-math包
 
 1. **编译ops-math包**
 
@@ -173,7 +154,7 @@ pip3 install -r requirements.txt
     ./${install_path}/cann/share/info/ops_math/script/uninstall.sh
     ```
 
-#### ops-math静态库
+### ops-math静态库
 
 > 说明：静态库仅支持Atlas A2、Atlas A3系列产品。experimental算子暂不支持使用静态库。
 
@@ -214,7 +195,7 @@ pip3 install -r requirements.txt
     |       ├── ...                                 # aclnn接口头文件
     ```
 
-### 未联网编译部署
+## 未联网编译部署
 
 若在没有连接互联网的环境下编译，需要提前准备好依赖的第三方软件，再进行源码编译。具体过程如下：
 
