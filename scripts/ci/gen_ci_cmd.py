@@ -462,9 +462,8 @@ def main():
     parser.add_argument('--cann_3rd_lib_path', help='可选参数 CANN third party lib path')
     args = parser.parse_args()
 
-    # --pkg 模式下忽略 --experimental 参数（出包不需要区分）
-    if args.pkg == 'TRUE' and args.experimental == 'TRUE':
-        args.experimental = 'FALSE'
+    # --pkg 模式下需要保留 --experimental 参数，以正确打包对应类型的算子
+    # 注释掉原有的忽略逻辑，experimental算子和普通算子的打包路径不同，需要区分
 
     # 根据模式选择不同的命令生成函数
     if args.run_example == 'TRUE':
