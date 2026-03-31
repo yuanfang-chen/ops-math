@@ -79,11 +79,24 @@ for i in $(seq 1 $N); do
     echo "# 测试用例 $i: $num_ops 个算子, $file_count 个文件" > "$txt_file"
     echo "$all_selected_files" | tr ' ' '\n' | grep -v '^$' >> "$txt_file"
 
-    # 生成命令（UT 模式和 run_example 模式）
+    # 生成命令（UT 模式、打包、安装、run_example 模式）
     > "$cmd_file"
     for exp_mode in "FALSE" "TRUE"; do
         echo "=== experimental=${exp_mode}, UT模式 ===" >> "$cmd_file"
         python3 scripts/ci/gen_ci_cmd.py -f "$txt_file" --experimental=${exp_mode} 2>&1 | grep 'bash build.sh' >> "$cmd_file" 2>/dev/null || echo "无命令" >> "$cmd_file"
+        echo "" >> "$cmd_file"
+
+        echo "=== experimental=${exp_mode}, 打包 ===" >> "$cmd_file"
+        python3 scripts/ci/gen_ci_cmd.py -f "$txt_file" --experimental=${exp_mode} --pkg=TRUE 2>&1 | grep 'bash build.sh' >> "$cmd_file" 2>/dev/null || echo "无命令" >> "$cmd_file"
+        echo "" >> "$cmd_file"
+
+        echo "=== experimental=${exp_mode}, 安装 ===" >> "$cmd_file"
+        # 安装命令：根据 experimental 选择安装路径
+        if [ "$exp_mode" == "TRUE" ]; then
+            echo "bash build.sh --experimental --install" >> "$cmd_file"
+        else
+            echo "bash build.sh --install" >> "$cmd_file"
+        fi
         echo "" >> "$cmd_file"
 
         echo "=== experimental=${exp_mode}, run_example模式 ===" >> "$cmd_file"
