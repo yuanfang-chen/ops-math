@@ -29,6 +29,7 @@
 #include "sort_with_index_entry.h"
 
 using namespace AscendC;
+using namespace topkV2;
 template <typename T, typename UNSIGNED_TYPE, int32_t NUM_PASS, bool IS_LARGEST, bool IS_SORT, typename T_INDEX, typename T_INDEX_TO>
 struct RadixSortTopK {
     __aicore__ inline RadixSortTopK() {}
