@@ -658,10 +658,6 @@ process_genop() {
 
 checkopts_run_example() {
   ENABLE_RUN_EXAMPLE=TRUE
-  # CI 模式下不需要获取参数，由 gen_ci_cmd.py 自动检测
-  if [[ "$CI_MODE" == "TRUE" ]]; then
-    return
-  fi
   EXAMPLE_NAME="${!OPTIND}"
   ((OPTIND++))
   if [[ $OPTIND -le $# ]] && [[ "${!OPTIND}" != --* ]]; then
