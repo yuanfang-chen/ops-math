@@ -37,7 +37,7 @@
 
 
 ### 运行验证
-测试命令调用方式：[build.sh](/docs/zh/invocation/quick_op_invocation.md)
+测试命令调用方式：[build.sh](../../../docs/zh/invocation/quick_op_invocation.md)
 <table>
     <th>目录</th><th>描述</th>
     <tr>
