@@ -14,7 +14,7 @@ ReduceStdV2Update算子实现优化
 
 通过对ReduceStdV2Update算子TBE版本的功能分析，当前支持的能力如下：
 
-① 输入张量x和均值张量mean支持float16、float32两种数据格式
+① 输入张量x和均值张量mean支持float16、float32、bfloat16数据格式
 ② ReduceStdV2Update算子计算输入张量沿指定维度的方差或标准差，支持有偏估计和无偏估计（贝塞尔校正）
 ③ 计算过程包括：计算(x - mean)、计算(x - mean)^2、沿指定维度求和、根据if_std参数决定是否计算平方根
 ④ 支持维度保持（keepdim）功能，输出维度与输入保持一致
@@ -26,7 +26,7 @@ ReduceStdV2Update算子TBE版本的实现路径和相关API路径：
 - 算子实现中的API路径：/usr/local/Ascend/ascend-toolkit/latest/python/site-packages/tbe/dsl
 
 ReduceStdV2Update算子TBE版本的整体计算流程如下图所示：
-![image-20260326110021869](reduce_std_v2_update.assets/image-20260326110021869.png)
+![image.png](https://raw.gitcode.com/user-images/assets/9506667/ff1e2c73-5ff2-4c88-8f76-8616f83d040f/image.png 'image.png')
 
 ## 需求分析
 
@@ -42,20 +42,20 @@ ReduceStdV2Update算子TBE版本的整体计算流程如下图所示：
 
 #### 算子原型
 
-| 名称       | 类别 | dtype           | format | shape                     | 介绍                                   |
-| ---------- | ---- | --------------- | ------ | ------------------------- | -------------------------------------- |
-| x          | 输入 | float16/float32 | ND     | all                       | 输入张量                               |
-| mean       | 输入 | float16/float32 | ND     | 同x                       | 均值张量，形状需与x一致                |
-| output_var | 输出 | float16/float32 | ND     | 同输入（根据keepdim调整） | 输出方差或标准差                       |
-| dim        | 属性 | int列表         | -      | -                         | 要计算的维度列表                       |
-| if_std     | 属性 | bool            | -      | -                         | 控制输出是标准差(True)还是方差(False)  |
-| unbiased   | 属性 | bool            | -      | -                         | 控制是否使用贝塞尔校正（无偏估计）     |
-| keepdim    | 属性 | bool            | -      | -                         | 是否保持输出维度                       |
-| correction | 属性 | int             | -      | -                         | 如果unbiased为True，贝塞尔校正的校正值 |
+| 名称       | 类别 | dtype                    | format | shape                     | 介绍                                     | 默认值    |
+| ---------- | ---- | ------------------------ | ------ | ------------------------- | ---------------------------------------- | --------- |
+| x          | 输入 | float16/float32/bfloat16 | ND     | all                       | 输入张量                                 | -         |
+| mean       | 输入 | float16/float32/bfloat16 | ND     | 同x                       | 均值张量，形状需与x一致                  | -         |
+| output_var | 输出 | float16/float32/bfloat16 | ND     | 同输入（根据keepdim调整） | 输出方差或标准差                         | -         |
+| dim        | 属性 | int列表                  | -      | -                         | 要计算的维度列表，None表示对所有维度规约 | **None**  |
+| if_std     | 属性 | bool                     | -      | -                         | 控制输出是标准差(True)还是方差(False)    | **False** |
+| unbiased   | 属性 | bool                     | -      | -                         | 控制是否使用贝塞尔校正（无偏估计）       | **True**  |
+| keepdim    | 属性 | bool                     | -      | -                         | 是否保持输出维度                         | **False** |
+| correction | 属性 | int                      | -      | -                         | 如果unbiased为True，贝塞尔校正的校正值   | **1**     |
 
 #### 相关约束
 
-Atlas A2 训练系列产品/Atlas 800I A2推理产品支持float16、float32数据格式。
+Atlas A2 训练系列产品/Atlas 800I A2推理产品支持float16、float32、bfloat16数据格式。
 
 
 
@@ -123,7 +123,7 @@ Tile块计算：根据UB内存大小和预定义的BLOCK_SIZE及BUFFER_NUM，计
 
 检查规约维度索引是否合法（在有效范围内），处理负索引情况。
 
-检查数据类型是否支持，目前支持float16和float32。
+检查数据类型是否支持，目前支持float16、float32、bfloat16。
 
 
 
@@ -135,7 +135,7 @@ Tile块计算：根据UB内存大小和预定义的BLOCK_SIZE及BUFFER_NUM，计
 
 #### 数据类型处理：
 
-由于支持Ascend C开发的硬件中相关计算API支持float16和float32数据类型，可以直接进行计算。对于float16输入，为了提高计算精度，可以在kernel侧转换为float32进行计算，计算完成后再转换回float16。
+由于支持Ascend C开发的硬件中相关计算API支持float16和float32、bfloat16数据类型，可以直接进行计算。对于float16输入，为了提高计算精度，可以在kernel侧转换为float32进行计算，计算完成后再转换回float16。
 
 #### 计算流程：
 
@@ -163,7 +163,8 @@ Tile块计算：根据UB内存大小和预定义的BLOCK_SIZE及BUFFER_NUM，计
 对于中间结果，合理规划UB内存使用，避免内存溢出。
 
 Ascend C的ReduceStdV2Update算子流程见下图。
-![deepseek_mermaid_20260326_399bac](reduce_std_v2_update.assets/deepseek_mermaid_20260326_399bac.png)
+![微信图片_2026-03-31_093427_292.png](https://raw.gitcode.com/user-images/assets/9506667/0978151e-ea92-471d-a296-05a8a72f63cd/微信图片_2026-03-31_093427_292.png '微信图片_2026-03-31_093427_292.png')
+
 
 ## 支持硬件
 
@@ -177,7 +178,7 @@ Ascend C的ReduceStdV2Update算子流程见下图。
 
 1. 输入张量x和均值张量mean必须具有相同的形状
 2. 规约维度dim必须在输入张量的有效维度范围内（0到rank-1）
-3. 支持的数据类型：float16、float32
+3. 支持的数据类型：float16、float32、bfloat16
 4. 校正值correction必须为非负整数
 5. 当unbiased为True且correction大于等于规约维度元素总数时，系数计算可能出现除零错误，需要避免
 
