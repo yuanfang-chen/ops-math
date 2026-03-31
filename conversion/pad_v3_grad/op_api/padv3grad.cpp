@@ -143,6 +143,16 @@ inline static bool IsAiCoreRegBaseSupportReplication3D(const aclTensor *gradOutp
     return false;
 }
 
+inline static bool IsPadV3GradReflectionAicoreRegBaseSupport(const aclTensor *gradOutput, const std::string &mode) {
+    // PadV3GradReplicate 支持类型和平台
+    if (gradOutput->GetViewShape().GetDimNum() > AI_CORE_DIM_BOUND) {
+        return false;
+    }
+    OP_LOGD("[PadV3Grad] IsPadV3GradReflectionAicoreRegBaseSupport: ture");
+    return mode == "reflect" &&
+            CheckType(gradOutput->GetDataType(), AICORE_REGBASE_DTYPE_SUPPORT_LIST) && IsRegBase();
+}
+
 inline static bool IsAiCoreSupportReflection3D(const aclTensor *gradOutput, const std::string &mode)
 {
     // AscendC仅支持Pad3d的部分场景，其余需要走AiCpu分支
@@ -288,7 +298,9 @@ const aclTensor *PadV3Grad(const aclTensor *gradOutput,
         return PadV3GradReplicationAiCore(gradOutput, paddings, padV3GradOut, executor);
     } else if (IsAiCoreRegBaseSupportReplication3D(gradOutput, mode)) {
         return PadV3GradAiCore(gradOutput, paddings, mode, paddingsContiguous, padV3GradOut, executor);
-    }else if (padFlag && IsAiCoreSupportReflection3D(gradOutput, mode)) {
+    } else if (padFlag && IsPadV3GradReflectionAicoreRegBaseSupport(gradOutput, mode)) {
+        return PadV3GradAiCore(gradOutput, paddings, mode, paddingsContiguous, padV3GradOut, executor);
+    } else if (padFlag && IsAiCoreSupportReflection3D(gradOutput, mode)) {
         return PadV3Grad3DAiCoreReflection(gradOutput, paddings, padV3GradOut, executor);
     } else if (padFlag && IsAiCoreRegBaseSupportReflection3D(gradOutput, mode)) {
         return PadV3GradAiCore(gradOutput, paddings, mode, paddingsContiguous, padV3GradOut, executor);
@@ -298,5 +310,4 @@ const aclTensor *PadV3Grad(const aclTensor *gradOutput,
         return PadV3GradAiCpu(gradOutput, paddings, mode, paddingsContiguous, padV3GradOut, executor);
     }
 }
-
 }
