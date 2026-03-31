@@ -1,6 +1,5 @@
 # aclnnCast
 
-[📄 查看源码](https://gitcode.com/cann/ops-math/tree/master/experimental/math/cast)
 
 ## 产品支持情况
 
@@ -108,7 +107,7 @@ aclnnStatus aclnnCast(
     </tr>
   </tbody></table>
   
-  - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>、<term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>：不支持COMPLEX32、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT4_E2M1、FLOAT4_E1M2、INT4。
+  - <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term>：不支持COMPLEX32、HIFLOAT8、FLOAT8_E5M2、FLOAT8_E4M3FN、FLOAT4_E2M1、FLOAT4_E1M2、INT4。
 
 - **返回值：**
 
