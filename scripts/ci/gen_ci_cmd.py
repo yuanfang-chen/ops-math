@@ -276,10 +276,47 @@ def build_ut_commands(filepath, experimental=False, cann_3rd_lib_path=None):
     return list(dict.fromkeys(commands))  # 去重保序
 
 
+def check_op_examples(op_name, is_experimental):
+    """检查算子 examples 目录下的测试文件类型
+
+    Args:
+        op_name: 算子名称
+        is_experimental: 是否为 experimental 算子
+
+    Returns:
+        dict: {'has_eager': bool, 'has_graph': bool}
+    """
+    # 算子可能的路径前缀
+    prefixes = ['math/', 'conversion/', 'random/']
+    if is_experimental:
+        prefixes = ['experimental/math/', 'experimental/conversion/', 'experimental/random/']
+
+    result = {'has_eager': False, 'has_graph': False}
+
+    for prefix in prefixes:
+        examples_dir = os.path.join(prefix, op_name, 'examples')
+        if not os.path.isdir(examples_dir):
+            continue
+
+        # 检查目录下的文件
+        try:
+            for filename in os.listdir(examples_dir):
+                if filename.startswith('test_aclnn') and filename.endswith('.cpp'):
+                    result['has_eager'] = True
+                if filename.startswith('test_geir') and filename.endswith('.cpp'):
+                    result['has_graph'] = True
+        except OSError:
+            continue
+
+    return result
+
+
 def build_example_commands(filepath, experimental=False):
     """构建 run_example 命令列表
 
-    只要算子目录下有文件修改，就生成 run_example 命令。
+    根据算子 examples 目录下的测试文件类型生成命令：
+    - 存在 test_aclnn*.cpp → 生成 eager 命令
+    - 存在 test_geir*.cpp → 生成 graph 命令
 
     Args:
         filepath: 变更文件路径
@@ -287,6 +324,7 @@ def build_example_commands(filepath, experimental=False):
 
     示例：
         bash build.sh --run_example add_n eager cust
+        bash build.sh --run_example add_n graph cust
     """
     parsed = parse_changed_files(filepath)
 
@@ -304,8 +342,15 @@ def build_example_commands(filepath, experimental=False):
     # 生成 run_example 命令
     commands = []
     for op in sorted(ops):
-        # 只要算子目录下有文件修改，就生成 run_example 命令
-        commands.append(make_run_example_command(op, 'eager', experimental))
+        # 检查算子的 examples 目录
+        example_check = check_op_examples(op, experimental)
+
+        # 根据存在的测试文件类型生成对应命令
+        if example_check['has_eager']:
+            commands.append(make_run_example_command(op, 'eager', experimental))
+        # TODO: 后续放开 graph 命令生成
+        # if example_check['has_graph']:
+        #     commands.append(make_run_example_command(op, 'graph', experimental))
 
     return commands
 
@@ -313,7 +358,11 @@ def build_example_commands(filepath, experimental=False):
 def make_package_command(merged_ops, cann_3rd_lib_path=None, is_experimental=False):
     """生成出包构建命令
 
-    命令格式：bash build.sh --pkg -j16 --ops=op1,op2
+    命令格式：bash build.sh --pkg -j16 --ops=op1,op2 --vendor_name=experimental/custom
+
+    生成的包名：
+        experimental=FALSE: cann-ops-math-custom_linux-x86_64.run
+        experimental=TRUE:  cann-ops-math-experimental_linux-x86_64.run
 
     Args:
         merged_ops: 合并后的算子列表字符串，如 "op1,op2,op3"
@@ -324,6 +373,9 @@ def make_package_command(merged_ops, cann_3rd_lib_path=None, is_experimental=Fal
 
     if is_experimental:
         cmd_parts.append('--experimental')
+        cmd_parts.append('--vendor_name=experimental')
+    else:
+        cmd_parts.append('--vendor_name=custom')
 
     cmd_parts.append(f"--ops={merged_ops}")
 
@@ -337,7 +389,7 @@ def build_package_commands(filepath, experimental=False, cann_3rd_lib_path=None)
     """构建出包命令列表
 
     出包模式特点：
-    - 不区分 UT 类型和 SOC
+    - 不区分 UT 类型 和 SOC
     - 所有算子合并到一条命令
 
     Args:
