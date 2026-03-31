@@ -139,18 +139,6 @@ std::tuple<aclTensor*, aclTensor*> TopkV2AiCoreForDavid(
     return std::tuple<aclTensor*, aclTensor*>(values, indices);
 }
 
-// 950 TopK + SortWithIndex
-std::tuple<aclTensor*, aclTensor*> TopKAndSort(
-    const aclTensor* self, const aclTensor* k, int64_t dim, bool largest, bool sorted, aclTensor* values,
-    aclTensor* indices, aclOpExecutor* executor)
-{
-    L0_DFX(TopKAndSort, self, k, dim, largest, sorted, values, indices);
-    // 使用框架宏ADD_TO_LAUNCHER_LIST_AICORE，将AiCore TopKV2算子加入任务队列
-    ADD_TO_LAUNCHER_LIST_AICORE(
-        TopKV2, OP_INPUT(self, k), OP_OUTPUT(values, indices), OP_ATTR(sorted, dim, largest, op::DataType::DT_INT32));
-    return SortWithIndex(values, indices, dim, largest, true, executor);
-}
-
 std::tuple<aclTensor*, aclTensor*> TopkV3(
     const aclTensor* self, const aclTensor* k, int64_t dim, bool largest, bool sorted, aclTensor* values,
     aclTensor* indices, aclOpExecutor* executor)
