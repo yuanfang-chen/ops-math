@@ -61,4 +61,6 @@ ascend_download
 tbetoolkits-*.log
 *_result.csv
 
-/third_party
+/third_party.arts/
+*.log
+tests/benchmark_acl
