@@ -1008,6 +1008,7 @@ ge::graphStatus GetRadixSortMoreCore(gert::TilingContext *context, topkV2DataInf
     uint32_t xDtypeSize = static_cast<uint32_t>(topkV2DataInfo::tilingDataTypeBitMap.find(dataType)->second);
     uint32_t indexToDtypeSize = static_cast<uint32_t>(topkV2DataInfo::tilingDataTypeBitMap.find(indicesDType)->second);
     uint32_t kGetDtypeSize = std::max(xDtypeSize, indexToDtypeSize);
+    OP_CHECK_IF(kGetDtypeSize == 0, OP_LOGE("GetRadixSortMoreCore", "kGetDtypeSize is zero"), return ge::GRAPH_FAILED);
     sortTileInfo.tileDataSize = avilableUbSize / kGetDtypeSize;
     uint32_t totalTileNum = (sortTileInfo.topKRealValue + sortTileInfo.tileDataSize - 1) / sortTileInfo.tileDataSize;
     sortTileInfo.blockTileNum = totalTileNum / sortTileInfo.maxCoreNum;
