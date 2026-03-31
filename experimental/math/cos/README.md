@@ -7,7 +7,6 @@
 ## 支持的产品型号
 
 - Atlas A2训练系列产品
-- Atlas 800I A2推理产品
 
 产品形态详细说明请参见[昇腾产品形态说明](https://www.hiascend.com/document/redirect/CannCommunityProductForm)。
 
@@ -40,7 +39,7 @@
 
 ### 运行验证
 
-测试命令调用方式：[build.sh](/docs/zh/invocation/quick_op_invocation.md)
+测试命令调用方式：[build.sh](../../../docs/zh/invocation/quick_op_invocation.md)
 
 <table>
     <th>调用方式</th><th>链接</th>
