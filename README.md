@@ -39,7 +39,7 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math.git
 
 ## 💬相关信息
 
-- [目录结构](docs/zh/install/dir_structure.md)
+- [项目目录](docs/zh/install/dir_structure.md)
 - [贡献指南](CONTRIBUTING.md)
 - [安全声明](SECURITY.md)
 - [许可证](LICENSE)
