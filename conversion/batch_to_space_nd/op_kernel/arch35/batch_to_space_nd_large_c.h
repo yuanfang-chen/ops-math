@@ -64,11 +64,18 @@ private:
     uint64_t cropHtop_{0};
     uint64_t cropHbottom_{0};
     uint64_t BSH_{0};
-    uint64_t inH_{0};
     uint64_t outH_{0};
     uint64_t headLenH_{0};
     uint64_t middleLenH_{0};
     uint64_t tailLenH_{0};
+
+    uint64_t cropLeft_{0};
+    uint64_t cropRight_{0};
+    uint64_t BSW_{0};
+    uint64_t outW_{0};
+    uint64_t leftCopyLen_{0};
+    uint64_t middleCopyLen_{0};
+    uint64_t rightCopyLen_{0};
 
     constexpr static uint32_t BUFFER_NUM = 2;
     constexpr static uint32_t UB_BLOCK = Ops::Base::GetUbBlockSize();
@@ -103,30 +110,13 @@ public:
         }
         tileQueryNumsDim_ = totalCount_ / axisPreProduct_;
         if (blockShapeSize_ >= 2) {
+            // H 轴
             cropHtop_ = tdPtr_->input.crops[blockShapeSize_ - 2][0];
             cropHbottom_ = tdPtr_->input.crops[blockShapeSize_ - 2][1];
             BSH_ = tdPtr_->input.blockShape[blockShapeSize_ - 2];
-            inH_ = tdPtr_->input.inShape[rank_ - 3];
             outH_ = tdPtr_->input.outShape[rank_ - 3];
 
-            headLenH_ = remainToBoundary(cropHtop_, BSH_);
-            tailLenH_ = remainToBoundary(cropHbottom_, BSH_);
-            if (headLenH_ + tailLenH_ >= outH_) {
-                // 整个 outH_ 要么全在 head 区域，要么全在 tail 区域
-                // 根据 crop 的位置决定归属
-                if (cropHtop_ % BSH_ != 0) {
-                    // 有 head 残块，outH_ 全部属于 head 区域
-                    headLenH_ = outH_;
-                    tailLenH_ = 0;
-                } else {
-                    // 否则属于 tail 区域
-                    headLenH_ = 0;
-                    tailLenH_ = outH_;
-                }
-                middleLenH_ = 0;
-            } else {
-                middleLenH_ = outH_ - headLenH_ - tailLenH_;
-            }
+            CalcBoundaryBlock(cropHtop_, cropHbottom_, BSH_, outH_, headLenH_, tailLenH_, middleLenH_);
 
             headTilesDim_ = Ops::Base::CeilDiv(headLenH_, static_cast<uint64_t>(ubFactor_));
             tailTilesDim_ = Ops::Base::CeilDiv(tailLenH_, static_cast<uint64_t>(ubFactor_));
@@ -143,6 +133,14 @@ public:
                 innerTileNumsDim_ = 0;
                 ubRealFactorTotal_ = 0;
             }
+
+            // ===================== W 轴 初始化 =====================
+            cropLeft_ = tdPtr_->input.crops[blockShapeSize_ - 1][0];
+            cropRight_ = tdPtr_->input.crops[blockShapeSize_ - 1][1];
+            BSW_ = tdPtr_->input.blockShape[blockShapeSize_ - 1];
+            outW_ = tdPtr_->input.outShape[rank_ - 2];
+
+            CalcBoundaryBlock(cropLeft_, cropRight_, BSW_, outW_, leftCopyLen_, rightCopyLen_, middleCopyLen_);
         }
     }
 
@@ -511,51 +509,61 @@ private:
         if (curUbFactor == 0)
             return;
 
-        // 获取维度参数
-        uint32_t cropLeft = tdPtr_->input.crops[blockShapeSize_ - 1][0];
-        uint32_t cropRight = tdPtr_->input.crops[blockShapeSize_ - 1][1];
-        uint32_t inW = tdPtr_->input.inShape[rank_ - 2];
-        uint32_t outW = tdPtr_->input.outShape[rank_ - 2];
-        uint32_t inC = tdPtr_->input.inShape[rank_ - 1];
-        uint32_t BSW = tdPtr_->input.blockShape[blockShapeSize_ - 1];
-        uint32_t instrideBSW = instrideBS[rank_ - 2];
-        uint32_t instrideBSH = instrideBS[rank_ - 3];
+        // 全部使用 uint64_t 成员变量
+        uint64_t inC = tdPtr_->input.inShape[rank_ - 1];
+        uint64_t instrideBSW = instrideBS[rank_ - 2];
+        uint64_t instrideBSH = instrideBS[rank_ - 3];
 
-        uint32_t leftCopyLen = 0, rightCopyLen = 0, middleCopyLen = 0;
-        if (inW == 1) {
-            middleCopyLen = BSW - cropLeft - cropRight;
-        } else {
-            leftCopyLen = remainToBoundary(cropLeft, BSW);
-            rightCopyLen = remainToBoundary(cropRight, BSW);
-            middleCopyLen = safeSubU32(outW, leftCopyLen + rightCopyLen);
-        }
+        uint64_t leftCopyLen = leftCopyLen_;
+        uint64_t rightCopyLen = rightCopyLen_;
+        uint64_t middleCopyLen = middleCopyLen_;
 
         uint32_t ubAddr = 0;
 
-        // 左残块拷贝
+        // 左残块
         if (leftCopyLen > 0) {
             CopySegment(
-                src, outIndex, inIndex, leftCopyLen, ubAddr, curUbFactor, inW, inC, outW, BSW, instrideBSW, instrideBSH,
-                true, true);
+                src, outIndex, inIndex, leftCopyLen, ubAddr, curUbFactor, outW_, inC, outW_, BSW_, instrideBSW,
+                instrideBSH, true, true);
         }
 
-        // 中间连续段拷贝
+        // 中间块
         if (middleCopyLen > 0) {
             CopySegment(
-                src, outIndex, inIndex, middleCopyLen, ubAddr, curUbFactor, inW, inC, outW, BSW, instrideBSW,
+                src, outIndex, inIndex, middleCopyLen, ubAddr, curUbFactor, outW_, inC, outW_, BSW_, instrideBSW,
                 instrideBSH, false, true);
         }
 
-        // 右残块拷贝
+        // 右残块
         if (rightCopyLen > 0) {
             CopySegment(
-                src, outIndex, inIndex, rightCopyLen, ubAddr, curUbFactor, inW, inC, outW, BSW, instrideBSW,
+                src, outIndex, inIndex, rightCopyLen, ubAddr, curUbFactor, outW_, inC, outW_, BSW_, instrideBSW,
                 instrideBSH, true, false);
         }
 
-        // 更新索引
         outIndex[rank_ - 2] = 0;
         updateOutIndexByCarry(outIndex, curUbFactor, rank_ - 3);
+    }
+
+    __aicore__ inline void CalcBoundaryBlock(
+        uint64_t cropStart, uint64_t cropEnd, uint64_t blockSize, uint64_t outLen, uint64_t& outStartLen,
+        uint64_t& outEndLen, uint64_t& outMiddleLen)
+    {
+        outStartLen = remainToBoundary(static_cast<uint32_t>(cropStart), static_cast<uint32_t>(blockSize));
+        outEndLen = remainToBoundary(static_cast<uint32_t>(cropEnd), static_cast<uint32_t>(blockSize));
+
+        if (outStartLen + outEndLen >= outLen) {
+            if (cropStart % blockSize != 0) {
+                outStartLen = outLen;
+                outEndLen = 0;
+            } else {
+                outStartLen = 0;
+                outEndLen = outLen;
+            }
+            outMiddleLen = 0;
+        } else {
+            outMiddleLen = safeSubU32(static_cast<uint32_t>(outLen), static_cast<uint32_t>(outStartLen + outEndLen));
+        }
     }
 
     __aicore__ inline uint64_t getTileNumPrefixSum(uint32_t m)
@@ -710,13 +718,10 @@ private:
         return true;
     }
 
-    // 辅助函数：执行单段拷贝
     __aicore__ inline void CopySegment(
-        const LocalTensor<T>& src, uint64_t* outIndex, uint64_t* inIndex, uint32_t copyLen, uint32_t& ubAddr,
-        uint32_t curUbFactor, uint32_t inW, uint32_t inC, uint32_t outW, uint32_t BSW, uint32_t instrideBSW,
-        uint32_t instrideBSH,
-        bool isResidual, // true: 残块(left/right), false: 中间连续段
-        bool updateAddr) // true: 更新ubAddr和outIndex, false: 不更新(右残块)
+        const LocalTensor<T>& src, uint64_t* outIndex, uint64_t* inIndex, uint64_t copyLen, uint32_t& ubAddr,
+        uint32_t curUbFactor, uint64_t inW, uint64_t inC, uint64_t outW, uint64_t BSW, uint64_t instrideBSW,
+        uint64_t instrideBSH, bool isResidual, bool updateAddr)
     {
         Conver2InIndex(outIndex, inIndex);
 
