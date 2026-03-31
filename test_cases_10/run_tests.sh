@@ -80,11 +80,15 @@ for i in $(seq 1 $N); do
     echo "# 测试用例 $i: $num_ops 个算子, $file_count 个文件" > "$txt_file"
     echo "$all_selected_files" | tr ' ' '\n' | grep -v '^$' >> "$txt_file"
 
-    # 生成命令（只生成 UT 模式，不生成打包命令）
+    # 生成命令（UT 模式和 run_example 模式）
     > "$cmd_file"
     for exp_mode in "FALSE" "TRUE"; do
-        echo "=== experimental=${exp_mode}, pkg=FALSE ===" >> "$cmd_file"
-        python3 scripts/ci/gen_ci_cmd.py -f "$txt_file" --experimental=${exp_mode} --pkg=FALSE 2>&1 | grep 'bash build.sh' >> "$cmd_file" 2>/dev/null || echo "无命令" >> "$cmd_file"
+        echo "=== experimental=${exp_mode}, UT模式 ===" >> "$cmd_file"
+        python3 scripts/ci/gen_ci_cmd.py -f "$txt_file" --experimental=${exp_mode} 2>&1 | grep 'bash build.sh' >> "$cmd_file" 2>/dev/null || echo "无命令" >> "$cmd_file"
+        echo "" >> "$cmd_file"
+
+        echo "=== experimental=${exp_mode}, run_example模式 ===" >> "$cmd_file"
+        python3 scripts/ci/gen_ci_cmd.py -f "$txt_file" --experimental=${exp_mode} --run_example=TRUE 2>&1 | grep 'bash build.sh' >> "$cmd_file" 2>/dev/null || echo "无命令" >> "$cmd_file"
         echo "" >> "$cmd_file"
     done
 
@@ -146,7 +150,7 @@ for txt_file in "$OUTPUT_DIR"/changed_*.txt; do
         line=$(echo "$line" | sed 's/^[[:space:]]*//')
 
         # 检测章节标题
-        if [[ "$line" == "=== experimental="* ]]; then
+        if [[ "$line" == "=== "* ]]; then
             current_section="$line"
             echo "" >> "$log_file"
             echo "$line" >> "$log_file"
