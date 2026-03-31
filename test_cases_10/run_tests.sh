@@ -92,12 +92,13 @@ for i in $(seq 1 $N); do
         echo "" >> "$cmd_file"
 
         echo "=== experimental=${exp_mode}, 安装 ===" >> "$cmd_file"
+        install_dir="/tmp/test_install_${name}_${exp_mode}"
         if [ "$exp_mode" == "TRUE" ]; then
-            echo "bash build_out/cann-ops-math-experimental_linux-x86_64.run" >> "$cmd_file"
-            echo "export LD_LIBRARY_PATH=\$ASCEND_HOME_PATH/cann/opp/vendors/experimental/op_api/lib/:\${LD_LIBRARY_PATH}" >> "$cmd_file"
+            echo "bash build_out/cann-ops-math-experimental_linux-aarch64.run --quiet --install-path=${install_dir}" >> "$cmd_file"
+            echo "export ASCEND_CUSTOM_OPP_PATH=${install_dir}/vendors/experimental_math" >> "$cmd_file"
         else
-            echo "bash build_out/cann-ops-math-custom_linux-x86_64.run" >> "$cmd_file"
-            echo "export LD_LIBRARY_PATH=\$ASCEND_HOME_PATH/cann/opp/vendors/custom_math/op_api/lib/:\${LD_LIBRARY_PATH}" >> "$cmd_file"
+            echo "bash build_out/cann-ops-math-custom_linux-aarch64.run --quiet --install-path=${install_dir}" >> "$cmd_file"
+            echo "export ASCEND_CUSTOM_OPP_PATH=${install_dir}/vendors/custom_math" >> "$cmd_file"
         fi
         echo "" >> "$cmd_file"
 
@@ -157,6 +158,10 @@ for txt_file in "$OUTPUT_DIR"/changed_*.txt; do
     cmd_success=0
     cmd_failed=0
 
+    # 跟踪安装路径和环境变量
+    install_path=""
+    ascend_custom_opp_path=""
+
     # 解析 cmd 文件并执行
     current_section=""
     while IFS= read -r line; do
@@ -177,8 +182,37 @@ for txt_file in "$OUTPUT_DIR"/changed_*.txt; do
             continue
         fi
 
-        # 执行命令
+        # 执行不同类型的命令
+        should_execute=false
+
+        # 1. bash build.sh 命令
         if [[ "$line" == "bash build.sh"* ]]; then
+            should_execute=true
+        fi
+
+        # 2. 安装命令 (bash build_out/*.run)
+        if [[ "$line" == "bash build_out/"*".run"* ]]; then
+            should_execute=true
+            # 提取安装路径（如果命令中有 --install-path）
+            if [[ "$line" == *"--install-path="* ]]; then
+                install_path=$(echo "$line" | grep -oP '(?<=--install-path=)[^ ]+')
+            else
+                # 默认安装路径
+                install_path="/tmp/test_install_$(date +%s)"
+                line="${line} --install-path=${install_path}"
+            fi
+        fi
+
+        # 3. 环境变量设置命令
+        if [[ "$line" == "export "* ]]; then
+            should_execute=true
+            # 提取 ASCEND_CUSTOM_OPP_PATH
+            if [[ "$line" == *"ASCEND_CUSTOM_OPP_PATH="* ]]; then
+                ascend_custom_opp_path=$(echo "$line" | grep -oP '(?<=ASCEND_CUSTOM_OPP_PATH=)[^:]+')
+            fi
+        fi
+
+        if [ "$should_execute" = true ]; then
             cmd_count=$((cmd_count + 1))
             echo "[$cmd_count] $line" >> "$log_file"
 
