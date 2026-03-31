@@ -24,6 +24,8 @@ operator_group_1:
   - arg_min_with_value
   - assign_add
   - assign_sub
+  - asin
+  - atan
   - axpy
   - axpy_v2
   - bias_add
@@ -48,8 +50,10 @@ operator_group_1:
   - dynamic_partition
   - dynamic_stitch
   - equal
+  - erf
   - exp
   - expand
+  - expm1
   - exp_segsum_grad
   - eye
   - floor
@@ -89,6 +93,7 @@ operator_group_2:
   - mul
   - muls
   - mul_addn
+  - nan_to_num
   - neg
   - non_finite_check
   - not_equal
@@ -113,6 +118,7 @@ operator_group_3:
   - reduce_log_sum_exp
 operator_group_4:
   - rfft1_d
+  - right_shift
   - round
   - rsqrt
   - rsqrt_grad
@@ -138,6 +144,7 @@ operator_group_5:
   - trunc
   - assign
   - as_strided
+  - batch_to_space_nd
   - broadcast_to
   - clip_by_value
   - clip_by_value_v2
@@ -159,6 +166,7 @@ operator_group_5:
   - mirror_pad
   - pack
   - pad_v3
+  - pad_v3_grad
   - reflection_pad3d_grad
   - roll
   - slice

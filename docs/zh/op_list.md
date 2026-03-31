@@ -1,6 +1,7 @@
 # 算子列表
 
 > 说明：
+>
 > - **算子目录**：目录名为算子名小写下划线形式，每个目录承载该算子所有交付件，包括代码实现、examples、文档等，目录介绍参见[项目目录](./install/dir_structure.md)。
 > - **算子执行硬件单元**：大部分算子运行在AI Core，少部分算子运行在AI CPU。默认情况下，项目中提到的算子一般指AI Core算子。关于AI Core和AI CPU详细介绍参见[《Ascend C算子开发》](https://hiascend.com/document/redirect/CannCommunityOpdevAscendC)中“概念原理和术语 > 硬件架构与数据处理原理”。
 > - **算子接口列表**：为方便调用算子，CANN提供一套C API执行算子，一般以aclnn为前缀，全量接口参见[aclnn列表](op_api_list.md)。
@@ -661,7 +662,7 @@
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>AI CPU</td>
+    <td>AI Core/AI CPU</td>
     <td>该算子对输入的每个元素进行反正切操作后输出。</td>
   </tr>
   <tr>
@@ -897,12 +898,12 @@
   <tr>
     <td>math</td>
     <td><a href="../../math/erf/README.md">erf</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>×</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>返回输入张量中每个元素对应的误差函数的值。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -957,12 +958,12 @@
   <tr>
     <td>math</td>
     <td><a href="../../math/expm1/README.md">expm1</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>×</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>以输入张量为指数，计算自然常数e的幂，并对指数计算结果进行减1计算。对于输入张量取值较小的场景，提供比直接用公式计算结果更高的精度。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1257,12 +1258,12 @@
   <tr>
     <td>math</td>
     <td><a href="../../math/nan_to_num/README.md">nan_to_num</a></td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
+    <td>√</td>
+    <td>√</td>
     <td>×</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>将输入中的NaN、正无穷大和负无穷大值分别替换为nan、posinf、neginf指定的值。</td>
   </tr>
   <tr>
     <td>math</td>
@@ -1511,7 +1512,7 @@
     <td>√</td>
     <td>√</td>
     <td>√</td>
-    <td>AI CPU</td>
+    <td>AI Core/AI CPU</td>
     <td>该算子按元素计算输入张量 x 与 y 的按位右移操作。</td>
   </tr>
   <tr>
@@ -1806,6 +1807,16 @@
   </tr>
   <tr>
     <td>conversion</td>
+    <td><a href="../../conversion/batch_to_space_nd/README.md">batch_to_space_nd</a></td>
+    <td>√</td>
+    <td>√</td>
+    <td>×</td>
+    <td>√</td>
+    <td>AI Core</td>
+    <td>将批次维度的数据重新排列到空间维度，并裁剪空间维度。</td>
+  </tr>
+  <tr>
+    <td>conversion</td>
     <td><a href="../../conversion/concat/README.md">concat</a></td>
     <td>√</td>
     <td>√</td>
@@ -1937,12 +1948,12 @@
   <tr>
     <td>conversion</td>
     <td><a href="../../conversion/pad_v3_grad/README.md">pad_v3_grad</a></td>
+    <td>√</td>
+    <td>√</td>
     <td>×</td>
-    <td>×</td>
-    <td>×</td>
-    <td>×</td>
+    <td>√</td>
     <td>AI Core</td>
-    <td>该算子暂无Ascend C代码实现，欢迎开发者补充贡献，贡献方式参考<a href="../../CONTRIBUTING.md">贡献指南</a>。</td>
+    <td>pad_v3之后的输入的反向传播。</td>
   </tr>
   <tr>
     <td>conversion</td>
