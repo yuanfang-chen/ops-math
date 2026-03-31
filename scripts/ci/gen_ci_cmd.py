@@ -21,6 +21,9 @@
     # CI 出包模式
     python3 gen_ci_cmd.py -f changes.txt --pkg=TRUE               # 生成出包命令
     python3 gen_ci_cmd.py -f changes.txt --pkg=TRUE --experimental=TRUE # 出包 experimental 算子
+
+    # 示例运行模式
+    python3 gen_ci_cmd.py -f changes.txt --run_example=TRUE       # 每个算子运行示例
 """
 import argparse
 import os
@@ -159,7 +162,15 @@ def make_merged_command(merged_ops, ut_type, soc, cann_3rd_lib_path=None, is_exp
     return ' '.join(cmd_parts)
 
 
-def build_commands(filepath, experimental=False, cann_3rd_lib_path=None):
+def make_run_example_command(op_name):
+    """生成算子示例运行命令
+
+    命令格式：bash build.sh --run_example $opname eager cust
+    """
+    return f"bash build.sh --run_example {op_name} eager cust"
+
+
+def build_commands(filepath, experimental=False, cann_3rd_lib_path=None, run_example=False):
     """构建 UT 命令列表
 
     按算子维度检测 SOC（arch35），每个算子只跑它实际支持的 SOC。
@@ -168,13 +179,17 @@ def build_commands(filepath, experimental=False, cann_3rd_lib_path=None):
         filepath: 变更文件路径
         experimental: 是否为 experimental 算子
         cann_3rd_lib_path: 第三方库路径
+        run_example: 是否生成 run_example 命令
     """
     parsed = parse_changed_files(filepath)
 
     # 文件不存在，返回默认命令（根据 experimental 参数选择默认算子）
     if parsed is None:
         default_op = DEFAULT_EXP_OP if experimental else DEFAULT_NORMAL_OP
-        return [make_command(default_op, DEFAULT_UTS, DEFAULT_SOC, cann_3rd_lib_path, experimental)]
+        commands = [make_command(default_op, DEFAULT_UTS, DEFAULT_SOC, cann_3rd_lib_path, experimental)]
+        if run_example:
+            commands.append(make_run_example_command(default_op))
+        return commands
 
     # 读取所有文件用于按算子提取 UT 类型和 SOC
     try:
@@ -192,7 +207,10 @@ def build_commands(filepath, experimental=False, cann_3rd_lib_path=None):
 
     # 无变更，用默认命令
     if not ops:
-        return [make_command(default_op, DEFAULT_UTS, DEFAULT_SOC, cann_3rd_lib_path, experimental)]
+        commands = [make_command(default_op, DEFAULT_UTS, DEFAULT_SOC, cann_3rd_lib_path, experimental)]
+        if run_example:
+            commands.append(make_run_example_command(default_op))
+        return commands
 
     # 分组收集：{(soc, ut_type): set(op_names)}
     # 按算子维度检测 SOC，每个算子只跑它实际支持的 SOC
@@ -227,6 +245,11 @@ def build_commands(filepath, experimental=False, cann_3rd_lib_path=None):
         merged_ops = ','.join(sorted(op_names))
         cmd = make_merged_command(merged_ops, ut_type, soc, cann_3rd_lib_path, experimental)
         commands.append(cmd)
+
+    # 生成 run_example 命令（每个算子一条）
+    if run_example:
+        for op in sorted(ops):
+            commands.append(make_run_example_command(op))
 
     return list(dict.fromkeys(commands))  # 去重保序
 
@@ -304,6 +327,8 @@ def main():
     parser.add_argument('--pkg', choices=['TRUE', 'FALSE'], default='FALSE',
                         help='是否生成出包命令 (TRUE/FALSE) 可选参数 默认是FALSE TRUE表示对涉及变更的算子打自定义算子包 '
                              'FALSE 不打包 只跑UT')
+    parser.add_argument('--run_example', choices=['TRUE', 'FALSE'], default='FALSE',
+                        help='是否生成 run_example 命令 (TRUE/FALSE) 可选参数 默认FALSE TRUE表示每个算子运行示例')
     parser.add_argument('--cann_3rd_lib_path', help='可选参数 CANN third party lib path')
     args = parser.parse_args()
 
@@ -314,7 +339,7 @@ def main():
     if args.pkg == 'TRUE':
         commands = build_package_commands(args.file, args.experimental == 'TRUE', args.cann_3rd_lib_path)
     else:
-        commands = build_commands(args.file, args.experimental == 'TRUE', args.cann_3rd_lib_path)
+        commands = build_commands(args.file, args.experimental == 'TRUE', args.cann_3rd_lib_path, args.run_example == 'TRUE')
 
     # 打印生成的命令
     print(f"生成 {len(commands)} 条命令:", flush=True)
