@@ -2,8 +2,9 @@
 # 生成 N 个测试用例
 # 用法: bash run_tests.sh N [--exec]
 
-
-cd $code/ops-math
+# 获取脚本所在目录的上级目录（ops-math 根目录）
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR/.."
 
 N=${1:-10}
 EXEC_MODE=${2:-""}
