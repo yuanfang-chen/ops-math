@@ -230,7 +230,7 @@ def make_run_example_command(op_name, mode, is_experimental=False):
     return ' '.join(cmd_parts)
 
 
-def build_commands(filepath, experimental=False, cann_3rd_lib_path=None, run_example=False):
+def build_ut_commands(filepath, experimental=False, cann_3rd_lib_path=None):
     """构建 UT 命令列表
 
     按算子维度检测 SOC（arch35），每个算子只跑它实际支持的 SOC。
@@ -239,19 +239,13 @@ def build_commands(filepath, experimental=False, cann_3rd_lib_path=None, run_exa
         filepath: 变更文件路径
         experimental: 是否为 experimental 算子
         cann_3rd_lib_path: 第三方库路径
-        run_example: 是否生成 run_example 命令
     """
     parsed = parse_changed_files(filepath)
 
-    # 文件不存在，返回默认命令（根据 experimental 参数选择默认算子）
+    # 文件不存在，返回默认命令
     if parsed is None:
         default_op = DEFAULT_EXP_OP if experimental else DEFAULT_NORMAL_OP
-        commands = [make_command(default_op, DEFAULT_UTS, DEFAULT_SOC, cann_3rd_lib_path, experimental)]
-        if run_example:
-            example_types = get_op_example_types(default_op, files, experimental)
-            for mode in sorted(example_types):
-                commands.append(make_run_example_command(default_op, mode, experimental))
-        return commands
+        return [make_command(default_op, DEFAULT_UTS, DEFAULT_SOC, cann_3rd_lib_path, experimental)]
 
     # 读取所有文件用于按算子提取 UT 类型和 SOC
     try:
@@ -269,14 +263,9 @@ def build_commands(filepath, experimental=False, cann_3rd_lib_path=None, run_exa
 
     # 无变更，用默认命令
     if not ops:
-        commands = [make_command(default_op, DEFAULT_UTS, DEFAULT_SOC, cann_3rd_lib_path, experimental)]
-        if run_example:
-            # 默认算子也检查 examples 文件
-            example_types = get_op_example_types(default_op, files, experimental)
-            for mode in sorted(example_types):
-                commands.append(make_run_example_command(default_op, mode, experimental))
-        return commands
+        return [make_command(default_op, DEFAULT_UTS, DEFAULT_SOC, cann_3rd_lib_path, experimental)]
 
+    # 以下为 UT 命令生成逻辑
     # 分组收集：{(soc, ut_type): set(op_names)}
     # 按算子维度检测 SOC，每个算子只跑它实际支持的 SOC
     groups = {}
@@ -311,14 +300,51 @@ def build_commands(filepath, experimental=False, cann_3rd_lib_path=None, run_exa
         cmd = make_merged_command(merged_ops, ut_type, soc, cann_3rd_lib_path, experimental)
         commands.append(cmd)
 
-    # 生成 run_example 命令（根据 examples 文件检测）
-    if run_example:
-        for op in sorted(ops):
-            example_types = get_op_example_types(op, files, experimental)
-            for mode in sorted(example_types):
-                commands.append(make_run_example_command(op, mode, experimental))
-
     return list(dict.fromkeys(commands))  # 去重保序
+
+
+def build_example_commands(filepath, experimental=False):
+    """构建 run_example 命令列表
+
+    根据算子目录下的 examples 文件检测示例类型：
+    - test_aclnn*.cpp → eager 模式
+    - test_geir*.cpp → graph 模式（暂未放开）
+
+    Args:
+        filepath: 变更文件路径
+        experimental: 是否为 experimental 算子
+
+    示例：
+        bash build.sh --run_example add_n eager cust
+    """
+    parsed = parse_changed_files(filepath)
+
+    # 读取所有文件用于检测 examples 类型
+    try:
+        with open(filepath) as f:
+            files = [line.strip() for line in f if line.strip() and not line.strip().startswith('#')]
+    except FileNotFoundError:
+        files = []
+
+    exp_ops = parsed['exp_ops'] if parsed else set()
+    normal_ops = parsed['normal_ops'] if parsed else set()
+
+    # 根据参数确定跑哪类算子
+    ops = exp_ops if experimental else normal_ops
+    default_op = DEFAULT_EXP_OP if experimental else DEFAULT_NORMAL_OP
+
+    # 如果没有检测到算子，使用默认算子
+    if not ops:
+        ops = {default_op}
+
+    # 生成 run_example 命令
+    commands = []
+    for op in sorted(ops):
+        example_types = get_op_example_types(op, files, experimental)
+        for mode in sorted(example_types):
+            commands.append(make_run_example_command(op, mode, experimental))
+
+    return commands
 
 
 def make_package_command(merged_ops, cann_3rd_lib_path=None, is_experimental=False):
@@ -403,10 +429,12 @@ def main():
         args.experimental = 'FALSE'
 
     # 根据模式选择不同的命令生成函数
-    if args.pkg == 'TRUE':
+    if args.run_example == 'TRUE':
+        commands = build_example_commands(args.file, args.experimental == 'TRUE')
+    elif args.pkg == 'TRUE':
         commands = build_package_commands(args.file, args.experimental == 'TRUE', args.cann_3rd_lib_path)
     else:
-        commands = build_commands(args.file, args.experimental == 'TRUE', args.cann_3rd_lib_path, args.run_example == 'TRUE')
+        commands = build_ut_commands(args.file, args.experimental == 'TRUE', args.cann_3rd_lib_path)
 
     # 打印生成的命令
     print(f"生成 {len(commands)} 条命令:", flush=True)
