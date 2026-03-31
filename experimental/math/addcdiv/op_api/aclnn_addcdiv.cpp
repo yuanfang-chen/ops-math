@@ -32,10 +32,10 @@ static const int64_t MAX_SUPPORT_DIM = 8;
 
 // 根据API定义，需要列出所能支持的所有dtype
 static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST_910 = {
-    op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_DOUBLE};
+    op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_INT64, op::DataType::DT_DOUBLE};
 
 static const std::initializer_list<op::DataType> DTYPE_SUPPORT_LIST_910B = {
-    op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_DOUBLE,
+    op::DataType::DT_FLOAT, op::DataType::DT_FLOAT16, op::DataType::DT_INT64, op::DataType::DT_DOUBLE,
     op::DataType::DT_BF16};
 
 static bool CheckNotNull(
