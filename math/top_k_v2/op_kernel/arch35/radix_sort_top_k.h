@@ -436,8 +436,8 @@ __aicore__ inline void RadixSortTopK<T, UNSIGNED_TYPE, NUM_PASS, IS_LARGEST, IS_
     uint32_t unsortedAxisId = GetBlockIdx() / lastDimRealCore_;
     uint32_t tileTopkValueIndex = (tileId / platformCoreNum_);
     T_INDEX tilePrevCusumValue = ((boundaryBin >= 1) ? tileCusumBuffer(boundaryBin - 1) : 0);
-    CopyDataToGm(tileTopkValueGm_[oneRowGmOffset], tileTopkValue_[tileTopkValueIndex], tileId, 1);
     if (inBlockDimRange_) {
+        CopyDataToGm(tileTopkValueGm_[oneRowGmOffset], tileTopkValue_[tileTopkValueIndex], tileId, 1);
         if (topkValueInput_ > 0) {
             remainTileTopkValue_(tileTopkValueIndex) =
                 tileCusumBuffer(boundaryBin) - tilePrevCusumValue;
