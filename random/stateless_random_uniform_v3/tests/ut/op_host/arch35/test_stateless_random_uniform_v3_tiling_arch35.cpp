@@ -132,7 +132,7 @@ TEST_F(StatelessRandomUniformV3TilingTest, stateless_random_uniform_v3_test_0)
     },
     &compileInfo);
     uint64_t expectTilingKey = 100;
-    string expectTilingData = "32 512 512 21824 0 0 0 16384 0 0 0 0";
+    string expectTilingData = "32 512 512 21824 0 0 0 16384 0 0 0 0 ";
     std::vector<size_t> expectWorkspaces = {0};
     ExecuteTestCase(tilingContextPara, ge::GRAPH_SUCCESS, expectTilingKey, expectTilingData, expectWorkspaces);
 }
