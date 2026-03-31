@@ -25,6 +25,8 @@ namespace optiling {
 const uint64_t BLOCK_SIZE = 32;
 const uint64_t BUFFER_NUM = 2;
 
+struct ClipByValueV2CompileInfo {};
+
 // tiling 分发入口
 static ge::graphStatus ClipByValueV2TilingFunc(gert::TilingContext* context)
 {
@@ -121,6 +123,11 @@ static ge::graphStatus ClipByValueV2TilingFunc(gert::TilingContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
+static ge::graphStatus TilingParseForClipByValueV2([[maybe_unused]] gert::TilingParseContext* context)
+{
+    return ge::GRAPH_SUCCESS;
+}
+
 // tiling注册入口.
-IMPL_OP_OPTILING(ClipByValueV2).Tiling(ClipByValueV2TilingFunc);
+IMPL_OP_OPTILING(ClipByValueV2).Tiling(ClipByValueV2TilingFunc).TilingParse<ClipByValueV2CompileInfo>(TilingParseForClipByValueV2);
 } // namespace optiling

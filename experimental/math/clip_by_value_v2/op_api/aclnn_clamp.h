@@ -94,7 +94,6 @@ ACLNN_API aclnnStatus aclnnClampTensor(void* workspace, uint64_t workspaceSize, 
  * $$ {y}_{i} = min({{x}_{i}},max) $$
  *
  * @param [in] self: 输入tensor，数据类型支持FLOAT16、FLOAT、FLOAT64、INT8、UINT8、INT16、INT32、INT64。
- * 支持[非连续的Tensor](#)，数据格式支持ND（[参考](#)）。
  * @param [in] clipValueMax: 上界，数据类型需要可转换成self的数据类型。
  * @param [in] out: 输出，数据类型支持FLOAT16、FLOAT、FLOAT64、INT8、UINT8、INT16、INT32、INT64，
  * 且数据类型和self保持一致，shape和self保持一致，数据格式支持ND（[参考](#)）。
@@ -130,7 +129,6 @@ ACLNN_API aclnnStatus aclnnClampMax(void* workspace, uint64_t workspaceSize, acl
  * $$ {y}_{i} = min({{x}_{i}},max) $$
  *
  * @param [in] selfRef: 输入tensor，数据类型支持FLOAT16、FLOAT、FLOAT64、INT8、UINT8、INT16、INT32、INT64。
- * 支持[非连续的Tensor](#)，数据格式支持ND（[参考](#)）。
  * @param [in] clipValueMax: 上界，数据类型需要可转换成self的数据类型。
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含了算子计算流程。

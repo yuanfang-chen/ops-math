@@ -7,7 +7,6 @@
 ### 支持的产品型号
 本样例支持如下产品型号：
 - Atlas A2训练系列产品
-- Atlas 800I A2推理产品
 
 ### 算子描述
 `ClipByValueV2`算子用于将一个张量值剪切到指定的最小值和最大值之间。
@@ -33,7 +32,7 @@
 编译运行此样例前，请参考[《CANN软件安装指南》](https://hiascend.com/document/redirect/CannCommunityInstSoftware)完成开发运行环境的部署。
 
 ### 算子调用
-测试命令调用方式：[build.sh](/docs/zh/invocation/quick_op_invocation.md)
+测试命令调用方式：[build.sh](../../../docs/zh/invocation/quick_op_invocation.md)
 
 <table>
     <th>目录</th><th>描述</th>
