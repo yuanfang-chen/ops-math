@@ -2,9 +2,8 @@
 # 生成 N 个测试用例
 # 用法: bash run_tests.sh N [--exec]
 
-set -e
 
-cd /home/llx/gitcode/ops-math
+cd $code/ops-math
 
 N=${1:-10}
 EXEC_MODE=${2:-""}
