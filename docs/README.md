@@ -42,9 +42,11 @@ Docs文档中心目录结构说明如下：
 | [算子列表](zh/op_list.md)                        | 介绍项目包含的所有算子清单。                                 |
 | [aclnn列表](zh/op_api_list.md)                   | 介绍项目包含的所有算子API，通过该API可直调算子。             |
 
-## 技术文档
+## 更多文档
 
-建设中，可以先访问项目wiki查询。
+- 样例类文档：可参考[cann-samples](https://gitcode.com/cann/cann-samples)仓算子样例。
+- 实践类文档：建设中，请先访问本项目wiki页面。
+- FAQ类文档：建设中，请先访问本项目wiki页面。
 
 ## 附录
 
