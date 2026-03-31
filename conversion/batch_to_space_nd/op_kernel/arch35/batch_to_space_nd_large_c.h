@@ -73,6 +73,8 @@ private:
     uint64_t cropRight_{0};
     uint64_t BSW_{0};
     uint64_t outW_{0};
+    uint64_t inW_{0};
+    uint64_t inC_{0};
     uint64_t leftCopyLen_{0};
     uint64_t middleCopyLen_{0};
     uint64_t rightCopyLen_{0};
@@ -139,6 +141,8 @@ public:
             cropRight_ = tdPtr_->input.crops[blockShapeSize_ - 1][1];
             BSW_ = tdPtr_->input.blockShape[blockShapeSize_ - 1];
             outW_ = tdPtr_->input.outShape[rank_ - 2];
+            inW_ = tdPtr_->input.inShape[rank_ - 2];
+            inC_ = tdPtr_->input.inShape[rank_ - 1];
 
             CalcBoundaryBlock(cropLeft_, cropRight_, BSW_, outW_, leftCopyLen_, rightCopyLen_, middleCopyLen_);
         }
@@ -509,8 +513,6 @@ private:
         if (curUbFactor == 0)
             return;
 
-        // 全部使用 uint64_t 成员变量
-        uint64_t inC = tdPtr_->input.inShape[rank_ - 1];
         uint64_t instrideBSW = instrideBS[rank_ - 2];
         uint64_t instrideBSH = instrideBS[rank_ - 3];
 
@@ -520,24 +522,24 @@ private:
 
         uint32_t ubAddr = 0;
 
-        // 左残块
+        // 左残块拷贝
         if (leftCopyLen > 0) {
             CopySegment(
-                src, outIndex, inIndex, leftCopyLen, ubAddr, curUbFactor, outW_, inC, outW_, BSW_, instrideBSW,
-                instrideBSH, true, true);
+                src, outIndex, inIndex, leftCopyLen, ubAddr, curUbFactor, inW_, inC_, outW_, BSW_, instrideBSW, instrideBSH,
+                true, true);
         }
 
-        // 中间块
+        // 中间连续段拷贝
         if (middleCopyLen > 0) {
             CopySegment(
-                src, outIndex, inIndex, middleCopyLen, ubAddr, curUbFactor, outW_, inC, outW_, BSW_, instrideBSW,
+                src, outIndex, inIndex, middleCopyLen, ubAddr, curUbFactor, inW_, inC_, outW_, BSW_, instrideBSW,
                 instrideBSH, false, true);
         }
 
-        // 右残块
+        // 右残块拷贝
         if (rightCopyLen > 0) {
             CopySegment(
-                src, outIndex, inIndex, rightCopyLen, ubAddr, curUbFactor, outW_, inC, outW_, BSW_, instrideBSW,
+                src, outIndex, inIndex, rightCopyLen, ubAddr, curUbFactor, inW_, inC_, outW_, BSW_, instrideBSW,
                 instrideBSH, true, false);
         }
 
