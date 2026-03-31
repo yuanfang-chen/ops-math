@@ -40,17 +40,7 @@ git clone -b ${tag_version} https://gitcode.com/cann/ops-math.git
 
 ## 📖学习教程
 
-完成QuickStart学习后，若希望深入了解和体验项目各项能力，请访问下述详细教程。
-
-- [源码构建](docs/zh/install/compile.md)：提供多种源码编译方法。
-
-- [算子调用](docs/zh/invocation/quick_op_invocation.md)：提供不同场景下执行算子样例的方法。
-
-- [算子开发](docs/zh/develop/aicore_develop_guide.md)：提供算子端到端开发指南，从零学习创建算子工程、实现Tiling和Kernel核心交付件。
-
-- [算子调试调优](docs/zh/debug/op_debug_prof.md)：提供常见算子调试和调优方法，如DumpTensor、msProf、Simulator等。
-
-除此外，还提供其他文档教程，例如算子接口文档（aclnn API）、build参数说明、术语等，更多文档请访问[docs](docs/README.md)。
+QuickStart学习完，若希望深入体验项目编译、算子调用、算子开发、算子调试调优等能力，请访问[docs](docs/README.md)获取详细教程。
 
 ## 💬相关信息
 
