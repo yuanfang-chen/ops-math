@@ -65,10 +65,17 @@
       <td>ND</td>
     </tr>
     <tr>
-      <td>alg</td>
+      <td>from</td>
       <td>输入</td>
-      <td>用于生成随机数的算法。</td>
-      <td>INT32</td>
+      <td>用于随即范围的下界（包含）。</td>
+      <td>FLOAT</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>to</td>
+      <td>输入</td>
+      <td>用于随即范围的上界（不包含）。</td>
+      <td>FLOAT</td>
       <td>ND</td>
     </tr>
     <tr>
@@ -88,4 +95,4 @@
 
 | 调用方式 | 样例代码                                                                   | 说明                                                           |
 |--------------|------------------------------------------------------------------------|--------------------------------------------------------------|
-| aclnn调用 | [test_aclnn_stateless_random_uniform_v2](examples/arch35/test_aclnn_stateless_random_uniform_v2.cpp) | 通过[StatelessRandomUniformV2](../dsa_random_uniform/docs/aclnnInplaceUniform.md)接口方式调用stateless_random_uniform_v2算子。 |
+| aclnn调用 | [test_aclnn_stateless_random_uniform_v3](../stateless_random_uniform_v3/examples/arch35/test_aclnn_stateless_random_uniform_v3.cpp) | 通过[StatelessRandomUniformV3](../dsa_random_uniform/docs/aclnnInplaceUniform.md)接口方式调用stateless_random_uniform_v3算子。 |
