@@ -41,10 +41,10 @@ aclnnStatus aclnnErfcGetWorkspaceSize(
 
 ```Cpp
 aclnnStatus aclnnErfc(
-  void*              workspace,
-  uint64_t           workspaceSize,
-  aclOpExecutor*     executor,
-  aclrtStream        stream)
+  void*                workspace,
+  uint64_t             workspaceSize,
+  aclOpExecutor*       executor,
+  const aclrtStream    stream)
 ```
 
 ```Cpp
@@ -56,10 +56,10 @@ aclnnStatus aclnnInplaceErfcGetWorkspaceSize(
 
 ```Cpp
 aclnnStatus aclnnInplaceErfc(
-  void*              workspace,
-  uint64_t           workspaceSize,
-  aclOpExecutor*     executor,
-  aclrtStream        stream)
+  void*                workspace,
+  uint64_t             workspaceSize,
+  aclOpExecutor*       executor,
+  const aclrtStream    stream)
 ```
 
 ## aclnnErfcGetWorkspaceSize
