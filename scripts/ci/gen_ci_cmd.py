@@ -341,13 +341,14 @@ def build_example_commands(filepath, experimental=False):
     # 生成 run_example 命令
     commands = []
     for op in sorted(ops):
-        # 使用默认算子时，从文件系统搜索 examples；否则从变更文件列表搜索
         if is_using_default:
-            example_types = get_op_example_types_from_fs(op, experimental)
+            # 使用默认算子时直接生成 eager 命令，不需要搜索 examples
+            commands.append(make_run_example_command(op, 'eager', experimental))
         else:
-            example_types = get_op_example_types(op, files, experimental)
-        for mode in sorted(example_types):
-            commands.append(make_run_example_command(op, mode, experimental))
+            # 非默认算子时，从文件系统搜索 examples 类型
+            example_types = get_op_example_types_from_fs(op, experimental)
+            for mode in sorted(example_types):
+                commands.append(make_run_example_command(op, mode, experimental))
 
     return commands
 
