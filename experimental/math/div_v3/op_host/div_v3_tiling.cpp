@@ -113,6 +113,22 @@ static ge::graphStatus ComputeUbTileParams(gert::TilingContext* context, uint64_
     return ge::GRAPH_SUCCESS;
 }
 
+static inline void WriteTilingData(DivV3TilingData* tiling,
+                                   uint32_t smallCoreDataNum, uint32_t bigCoreDataNum,
+                                   uint32_t tileDataNum, uint32_t smallTailDataNum,
+                                   uint32_t bigTailDataNum, uint32_t finalSmallTileNum,
+                                   uint32_t finalBigTileNum, uint32_t tailBlockNum)
+{
+    tiling->smallCoreDataNum = static_cast<int64_t>(smallCoreDataNum);
+    tiling->bigCoreDataNum = static_cast<int64_t>(bigCoreDataNum);
+    tiling->tileDataNum = static_cast<int64_t>(tileDataNum);
+    tiling->smallTailDataNum = static_cast<int64_t>(smallTailDataNum);
+    tiling->bigTailDataNum = static_cast<int64_t>(bigTailDataNum);
+    tiling->finalSmallTileNum = static_cast<int64_t>(finalSmallTileNum);
+    tiling->finalBigTileNum = static_cast<int64_t>(finalBigTileNum);
+    tiling->tailBlockNum = static_cast<int64_t>(tailBlockNum);
+}
+
 static ge::graphStatus ComputeCoreDistribution(uint64_t inputLengthBytes, uint32_t blockSize, int64_t coreNum,
                                                 uint64_t ubSize, uint64_t inputBytes, int64_t totalIdx,
                                                 uint32_t tileBlockNum, uint32_t tileDataNum,
@@ -165,15 +181,8 @@ static ge::graphStatus ComputeCoreDistribution(uint64_t inputLengthBytes, uint32
     uint32_t bigTailDataNum = (bigTailDataNum_i <= 0) ? tileDataNum
                                                       : static_cast<uint32_t>(bigTailDataNum_i);
 
-    // write tiling data
-    tiling->smallCoreDataNum = static_cast<int64_t>(smallCoreDataNum);
-    tiling->bigCoreDataNum = static_cast<int64_t>(bigCoreDataNum);
-    tiling->tileDataNum = static_cast<int64_t>(tileDataNum);
-    tiling->smallTailDataNum = static_cast<int64_t>(smallTailDataNum);
-    tiling->bigTailDataNum = static_cast<int64_t>(bigTailDataNum);
-    tiling->finalSmallTileNum = static_cast<int64_t>(finalSmallTileNum);
-    tiling->finalBigTileNum = static_cast<int64_t>(finalBigTileNum);
-    tiling->tailBlockNum = static_cast<int64_t>(tailBlockNum);
+    WriteTilingData(tiling, smallCoreDataNum, bigCoreDataNum, tileDataNum,
+                    smallTailDataNum, bigTailDataNum, finalSmallTileNum, finalBigTileNum, tailBlockNum);
 
     return ge::GRAPH_SUCCESS;
 }
