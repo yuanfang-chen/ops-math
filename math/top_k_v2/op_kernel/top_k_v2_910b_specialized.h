@@ -91,17 +91,15 @@ public:
         pipe_.InitBuffer(outValBuf_, tileBufBf16);
         pipe_.InitBuffer(outIdxBuf_, AlignUp(numTileData_ * INT32_SIZE, BLOCK_ALIGN));
 
-        // Merge-phase buffers (used by CoreAggregate overflow and MergePair)
-        // For merge: need 2*mergeChunkSize floats + 2*mergeChunkSize int32 + output bf16 + output int32
+        // Merge-phase buffers
         uint32_t C = mergeChunkSize_;
-        uint32_t mergeFloatSize = AlignUp(2 * C * FLOAT_SIZE, BLOCK_ALIGN);    // concatenated src for TopK
-        uint32_t mergeIdxSize = AlignUp(2 * C * INT32_SIZE, BLOCK_ALIGN);      // concatenated indices
-        uint32_t mergeDstValSize = AlignUp(C * FLOAT_SIZE, BLOCK_ALIGN);       // TopK dst values
-        uint32_t mergeDstIdxSize = AlignUp(C * INT32_SIZE, BLOCK_ALIGN);       // TopK dst indices
-        uint32_t mergeBf16ASize = AlignUp(C * BF16_SIZE, BLOCK_ALIGN);         // bf16 chunk A load
-        uint32_t mergeBf16BSize = AlignUp(C * BF16_SIZE, BLOCK_ALIGN);         // bf16 chunk B load
-        uint32_t mergeBf16OutSize = AlignUp(C * BF16_SIZE, BLOCK_ALIGN);       // bf16 output
-
+        uint32_t mergeFloatSize = AlignUp(2 * C * FLOAT_SIZE, BLOCK_ALIGN);
+        uint32_t mergeIdxSize = AlignUp(2 * C * INT32_SIZE, BLOCK_ALIGN);
+        uint32_t mergeDstValSize = AlignUp(C * FLOAT_SIZE, BLOCK_ALIGN);
+        uint32_t mergeDstIdxSize = AlignUp(C * INT32_SIZE, BLOCK_ALIGN);
+        uint32_t mergeBf16ASize = AlignUp(C * BF16_SIZE, BLOCK_ALIGN);
+        uint32_t mergeBf16BSize = AlignUp(C * BF16_SIZE, BLOCK_ALIGN);
+        uint32_t mergeBf16OutSize = AlignUp(C * BF16_SIZE, BLOCK_ALIGN);
         mergeBufTotalSize_ = mergeFloatSize + mergeIdxSize + mergeDstValSize + mergeDstIdxSize +
                               mergeBf16ASize + mergeBf16BSize + mergeBf16OutSize;
         pipe_.InitBuffer(mergeBuf_, mergeBufTotalSize_);
@@ -119,10 +117,12 @@ public:
     __aicore__ inline void Process()
     {
         PhaseLocal();
-        // DEBUG: skip merge to isolate PhaseLocal issues
-        // PipeBarrier<PIPE_ALL>();
-        // SyncAll();
-        // PhaseMerge();
+        PipeBarrier<PIPE_ALL>();
+        SyncAll();
+        // DEBUG: skip MergePair, core 0 writes workspace directly
+        if (blockIdx_ == 0) {
+            WriteFinalOutput();
+        }
     }
 
 private:
@@ -254,17 +254,29 @@ private:
 
     __aicore__ inline void PhaseLocal()
     {
+        // DEBUG: loop all tiles, copy data to workspace (no TopK sorting)
         uint32_t myTileNum = (myElements_ + numTileData_ - 1) / numTileData_;
+        uint64_t wsOffset = static_cast<uint64_t>(blockIdx_) * K;
 
-        // DEBUG: only process first tile, no workspace write
-        if (myTileNum > 0) {
-            CopyInTile(0, numTileData_);
+        for (uint32_t t = 0; t < myTileNum; t++) {
+            uint32_t tileStart = t * numTileData_;
+            uint32_t currTileSize = numTileData_;
+            if (tileStart + currTileSize > myElements_) {
+                currTileSize = myElements_ - tileStart;
+            }
+
+            CopyInTile(t, currTileSize);
             LocalTensor<bfloat16_t> xLocal = inQueueX_.DeQue<bfloat16_t>();
+
+            // Write first K elements to workspace (skip overflow)
+            uint64_t tileWs = static_cast<uint64_t>(t) * numTileData_;
+            if (tileWs + currTileSize <= K) {
+                CopyUbToGmBf16(wsLocalValues_, wsOffset + tileWs, xLocal, currTileSize);
+                PipeBarrier<PIPE_MTE3>();
+            }
+
             inQueueX_.FreeTensor(xLocal);
         }
-
-        // After processing all tiles, aggregate to select per-core Top-K
-        CoreAggregate();
     }
 
     __aicore__ inline void CopyInTile(uint32_t tileIdx, uint32_t tileSize)
