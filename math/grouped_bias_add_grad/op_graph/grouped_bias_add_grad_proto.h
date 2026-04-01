@@ -30,7 +30,7 @@ namespace ge {
 *               - If 'grad_y' has 3 dimensions ('group_idx' is not provided), then:
 *                    'grad_bias.shape = [grad_y.shape[0], grad_y.shape[2]]'
 *               - If 'grad_y' has 2 dimensions ('group_idx' is provided), then:
-*                    'grad_bias.shape = [grad_idx.shape[0], grad_y.shape[1]]'                
+*                    'grad_bias.shape = [group_idx.shape[0], grad_y.shape[1]]'                
 *             - Supports non-continuous tensors, and data format supports "ND".
 
 * @par Attributes:
