@@ -113,11 +113,15 @@ static ge::graphStatus ComputeUbTileParams(gert::TilingContext* context, uint64_
     return ge::GRAPH_SUCCESS;
 }
 
-static void ComputeCoreDistribution(uint64_t inputLengthBytes, uint32_t blockSize, int64_t coreNum,
-                                    uint64_t ubSize, uint64_t inputBytes, int64_t totalIdx,
-                                    uint32_t tileBlockNum, uint32_t tileDataNum,
-                                    DivV3TilingData* tiling, uint32_t& finalCoreNum)
+static ge::graphStatus ComputeCoreDistribution(uint64_t inputLengthBytes, uint32_t blockSize, int64_t coreNum,
+                                                uint64_t ubSize, uint64_t inputBytes, int64_t totalIdx,
+                                                uint32_t tileBlockNum, uint32_t tileDataNum,
+                                                DivV3TilingData* tiling, uint32_t& finalCoreNum)
 {
+    if (inputBytes == 0 || blockSize == 0 || tileBlockNum == 0) {
+        return ge::GRAPH_FAILED;
+    }
+
     uint64_t blocksTotal = Ops::Base::CeilDiv(inputLengthBytes, static_cast<uint64_t>(blockSize));
     uint64_t coreNum64 = static_cast<uint64_t>(coreNum);
     if (static_cast<uint64_t>(totalIdx) <= (ubSize / inputBytes / BUFFER_NUM)) {
@@ -170,6 +174,8 @@ static void ComputeCoreDistribution(uint64_t inputLengthBytes, uint32_t blockSiz
     tiling->finalSmallTileNum = static_cast<int64_t>(finalSmallTileNum);
     tiling->finalBigTileNum = static_cast<int64_t>(finalBigTileNum);
     tiling->tailBlockNum = static_cast<int64_t>(tailBlockNum);
+
+    return ge::GRAPH_SUCCESS;
 }
 
 static ge::graphStatus DivV3TilingFunc(gert::TilingContext* context)
@@ -225,8 +231,9 @@ static ge::graphStatus DivV3TilingFunc(gert::TilingContext* context)
 
     // 6. multi-core distribution (extracted to sub-function)
     uint32_t finalCoreNum = 1U;
-    ComputeCoreDistribution(inputLengthBytes, blockSize, coreNum, ubSize, inputBytes,
-                            totalIdx, tileBlockNum, tileDataNum, tiling, finalCoreNum);
+    OP_CHECK_IF(ComputeCoreDistribution(inputLengthBytes, blockSize, coreNum, ubSize, inputBytes,
+                                        totalIdx, tileBlockNum, tileDataNum, tiling, finalCoreNum) != ge::GRAPH_SUCCESS,
+                OP_LOGE(context, "ComputeCoreDistribution error"), return ge::GRAPH_FAILED);
 
     tiling->divMode = divMode;
     context->SetBlockDim(finalCoreNum);
