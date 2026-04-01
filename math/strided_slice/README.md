@@ -1,0 +1,83 @@
+# StridedSlice
+
+## 产品支持情况
+
+| 产品                                                         | 是否支持 |
+| :----------------------------------------------------------- | :------: |
+| <term>Ascend 950PR/Ascend 950DT</term>                             |    √     |
+| <term>Atlas A3 训练系列产品/Atlas A3 推理系列产品</term>     |    √     |
+| <term>Atlas A2 训练系列产品/Atlas A2 推理系列产品</term> |    √     |
+| <term>Atlas 200I/500 A2 推理产品</term>                      |    ×     |
+| <term>Atlas 推理系列产品 </term>                             |    √     |
+| <term>Atlas 训练系列产品</term>                              |    √     |
+
+## 功能说明
+
+- 算子功能：对输入张量进行切片操作，支持步长（stride）。
+
+- 计算公式：
+
+  $$
+  y = x[begin:end:stride]
+  $$
+
+## 参数说明
+
+<table style="undefined;table-layout: fixed; width: 820px"><colgroup>
+  <col style="width: 100px">
+  <col style="width: 150px">
+  <col style="width: 190px">
+  <col style="width: 260px">
+  <col style="width: 120px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>参数名</th>
+      <th>输入/输出/属性</th>
+      <th>描述</th>
+      <th>数据类型</th>
+      <th>数据格式</th>
+    </tr></thead>
+  <tbody>
+    <tr>
+      <td>x</td>
+      <td>输入</td>
+      <td>输入张量</td>
+      <td>DT_INT8,DT_UINT8,DT_INT16,DT_UINT16,DT_INT32,DT_UINT32,DT_INT64,DT_UINT64,DT_BOOL,DT_FLOAT16,DT_FLOAT,DT_DOUBLE</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>begin</td>
+      <td>输入</td>
+      <td>切片起始位置</td>
+      <td>DT_INT32,DT_INT64</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>end</td>
+      <td>输入</td>
+      <td>切片结束位置</td>
+      <td>DT_INT32,DT_INT64</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>strides</td>
+      <td>输入</td>
+      <td>切片步长</td>
+      <td>DT_INT32,DT_INT64</td>
+      <td>ND</td>
+    </tr>
+    <tr>
+      <td>y</td>
+      <td>输出</td>
+      <td>切片后的输出张量</td>
+      <td>同x</td>
+      <td>ND</td>
+    </tr>
+  </tbody></table>
+
+## 调用说明
+
+| 调用方式 | 调用样例                                             | 说明                                                                                         |
+|---------|----------------------------------------------------|----------------------------------------------------------------------------------------------|
+| AICPU调用 | [test_strided_slice](./tests/ut/op_kernel_aicpu/test_strided_slice.cpp) | 通过AICPU方式调用StridedSlice算子  |
