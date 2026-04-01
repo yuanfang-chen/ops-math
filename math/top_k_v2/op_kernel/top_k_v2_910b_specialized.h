@@ -81,8 +81,7 @@ public:
         pipe_.InitBuffer(topkDstValBuf_, floatTileBufSize);
         pipe_.InitBuffer(topkDstIdxBuf_, AlignUp(numTileData_ * INT32_SIZE, BLOCK_ALIGN));
 
-        // TopK API tmp buffer
-        pipe_.InitBuffer(topkTmpBuf_, topkApiTmpSize_);
+        // TopK API uses stack buffer (no explicit tmpLocal needed)
 
         // Empty tensors for TopK API (srcIndex, finish) - minimal allocation
         pipe_.InitBuffer(emptyIdxBuf_, BLOCK_ALIGN);
@@ -319,7 +318,6 @@ private:
         LocalTensor<int32_t> dstIdx = topkDstIdxBuf_.Get<int32_t>();
         LocalTensor<int32_t> emptyIdx = emptyIdxBuf_.Get<int32_t>();
         LocalTensor<bool> emptyFinish = emptyFinishBuf_.Get<bool>();
-        LocalTensor<uint8_t> tmpBuf = topkTmpBuf_.Get<uint8_t>();
 
         TopKInfo topKInfo;
         topKInfo.outter = 1;
@@ -327,9 +325,10 @@ private:
         topKInfo.n = static_cast<int32_t>(numTileData_);
 
         TopkTiling emptyTiling;
+        // Use stack buffer variant (no tmpLocal) to save UB space
         TopK<float, false, false, false, TopKMode::TOPK_NORMAL>(
             dstVal, dstIdx, floatSrc, emptyIdx, emptyFinish,
-            tmpBuf, static_cast<int32_t>(tileSize), emptyTiling, topKInfo, true);
+            static_cast<int32_t>(tileSize), emptyTiling, topKInfo, true);
         PipeBarrier<PIPE_V>();
 
         // Use dstIdx to gather original bf16 values from xLocal, preserving bf16 precision
@@ -462,7 +461,6 @@ private:
                 LocalTensor<float> dstVal = GetMergeDstVal();
                 LocalTensor<int32_t> dstIdx = GetMergeDstIdx();
                 LocalTensor<bool> emptyFinish = emptyFinishBuf_.Get<bool>();
-                LocalTensor<uint8_t> tmpBuf = topkTmpBuf_.Get<uint8_t>();
 
                 TopKInfo topKInfo;
                 topKInfo.outter = 1;
@@ -472,7 +470,7 @@ private:
                 TopkTiling emptyTiling;
                 TopK<float, true, false, false, TopKMode::TOPK_NORMAL>(
                     dstVal, dstIdx, floatSrc, idxSrc, emptyFinish,
-                    tmpBuf, static_cast<int32_t>(mergeChunkSize_), emptyTiling, topKInfo, true);
+                    static_cast<int32_t>(mergeChunkSize_), emptyTiling, topKInfo, true);
                 PipeBarrier<PIPE_V>();
 
                 // With isInitIndex=true, dstIdx already contains the global indices we provided.
@@ -566,7 +564,6 @@ private:
             LocalTensor<float> dstVal = GetMergeDstVal();
             LocalTensor<int32_t> dstIdx = GetMergeDstIdx();
             LocalTensor<bool> emptyFinish = emptyFinishBuf_.Get<bool>();
-            LocalTensor<uint8_t> tmpBuf = topkTmpBuf_.Get<uint8_t>();
 
             TopKInfo topKInfo;
             topKInfo.outter = 1;
@@ -576,7 +573,7 @@ private:
             TopkTiling emptyTiling;
             TopK<float, true, false, false, TopKMode::TOPK_NORMAL>(
                 dstVal, dstIdx, floatSrc, idxSrc, emptyFinish,
-                tmpBuf, static_cast<int32_t>(mergeChunkSize_), emptyTiling, topKInfo, true);
+                static_cast<int32_t>(mergeChunkSize_), emptyTiling, topKInfo, true);
             PipeBarrier<PIPE_V>();
 
             // Cast float results back to bf16
@@ -710,7 +707,7 @@ private:
     TBuf<TPosition::VECCALC> floatSrcBuf_;
     TBuf<TPosition::VECCALC> topkDstValBuf_;
     TBuf<TPosition::VECCALC> topkDstIdxBuf_;
-    TBuf<TPosition::VECCALC> topkTmpBuf_;
+    // TopK uses stack buffer (PopStackBuffer), no explicit TBuf needed
     TBuf<TPosition::VECCALC> emptyIdxBuf_;
     TBuf<TPosition::VECCALC> emptyFinishBuf_;
     TBuf<TPosition::VECCALC> outValBuf_;
