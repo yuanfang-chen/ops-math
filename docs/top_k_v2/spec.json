@@ -1,0 +1,134 @@
+{
+  "op_name": "top_k_v2",
+  "class_name": "TopKV2",
+  "category": "math",
+  "repo": "ops-math",
+  "description": "从输入张量的指定维度中选取前 K 个最大（或最小）值及其对应的索引。输出 values 为选出的值，indices 为原始维度中的位置索引。此次新增 ascend910b (A2 芯片) 上的特化模板：针对 1D shape=(154256400)、dtype=bfloat16、K=794880、dim=-1、sorted=true、largest=true、indices_dtype=int64 的极致性能实现。",
+  "inputs": [
+    {
+      "name": "x",
+      "param_type": "REQUIRED",
+      "description": "输入张量，待排序/选取的数据",
+      "dtype": [
+        "int8", "uint8", "int16", "uint16", "int32", "uint32",
+        "int64", "uint64", "fp16", "fp32", "bf16"
+      ]
+    },
+    {
+      "name": "k",
+      "param_type": "REQUIRED",
+      "description": "标量整数，指定选取的 Top-K 数量",
+      "dtype": ["int32", "int64"]
+    }
+  ],
+  "outputs": [
+    {
+      "name": "values",
+      "param_type": "REQUIRED",
+      "description": "Top-K 的值，dtype 与输入 x 一致",
+      "dtype": [
+        "int8", "uint8", "int16", "uint16", "int32", "uint32",
+        "int64", "uint64", "fp16", "fp32", "bf16"
+      ]
+    },
+    {
+      "name": "indices",
+      "param_type": "REQUIRED",
+      "description": "Top-K 元素在原始维度中的位置索引",
+      "dtype": ["int32", "int64"]
+    }
+  ],
+  "attrs": [
+    {
+      "name": "sorted",
+      "type": "Bool",
+      "default": true,
+      "required": false,
+      "description": "输出是否按值排序"
+    },
+    {
+      "name": "dim",
+      "type": "Int",
+      "default": -1,
+      "required": false,
+      "description": "执行 TopK 的维度，负数表示从末尾计数"
+    },
+    {
+      "name": "largest",
+      "type": "Bool",
+      "default": true,
+      "required": false,
+      "description": "true 选最大值，false 选最小值"
+    },
+    {
+      "name": "indices_dtype",
+      "type": "Int",
+      "default": 3,
+      "required": false,
+      "description": "indices 输出的数据类型，3=DT_INT32，9=DT_INT64"
+    }
+  ],
+  "dtypes": [
+    "int8", "uint8", "int16", "uint16", "int32", "uint32",
+    "int64", "uint64", "fp16", "fp32", "bf16"
+  ],
+  "shape_constraint": "reduction",
+  "reference_ops": ["reduce_sum_v2", "top_kv2"],
+  "target_soc": ["ascend950", "mc62cm12a", "ascend910b"],
+  "paradigm": "membase",
+  "kernel_mode": "membase",
+  "complexity_level": 4,
+  "complexity_type": "complex_pattern",
+  "multi_pass": true,
+  "global_aggregation": true,
+  "recommended_tiling": "custom",
+  "recommended_optimization": [
+    "compile_time_constants",
+    "multi_core_parallel",
+    "radix_sort_multi_core",
+    "cross_core_merge",
+    "double_buffer",
+    "pipeline_overlap"
+  ],
+  "workflow_mode": "modification",
+  "modification_context": {
+    "original_code_dir": "/mnt/workspace/cheng-ziyang2/code/ops-math/math/top_k_v2/",
+    "original_snapshot": "output/top_k_v2/original/",
+    "change_type": ["add_platform", "optimize_perf"],
+    "change_description": "在 top_k_v2 算子中新增 ascend910b (A2 芯片) 上的特化模板 (membase 编程范式)，专门针对以下固定参数配置进行极致性能优化：输入 shape=(154256400)（1D tensor，共 154,256,400 个元素，~294MB BF16 数据），K=794880（选出最大的 ~0.52%），dim=-1，sorted=true，largest=true，indices_dtype=int64。该模板采用编译期常量（constexpr）固化所有维度参数，利用 ascend910b 所有 AIV Vector Core 并行执行多核 Radix Sort（每核处理约 3.2M 元素），随后跨核 Merge 阶段汇总结果，输出已排序的 BF16 values 和 INT64 indices。",
+    "existing_dtypes": ["int8", "uint8", "int16", "uint16", "int32", "uint32", "int64", "uint64", "fp16", "fp32", "bf16"],
+    "existing_platforms": ["ascend950", "mc62cm12a"],
+    "target_dtypes": ["int8", "uint8", "int16", "uint16", "int32", "uint32", "int64", "uint64", "fp16", "fp32", "bf16"],
+    "target_platforms": ["ascend950", "mc62cm12a", "ascend910b"],
+    "modification_scope": "additive",
+    "specialization": {
+      "is_specialized_template": true,
+      "fixed_params": {
+        "input_shape": [154256400],
+        "input_total_elements": 154256400,
+        "input_dtype": "bf16",
+        "input_size_bytes": 308512800,
+        "k": 794880,
+        "dim": -1,
+        "sorted": true,
+        "largest": true,
+        "indices_dtype": "int32",
+        "last_axis_size": 154256400,
+        "batch_dims": [],
+        "batch_count": 1
+      },
+      "optimization_strategy": "1D tensor 共 154,256,400 个 BF16 元素（~294MB），从中选出最大的 794,880 个（~0.52%）。需要：1) 将 154,256,400 个元素均匀切分到所有 AIV 核（每核约 3,213,675 个元素），2) 每核对分配的数据执行局部 Radix Sort Top-K（选出局部最大的 794,880 个），3) 跨核 Merge 阶段从各核的局部 Top-794880 中归并出全局 Top-794880，4) 由于每核数据量 ~6.1MB 远超 UB 192KB，需要多轮分批处理（每批约 98304 个 BF16 元素 = 192KB），5) 使用编译期 constexpr 固化所有维度参数消除动态分支，6) 流水线 double buffer 隐藏 GM<->UB 搬运延迟。"
+    }
+  },
+  "special_notes": [
+    "1. 修改范式：additive——不修改已有 ascend950/mc62cm12a 的 regbase 路径，新增 ascend910b membase 分支",
+    "2. _def.cpp 需新增 AddConfig(\"ascend910b\", aicoreConfig)，并修改 CMakeLists.txt 的 SUPPORT_COMPUTE_UNIT 追加 ascend910b",
+    "3. 特化模板所有参数（shape、K、dtype）在编译期已知，可用 constexpr 固化，避免运行时分支开销",
+    "4. ascend910b membase tiling：由于是特化模板，tiling 结构应极简，直接计算每核处理的 batch 行数（batch_count / core_num），无需复杂动态分支",
+    "5. 1D 154,256,400 个 BF16 元素（~294MB）需均匀分配到所有核；每核约 3.2M 元素（~6.1MB）远超 UB 192KB，需分批加载（每批约 98304 个元素 = 192KB BF16）",
+    "6. Radix Sort BF16 需要先转换为 uint16_t 并做符号位翻转处理（0x8000 异或），与 ascend950 版本逻辑一致",
+    "7. indices 直接用 int32 输出（total_elements=154256400 < INT32_MAX），无需 cast 到 int64",
+    "8. ACLNNTYPE 当前为 aclnn_exclude，新增 910b 支持后如需走 aclnn 接口，需评估是否修改为 aclnn",
+    "9. 从代码逆向提取：已有 regbase kernel 使用 AscendC TopK API（GetTopKMaxMinTmpSize + 多种模板），membase 版本需要用 membase 等效接口或自行实现 Radix Sort 逻辑"
+  ]
+}

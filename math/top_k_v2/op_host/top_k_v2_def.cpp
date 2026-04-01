@@ -69,6 +69,16 @@ public:
             .ExtendCfgInfo("opInterface.value",  "top_k_v2");
         this->AICore().AddConfig("ascend950", aicoreConfig);
         this->AICore().AddConfig("mc62cm12a", aicoreConfig);
+
+        OpAICoreConfig aicoreConfig910b;
+        aicoreConfig910b.DynamicCompileStaticFlag(true)
+            .DynamicFormatFlag(false)
+            .DynamicRankSupportFlag(true)
+            .DynamicShapeSupportFlag(true)
+            .NeedCheckSupportFlag(false)
+            .ExtendCfgInfo("opFile.value", "top_k_v2")
+            .ExtendCfgInfo("opInterface.value", "top_k_v2");
+        this->AICore().AddConfig("ascend910b", aicoreConfig910b);
     }
 };
 OP_ADD(TopKV2);
