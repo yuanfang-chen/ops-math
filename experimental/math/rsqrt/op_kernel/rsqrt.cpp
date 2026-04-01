@@ -31,11 +31,3 @@ __global__ __aicore__ void rsqrt(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADD
         tiling_data.tailBlockNum);  
     op.Process();
 }
-
-#ifndef ASCENDC_CPU_DEBUG
-void rsqrt_do(uint32_t blockDim, void *l2ctrl, void *stream, uint8_t *x, uint8_t *y,
-                   uint8_t *workspace, uint8_t *tiling)
-{
-    rsqrt<<<blockDim, l2ctrl, stream>>>(x, y, workspace, tiling);
-}
-#endif

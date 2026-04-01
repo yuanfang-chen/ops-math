@@ -39,10 +39,10 @@ public:
                                 uint32_t tailBlockNum)
     {
         ASSERT(GetBlockNum() != 0 && "block dim can not be zero!");
-        uint32_t coreNum = GetBlockIdx();
+        uint32_t blockIdx = GetBlockIdx();
         uint32_t globalBufferIndex = bigCoreDataNum * GetBlockIdx();
         this->tileDataNum = tileDataNum;
-        if (coreNum < tailBlockNum)
+        if (blockIdx < tailBlockNum)
         {
             this->coreDataNum = bigCoreDataNum;
             this->tileNum = finalBigTileNum;
@@ -129,11 +129,11 @@ private:
     TBuf<QuePosition::VECCALC> tmp1, tmp2;
     GlobalTensor<TYPE_X> xGm;
     GlobalTensor<TYPE_X> yGm;
-    uint32_t coreDataNum;
-    uint32_t tileNum;
-    uint32_t tileDataNum;
-    uint32_t tailDataNum;
-    uint32_t processDataNum;
+    uint32_t coreDataNum = 0;
+    uint32_t tileNum = 0;
+    uint32_t tileDataNum = 0;
+    uint32_t tailDataNum = 0;
+    uint32_t processDataNum = 0;
 };
 
 } // namespace NsRsqrt

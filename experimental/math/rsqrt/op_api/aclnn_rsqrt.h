@@ -23,7 +23,7 @@ extern "C" {
  *
  * 算子功能： 对输入Tensor完成求算术平方根倒数的操作
  * @param [in] self: npu device侧的aclTensor,
- * 数据类型支持浮点、整数类型，shape为非空，支持非连续的Tensor，数据格式支持ND， 支持非连续的Tensor。
+ * 数据类型支持浮点、整数类型，shape为非空，支持非连续的Tensor，数据格式支持ND。
  * @param [in] out: npu device侧的aclTensor, 数据类型支持浮点类型, shape与self保持相同，数据格式支持ND。
  * @param [out] workspaceSize: 返回用户需要在npu device侧申请的workspace大小。
  * @param [out] executor: 返回op执行器，包含算子计算流程。
@@ -36,7 +36,7 @@ aclnnRsqrtGetWorkspaceSize(const aclTensor* self, aclTensor* out, uint64_t* work
  *
  * 算子功能： 对输入Tensor完成求算术平方根倒数的操作
  * @param [in] workspace: 在npu device侧申请的workspace内存起址。
- * @param [in] workspaceSize: 在npu device侧申请的workspace大小，由第一段接口aclnnSigmoidGetWorkspaceSize获取。
+ * @param [in] workspaceSize: 在npu device侧申请的workspace大小，由第一段接口aclnnRsqrtGetWorkspaceSize获取。
  * @param [in] stream: acl stream流。
  * @param [in] executor: op执行器，包含了算子计算流程。
  * @return aclnnStatus: 返回状态码。
