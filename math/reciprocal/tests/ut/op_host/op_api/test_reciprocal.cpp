@@ -324,3 +324,5 @@ TEST_F(l2_reciprocal_test, case_bf16_ascend910B2) {
 
   //ut.TestPrecision();
 }
+
+// test modify round 2

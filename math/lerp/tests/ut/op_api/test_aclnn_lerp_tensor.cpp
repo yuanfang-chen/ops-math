@@ -367,3 +367,5 @@ TEST_F(l2_lerp_test, case_21_inplace_broadcast_failed)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
+
+// test modify round 2
