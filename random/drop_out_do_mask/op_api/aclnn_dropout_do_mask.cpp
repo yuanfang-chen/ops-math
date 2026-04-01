@@ -212,3 +212,5 @@ aclnnStatus aclnnDropoutDoMask(void* workspace, uint64_t workspaceSize, aclOpExe
 #ifdef __cplusplus
 }
 #endif
+
+// test modify

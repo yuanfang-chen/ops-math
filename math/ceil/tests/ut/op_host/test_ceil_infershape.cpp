@@ -49,3 +49,5 @@ TEST_F(ceil, ceil_infershape_test2)
     std::vector<std::vector<int64_t>> expectOutputShape = {{1, 3, 4}};
     ExecuteTestCase(infershapeContextPara, ge::GRAPH_SUCCESS, expectOutputShape);
 }
+
+// test modify

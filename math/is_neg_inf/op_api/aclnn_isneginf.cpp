@@ -162,3 +162,5 @@ aclnnStatus aclnnIsNegInf(void* workspace, uint64_t workspaceSize, aclOpExecutor
 #ifdef __cplusplus
 }
 #endif
+
+// test modify

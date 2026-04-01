@@ -417,3 +417,5 @@ TEST_F(l2_inplace_ne_tensor_test, case_non_contiguous)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACL_SUCCESS);
 }
+
+// test experimental modify

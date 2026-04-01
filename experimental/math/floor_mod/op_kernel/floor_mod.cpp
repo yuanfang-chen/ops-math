@@ -32,3 +32,4 @@ __global__ __aicore__ void floor_mod(GM_ADDR x1, GM_ADDR x2, GM_ADDR y, GM_ADDR 
 
     FloorModKernelImpl<D_T_X1, D_T_X2, D_T_Y>(x1, x2, y, &tilingData);
 }
+// test experimental modify
