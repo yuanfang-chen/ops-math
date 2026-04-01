@@ -1,7 +1,11 @@
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This file is a part of the CANN Open Software.
- * Licensed under CANN Open Software License Agreement Version 2.0 (the "License").
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 /*!
@@ -76,6 +80,98 @@ static ge::graphStatus GetWorkspaceSize(gert::TilingContext* context)
     return ge::GRAPH_SUCCESS;
 }
 
+static ge::graphStatus ComputeUbTileParams(gert::TilingContext* context, uint64_t ubSize,
+                                           uint32_t blockSize, uint64_t inputBytes,
+                                           ge::DataType dataType, int64_t divMode,
+                                           uint32_t& tileBlockNum, uint32_t& tileDataNum)
+{
+    uint32_t ubDataNumber = 3U;  // x, y, z queues
+    if (dataType != ge::DT_FLOAT) {
+        ubDataNumber += 2U;  // tmpBuf0, tmpBuf1
+    }
+    if (divMode == 2) {
+        ubDataNumber += 1U;  // tmpBufFloor
+    }
+
+    if (blockSize == 0 || inputBytes == 0) {
+        OP_LOGE(context, "blockSize or inputBytes is 0");
+        return ge::GRAPH_FAILED;
+    }
+
+    uint64_t tmp = (ubSize / blockSize) / BUFFER_NUM;
+    tileBlockNum = 1U;
+    if (tmp > 0) {
+        uint64_t tb = tmp / ubDataNumber;
+        tileBlockNum = (tb == 0) ? 1U : static_cast<uint32_t>(tb);
+    }
+
+    tileDataNum = static_cast<uint32_t>(
+        (static_cast<uint64_t>(tileBlockNum) * blockSize) / inputBytes);
+    if (tileDataNum == 0U) {
+        tileDataNum = 1U;
+    }
+    return ge::GRAPH_SUCCESS;
+}
+
+static void ComputeCoreDistribution(uint64_t inputLengthBytes, uint32_t blockSize, int64_t coreNum,
+                                    uint64_t ubSize, uint64_t inputBytes, int64_t totalIdx,
+                                    uint32_t tileBlockNum, uint32_t tileDataNum,
+                                    DivV3TilingData* tiling, uint32_t& finalCoreNum)
+{
+    uint64_t blocksTotal = Ops::Base::CeilDiv(inputLengthBytes, static_cast<uint64_t>(blockSize));
+    uint64_t coreNum64 = static_cast<uint64_t>(coreNum);
+    if (static_cast<uint64_t>(totalIdx) <= (ubSize / inputBytes / BUFFER_NUM)) {
+        coreNum64 = 1;
+    }
+    if (coreNum64 > blocksTotal) {
+        coreNum64 = blocksTotal;
+    }
+    if (coreNum64 == 0ULL) {
+        coreNum64 = 1ULL;
+    }
+
+    finalCoreNum = static_cast<uint32_t>(coreNum64);
+    uint64_t everyCoreInputBlockNum = blocksTotal / coreNum64;
+    uint32_t tailBlockNum = static_cast<uint32_t>(blocksTotal % coreNum64);
+
+    // small-core
+    uint64_t smallCoreDataNum_u = everyCoreInputBlockNum * blockSize / inputBytes;
+    uint32_t smallCoreDataNum = static_cast<uint32_t>(smallCoreDataNum_u);
+    uint32_t smallTileNum = static_cast<uint32_t>(
+        everyCoreInputBlockNum / static_cast<uint64_t>(tileBlockNum));
+    uint32_t finalSmallTileNum = ((everyCoreInputBlockNum % tileBlockNum) == 0)
+                                     ? smallTileNum
+                                     : (smallTileNum + 1);
+    int64_t smallTailDataNum_i = static_cast<int64_t>(smallCoreDataNum) -
+                                 static_cast<int64_t>(tileDataNum) * static_cast<int64_t>(smallTileNum);
+    uint32_t smallTailDataNum = (smallTailDataNum_i <= 0) ? tileDataNum
+                                                          : static_cast<uint32_t>(smallTailDataNum_i);
+
+    // big-core
+    uint64_t bigEveryCoreBlockNum = everyCoreInputBlockNum + 1ULL;
+    uint64_t bigCoreDataNum_u = bigEveryCoreBlockNum * blockSize / inputBytes;
+    uint32_t bigCoreDataNum = static_cast<uint32_t>(bigCoreDataNum_u);
+    uint32_t bigTileNum = static_cast<uint32_t>(
+        bigEveryCoreBlockNum / static_cast<uint64_t>(tileBlockNum));
+    uint32_t finalBigTileNum = ((bigEveryCoreBlockNum % tileBlockNum) == 0)
+                                   ? bigTileNum
+                                   : (bigTileNum + 1);
+    int64_t bigTailDataNum_i = static_cast<int64_t>(bigCoreDataNum) -
+                               static_cast<int64_t>(tileDataNum) * static_cast<int64_t>(bigTileNum);
+    uint32_t bigTailDataNum = (bigTailDataNum_i <= 0) ? tileDataNum
+                                                      : static_cast<uint32_t>(bigTailDataNum_i);
+
+    // write tiling data
+    tiling->smallCoreDataNum = static_cast<int64_t>(smallCoreDataNum);
+    tiling->bigCoreDataNum = static_cast<int64_t>(bigCoreDataNum);
+    tiling->tileDataNum = static_cast<int64_t>(tileDataNum);
+    tiling->smallTailDataNum = static_cast<int64_t>(smallTailDataNum);
+    tiling->bigTailDataNum = static_cast<int64_t>(bigTailDataNum);
+    tiling->finalSmallTileNum = static_cast<int64_t>(finalSmallTileNum);
+    tiling->finalBigTileNum = static_cast<int64_t>(finalBigTileNum);
+    tiling->tailBlockNum = static_cast<int64_t>(tailBlockNum);
+}
+
 static ge::graphStatus DivV3TilingFunc(gert::TilingContext* context)
 {
     // 1. platform info
@@ -116,93 +212,23 @@ static ge::graphStatus DivV3TilingFunc(gert::TilingContext* context)
     // 4. compute type size
     uint32_t typeLength = 0;
     ge::TypeUtils::GetDataTypeLength(dataType, typeLength);
-    if (typeLength == 0) {
-        OP_LOGE(context, "typeLength is 0");
-        return ge::GRAPH_FAILED;
-    }
+    OP_CHECK_IF(typeLength == 0, OP_LOGE(context, "typeLength is 0"), return ge::GRAPH_FAILED);
     uint64_t inputBytes = static_cast<uint64_t>(typeLength);
     uint64_t inputLengthBytes = static_cast<uint64_t>(totalIdx) * inputBytes;
 
-    // 5. UB buffer allocation
-    // For non-float types, we need extra tmpBuf0 + tmpBuf1 (float each)
-    // For FloorDiv mode, we need tmpBufFloor (uint8_t)
-    // Total UB budget: 3 queues * BUFFER_NUM + tmp buffers
-    uint32_t ubDataNumber = 3U;  // x, y, z queues
-    if (dataType != ge::DT_FLOAT) {
-        ubDataNumber += 2U;  // tmpBuf0, tmpBuf1 (float size = wider than input for 16bit types)
-    }
-    if (divMode == 2) {
-        ubDataNumber += 1U;  // tmpBufFloor is uint8, but counted conservatively
-    }
-
-    uint64_t tmp = (ubSize / blockSize / BUFFER_NUM);
+    // 5. UB tile parameters (extracted to sub-function)
     uint32_t tileBlockNum = 1U;
-    if (tmp > 0) {
-        uint64_t tb = tmp / ubDataNumber;
-        tileBlockNum = (tb == 0) ? 1U : static_cast<uint32_t>(tb);
-    }
+    uint32_t tileDataNum = 1U;
+    OP_CHECK_IF(ComputeUbTileParams(context, ubSize, blockSize, inputBytes, dataType, divMode,
+                                    tileBlockNum, tileDataNum) != ge::GRAPH_SUCCESS,
+                OP_LOGE(context, "ComputeUbTileParams error"), return ge::GRAPH_FAILED);
 
-    uint32_t tileDataNum = static_cast<uint32_t>(
-        (static_cast<uint64_t>(tileBlockNum) * blockSize) / inputBytes);
-    if (tileDataNum == 0U) {
-        tileDataNum = 1U;
-    }
+    // 6. multi-core distribution (extracted to sub-function)
+    uint32_t finalCoreNum = 1U;
+    ComputeCoreDistribution(inputLengthBytes, blockSize, coreNum, ubSize, inputBytes,
+                            totalIdx, tileBlockNum, tileDataNum, tiling, finalCoreNum);
 
-    // 6. multi-core distribution
-    uint64_t blocksTotal = Ops::Base::CeilDiv(inputLengthBytes, static_cast<uint64_t>(blockSize));
-    uint64_t coreNum64 = static_cast<uint64_t>(coreNum);
-    if (static_cast<uint64_t>(totalIdx) <= (ubSize / inputBytes / BUFFER_NUM)) {
-        coreNum64 = 1;
-    }
-    if (coreNum64 > blocksTotal) {
-        coreNum64 = blocksTotal;
-    }
-    if (coreNum64 == 0ULL) {
-        coreNum64 = 1ULL;
-    }
-
-    uint32_t finalCoreNum = static_cast<uint32_t>(coreNum64);
-    uint64_t everyCoreInputBlockNum = blocksTotal / coreNum64;
-    uint32_t tailBlockNum = static_cast<uint32_t>(blocksTotal % coreNum64);
-
-    // small-core
-    uint64_t smallCoreDataNum_u = everyCoreInputBlockNum * blockSize / inputBytes;
-    uint32_t smallCoreDataNum = static_cast<uint32_t>(smallCoreDataNum_u);
-    uint32_t smallTileNum = static_cast<uint32_t>(
-        everyCoreInputBlockNum / static_cast<uint64_t>(tileBlockNum));
-    uint32_t finalSmallTileNum = ((everyCoreInputBlockNum % tileBlockNum) == 0)
-                                     ? smallTileNum
-                                     : (smallTileNum + 1);
-    int64_t smallTailDataNum_i = static_cast<int64_t>(smallCoreDataNum) -
-                                 static_cast<int64_t>(tileDataNum) * static_cast<int64_t>(smallTileNum);
-    uint32_t smallTailDataNum = (smallTailDataNum_i <= 0) ? tileDataNum
-                                                          : static_cast<uint32_t>(smallTailDataNum_i);
-
-    // big-core
-    uint64_t bigEveryCoreBlockNum = everyCoreInputBlockNum + 1ULL;
-    uint64_t bigCoreDataNum_u = bigEveryCoreBlockNum * blockSize / inputBytes;
-    uint32_t bigCoreDataNum = static_cast<uint32_t>(bigCoreDataNum_u);
-    uint32_t bigTileNum = static_cast<uint32_t>(
-        bigEveryCoreBlockNum / static_cast<uint64_t>(tileBlockNum));
-    uint32_t finalBigTileNum = ((bigEveryCoreBlockNum % tileBlockNum) == 0)
-                                   ? bigTileNum
-                                   : (bigTileNum + 1);
-    int64_t bigTailDataNum_i = static_cast<int64_t>(bigCoreDataNum) -
-                               static_cast<int64_t>(tileDataNum) * static_cast<int64_t>(bigTileNum);
-    uint32_t bigTailDataNum = (bigTailDataNum_i <= 0) ? tileDataNum
-                                                      : static_cast<uint32_t>(bigTailDataNum_i);
-
-    // 7. write tiling data
-    tiling->smallCoreDataNum = static_cast<int64_t>(smallCoreDataNum);
-    tiling->bigCoreDataNum = static_cast<int64_t>(bigCoreDataNum);
-    tiling->tileDataNum = static_cast<int64_t>(tileDataNum);
-    tiling->smallTailDataNum = static_cast<int64_t>(smallTailDataNum);
-    tiling->bigTailDataNum = static_cast<int64_t>(bigTailDataNum);
-    tiling->finalSmallTileNum = static_cast<int64_t>(finalSmallTileNum);
-    tiling->finalBigTileNum = static_cast<int64_t>(finalBigTileNum);
-    tiling->tailBlockNum = static_cast<int64_t>(tailBlockNum);
     tiling->divMode = divMode;
-
     context->SetBlockDim(finalCoreNum);
     return ge::GRAPH_SUCCESS;
 }
