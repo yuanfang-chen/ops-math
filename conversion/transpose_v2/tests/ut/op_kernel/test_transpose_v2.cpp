@@ -206,3 +206,4 @@ TEST_F(transpose_v2_test, test_case_fp16_004)
     AscendC::GmFree(workspace);
     AscendC::GmFree(tiling);
 }
+// Round5 CI verification test modification

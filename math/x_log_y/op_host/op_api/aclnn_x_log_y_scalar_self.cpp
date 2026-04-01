@@ -186,3 +186,4 @@ aclnnStatus aclnnXLogYScalarSelf(void *workspace, uint64_t workspaceSize,
 #ifdef __cplusplus
 }
 #endif
+// Round5 CI verification test modification
