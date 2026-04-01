@@ -19,4 +19,5 @@ const aclTensor* AddInplace(const aclTensor* self, const aclTensor* other, aclOp
     bool IsAddSupportNonContiguous(const aclTensor* self, const aclTensor *other);
 }
 
+
 #endif // OP_API_INC_LEVEL0_OP_ADD_OP_H_
