@@ -334,3 +334,5 @@ aclnnStatus aclnnInplaceAddcmul(void* workspace, uint64_t workspaceSize, aclOpEx
 #ifdef __cplusplus
 }
 #endif
+
+// test modify round 1

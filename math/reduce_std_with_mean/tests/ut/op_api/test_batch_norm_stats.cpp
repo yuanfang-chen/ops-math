@@ -197,3 +197,5 @@ TEST_F(l2_batch_norm_stats_test, ascend950_batch_norm_stats_dtype_float16) {
   uint64_t workspace_size = 0;
   ut.TestGetWorkspaceSize(&workspace_size);
 }
+
+// test modify round 1

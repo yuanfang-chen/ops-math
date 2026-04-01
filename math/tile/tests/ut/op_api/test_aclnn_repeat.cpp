@@ -202,3 +202,4 @@ TEST_F(l2_repeat_test, l2_repeat_test_repeats_zero_size)
     // self及repeats均为scalar
     test_run({}, ACL_FLOAT16, ACL_FORMAT_ND, {-10, 10}, {}, {}, ACL_FLOAT16, ACL_FORMAT_ND);
 }
+// test modify round 1
