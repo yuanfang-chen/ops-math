@@ -79,9 +79,9 @@ if [ -n "$FILE_LIST" ]; then
 
         echo "=== experimental=${exp_mode}, 安装 ===" >> "$cmd_file"
         if [ "$exp_mode" == "TRUE" ]; then
-            echo "bash build_out/cann-ops-math-experimental_linux-aarch64.run --quiet" >> "$cmd_file"
+            echo "bash build_out/cann-ops-math-experimental_linux-*.run --quiet" >> "$cmd_file"
         else
-            echo "bash build_out/cann-ops-math-custom_linux-aarch64.run --quiet" >> "$cmd_file"
+            echo "bash build_out/cann-ops-math-custom_linux-*.run --quiet" >> "$cmd_file"
         fi
         echo "" >> "$cmd_file"
 
@@ -132,7 +132,8 @@ if [ -n "$FILE_LIST" ]; then
             should_execute=true
         fi
 
-        if [[ "$line" == "bash build_out/"*".run"* ]]; then
+        # 匹配安装命令：bash build_out/xxx.run [参数]
+        if [[ "$line" == bash\ build_out/*.run* ]]; then
             should_execute=true
         fi
 
@@ -384,9 +385,9 @@ for i in $(seq 1 $N); do
 
         echo "=== experimental=${exp_mode}, 安装 ===" >> "$cmd_file"
         if [ "$exp_mode" == "TRUE" ]; then
-            echo "bash build_out/cann-ops-math-experimental_linux-aarch64.run --quiet" >> "$cmd_file"
+            echo "bash build_out/cann-ops-math-experimental_linux-*.run --quiet" >> "$cmd_file"
         else
-            echo "bash build_out/cann-ops-math-custom_linux-aarch64.run --quiet" >> "$cmd_file"
+            echo "bash build_out/cann-ops-math-custom_linux-*.run --quiet" >> "$cmd_file"
         fi
         echo "" >> "$cmd_file"
 
