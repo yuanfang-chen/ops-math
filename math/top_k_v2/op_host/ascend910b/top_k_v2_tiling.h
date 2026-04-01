@@ -27,44 +27,9 @@ BEGIN_TILING_DATA_DEF(TopKV2TilingData910b)
     TILING_DATA_FIELD_DEF(uint32_t, numTileDataSize);
     TILING_DATA_FIELD_DEF(uint32_t, tileNum);
     TILING_DATA_FIELD_DEF(uint32_t, tailTileSize);
-    TILING_DATA_FIELD_DEF(uint32_t, topKApiTmpSize);
     TILING_DATA_FIELD_DEF(uint32_t, mergeStages);
     TILING_DATA_FIELD_DEF(uint32_t, mergeChunkSize);
-    TILING_DATA_FIELD_DEF(uint32_t, padding0);
-
-    // TopkTiling fields (mirrored from optiling::TopkTiling, 96 bytes total)
-    TILING_DATA_FIELD_DEF(int32_t, tkTmpLocalSize);
-    TILING_DATA_FIELD_DEF(int32_t, tkAllDataSize);
-    TILING_DATA_FIELD_DEF(int32_t, tkInnerDataSize);
-    TILING_DATA_FIELD_DEF(uint32_t, tkSortRepeat);
-    TILING_DATA_FIELD_DEF(int32_t, tkMrgSortRepeat);
-    TILING_DATA_FIELD_DEF(int32_t, tkKAlignFourBytes);
-    TILING_DATA_FIELD_DEF(int32_t, tkKAlignTwoBytes);
-    TILING_DATA_FIELD_DEF(int32_t, tkMaskOffset);
-    TILING_DATA_FIELD_DEF(int32_t, tkMaskVreducev2FourBytes);
-    TILING_DATA_FIELD_DEF(int32_t, tkMaskVreducev2TwoBytes);
-    TILING_DATA_FIELD_DEF(int32_t, tkMrgSortSrc1offset);
-    TILING_DATA_FIELD_DEF(int32_t, tkMrgSortSrc2offset);
-    TILING_DATA_FIELD_DEF(int32_t, tkMrgSortSrc3offset);
-    TILING_DATA_FIELD_DEF(int32_t, tkMrgSortTwoQueueSrc1Offset);
-    TILING_DATA_FIELD_DEF(int32_t, tkMrgFourQueueTailPara1);
-    TILING_DATA_FIELD_DEF(int32_t, tkMrgFourQueueTailPara2);
-    TILING_DATA_FIELD_DEF(int32_t, tkSrcIndexOffset);
-    TILING_DATA_FIELD_DEF(uint32_t, tkCopyUbToUbBlockCount);
-    TILING_DATA_FIELD_DEF(int32_t, tkTopkMrgSrc1MaskSizeOffset);
-    TILING_DATA_FIELD_DEF(int32_t, tkTopkNSmallSrcIndexOffset);
-    TILING_DATA_FIELD_DEF(uint32_t, tkVreduceValMask0);
-    TILING_DATA_FIELD_DEF(uint32_t, tkVreduceValMask1);
-    TILING_DATA_FIELD_DEF(uint32_t, tkVreduceIdxMask0);
-    TILING_DATA_FIELD_DEF(uint32_t, tkVreduceIdxMask1);
-    TILING_DATA_FIELD_DEF(uint16_t, tkVreducehalfValMask0);
-    TILING_DATA_FIELD_DEF(uint16_t, tkVreducehalfValMask1);
-    TILING_DATA_FIELD_DEF(uint16_t, tkVreducehalfValMask2);
-    TILING_DATA_FIELD_DEF(uint16_t, tkVreducehalfValMask3);
-    TILING_DATA_FIELD_DEF(uint16_t, tkVreducehalfValMask4);
-    TILING_DATA_FIELD_DEF(uint16_t, tkVreducehalfValMask5);
-    TILING_DATA_FIELD_DEF(uint16_t, tkVreducehalfValMask6);
-    TILING_DATA_FIELD_DEF(uint16_t, tkVreducehalfValMask7);
+    TILING_DATA_FIELD_DEF(uint32_t, topkApiTmpSize);
 END_TILING_DATA_DEF;
 
 // Note: Do NOT use REGISTER_TILING_DATA_CLASS here.

@@ -210,7 +210,6 @@ set(AICPU_DEFINITIONS
 set(OPS_CATEGORY_LIST
   "math"
   "conversion"
-  "random"
 )
 
 # mapping of soc full name and short name

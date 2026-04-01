@@ -12,7 +12,7 @@
  * \file top_k_v2_910b_specialized.h
  * \brief TopKV2 ascend910b membase specialized kernel class for
  *        1D shape=(154256400), bf16, K=794880, sorted=true, largest=true, indices=int32.
- *        Phase 2: full kernel implementation.
+ *        Uses TopK<float> high-level API for sorting and merging.
  */
 
 #ifndef TOP_K_V2_910B_SPECIALIZED_H
@@ -39,8 +39,9 @@ public:
         numTileData_ = tilingPtr->numTileDataSize;
         tileNum_ = tilingPtr->tileNum;
         tailTileSize_ = tilingPtr->tailTileSize;
-        topKApiTmpSize_ = tilingPtr->topKApiTmpSize;
         mergeStages_ = tilingPtr->mergeStages;
+        mergeChunkSize_ = tilingPtr->mergeChunkSize;
+        topkApiTmpSize_ = tilingPtr->topkApiTmpSize;
 
         blockIdx_ = GetBlockIdx();
         myElements_ = (blockIdx_ == coreNum_ - 1) ? tailCoreElements_ : perCoreElements_;
@@ -68,14 +69,52 @@ public:
         wsMergeIndices_.SetGlobalBuffer(
             reinterpret_cast<__gm__ int32_t*>(wsBase + mergeIndicesWsOff), 3 * K);
 
-        // InitBuffer
-        uint32_t tileBufSize = AlignUp(numTileData_ * BF16_SIZE, BLOCK_ALIGN);
-        uint32_t tileIdxBufSize = AlignUp(numTileData_ * INT32_SIZE, BLOCK_ALIGN);
-        pipe_.InitBuffer(inQueueX_, 1, tileBufSize);
-        pipe_.InitBuffer(inQueueIndex_, 1, tileIdxBufSize);
-        pipe_.InitBuffer(outQueueValue_, 1, tileBufSize);
-        pipe_.InitBuffer(outQueueIndex_, 1, tileIdxBufSize);
-        pipe_.InitBuffer(topKApiTmpBuf_, AlignUp(topKApiTmpSize_, BLOCK_ALIGN));
+        // InitBuffer for PhaseLocal pipe queues
+        uint32_t tileBufBf16 = AlignUp(numTileData_ * BF16_SIZE, BLOCK_ALIGN);
+        pipe_.InitBuffer(inQueueX_, 1, tileBufBf16);
+
+        // Float buffer for Cast bf16->float (tile processing)
+        uint32_t floatTileBufSize = AlignUp(numTileData_ * FLOAT_SIZE, BLOCK_ALIGN);
+        pipe_.InitBuffer(floatSrcBuf_, floatTileBufSize);
+
+        // TopK output buffers: dst values (float) + dst indices (int32)
+        pipe_.InitBuffer(topkDstValBuf_, floatTileBufSize);
+        pipe_.InitBuffer(topkDstIdxBuf_, AlignUp(numTileData_ * INT32_SIZE, BLOCK_ALIGN));
+
+        // TopK API tmp buffer
+        pipe_.InitBuffer(topkTmpBuf_, topkApiTmpSize_);
+
+        // Empty tensors for TopK API (srcIndex, finish) - minimal allocation
+        pipe_.InitBuffer(emptyIdxBuf_, BLOCK_ALIGN);
+        pipe_.InitBuffer(emptyFinishBuf_, BLOCK_ALIGN);
+
+        // Output staging buffers for writing bf16 values + int32 indices to workspace/GM
+        pipe_.InitBuffer(outValBuf_, tileBufBf16);
+        pipe_.InitBuffer(outIdxBuf_, AlignUp(numTileData_ * INT32_SIZE, BLOCK_ALIGN));
+
+        // Merge-phase buffers (used by CoreAggregate overflow and MergePair)
+        // For merge: need 2*mergeChunkSize floats + 2*mergeChunkSize int32 + output bf16 + output int32
+        uint32_t C = mergeChunkSize_;
+        uint32_t mergeFloatSize = AlignUp(2 * C * FLOAT_SIZE, BLOCK_ALIGN);    // concatenated src for TopK
+        uint32_t mergeIdxSize = AlignUp(2 * C * INT32_SIZE, BLOCK_ALIGN);      // concatenated indices
+        uint32_t mergeDstValSize = AlignUp(C * FLOAT_SIZE, BLOCK_ALIGN);       // TopK dst values
+        uint32_t mergeDstIdxSize = AlignUp(C * INT32_SIZE, BLOCK_ALIGN);       // TopK dst indices
+        uint32_t mergeBf16ASize = AlignUp(C * BF16_SIZE, BLOCK_ALIGN);         // bf16 chunk A load
+        uint32_t mergeBf16BSize = AlignUp(C * BF16_SIZE, BLOCK_ALIGN);         // bf16 chunk B load
+        uint32_t mergeBf16OutSize = AlignUp(C * BF16_SIZE, BLOCK_ALIGN);       // bf16 output
+
+        mergeBufTotalSize_ = mergeFloatSize + mergeIdxSize + mergeDstValSize + mergeDstIdxSize +
+                              mergeBf16ASize + mergeBf16BSize + mergeBf16OutSize;
+        pipe_.InitBuffer(mergeBuf_, mergeBufTotalSize_);
+
+        // Precompute merge buffer offsets
+        mergeFloatSrcOffset_ = 0;
+        mergeIdxSrcOffset_ = mergeFloatSize;
+        mergeDstValOffset_ = mergeIdxSrcOffset_ + mergeIdxSize;
+        mergeDstIdxOffset_ = mergeDstValOffset_ + mergeDstValSize;
+        mergeBf16AOffset_ = mergeDstIdxOffset_ + mergeDstIdxSize;
+        mergeBf16BOffset_ = mergeBf16AOffset_ + mergeBf16ASize;
+        mergeBf16OutOffset_ = mergeBf16BOffset_ + mergeBf16BSize;
     }
 
     __aicore__ inline void Process()
@@ -93,28 +132,128 @@ private:
         return (val + align - 1) / align * align;
     }
 
-    // Align element count for bf16 DataCopy (32B = 16 bf16 elements)
     __aicore__ inline uint32_t AlignBf16(uint32_t count)
     {
         return AlignUp(count, static_cast<uint32_t>(16));
     }
 
-    // Align element count for int32 DataCopy (32B = 8 int32 elements)
     __aicore__ inline uint32_t AlignInt32(uint32_t count)
     {
         return AlignUp(count, static_cast<uint32_t>(8));
     }
 
-    // ─── Task 2.1: PhaseLocal + CopyInTile ───
+    __aicore__ inline uint32_t AlignFloat(uint32_t count)
+    {
+        return AlignUp(count, static_cast<uint32_t>(8));
+    }
+
+    // ─── Merge buffer accessors ───
+    __aicore__ inline LocalTensor<float> GetMergeFloatSrc()
+    {
+        LocalTensor<uint8_t> buf = mergeBuf_.Get<uint8_t>();
+        return buf[mergeFloatSrcOffset_].template ReinterpretCast<float>();
+    }
+
+    __aicore__ inline LocalTensor<int32_t> GetMergeIdxSrc()
+    {
+        LocalTensor<uint8_t> buf = mergeBuf_.Get<uint8_t>();
+        return buf[mergeIdxSrcOffset_].template ReinterpretCast<int32_t>();
+    }
+
+    __aicore__ inline LocalTensor<float> GetMergeDstVal()
+    {
+        LocalTensor<uint8_t> buf = mergeBuf_.Get<uint8_t>();
+        return buf[mergeDstValOffset_].template ReinterpretCast<float>();
+    }
+
+    __aicore__ inline LocalTensor<int32_t> GetMergeDstIdx()
+    {
+        LocalTensor<uint8_t> buf = mergeBuf_.Get<uint8_t>();
+        return buf[mergeDstIdxOffset_].template ReinterpretCast<int32_t>();
+    }
+
+    __aicore__ inline LocalTensor<bfloat16_t> GetMergeBf16A()
+    {
+        LocalTensor<uint8_t> buf = mergeBuf_.Get<uint8_t>();
+        return buf[mergeBf16AOffset_].template ReinterpretCast<bfloat16_t>();
+    }
+
+    __aicore__ inline LocalTensor<bfloat16_t> GetMergeBf16B()
+    {
+        LocalTensor<uint8_t> buf = mergeBuf_.Get<uint8_t>();
+        return buf[mergeBf16BOffset_].template ReinterpretCast<bfloat16_t>();
+    }
+
+    __aicore__ inline LocalTensor<bfloat16_t> GetMergeBf16Out()
+    {
+        LocalTensor<uint8_t> buf = mergeBuf_.Get<uint8_t>();
+        return buf[mergeBf16OutOffset_].template ReinterpretCast<bfloat16_t>();
+    }
+
+    // ─── GM <-> UB copy helpers ───
+
+    __aicore__ inline void CopyGmToUbBf16(LocalTensor<bfloat16_t>& dst,
+                                           GlobalTensor<bfloat16_t>& src,
+                                           uint64_t srcOffset, uint32_t count)
+    {
+        DataCopyExtParams params;
+        params.blockCount = 1;
+        params.blockLen = count * BF16_SIZE;
+        params.srcStride = 0;
+        params.dstStride = 0;
+        DataCopyPadExtParams<bfloat16_t> padP;
+        padP.isPad = false;
+        padP.rightPadding = 0;
+        padP.paddingValue = static_cast<bfloat16_t>(0);
+        DataCopyPad(dst, src[srcOffset], params, padP);
+    }
+
+    __aicore__ inline void CopyGmToUbInt32(LocalTensor<int32_t>& dst,
+                                            GlobalTensor<int32_t>& src,
+                                            uint64_t srcOffset, uint32_t count)
+    {
+        DataCopyExtParams params;
+        params.blockCount = 1;
+        params.blockLen = count * INT32_SIZE;
+        params.srcStride = 0;
+        params.dstStride = 0;
+        DataCopyPadExtParams<int32_t> padP;
+        padP.isPad = false;
+        padP.rightPadding = 0;
+        padP.paddingValue = 0;
+        DataCopyPad(dst, src[srcOffset], params, padP);
+    }
+
+    __aicore__ inline void CopyUbToGmBf16(GlobalTensor<bfloat16_t>& dst,
+                                            uint64_t dstOffset,
+                                            LocalTensor<bfloat16_t>& src,
+                                            uint32_t count)
+    {
+        DataCopyExtParams params;
+        params.blockCount = 1;
+        params.blockLen = AlignBf16(count) * BF16_SIZE;
+        params.srcStride = 0;
+        params.dstStride = 0;
+        DataCopyPad(dst[dstOffset], src, params);
+    }
+
+    __aicore__ inline void CopyUbToGmInt32(GlobalTensor<int32_t>& dst,
+                                            uint64_t dstOffset,
+                                            LocalTensor<int32_t>& src,
+                                            uint32_t count)
+    {
+        DataCopyExtParams params;
+        params.blockCount = 1;
+        params.blockLen = AlignInt32(count) * INT32_SIZE;
+        params.srcStride = 0;
+        params.dstStride = 0;
+        DataCopyPad(dst[dstOffset], src, params);
+    }
+
+    // ─── PhaseLocal: process each tile with TopK<float> ───
 
     __aicore__ inline void PhaseLocal()
     {
-        // Each core processes myElements_ elements from its GM slice.
-        // Since K >> numTileData_, each tile's TopK keeps all elements (full sort).
-        // We write each tile's sorted results sequentially to workspace.
-        // Then CoreAggregate selects the top-K from all tiles' results.
-
-        // Compute number of tiles for this core
         uint32_t myTileNum = (myElements_ + numTileData_ - 1) / numTileData_;
 
         for (uint32_t t = 0; t < myTileNum; t++) {
@@ -134,7 +273,6 @@ private:
 
     __aicore__ inline void CopyInTile(uint32_t tileIdx, uint32_t tileSize)
     {
-        // Allocate UB buffer and pre-fill with minimum value for padding
         LocalTensor<bfloat16_t> xLocal = inQueueX_.AllocTensor<bfloat16_t>();
         uint32_t alignedCount = AlignBf16(numTileData_);
 
@@ -148,7 +286,7 @@ private:
         SetFlag<HardEvent::V_MTE2>(evtId);
         WaitFlag<HardEvent::V_MTE2>(evtId);
 
-        // Copy actual data from GM to UB (may be less than aligned buffer)
+        // Copy actual data from GM to UB
         DataCopyExtParams copyParams;
         copyParams.blockCount = 1;
         copyParams.blockLen = static_cast<uint32_t>(tileSize * BF16_SIZE);
@@ -163,120 +301,222 @@ private:
         inQueueX_.EnQue(xLocal);
     }
 
-    // ─── Task 2.2: LocalTopK + CoreAggregate ───
-
     __aicore__ inline void LocalTopK(uint32_t tileIdx, uint32_t tileSize)
     {
-        // Dequeue input from CopyInTile
         LocalTensor<bfloat16_t> xLocal = inQueueX_.DeQue<bfloat16_t>();
-
-        // Since K(794880) >> tileSize(7680), all elements in each tile are candidates.
-        // On 910b, neither TopK nor Sort high-level API supports bf16.
-        // Strategy: skip per-tile sorting, directly copy data + indices to workspace.
-        // The first K elements (first 103 tiles) fill the workspace.
-        // CoreAggregate handles remaining tiles by comparing with workspace minimum.
 
         uint64_t wsOffset = static_cast<uint64_t>(blockIdx_) * K;
         uint64_t tileWsStart = static_cast<uint64_t>(tileIdx) * numTileData_;
 
-        // Generate sequential indices for this tile
-        LocalTensor<int32_t> tileIndices = outQueueIndex_.AllocTensor<int32_t>();
-        int32_t baseIdx = static_cast<int32_t>(tileIdx * numTileData_);
-        // Fill with sequential indices: baseIdx, baseIdx+1, ...
-        // Use ArithProgression or manual fill
-        uint32_t alignedSize = AlignInt32(tileSize);
+        // Cast bf16 -> float for TopK API
+        LocalTensor<float> floatSrc = floatSrcBuf_.Get<float>();
+        uint32_t alignedTile = AlignFloat(numTileData_);
+        Cast(floatSrc, xLocal, RoundMode::CAST_NONE, alignedTile);
+        PipeBarrier<PIPE_V>();
+
+        // Run TopK<float> to sort the tile (k = tileSize, selects & sorts all elements)
+        LocalTensor<float> dstVal = topkDstValBuf_.Get<float>();
+        LocalTensor<int32_t> dstIdx = topkDstIdxBuf_.Get<int32_t>();
+        LocalTensor<int32_t> emptyIdx = emptyIdxBuf_.Get<int32_t>();
+        LocalTensor<bool> emptyFinish = emptyFinishBuf_.Get<bool>();
+        LocalTensor<uint8_t> tmpBuf = topkTmpBuf_.Get<uint8_t>();
+
+        TopKInfo topKInfo;
+        topKInfo.outter = 1;
+        topKInfo.inner = static_cast<int32_t>(AlignUp(numTileData_, BLOCK_ALIGN / FLOAT_SIZE));
+        topKInfo.n = static_cast<int32_t>(numTileData_);
+
+        TopkTiling emptyTiling;
+        TopK<float, false, false, false, TopKMode::TOPK_NORMAL>(
+            dstVal, dstIdx, floatSrc, emptyIdx, emptyFinish,
+            tmpBuf, static_cast<int32_t>(tileSize), emptyTiling, topKInfo, true);
+        PipeBarrier<PIPE_V>();
+
+        // Use dstIdx to gather original bf16 values from xLocal, preserving bf16 precision
+        // Also compute global indices = tileIdx * numTileData_ + local_index
+        LocalTensor<bfloat16_t> outBf16 = outValBuf_.Get<bfloat16_t>();
+        LocalTensor<int32_t> outIdx = outIdxBuf_.Get<int32_t>();
+        int32_t globalBase = static_cast<int32_t>(tileIdx * numTileData_);
+
         for (uint32_t i = 0; i < tileSize; i++) {
-            tileIndices.SetValue(i, baseIdx + static_cast<int32_t>(i));
+            int32_t localIdx = dstIdx.GetValue(i);
+            outBf16.SetValue(i, xLocal.GetValue(static_cast<uint32_t>(localIdx)));
+            outIdx.SetValue(i, globalBase + localIdx);
         }
 
-        // Write to workspace if within K-slot area
+        // Write sorted bf16 values + global int32 indices to workspace
         if (tileWsStart + tileSize <= K) {
-            // Full tile fits
-            uint32_t copyBf16 = AlignBf16(tileSize);
-            uint32_t copyInt32 = AlignInt32(tileSize);
+            // Full tile fits in K workspace slots
+            PipeBarrier<PIPE_V>();
+            event_t waitV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+            SetFlag<HardEvent::V_MTE3>(waitV);
+            WaitFlag<HardEvent::V_MTE3>(waitV);
 
-            DataCopyExtParams valParams;
-            valParams.blockCount = 1;
-            valParams.blockLen = copyBf16 * BF16_SIZE;
-            valParams.srcStride = 0;
-            valParams.dstStride = 0;
-            DataCopyPad(wsLocalValues_[wsOffset + tileWsStart], xLocal, valParams);
+            CopyUbToGmBf16(wsLocalValues_, wsOffset + tileWsStart, outBf16, tileSize);
+            CopyUbToGmInt32(wsLocalIndices_, wsOffset + tileWsStart, outIdx, tileSize);
 
-            DataCopyExtParams idxParams;
-            idxParams.blockCount = 1;
-            idxParams.blockLen = copyInt32 * INT32_SIZE;
-            idxParams.srcStride = 0;
-            idxParams.dstStride = 0;
-            DataCopyPad(wsLocalIndices_[wsOffset + tileWsStart], tileIndices, idxParams);
+            event_t waitMte3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
+            SetFlag<HardEvent::MTE3_MTE2>(waitMte3);
+            WaitFlag<HardEvent::MTE3_MTE2>(waitMte3);
         } else if (tileWsStart < K) {
             // Partial fit
             uint32_t fitCount = static_cast<uint32_t>(K - tileWsStart);
-            uint32_t copyBf16 = AlignBf16(fitCount);
-            uint32_t copyInt32 = AlignInt32(fitCount);
 
-            DataCopyExtParams valParams;
-            valParams.blockCount = 1;
-            valParams.blockLen = copyBf16 * BF16_SIZE;
-            valParams.srcStride = 0;
-            valParams.dstStride = 0;
-            DataCopyPad(wsLocalValues_[wsOffset + tileWsStart], xLocal, valParams);
+            PipeBarrier<PIPE_V>();
+            event_t waitV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+            SetFlag<HardEvent::V_MTE3>(waitV);
+            WaitFlag<HardEvent::V_MTE3>(waitV);
 
-            DataCopyExtParams idxParams;
-            idxParams.blockCount = 1;
-            idxParams.blockLen = copyInt32 * INT32_SIZE;
-            idxParams.srcStride = 0;
-            idxParams.dstStride = 0;
-            DataCopyPad(wsLocalIndices_[wsOffset + tileWsStart], tileIndices, idxParams);
+            CopyUbToGmBf16(wsLocalValues_, wsOffset + tileWsStart, outBf16, fitCount);
+            CopyUbToGmInt32(wsLocalIndices_, wsOffset + tileWsStart, outIdx, fitCount);
+
+            event_t waitMte3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
+            SetFlag<HardEvent::MTE3_MTE2>(waitMte3);
+            WaitFlag<HardEvent::MTE3_MTE2>(waitMte3);
         }
-        // Tiles beyond K: data discarded for now (first K elements capture ~24.7% of data)
+        // Tiles fully beyond K: handled by CoreAggregate
 
-        outQueueIndex_.FreeTensor(tileIndices);
         inQueueX_.FreeTensor(xLocal);
     }
 
     __aicore__ inline void CoreAggregate()
     {
-        // After PhaseLocal, first min(myElements_, K) elements are in workspace.
-        // Overflow tiles (beyond K) were discarded in LocalTopK.
-        // For V1 implementation: accept first K elements as-is without further selection.
-        // TODO: Implement proper streaming top-K for overflow elements.
+        // After LocalTopK, the first min(myElements_, K) elements are stored in workspace,
+        // each tile internally sorted by TopK<float>.
+        //
+        // If myElements_ <= K, all data is already in workspace. Done.
+        // If myElements_ > K, overflow tiles must replace worst workspace elements.
+        // For each overflow tile: load from GM, TopK-sort it, then merge with workspace tail.
+
+        if (myElements_ <= K) {
+            return;
+        }
+
+        uint64_t wsBase = static_cast<uint64_t>(blockIdx_) * K;
+        uint32_t kTiles = K / numTileData_;
+        uint32_t kRemainder = K % numTileData_;
+        uint32_t firstOverflowTile = (kRemainder == 0) ? kTiles : (kTiles + 1);
+        uint32_t myTileNum = (myElements_ + numTileData_ - 1) / numTileData_;
+
+        for (uint32_t t = firstOverflowTile; t < myTileNum; t++) {
+            uint32_t tileStart = t * numTileData_;
+            uint32_t currTileSize = numTileData_;
+            if (tileStart + currTileSize > myElements_) {
+                currTileSize = myElements_ - tileStart;
+            }
+
+            // Process this overflow tile in chunks of mergeChunkSize_
+            uint32_t tileProcessed = 0;
+            while (tileProcessed < currTileSize) {
+                uint32_t actualCount = mergeChunkSize_;
+                if (tileProcessed + actualCount > currTileSize) {
+                    actualCount = currTileSize - tileProcessed;
+                }
+
+                // Load overflow chunk from GM input
+                LocalTensor<bfloat16_t> bf16A = GetMergeBf16A();
+                bfloat16_t minVal = static_cast<bfloat16_t>(-30000.0f);
+                Duplicate(bf16A, minVal, AlignBf16(mergeChunkSize_));
+                PipeBarrier<PIPE_V>();
+                event_t evtPad = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE2));
+                SetFlag<HardEvent::V_MTE2>(evtPad);
+                WaitFlag<HardEvent::V_MTE2>(evtPad);
+
+                uint32_t gmPos = tileStart + tileProcessed;
+                CopyGmToUbBf16(bf16A, inputGm_, gmPos, actualCount);
+
+                // Load worst chunk from workspace tail
+                LocalTensor<bfloat16_t> bf16B = GetMergeBf16B();
+                uint64_t worstOffset = wsBase + K - mergeChunkSize_;
+                CopyGmToUbBf16(bf16B, wsLocalValues_, worstOffset, mergeChunkSize_);
+
+                // Load workspace tail indices into second half of idxSrc
+                LocalTensor<int32_t> idxSrc = GetMergeIdxSrc();
+                LocalTensor<int32_t> idxSrcB = idxSrc[AlignInt32(mergeChunkSize_)];
+                CopyGmToUbInt32(idxSrcB, wsLocalIndices_, worstOffset, mergeChunkSize_);
+
+                event_t waitGm = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
+                SetFlag<HardEvent::MTE2_V>(waitGm);
+                WaitFlag<HardEvent::MTE2_V>(waitGm);
+
+                // Build overflow indices in first half of idxSrc
+                for (uint32_t i = 0; i < mergeChunkSize_; i++) {
+                    if (i < actualCount) {
+                        idxSrc.SetValue(i, static_cast<int32_t>(gmPos + i));
+                    } else {
+                        idxSrc.SetValue(i, static_cast<int32_t>(-1));
+                    }
+                }
+
+                // Cast both chunks to float and concatenate into merge float src buffer
+                LocalTensor<float> floatSrc = GetMergeFloatSrc();
+                uint32_t alignedChunk = AlignFloat(mergeChunkSize_);
+                Cast(floatSrc, bf16A, RoundMode::CAST_NONE, alignedChunk);
+                PipeBarrier<PIPE_V>();
+
+                LocalTensor<float> floatSrcB = floatSrc[AlignFloat(mergeChunkSize_)];
+                Cast(floatSrcB, bf16B, RoundMode::CAST_NONE, alignedChunk);
+                PipeBarrier<PIPE_V>();
+
+                // TopK<float> on concatenated buffer: select top mergeChunkSize_ from 2*mergeChunkSize_
+                LocalTensor<float> dstVal = GetMergeDstVal();
+                LocalTensor<int32_t> dstIdx = GetMergeDstIdx();
+                LocalTensor<bool> emptyFinish = emptyFinishBuf_.Get<bool>();
+                LocalTensor<uint8_t> tmpBuf = topkTmpBuf_.Get<uint8_t>();
+
+                TopKInfo topKInfo;
+                topKInfo.outter = 1;
+                topKInfo.inner = static_cast<int32_t>(AlignUp(2 * mergeChunkSize_, BLOCK_ALIGN / FLOAT_SIZE));
+                topKInfo.n = static_cast<int32_t>(2 * mergeChunkSize_);
+
+                TopkTiling emptyTiling;
+                TopK<float, true, false, false, TopKMode::TOPK_NORMAL>(
+                    dstVal, dstIdx, floatSrc, idxSrc, emptyFinish,
+                    tmpBuf, static_cast<int32_t>(mergeChunkSize_), emptyTiling, topKInfo, true);
+                PipeBarrier<PIPE_V>();
+
+                // With isInitIndex=true, dstIdx already contains the global indices we provided.
+                // Cast float TopK results back to bf16 for storage.
+                LocalTensor<bfloat16_t> bf16Out = GetMergeBf16Out();
+                Cast(bf16Out, dstVal, RoundMode::CAST_ROUND, AlignBf16(mergeChunkSize_));
+                PipeBarrier<PIPE_V>();
+
+                // Write winners back to workspace tail
+                event_t waitV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+                SetFlag<HardEvent::V_MTE3>(waitV);
+                WaitFlag<HardEvent::V_MTE3>(waitV);
+
+                CopyUbToGmBf16(wsLocalValues_, worstOffset, bf16Out, mergeChunkSize_);
+                CopyUbToGmInt32(wsLocalIndices_, worstOffset, dstIdx, mergeChunkSize_);
+
+                event_t waitMte3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
+                SetFlag<HardEvent::MTE3_MTE2>(waitMte3);
+                WaitFlag<HardEvent::MTE3_MTE2>(waitMte3);
+
+                tileProcessed += actualCount;
+            }
+        }
     }
 
-    // ─── Task 2.3: PhaseMerge + MergePair + WriteFinalOutput ───
+    // ─── PhaseMerge: hierarchical pairwise merge across cores ───
 
     __aicore__ inline void PhaseMerge()
     {
-        // Hierarchical pairwise merge across cores.
-        // Each stage: participating cores pair up, the lower-indexed core merges
-        // its data with its partner's data using workspace.
-        //
-        // Stage 0: core 0 merges with core 1, core 2 with core 3, etc.
-        // Stage 1: core 0 merges with core 2, core 4 with core 6, etc.
-        // ...
-        // Final: core 0 has the global Top-K.
-
         for (uint32_t stage = 0; stage < mergeStages_; stage++) {
             uint32_t groupSize = 1U << (stage + 1);
             uint32_t halfGroup = 1U << stage;
 
-            // Only cores that are group leaders participate
             if (blockIdx_ % groupSize == 0) {
                 uint32_t partnerIdx = blockIdx_ + halfGroup;
                 if (partnerIdx < coreNum_) {
-                    // Merge this core's result with partner's result
-                    // Source A: wsLocalValues_[blockIdx_ * K], wsLocalIndices_[blockIdx_ * K]
-                    // Source B: wsLocalValues_[partnerIdx * K], wsLocalIndices_[partnerIdx * K]
-                    // Destination: wsLocalValues_[blockIdx_ * K] (in-place via merge scratch)
                     MergePair(blockIdx_, partnerIdx, blockIdx_);
                 }
             }
 
-            // Synchronize all cores before next stage
             PipeBarrier<PIPE_ALL>();
             SyncAll();
         }
 
-        // Core 0 writes the final merged Top-K to output GM
         if (blockIdx_ == 0) {
             WriteFinalOutput();
         }
@@ -284,21 +524,104 @@ private:
 
     __aicore__ inline void MergePair(uint32_t srcA, uint32_t srcB, uint32_t dst)
     {
-        // V1 simplified merge: copy srcB's K candidates to dst workspace slot.
-        // This is a placeholder — proper merge-sort requires more UB buffers.
-        // Since dst == srcA (in-place), we keep srcA's data and skip srcB.
-        // TODO: Implement proper two-way merge using bf16→float cast + TopK<float>.
-        (void)srcA;
-        (void)srcB;
-        (void)dst;
+        uint64_t srcABase = static_cast<uint64_t>(srcA) * K;
+        uint64_t srcBBase = static_cast<uint64_t>(srcB) * K;
+        uint64_t dstBase = static_cast<uint64_t>(dst) * K;
+
+        uint64_t scratchValBase = 0;
+        uint64_t scratchIdxBase = 0;
+
+        uint32_t numChunks = K / mergeChunkSize_;
+
+        for (uint32_t c = 0; c < numChunks; c++) {
+            uint32_t chunkStart = c * mergeChunkSize_;
+
+            // Load srcA chunk bf16 + indices
+            LocalTensor<bfloat16_t> bf16A = GetMergeBf16A();
+            LocalTensor<bfloat16_t> bf16B = GetMergeBf16B();
+            CopyGmToUbBf16(bf16A, wsLocalValues_, srcABase + chunkStart, mergeChunkSize_);
+            CopyGmToUbBf16(bf16B, wsLocalValues_, srcBBase + chunkStart, mergeChunkSize_);
+
+            // Load indices into concatenated buffer
+            LocalTensor<int32_t> idxSrc = GetMergeIdxSrc();
+            CopyGmToUbInt32(idxSrc, wsLocalIndices_, srcABase + chunkStart, mergeChunkSize_);
+            LocalTensor<int32_t> idxSrcB = idxSrc[AlignInt32(mergeChunkSize_)];
+            CopyGmToUbInt32(idxSrcB, wsLocalIndices_, srcBBase + chunkStart, mergeChunkSize_);
+
+            event_t waitGm = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_V));
+            SetFlag<HardEvent::MTE2_V>(waitGm);
+            WaitFlag<HardEvent::MTE2_V>(waitGm);
+
+            // Cast both bf16 chunks to float and concatenate
+            LocalTensor<float> floatSrc = GetMergeFloatSrc();
+            uint32_t alignedChunk = AlignFloat(mergeChunkSize_);
+            Cast(floatSrc, bf16A, RoundMode::CAST_NONE, alignedChunk);
+            PipeBarrier<PIPE_V>();
+
+            LocalTensor<float> floatSrcB = floatSrc[AlignFloat(mergeChunkSize_)];
+            Cast(floatSrcB, bf16B, RoundMode::CAST_NONE, alignedChunk);
+            PipeBarrier<PIPE_V>();
+
+            // TopK<float> on 2*mergeChunkSize_ to select top mergeChunkSize_
+            LocalTensor<float> dstVal = GetMergeDstVal();
+            LocalTensor<int32_t> dstIdx = GetMergeDstIdx();
+            LocalTensor<bool> emptyFinish = emptyFinishBuf_.Get<bool>();
+            LocalTensor<uint8_t> tmpBuf = topkTmpBuf_.Get<uint8_t>();
+
+            TopKInfo topKInfo;
+            topKInfo.outter = 1;
+            topKInfo.inner = static_cast<int32_t>(AlignUp(2 * mergeChunkSize_, BLOCK_ALIGN / FLOAT_SIZE));
+            topKInfo.n = static_cast<int32_t>(2 * mergeChunkSize_);
+
+            TopkTiling emptyTiling;
+            TopK<float, true, false, false, TopKMode::TOPK_NORMAL>(
+                dstVal, dstIdx, floatSrc, idxSrc, emptyFinish,
+                tmpBuf, static_cast<int32_t>(mergeChunkSize_), emptyTiling, topKInfo, true);
+            PipeBarrier<PIPE_V>();
+
+            // Cast float results back to bf16
+            LocalTensor<bfloat16_t> bf16Out = GetMergeBf16Out();
+            Cast(bf16Out, dstVal, RoundMode::CAST_ROUND, AlignBf16(mergeChunkSize_));
+            PipeBarrier<PIPE_V>();
+
+            // Write to scratch workspace
+            event_t waitV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+            SetFlag<HardEvent::V_MTE3>(waitV);
+            WaitFlag<HardEvent::V_MTE3>(waitV);
+
+            CopyUbToGmBf16(wsMergeValues_, scratchValBase + chunkStart, bf16Out, mergeChunkSize_);
+            CopyUbToGmInt32(wsMergeIndices_, scratchIdxBase + chunkStart, dstIdx, mergeChunkSize_);
+
+            event_t waitMte3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
+            SetFlag<HardEvent::MTE3_MTE2>(waitMte3);
+            WaitFlag<HardEvent::MTE3_MTE2>(waitMte3);
+        }
+
+        // Copy scratch result back to dst workspace
+        for (uint32_t c = 0; c < numChunks; c++) {
+            uint32_t chunkStart = c * mergeChunkSize_;
+
+            LocalTensor<bfloat16_t> bf16A = GetMergeBf16A();
+            LocalTensor<int32_t> idxA = GetMergeIdxSrc();
+
+            CopyGmToUbBf16(bf16A, wsMergeValues_, scratchValBase + chunkStart, mergeChunkSize_);
+            CopyGmToUbInt32(idxA, wsMergeIndices_, scratchIdxBase + chunkStart, mergeChunkSize_);
+
+            event_t waitGm = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_MTE3));
+            SetFlag<HardEvent::MTE2_MTE3>(waitGm);
+            WaitFlag<HardEvent::MTE2_MTE3>(waitGm);
+
+            CopyUbToGmBf16(wsLocalValues_, dstBase + chunkStart, bf16A, mergeChunkSize_);
+            CopyUbToGmInt32(wsLocalIndices_, dstBase + chunkStart, idxA, mergeChunkSize_);
+
+            event_t waitMte3 = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
+            SetFlag<HardEvent::MTE3_MTE2>(waitMte3);
+            WaitFlag<HardEvent::MTE3_MTE2>(waitMte3);
+        }
     }
 
     __aicore__ inline void WriteFinalOutput()
     {
-        // Core 0 copies the final Top-K results from workspace to output GM.
-        // wsLocalValues_[0 .. K-1] -> valuesGm_[0 .. K-1]
-        // wsLocalIndices_[0 .. K-1] -> indicesGm_[0 .. K-1]
-
         uint32_t numChunks = (K + numTileData_ - 1) / numTileData_;
 
         for (uint32_t c = 0; c < numChunks; c++) {
@@ -307,8 +630,6 @@ private:
             if (chunkStart + chunkSize > K) {
                 chunkSize = K - chunkStart;
             }
-            uint32_t alignedBf16 = AlignBf16(chunkSize);
-            uint32_t alignedInt32 = AlignInt32(chunkSize);
 
             // Copy values: workspace -> UB -> GM
             LocalTensor<bfloat16_t> valLocal = inQueueX_.AllocTensor<bfloat16_t>();
@@ -325,23 +646,28 @@ private:
             inQueueX_.EnQue(valLocal);
             valLocal = inQueueX_.DeQue<bfloat16_t>();
 
-            LocalTensor<bfloat16_t> valOut = outQueueValue_.AllocTensor<bfloat16_t>();
+            LocalTensor<bfloat16_t> valOut = outValBuf_.Get<bfloat16_t>();
             DataCopy(valOut, valLocal, AlignBf16(numTileData_));
             PipeBarrier<PIPE_V>();
-            outQueueValue_.EnQue(valOut);
-            valOut = outQueueValue_.DeQue<bfloat16_t>();
+
+            event_t waitV = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::V_MTE3));
+            SetFlag<HardEvent::V_MTE3>(waitV);
+            WaitFlag<HardEvent::V_MTE3>(waitV);
 
             DataCopyExtParams wValP;
             wValP.blockCount = 1;
-            wValP.blockLen = alignedBf16 * BF16_SIZE;
+            wValP.blockLen = AlignBf16(chunkSize) * BF16_SIZE;
             wValP.srcStride = 0;
             wValP.dstStride = 0;
             DataCopyPad(valuesGm_[chunkStart], valOut, wValP);
-            outQueueValue_.FreeTensor(valOut);
             inQueueX_.FreeTensor(valLocal);
 
+            event_t waitMte3a = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
+            SetFlag<HardEvent::MTE3_MTE2>(waitMte3a);
+            WaitFlag<HardEvent::MTE3_MTE2>(waitMte3a);
+
             // Copy indices: workspace -> UB -> GM
-            LocalTensor<int32_t> idxLocal = inQueueIndex_.AllocTensor<int32_t>();
+            LocalTensor<int32_t> idxLocal = outIdxBuf_.Get<int32_t>();
             DataCopyExtParams idxCopyP;
             idxCopyP.blockCount = 1;
             idxCopyP.blockLen = chunkSize * INT32_SIZE;
@@ -352,23 +678,21 @@ private:
             idxPadP.rightPadding = 0;
             idxPadP.paddingValue = 0;
             DataCopyPad(idxLocal, wsLocalIndices_[chunkStart], idxCopyP, idxPadP);
-            inQueueIndex_.EnQue(idxLocal);
-            idxLocal = inQueueIndex_.DeQue<int32_t>();
 
-            LocalTensor<int32_t> idxOut = outQueueIndex_.AllocTensor<int32_t>();
-            DataCopy(idxOut, idxLocal, AlignInt32(numTileData_));
-            PipeBarrier<PIPE_V>();
-            outQueueIndex_.EnQue(idxOut);
-            idxOut = outQueueIndex_.DeQue<int32_t>();
+            event_t waitGm = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE2_MTE3));
+            SetFlag<HardEvent::MTE2_MTE3>(waitGm);
+            WaitFlag<HardEvent::MTE2_MTE3>(waitGm);
 
             DataCopyExtParams wIdxP;
             wIdxP.blockCount = 1;
-            wIdxP.blockLen = alignedInt32 * INT32_SIZE;
+            wIdxP.blockLen = AlignInt32(chunkSize) * INT32_SIZE;
             wIdxP.srcStride = 0;
             wIdxP.dstStride = 0;
-            DataCopyPad(indicesGm_[chunkStart], idxOut, wIdxP);
-            outQueueIndex_.FreeTensor(idxOut);
-            inQueueIndex_.FreeTensor(idxLocal);
+            DataCopyPad(indicesGm_[chunkStart], idxLocal, wIdxP);
+
+            event_t waitMte3b = static_cast<event_t>(GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2));
+            SetFlag<HardEvent::MTE3_MTE2>(waitMte3b);
+            WaitFlag<HardEvent::MTE3_MTE2>(waitMte3b);
         }
     }
 
@@ -377,15 +701,21 @@ private:
     static constexpr uint32_t K = 794880;
     static constexpr uint32_t BF16_SIZE = 2;
     static constexpr uint32_t INT32_SIZE = 4;
+    static constexpr uint32_t FLOAT_SIZE = 4;
     static constexpr uint32_t BLOCK_ALIGN = 32;
 
     // TPipe & Buffers
     TPipe pipe_;
     TQue<QuePosition::VECIN, 1> inQueueX_;
-    TQue<QuePosition::VECIN, 1> inQueueIndex_;
-    TQue<QuePosition::VECOUT, 1> outQueueValue_;
-    TQue<QuePosition::VECOUT, 1> outQueueIndex_;
-    TBuf<TPosition::VECCALC> topKApiTmpBuf_;
+    TBuf<TPosition::VECCALC> floatSrcBuf_;
+    TBuf<TPosition::VECCALC> topkDstValBuf_;
+    TBuf<TPosition::VECCALC> topkDstIdxBuf_;
+    TBuf<TPosition::VECCALC> topkTmpBuf_;
+    TBuf<TPosition::VECCALC> emptyIdxBuf_;
+    TBuf<TPosition::VECCALC> emptyFinishBuf_;
+    TBuf<TPosition::VECCALC> outValBuf_;
+    TBuf<TPosition::VECCALC> outIdxBuf_;
+    TBuf<TPosition::VECCALC> mergeBuf_;
 
     // GM Tensors
     GlobalTensor<bfloat16_t> inputGm_;
@@ -398,6 +728,16 @@ private:
     GlobalTensor<bfloat16_t> wsMergeValues_;
     GlobalTensor<int32_t> wsMergeIndices_;
 
+    // Merge buffer offsets within mergeBuf_
+    uint32_t mergeBufTotalSize_;
+    uint32_t mergeFloatSrcOffset_;
+    uint32_t mergeIdxSrcOffset_;
+    uint32_t mergeDstValOffset_;
+    uint32_t mergeDstIdxOffset_;
+    uint32_t mergeBf16AOffset_;
+    uint32_t mergeBf16BOffset_;
+    uint32_t mergeBf16OutOffset_;
+
     // Tiling parameters
     uint32_t coreNum_;
     uint32_t perCoreElements_;
@@ -405,8 +745,9 @@ private:
     uint32_t numTileData_;
     uint32_t tileNum_;
     uint32_t tailTileSize_;
-    uint32_t topKApiTmpSize_;
     uint32_t mergeStages_;
+    uint32_t mergeChunkSize_;
+    uint32_t topkApiTmpSize_;
 
     // Runtime state
     uint32_t blockIdx_;
