@@ -119,9 +119,10 @@ public:
     __aicore__ inline void Process()
     {
         PhaseLocal();
-        PipeBarrier<PIPE_ALL>();
-        SyncAll();
-        PhaseMerge();
+        // DEBUG: skip merge to isolate PhaseLocal issues
+        // PipeBarrier<PIPE_ALL>();
+        // SyncAll();
+        // PhaseMerge();
     }
 
 private:
@@ -255,15 +256,11 @@ private:
     {
         uint32_t myTileNum = (myElements_ + numTileData_ - 1) / numTileData_;
 
-        for (uint32_t t = 0; t < myTileNum; t++) {
-            uint32_t tileStart = t * numTileData_;
-            uint32_t currTileSize = numTileData_;
-            if (tileStart + currTileSize > myElements_) {
-                currTileSize = myElements_ - tileStart;
-            }
-
-            CopyInTile(t, currTileSize);
-            LocalTopK(t, currTileSize);
+        // DEBUG: only process first tile, no workspace write
+        if (myTileNum > 0) {
+            CopyInTile(0, numTileData_);
+            LocalTensor<bfloat16_t> xLocal = inQueueX_.DeQue<bfloat16_t>();
+            inQueueX_.FreeTensor(xLocal);
         }
 
         // After processing all tiles, aggregate to select per-core Top-K

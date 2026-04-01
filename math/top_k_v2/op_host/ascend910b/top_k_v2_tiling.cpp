@@ -25,12 +25,12 @@ namespace optiling {
 // Compile-time constants matching kernel side
 static constexpr uint32_t TOTAL_ELEMENTS = 154256400;
 static constexpr uint32_t K = 794880;
-static constexpr uint32_t NUM_TILE_DATA = 7680;
+static constexpr uint32_t NUM_TILE_DATA = 3840;
 static constexpr uint32_t BF16_SIZE = 2;
 static constexpr uint32_t INT32_SIZE = 4;
 static constexpr uint32_t ALIGN_32B = 32;
 static constexpr uint32_t FLOAT_SIZE = 4;
-static constexpr uint32_t MERGE_CHUNK_SIZE = 3840;  // Must evenly divide K(794880): 794880/3840=207
+static constexpr uint32_t MERGE_CHUNK_SIZE = 1920;  // Must evenly divide K(794880): 794880/1920=414
 static constexpr uint32_t TILING_KEY_910B_BF16_INT32 = 5002;
 
 static inline uint32_t AlignUp(uint32_t value, uint32_t alignment)
