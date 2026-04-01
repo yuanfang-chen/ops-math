@@ -551,8 +551,8 @@ private:
         uint64_t cropStart, uint64_t cropEnd, uint64_t blockSize, uint64_t outLen, uint64_t& outStartLen,
         uint64_t& outEndLen, uint64_t& outMiddleLen)
     {
-        outStartLen = remainToBoundary(static_cast<uint32_t>(cropStart), static_cast<uint32_t>(blockSize));
-        outEndLen = remainToBoundary(static_cast<uint32_t>(cropEnd), static_cast<uint32_t>(blockSize));
+        outStartLen = remainToBoundary(cropStart, blockSize);
+        outEndLen = remainToBoundary(cropEnd, blockSize);
 
         if (outStartLen + outEndLen >= outLen) {
             if (cropStart % blockSize != 0) {
@@ -564,7 +564,7 @@ private:
             }
             outMiddleLen = 0;
         } else {
-            outMiddleLen = safeSubU32(static_cast<uint32_t>(outLen), static_cast<uint32_t>(outStartLen + outEndLen));
+            outMiddleLen = safeSubU64(outLen, outStartLen + outEndLen);
         }
     }
 
@@ -664,14 +664,14 @@ private:
         return getTileNumByInnerModIdx(innerModIdx, ubRealFactorTotal, ubFactor_, false);
     }
 
-    __aicore__ inline uint32_t remainToBoundary(uint32_t crop, uint32_t block)
+    __aicore__ inline uint64_t remainToBoundary(uint64_t crop, uint64_t block)
     {
         if (block == 0)
             return 0;
         return (block - (crop % block)) % block;
     }
 
-    __aicore__ inline uint32_t safeSubU32(uint32_t a, uint32_t b)
+    __aicore__ inline uint64_t safeSubU64(uint64_t a, uint64_t b)
     {
         return (a >= b) ? (a - b) : 0;
     }
