@@ -167,6 +167,7 @@ static const aclTensor* normalDavidPath(
     const aclTensor* selfContiguous, int64_t seed, int64_t offset,
     float mean, float std, aclOpExecutor* executor)
 {
+    OP_LOGI("Enter normalDavidPath");
     // seed转化为key
     FVector<int64_t, op::MAX_DIM_NUM> key_vec = {seed};
     auto keyArr = executor->AllocIntArray(key_vec.data(), key_vec.size());
@@ -175,7 +176,10 @@ static const aclTensor* normalDavidPath(
     FVector<int64_t, op::MAX_DIM_NUM> counter_vec = {0, offset};
     auto counterArr = executor->AllocIntArray(counter_vec.data(), counter_vec.size());
 
+    OP_LOGI("Enter double judge");
+    OP_LOGI("Dtype=%s", op::ToString(selfContiguous->GetDataType()).GetString());
     if (GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_3510 && selfContiguous->GetDataType() != DataType::DT_DOUBLE) {
+        OP_LOGI("Enter 3510");
         FVector<float> meanVector = {mean};
         auto meanTensorV3 = executor->ConvertToTensor(meanVector.data(), meanVector.size(), op::DataType::DT_FLOAT);
 
@@ -185,6 +189,7 @@ static const aclTensor* normalDavidPath(
         return l0op::StatelessRandomNormalV3(
            selfContiguous, keyArr, counterArr, meanTensorV3, stdTensorV3, executor);
     } else {
+        OP_LOGI("Enter 3510 else");
         // 调用normal_算子kernel function(AI Cpu算子)
         int64_t alg = 1;
         auto algScalar = executor->AllocScalar((void*)&alg, DataType::DT_INT32);
@@ -277,8 +282,11 @@ aclnnStatus aclnnInplaceNormalGetWorkspaceSize(
         CHECK_RET(selfContiguous != nullptr, ACLNN_ERR_INNER_NULLPTR);
     }
 
+    OP_LOGI("Enter ifelse");
+    OP_LOGI("Arch=%u", GetCurrentPlatformInfo().GetCurNpuArch());
     const aclTensor* computeOut = nullptr;
     if (GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_2201) {
+        OP_LOGI("Enter 2201");
         auto inputShape = op::ToShapeVector(selfContiguous->GetViewShape());
         auto inputShapeArray = uniqueExecutor.get()->AllocIntArray(inputShape.data(), inputShape.size());
         CHECK_RET(inputShapeArray != nullptr, ACLNN_ERR_INNER_NULLPTR);
@@ -288,6 +296,7 @@ aclnnStatus aclnnInplaceNormalGetWorkspaceSize(
         CHECK_RET(stdScalar != nullptr, ACLNN_ERR_INNER_NULLPTR);
         computeOut = l0op::DSARandomNormal(inputShapeArray, seed, offset, meanScalar, stdScalar, uniqueExecutor.get());
     } else {
+        OP_LOGI("Enter else");
         computeOut = normalDavidPath(selfContiguous, seed, offset, mean, std, uniqueExecutor.get());
     }
     CHECK_RET(computeOut != nullptr, ACLNN_ERR_INNER_NULLPTR);
