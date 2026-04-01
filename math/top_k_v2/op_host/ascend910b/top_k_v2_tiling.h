@@ -17,6 +17,7 @@
 #define TOP_K_V2_TILING_910B_H
 
 #include "register/tilingdata_base.h"
+#include "tiling/sort/topk_tilingdata.h"
 
 namespace optiling {
 
@@ -30,7 +31,10 @@ BEGIN_TILING_DATA_DEF(TopKV2TilingData910b)
     TILING_DATA_FIELD_DEF(uint32_t, mergeStages);
     TILING_DATA_FIELD_DEF(uint32_t, mergeChunkSize);
     TILING_DATA_FIELD_DEF(uint32_t, topkApiTmpSize);
+    TILING_DATA_FIELD_DEF_STRUCT(TopkTiling, localTopkTiling);   // LocalTopK tiling
+    TILING_DATA_FIELD_DEF_STRUCT(TopkTiling, mergeTopkTiling);   // MergePair tiling
 END_TILING_DATA_DEF;
+REGISTER_TILING_DATA_CLASS(TopKV2, TopKV2TilingData910b);
 
 // Note: Do NOT use REGISTER_TILING_DATA_CLASS here.
 // arch35/top_k_v2_tiling_arch35.h already registers TopKV2 -> TopKV2TilingDataSimd.

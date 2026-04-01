@@ -15,6 +15,7 @@
 
 #include "top_k_v2_tiling.h"
 #include <cmath>
+#include <cstring>
 #include "register/op_impl_registry.h"
 #include "tiling/tiling_api.h"
 #include "tiling/platform/platform_ascendc.h"
@@ -25,12 +26,12 @@ namespace optiling {
 // Compile-time constants matching kernel side
 static constexpr uint32_t TOTAL_ELEMENTS = 154256400;
 static constexpr uint32_t K = 794880;
-static constexpr uint32_t NUM_TILE_DATA = 3840;
+static constexpr uint32_t NUM_TILE_DATA = 960;
 static constexpr uint32_t BF16_SIZE = 2;
 static constexpr uint32_t INT32_SIZE = 4;
 static constexpr uint32_t ALIGN_32B = 32;
 static constexpr uint32_t FLOAT_SIZE = 4;
-static constexpr uint32_t MERGE_CHUNK_SIZE = 1920;  // Must evenly divide K(794880): 794880/1920=414
+static constexpr uint32_t MERGE_CHUNK_SIZE = 960;  // Must evenly divide K(794880): 794880/960=828
 static constexpr uint32_t TILING_KEY_910B_BF16_INT32 = 5002;
 
 static inline uint32_t AlignUp(uint32_t value, uint32_t alignment)
@@ -87,9 +88,36 @@ static ge::graphStatus Tiling4TopKV2_910b(gert::TilingContext* context)
         mergeStages++;
     }
 
-    // ── Compute TopK API tmpBuffer size ──
-    // For LocalTopK: inner = numTileDataSize (aligned), k = numTileDataSize (sort all)
+    // ── Compute TopK tiling via TopKTilingFunc ──
+    // For LocalTopK: inner = numTileDataSize (already 32-aligned: 960/32=30), k = numTileDataSize
     uint32_t alignedInner = AlignUp(numTileDataSize, ALIGN_32B / FLOAT_SIZE);
+
+    TopKV2TilingData910b tilingData;
+
+    AscendC::TopKTilingFunc(ascendcPlatform,
+        static_cast<int32_t>(alignedInner),  // inner (must be multiple of 32)
+        1,                                     // outter
+        static_cast<int32_t>(numTileDataSize), // k
+        FLOAT_SIZE,                            // dataTypeSize
+        false,                                 // isInitIndex
+        AscendC::TopKMode::TOPK_NORMAL,
+        true,                                  // isLargest
+        tilingData.localTopkTiling);
+
+    // For MergePair: inner = 2 * mergeChunkSize (concatenated), k = mergeChunkSize
+    uint32_t mergeInner = AlignUp(2 * MERGE_CHUNK_SIZE, ALIGN_32B / FLOAT_SIZE);
+
+    AscendC::TopKTilingFunc(ascendcPlatform,
+        static_cast<int32_t>(mergeInner),      // inner (must be multiple of 32)
+        1,                                       // outter
+        static_cast<int32_t>(MERGE_CHUNK_SIZE),  // k
+        FLOAT_SIZE,                              // dataTypeSize
+        true,                                    // isInitIndex
+        AscendC::TopKMode::TOPK_NORMAL,
+        true,                                    // isLargest
+        tilingData.mergeTopkTiling);
+
+    // ── Compute TopK API tmpBuffer size ──
     uint32_t maxTmpSizeLocal = 0;
     uint32_t minTmpSizeLocal = 0;
     bool tmpOk = AscendC::GetTopKMaxMinTmpSize(
@@ -106,8 +134,6 @@ static ge::graphStatus Tiling4TopKV2_910b(gert::TilingContext* context)
         OP_LOGE(context->GetNodeName(), "GetTopKMaxMinTmpSize failed for local"),
         return ge::GRAPH_FAILED);
 
-    // For MergePair: inner = 2 * mergeChunkSize (concatenated), k = mergeChunkSize
-    uint32_t mergeInner = AlignUp(2 * MERGE_CHUNK_SIZE, ALIGN_32B / FLOAT_SIZE);
     uint32_t maxTmpSizeMerge = 0;
     uint32_t minTmpSizeMerge = 0;
     tmpOk = AscendC::GetTopKMaxMinTmpSize(
@@ -127,7 +153,6 @@ static ge::graphStatus Tiling4TopKV2_910b(gert::TilingContext* context)
     uint32_t topkApiTmpSize = std::max(maxTmpSizeLocal, maxTmpSizeMerge);
 
     // Fill tiling data
-    TopKV2TilingData910b tilingData;
     tilingData.set_coreNum(coreNum);
     tilingData.set_perCoreElements(perCoreElements);
     tilingData.set_tailCoreElements(tailCoreElements);

@@ -43,6 +43,12 @@ public:
         mergeChunkSize_ = tilingPtr->mergeChunkSize;
         topkApiTmpSize_ = tilingPtr->topkApiTmpSize;
 
+        // Reconstruct TopkTiling from raw bytes
+        for (uint32_t i = 0; i < 28; i++) {
+            reinterpret_cast<uint32_t*>(&localTopkTiling_)[i] = tilingPtr->localTopkTilingRaw[i];
+            reinterpret_cast<uint32_t*>(&mergeTopkTiling_)[i] = tilingPtr->mergeTopkTilingRaw[i];
+        }
+
         blockIdx_ = GetBlockIdx();
         myElements_ = (blockIdx_ == coreNum_ - 1) ? tailCoreElements_ : perCoreElements_;
 
@@ -81,7 +87,8 @@ public:
         pipe_.InitBuffer(topkDstValBuf_, floatTileBufSize);
         pipe_.InitBuffer(topkDstIdxBuf_, AlignUp(numTileData_ * INT32_SIZE, BLOCK_ALIGN));
 
-        // TopK API uses stack buffer (no explicit tmpLocal needed)
+        // TopK API tmpLocal buffer (sized by GetTopKMaxMinTmpSize on host)
+        pipe_.InitBuffer(topkTmpBuf_, topkApiTmpSize_);
 
         // Empty tensors for TopK API (srcIndex, finish) - minimal allocation
         pipe_.InitBuffer(emptyIdxBuf_, BLOCK_ALIGN);
@@ -119,10 +126,7 @@ public:
         PhaseLocal();
         PipeBarrier<PIPE_ALL>();
         SyncAll();
-        // DEBUG: skip MergePair, core 0 writes workspace directly
-        if (blockIdx_ == 0) {
-            WriteFinalOutput();
-        }
+        PhaseMerge();
     }
 
 private:
@@ -254,9 +258,7 @@ private:
 
     __aicore__ inline void PhaseLocal()
     {
-        // DEBUG: loop all tiles, copy data to workspace (no TopK sorting)
         uint32_t myTileNum = (myElements_ + numTileData_ - 1) / numTileData_;
-        uint64_t wsOffset = static_cast<uint64_t>(blockIdx_) * K;
 
         for (uint32_t t = 0; t < myTileNum; t++) {
             uint32_t tileStart = t * numTileData_;
@@ -266,17 +268,10 @@ private:
             }
 
             CopyInTile(t, currTileSize);
-            LocalTensor<bfloat16_t> xLocal = inQueueX_.DeQue<bfloat16_t>();
-
-            // Write first K elements to workspace (skip overflow)
-            uint64_t tileWs = static_cast<uint64_t>(t) * numTileData_;
-            if (tileWs + currTileSize <= K) {
-                CopyUbToGmBf16(wsLocalValues_, wsOffset + tileWs, xLocal, currTileSize);
-                PipeBarrier<PIPE_MTE3>();
-            }
-
-            inQueueX_.FreeTensor(xLocal);
+            LocalTopK(t, currTileSize);
         }
+
+        CoreAggregate();
     }
 
     __aicore__ inline void CopyInTile(uint32_t tileIdx, uint32_t tileSize)
@@ -333,11 +328,11 @@ private:
         topKInfo.inner = static_cast<int32_t>(AlignUp(numTileData_, BLOCK_ALIGN / FLOAT_SIZE));
         topKInfo.n = static_cast<int32_t>(numTileData_);
 
-        TopkTiling emptyTiling;
-        // Use stack buffer variant (no tmpLocal) to save UB space
+        // Use tmpLocal buffer variant for TopK
+        LocalTensor<uint8_t> tmpLocal = topkTmpBuf_.Get<uint8_t>();
         TopK<float, false, false, false, TopKMode::TOPK_NORMAL>(
-            dstVal, dstIdx, floatSrc, emptyIdx, emptyFinish,
-            static_cast<int32_t>(tileSize), emptyTiling, topKInfo, true);
+            dstVal, dstIdx, floatSrc, emptyIdx, emptyFinish, tmpLocal,
+            static_cast<int32_t>(tileSize), localTopkTiling_, topKInfo, true);
         PipeBarrier<PIPE_V>();
 
         // Use dstIdx to gather original bf16 values from xLocal, preserving bf16 precision
@@ -476,10 +471,10 @@ private:
                 topKInfo.inner = static_cast<int32_t>(AlignUp(2 * mergeChunkSize_, BLOCK_ALIGN / FLOAT_SIZE));
                 topKInfo.n = static_cast<int32_t>(2 * mergeChunkSize_);
 
-                TopkTiling emptyTiling;
+                LocalTensor<uint8_t> tmpLocal = topkTmpBuf_.Get<uint8_t>();
                 TopK<float, true, false, false, TopKMode::TOPK_NORMAL>(
-                    dstVal, dstIdx, floatSrc, idxSrc, emptyFinish,
-                    static_cast<int32_t>(mergeChunkSize_), emptyTiling, topKInfo, true);
+                    dstVal, dstIdx, floatSrc, idxSrc, emptyFinish, tmpLocal,
+                    static_cast<int32_t>(mergeChunkSize_), mergeTopkTiling_, topKInfo, true);
                 PipeBarrier<PIPE_V>();
 
                 // With isInitIndex=true, dstIdx already contains the global indices we provided.
@@ -579,10 +574,10 @@ private:
             topKInfo.inner = static_cast<int32_t>(AlignUp(2 * mergeChunkSize_, BLOCK_ALIGN / FLOAT_SIZE));
             topKInfo.n = static_cast<int32_t>(2 * mergeChunkSize_);
 
-            TopkTiling emptyTiling;
+            LocalTensor<uint8_t> tmpLocal = topkTmpBuf_.Get<uint8_t>();
             TopK<float, true, false, false, TopKMode::TOPK_NORMAL>(
-                dstVal, dstIdx, floatSrc, idxSrc, emptyFinish,
-                static_cast<int32_t>(mergeChunkSize_), emptyTiling, topKInfo, true);
+                dstVal, dstIdx, floatSrc, idxSrc, emptyFinish, tmpLocal,
+                static_cast<int32_t>(mergeChunkSize_), mergeTopkTiling_, topKInfo, true);
             PipeBarrier<PIPE_V>();
 
             // Cast float results back to bf16
@@ -716,7 +711,7 @@ private:
     TBuf<TPosition::VECCALC> floatSrcBuf_;
     TBuf<TPosition::VECCALC> topkDstValBuf_;
     TBuf<TPosition::VECCALC> topkDstIdxBuf_;
-    // TopK uses stack buffer (PopStackBuffer), no explicit TBuf needed
+    TBuf<TPosition::VECCALC> topkTmpBuf_;       // TopK API tmpLocal buffer
     TBuf<TPosition::VECCALC> emptyIdxBuf_;
     TBuf<TPosition::VECCALC> emptyFinishBuf_;
     TBuf<TPosition::VECCALC> outValBuf_;
@@ -754,6 +749,8 @@ private:
     uint32_t mergeStages_;
     uint32_t mergeChunkSize_;
     uint32_t topkApiTmpSize_;
+    TopkTiling localTopkTiling_;
+    TopkTiling mergeTopkTiling_;
 
     // Runtime state
     uint32_t blockIdx_;
