@@ -480,7 +480,7 @@ private:
             wIndex -= headLoop;
             if (centerMode != 0) {
                 if (centerBSLoop > 1) {
-                    if ((wIndex + 1) % centerBSLoop == 0) {
+                    if ((wIndex + 1) % (centerLoop / centerBSLoop) == 0) {
                         ubAxisInCopyNum = centerMode;
                         return;
                     }
