@@ -102,7 +102,8 @@ def check_op_supports_soc(op_name, soc, is_experimental=False):
                         content = f.read()
                         if f'AddConfig("{soc}"' in content:
                             return True
-                except Exception:
+                except (IOError, OSError) as e:
+                    # 文件读取失败，继续检查下一个文件
                     continue
 
     return False
@@ -136,9 +137,9 @@ def read_file_lines(filepath):
         list: 行列表，文件不存在返回空列表
     """
     try:
-        with open(filepath) as f:
+        with open(filepath, 'r', encoding='utf-8') as f:
             return [line.strip() for line in f if line.strip() and not line.strip().startswith('#')]
-    except FileNotFoundError:
+    except (FileNotFoundError, PermissionError, UnicodeDecodeError):
         return []
 
 

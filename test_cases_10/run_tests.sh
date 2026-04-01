@@ -79,9 +79,9 @@ if [ -n "$FILE_LIST" ]; then
 
         echo "=== experimental=${exp_mode}, 安装 ===" >> "$cmd_file"
         if [ "$exp_mode" == "TRUE" ]; then
-            echo "bash build_out/cann-ops-math-experimental_linux-*.run --quiet" >> "$cmd_file"
+            echo "bash build_out/cann-ops-math-experimental_linux-x86_64.run --quiet" >> "$cmd_file"
         else
-            echo "bash build_out/cann-ops-math-custom_linux-*.run --quiet" >> "$cmd_file"
+            echo "bash build_out/cann-ops-math-custom_linux-x86_64.run --quiet" >> "$cmd_file"
         fi
         echo "" >> "$cmd_file"
 
@@ -207,7 +207,7 @@ get_op_files() {
     for dir in math experimental/math conversion random; do
         op_dir="$dir/$op"
         if [ -d "$op_dir" ]; then
-            found=$(find "$op_dir" -name "*.cpp" -o -name "*.h" 2>/dev/null | shuf -n $count)
+            found=$(find "$op_dir" \( -name "*.cpp" -o -name "*.h" \) 2>/dev/null | shuf -n $count)
             if [ -n "$found" ]; then
                 files="$files $found"
             fi
@@ -385,9 +385,9 @@ for i in $(seq 1 $N); do
 
         echo "=== experimental=${exp_mode}, 安装 ===" >> "$cmd_file"
         if [ "$exp_mode" == "TRUE" ]; then
-            echo "bash build_out/cann-ops-math-experimental_linux-*.run --quiet" >> "$cmd_file"
+            echo "bash build_out/cann-ops-math-experimental_linux-x86_64.run --quiet" >> "$cmd_file"
         else
-            echo "bash build_out/cann-ops-math-custom_linux-*.run --quiet" >> "$cmd_file"
+            echo "bash build_out/cann-ops-math-custom_linux-x86_64.run --quiet" >> "$cmd_file"
         fi
         echo "" >> "$cmd_file"
 
