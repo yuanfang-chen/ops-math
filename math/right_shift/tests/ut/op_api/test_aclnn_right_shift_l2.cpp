@@ -210,3 +210,4 @@ TEST_F(l2_right_shift_test, shape_broadcast_not_equal_with_out)
     aclnnStatus aclRet = ut.TestGetWorkspaceSize(&workspace_size);
     EXPECT_EQ(aclRet, ACLNN_ERR_PARAM_INVALID);
 }
+// test modify round 3
