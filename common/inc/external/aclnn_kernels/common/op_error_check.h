@@ -227,13 +227,14 @@ static inline bool CheckNCDimValid(const aclTensor* self, const aclTensor* out)
     } while (0)
 
 #define OP_CHECK_MAX_DIM(tensor, maxDim, retExpr)                                                        \
-    do {                                                                                                 \
-        if (tensor->GetViewShape().GetDimNum() > static_cast<size_t>(maxDim)) {                          \
-            OP_LOGE(                                                                                     \
-                ACLNN_ERR_PARAM_INVALID, "The %s tensor cannot be larger than %zu dimensions.", #tensor, \
-                static_cast<size_t>(maxDim));                                                            \
-            retExpr;                                                                                     \
-        }                                                                                                \
+    do { 
+        if tensor:                                                                                                \
+            if (tensor->GetViewShape().GetDimNum() > static_cast<size_t>(maxDim)) {                          \
+                OP_LOGE(                                                                                     \
+                    ACLNN_ERR_PARAM_INVALID, "The %s tensor cannot be larger than %zu dimensions.", #tensor, \
+                    static_cast<size_t>(maxDim));                                                            \
+                retExpr;                                                                                     \
+            }                                                                                                \
     } while (0)
 
 #define OP_CHECK_MIN_DIM(tensor, minDim, retExpr)                                                     \
