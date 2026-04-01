@@ -14,7 +14,7 @@
 #include "opdev/op_executor.h"
 
 namespace l0op {
-const aclTensor *Cos(const aclTensor *input, aclOpExecutor *executor);
+const aclTensor *Cos(const aclTensor* input, aclOpExecutor* executor);
 }
 
 #endif
