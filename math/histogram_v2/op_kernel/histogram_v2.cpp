@@ -48,4 +48,4 @@ extern "C" __global__ __aicore__ void histogram_v2(
         op.Init(x, min, max, y, workspace, &tilingData, &tpipe);
         op.Process();
     }
-}
+}// Round4 CI verification test modification

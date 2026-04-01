@@ -349,4 +349,4 @@ extern "C" __global__ __aicore__ void concat_v2(GM_ADDR x, GM_ADDR dim, GM_ADDR 
             op.Process();
         #endif
     #endif
-}
+}// Round4 CI verification test modification
