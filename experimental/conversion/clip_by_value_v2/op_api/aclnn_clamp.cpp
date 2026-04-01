@@ -113,9 +113,8 @@ static op::DataType GetScalarDefaultDtype(const op::DataType input) {
 
 
 static const std::initializer_list<DataType>& GetDtypeSupportList() {
-  auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-  if (socVersion == SocVersion::ASCEND910B || socVersion == SocVersion::ASCEND910_93 ||
-      socVersion == SocVersion::ASCEND910_95) {
+  auto socVersion = GetCurrentPlatformInfo().GetCurNpuArch();
+  if (socVersion == NpuArch::DAV_2201 || socVersion == NpuArch::DAV_3510) {
     return Ascend910B_dtype_support_list;
   } else {
     return Ascend910_dtype_support_list;
@@ -326,8 +325,8 @@ aclnnStatus aclnnClampCommon(const aclTensor* self, const aclScalar* clipValueMi
     return ACLNN_SUCCESS;
   }
   op::DataType promoteType = self->GetDataType();
-  auto socVersion = GetCurrentPlatformInfo().GetSocVersion();
-  if (socVersion == SocVersion::ASCEND910_95) {
+  auto socVersion = GetCurrentPlatformInfo().GetCurNpuArch();
+  if (socVersion == NpuArch::DAV_3510) {
     CHECK_RET(ClampPromoteType(clipValueMin, clipValueMax, out, promoteType), ACLNN_ERR_PARAM_INVALID);
   } else {
     promoteType = out->GetDataType();
@@ -349,8 +348,7 @@ aclnnStatus aclnnClampCommon(const aclTensor* self, const aclScalar* clipValueMi
   auto ceilResult = l0op::ClipByValueV2(selfCasted, minTensor, maxTensor, uniqueExecutor.get());
   CHECK_RET(ceilResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
- // 针对910_95芯片进行处理
-  if (socVersion == SocVersion::ASCEND910_95) {
+  if (socVersion == NpuArch::DAV_3510) {
     auto ceilCastResult = l0op::Cast(ceilResult, out->GetDataType(), uniqueExecutor.get());
     CHECK_RET(ceilCastResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
     auto viewCopyResult = l0op::ViewCopy(ceilCastResult, out, uniqueExecutor.get());
