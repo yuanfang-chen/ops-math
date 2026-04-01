@@ -37,6 +37,7 @@ struct TopKV2TilingData910bKernel {
     uint32_t mergeStages;
     uint32_t mergeChunkSize;
     uint32_t topkApiTmpSize;
+    uint32_t _padding0;  // alignment padding inserted by TILING_DATA_FIELD_DEF_STRUCT for TopkTiling (8-byte align)
     uint32_t localTopkTilingRaw[TOPK_TILING_U32_COUNT];   // LocalTopK TopkTiling
     uint32_t mergeTopkTilingRaw[TOPK_TILING_U32_COUNT];   // MergePair TopkTiling
 };

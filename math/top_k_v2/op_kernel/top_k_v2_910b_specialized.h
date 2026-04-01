@@ -123,10 +123,19 @@ public:
 
     __aicore__ inline void Process()
     {
-        PhaseLocal();
-        PipeBarrier<PIPE_ALL>();
-        SyncAll();
-        PhaseMerge();
+        // DEBUG: limited tiles to find failure point
+        uint32_t myTileNum = (myElements_ + numTileData_ - 1) / numTileData_;
+        uint32_t maxTiles = 200;
+        if (myTileNum > maxTiles) myTileNum = maxTiles;
+        for (uint32_t t = 0; t < myTileNum; t++) {
+            uint32_t tileStart = t * numTileData_;
+            uint32_t currTileSize = numTileData_;
+            if (tileStart + currTileSize > myElements_) {
+                currTileSize = myElements_ - tileStart;
+            }
+            CopyInTile(t, currTileSize);
+            LocalTopK(t, currTileSize);
+        }
     }
 
 private:
@@ -323,16 +332,20 @@ private:
         LocalTensor<int32_t> emptyIdx = emptyIdxBuf_.Get<int32_t>();
         LocalTensor<bool> emptyFinish = emptyFinishBuf_.Get<bool>();
 
+        // inner must be multiple of 32 elements (per TopK API doc)
+        // Always use full numTileData_ for inner/n/k since CopyInTile pads with min values
+        uint32_t innerAligned = AlignUp(numTileData_, static_cast<uint32_t>(32));
         TopKInfo topKInfo;
         topKInfo.outter = 1;
-        topKInfo.inner = static_cast<int32_t>(AlignUp(numTileData_, BLOCK_ALIGN / FLOAT_SIZE));
+        topKInfo.inner = static_cast<int32_t>(innerAligned);
         topKInfo.n = static_cast<int32_t>(numTileData_);
 
         // Use tmpLocal buffer variant for TopK
+        // k = numTileData_ (full sort, since K >> tileSize), must match TopkTiling computed on host
         LocalTensor<uint8_t> tmpLocal = topkTmpBuf_.Get<uint8_t>();
         TopK<float, false, false, false, TopKMode::TOPK_NORMAL>(
             dstVal, dstIdx, floatSrc, emptyIdx, emptyFinish, tmpLocal,
-            static_cast<int32_t>(tileSize), localTopkTiling_, topKInfo, true);
+            static_cast<int32_t>(numTileData_), localTopkTiling_, topKInfo, true);
         PipeBarrier<PIPE_V>();
 
         // Use dstIdx to gather original bf16 values from xLocal, preserving bf16 precision
