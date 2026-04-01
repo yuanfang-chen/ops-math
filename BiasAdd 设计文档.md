@@ -28,36 +28,156 @@ $$out_i = x_i + bias_i$$
 
 | 参数        | 数据类型                              | 数据格式                    |
 | ----------- | ------------------------------------- | --------------------------- |
-| 输入 x      | BFLOAT16, FLOAT16, FLOAT32, INT32, INT64 | NCHW, NHWC, NCDHW, NDHWC, ND |
+| 输入 x      | BFLOAT16, FLOAT16, FLOAT32, INT32     | NCHW, NHWC, NCDHW, NDHWC, ND |
 | 输入 bias   | 与 x 一致                             | ND（固定）                  |
 | 输出 y      | 与 x 一致                             | 与 x 一致                   |
 
 #### 1.4.2 TBE 算子实现描述
 
-**参数校验与初始化阶段**：
+##### 1.4.2.1 参数校验与初始化阶段
 
-- 校验输入 x 的 rank >= 2
-- 校验 bias 的 rank == 1
+TBE 算子在入口函数中进行全面的参数校验：
+
+**输入参数校验**：
+- 校验输入 x 的 rank >= 2，确保输入为有效张量
+- 校验 bias 的 rank == 1，确保 bias 为一维向量
 - 校验数据类型一致性：x、bias、y 的数据类型必须相同
 - 校验 C 维度匹配：bias 长度必须等于 x 在 C 维度的大小
 - 校验 data_format 属性，仅支持 NCHW、NHWC、NCDHW、NDHWC
 
-**广播处理阶段**：
+**数据类型校验**：
+- 支持的数据类型：BFLOAT16、FLOAT16、FLOAT32、INT32
+- 不支持的数据类型：INT64、DOUBLE（任务书明确要求）
 
+##### 1.4.2.2 Tiling 阶段
+
+TBE 的 Tiling 阶段负责将输入数据划分为多个小块，以实现并行计算：
+
+**分核策略**：
+- 获取 AI Core 核心数量 `total_core_num`
+- 根据输入数据量计算需要的核心数
+- 大 shape 场景采用满核策略
+- 小 shape 场景自动调整核心分配
+
+**分核计算公式**：
+```
+# 计算总元素数
+total_elements = prod(x.shape)
+
+# 计算每个核心处理的元素数
+elements_per_core = ceil(total_elements / core_num)
+
+# 对齐到 32 字节
+# 32 字节对齐是 AI Core 数据搬运的基本要求
+# 对于不同数据类型，对齐元素数不同：
+#   - float32/int32:  32/4 = 8 个元素
+#   - float16/bfloat16: 32/2 = 16 个元素
+align_elements = 32 / sizeof(dtype)
+elements_per_core = ceil(elements_per_core / align_elements) * align_elements
+
+# 计算实际使用的核心数
+used_core_num = ceil(total_elements / elements_per_core)
+```
+
+**数据切分策略**：
+- 根据输入 shape 计算 `total_elements`
+- 计算每个核心处理的数据量 `elements_per_core`
+- 考虑 32 字节对齐要求进行数据切分（每个数据块元素数需为 8 的倍数）
+- 生成 Tiling 参数供 Kernel 使用
+
+**Tiling 参数结构**：
+```python
+tiling_param = {
+    'total_elements': total_elements,       # 总元素数
+    'core_num': used_core_num,              # 使用核心数
+    'elements_per_core': elements_per_core, # 每核心元素数
+    'bias_length': bias_length,             # bias 长度
+    'c_axis': c_axis,                       # C 维度位置
+    'block_length': elements_per_core,      # 每块数据长度
+}
+```
+
+##### 1.4.2.3 广播处理阶段
+
+TBE 中 bias 广播处理的核心逻辑：
+
+**确定 C 维度位置**：
 - 根据 data_format 属性确定 C 维度位置：
   - **NCHW/NCDHW**：C 维度在位置 1（x.shape[1]）
   - **NHWC/NDHWC**：C 维度在位置 -1（x.shape[-1]）
   - **ND 格式**：根据 data_format 属性判断 C 维度位置
-- 创建广播后的 bias shape：
-  - NCHW 格式：`[1, C, 1, 1]`
-  - NHWC 格式：`[1, 1, 1, C]`
-  - NCDHW 格式：`[1, C, 1, 1, 1]`
-  - NDHWC 格式：`[1, 1, 1, 1, C]`
 
-**计算执行阶段**：
+**创建广播 shape**：
+- NCHW 格式：`[1, C, 1, 1]`
+- NHWC 格式：`[1, 1, 1, C]`
+- NCDHW 格式：`[1, C, 1, 1, 1]`
+- NDHWC 格式：`[1, 1, 1, 1, C]`
 
-- 执行逐元素加法：`y = x + bias_broadcast`
+**TBE broadcast 接口使用**：
+```python
+# TBE broadcast 接口参数说明
+# broadcast(input_tensor, output_shape, output_dtype=None, name="broadcast")
+# 参数：
+#   - input_tensor: 输入张量，即 bias 向量
+#   - output_shape: 广播后的目标形状，如 [1, C, 1, 1]
+#   - output_dtype: 输出数据类型，默认与输入一致
+#   - name: 算子名称
+
+# 示例：将 bias 广播到与 x 相同的 shape
+bias_broadcast = tbe.broadcast(bias, broadcast_shape, output_dtype=dtype)
+```
+
+**广播实现**：
+- 使用 TBE 的 `broadcast` 接口扩展 bias 维度
+- 广播后的 bias shape 与 x 的 shape 在非 C 维度上为 1，C 维度保持不变
+- 广播操作在 UB 中完成，避免额外的内存开销
+
+##### 1.4.2.4 计算执行阶段
+
+TBE 计算阶段的核心流程：
+
+**数据搬运**：
+- 从 Global Memory 搬运输入 x 到 UB（Unified Buffer）
+- 从 Global Memory 搬运 bias 到 UB，同时完成广播
+- 数据搬运需满足 32 字节对齐要求
+
+**TBE vadd 指令使用**：
+```python
+# TBE vadd 指令参数说明
+# vadd(lhs, rhs, output, high_precision=False, name="vadd")
+# 参数：
+#   - lhs: 左操作数张量（输入 x）
+#   - rhs: 右操作数张量（广播后的 bias）
+#   - output: 输出张量（结果 y）
+#   - high_precision: 是否使用高精度模式，默认 False
+#   - name: 算子名称
+
+# 示例：执行逐元素加法
+y = tbe.vadd(x, bias_broadcast, high_precision=False)
+```
+
+**计算逻辑**：
+- 在 UB 中执行逐元素加法：`y = x + bias_broadcast`
+- 使用 TBE 的 `vadd` 指令进行向量加法
+- 支持多核并行计算，每个核心处理 `elements_per_core` 个元素
+
+**结果搬运**：
+- 将计算结果从 UB 搬运到 Global Memory
 - 输出 shape 与输入 x 相同
+
+##### 1.4.2.5 内存管理
+
+TBE 内存管理策略：
+
+**UB 内存分配**：
+- UB 空间需容纳输入 x、广播后 bias、输出 y 三份数据
+- 根据数据类型计算每份数据占用的空间
+- 自动计算最优的数据分块大小
+
+**内存优化**：
+- 小 shape 场景：一次性处理全部数据
+- 大 shape 场景：分块处理，循环搬运计算
+- 复用 UB 空间减少内存占用
 
 #### 1.4.3 TBE 算子实现流程图
 
@@ -135,7 +255,7 @@ flowchart TD
 
 | 参数名 | 类型   | 数据类型                           | 数据格式                    | shape    | 说明                |
 | ------ | ------ | ---------------------------------- | --------------------------- | -------- | ------------------- |
-| x      | 输入   | BFLOAT16, FLOAT16, FLOAT32, INT32, INT64 | NCHW, NHWC, NCDHW, NDHWC, ND | rank ≥ 2 | 输入张量            |
+| x      | 输入   | BFLOAT16, FLOAT16, FLOAT32, INT32  | NCHW, NHWC, NCDHW, NDHWC, ND | rank ≥ 2 | 输入张量            |
 | bias   | 输入   | 与 x 一致                          | ND                          | [C]      | 偏置向量，1 维张量  |
 | y      | 输出   | 与 x 一致                          | 与 x 一致                   | 与 x 相同 | 输出张量            |
 
@@ -166,7 +286,7 @@ flowchart TD
 
 #### 2.3.3 二进制配置矩阵
 
-共 **25** 种二进制组合：
+共 **20** 种二进制组合：
 
 | 数据类型   | 格式组合                          | 数量 |
 | ---------- | --------------------------------- | ---- |
@@ -174,7 +294,6 @@ flowchart TD
 | FLOAT16    | ND, NCHW, NHWC, NCDHW, NDHWC      | 5    |
 | FLOAT32    | ND, NCHW, NHWC, NCDHW, NDHWC      | 5    |
 | INT32      | ND, NCHW, NHWC, NCDHW, NDHWC      | 5    |
-| INT64      | ND, NCHW, NHWC, NCDHW, NDHWC      | 5    |
 
 **二进制文件命名规则**：`BiasAdd_{dtype}_{format}`，如 `BiasAdd_FLOAT16_NCHW`
 
@@ -234,6 +353,36 @@ UB 空间分配原则：充分利用 UB 空间，支持输入 x、bias 和输出
 
 内存优化级别：`MemLevel::LEVEL_2`，表示中等优化级别，模板自动管理内存复用。
 
+**内存计算公式**：
+
+设输入 x 的元素个数为 N，数据类型字节数为 sizeof(T)：
+
+```
+# 每块数据大小（字节）
+blockSize = N × sizeof(T)
+
+# UB 总需求（字节）
+UB_required = blockSize × 3 = 3 × N × sizeof(T)
+
+# 数据类型字节数
+# float32:  sizeof(T) = 4 字节
+# float16:  sizeof(T) = 2 字节
+# bfloat16: sizeof(T) = 2 字节
+# int32:    sizeof(T) = 4 字节
+
+# 可用核心数计算
+UB_capacity = ascendcPlatform.GetCoreMemSize(UB)  # 获取 UB 容量
+total_core_num = ascendcPlatform.GetCoreNumAiv()  # 获取总核心数
+
+# 根据数据量计算使用的核心数
+max_elements_per_core = floor(UB_capacity / (3 × sizeof(T)))
+used_core_num = min(total_core_num, ceil(N / max_elements_per_core))
+
+# 每核心处理元素数
+elements_per_core = ceil(N / used_core_num)
+```
+
+**UB 内存分配示意**：
 ```
 UB 内存分配：
 ├── 输入 x 数据块：    blockSize 字节
@@ -269,10 +418,8 @@ if (xDType == ge::DT_BF16 || xDType == ge::DT_FLOAT16) {
     BroadcastBaseTiling<BiasAddOp::BiasAddCompute<float>::OpDag> brcBaseTiling(context_);
 } else if (xDType == ge::DT_INT32) {
     BroadcastBaseTiling<BiasAddOp::BiasAddCompute<int32_t>::OpDag> brcBaseTiling(context_);
-} else if (xDType == ge::DT_INT64) {
-    BroadcastBaseTiling<BiasAddOp::BiasAddCompute<int64_t>::OpDag> brcBaseTiling(context_);
 } else {
-    OP_LOGE(context_->GetNodeName(), "input dtype is only support int32, int64, float16, bf16, float!");
+    OP_LOGE(context_->GetNodeName(), "input dtype is only support int32, float16, bf16, float!");
     return ge::GRAPH_FAILED;
 }
 ```
@@ -291,8 +438,12 @@ if (xDType == ge::DT_BF16 || xDType == ge::DT_FLOAT16) {
 | NCHW/NCDHW 格式 C 维度不匹配          | `"C-dimension(x_shape[1]) must equal to bias length."`                                                                       |
 | NHWC/NDHWC 格式 C 维度不匹配          | `"C-dimension(x_shape[-1]) must equal to bias length."`                                                                      |
 | x 格式不支持                          | `"the format of x is not supported."`                                                                                        |
-| dtype 不支持                          | `"input dtype is only support int32, int64, float16, bf16, float!"`                                                          |
+| dtype 不支持                          | `"input dtype is only support int32, float16, bf16, float!"`                                                                 |
 | InferBiasShape 失败                   | `"InferBiasShape error!"`                                                                                                    |
+
+**不支持的数据类型说明**：
+- **INT64**：任务书明确要求暂不支持
+- **DOUBLE**：任务书明确要求暂不支持
 
 ##### 3.2.1.6 形状推导
 
@@ -403,14 +554,12 @@ ATVOSS 是更高层的抽象模板，封装了广播、分核等通用逻辑，�
 
 | 产品                                                        | AI 处理器型号   | 是否支持 |
 | ----------------------------------------------------------- | --------------- | -------- |
-| Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件 | ascend950       | ✔        |
-| Atlas A3 训练系列产品/Atlas A3 推理系列产品                 | mc62cm12a       | ✔        |
+| Atlas A2 训练系列产品/Atlas 800I A2 推理产品/A200I A2 Box 异构组件 | ascend910b      | ✔        |
 
 **平台配置代码**：
 
 ```cpp
-this->AICore().AddConfig("ascend950", aicoreConfig);
-this->AICore().AddConfig("mc62cm12a", aicoreConfig);
+this->AICore().AddConfig("ascend910b");
 ```
 
 ### 3.4 算子约束限制
@@ -436,7 +585,6 @@ this->AICore().AddConfig("mc62cm12a", aicoreConfig);
 | FLOAT16    | ✔    | ✔    | ✔     | ✔     | ✔   |
 | FLOAT32    | ✔    | ✔    | ✔     | ✔     | ✔   |
 | INT32      | ✔    | ✔    | ✔     | ✔     | ✔   |
-| INT64      | ✔    | ✔    | ✔     | ✔     | ✔   |
 
 ### 4.2 动态 Shape 与格式交叉
 
@@ -448,10 +596,9 @@ this->AICore().AddConfig("mc62cm12a", aicoreConfig);
 
 ### 4.3 平台与数据类型交叉
 
-| 平台              | BFLOAT16 | FLOAT16 | FLOAT32 | INT32 | INT64 |
-| ----------------- | -------- | ------- | ------- | ----- | ----- |
-| Atlas A2 (ascend950) | ✔        | ✔       | ✔       | ✔     | ✔     |
-| Atlas A3 (mc62cm12a) | ✔        | ✔       | ✔       | ✔     | ✔     |
+| 平台                  | BFLOAT16 | FLOAT16 | FLOAT32 | INT32 |
+| --------------------- | -------- | ------- | ------- | ----- |
+| Atlas A2 (ascend910b) | ✔        | ✔       | ✔       | ✔     |
 
 ---
 
@@ -467,7 +614,6 @@ this->AICore().AddConfig("mc62cm12a", aicoreConfig);
 | float16    | 0.001           | 0.001           |
 | bfloat16   | 0.004           | 0.004           |
 | int32      | 0.0001          | 0.0001          |
-| int64      | 0.0001          | 0.0001          |
 
 **性能标准**：性能不低于 TBE
 
@@ -484,7 +630,6 @@ this->AICore().AddConfig("mc62cm12a", aicoreConfig);
 
 | 接口类型   | 支持 |
 | ---------- | ---- |
-| 图模式调用 | ✔    |
 | ACLNN 调用 | ✔    |
 
 #### 5.2.3 向后兼容性
