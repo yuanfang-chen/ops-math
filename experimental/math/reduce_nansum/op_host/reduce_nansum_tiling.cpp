@@ -182,6 +182,22 @@ namespace optiling {
         tiling->keepdims = static_cast<uint32_t>(shapeInfo.keepdims);
         //计算workspace大小
         OP_CHECK_IF(GetWorkspaceSize(context) != ge::GRAPH_SUCCESS, OP_LOGE(context, "GetWorkspaceSize error"), return ge::GRAPH_FAILED);
+        // 设置tilingKey
+        uint64_t tilingKey = 0;
+        // 区分dtype走不同的tiling key分支.
+        if (shapeInfo.dataTypeId == ge::DT_FLOAT) {
+            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_0);
+            context->SetTilingKey(tilingKey);
+        } else if (shapeInfo.dataTypeId == ge::DT_FLOAT16) {
+            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_1);
+            context->SetTilingKey(tilingKey);
+        } else if (shapeInfo.dataTypeId == ge::DT_BF16) {
+            tilingKey = GET_TPL_TILING_KEY(ELEMENTWISE_TPL_SCH_MODE_2);
+            context->SetTilingKey(tilingKey);
+        } else {
+            OP_LOGE(context, "get dtype error");
+            return ge::GRAPH_FAILED;
+        }
         context->SetBlockDim(coreNum);
         return ge::GRAPH_SUCCESS;
     }
