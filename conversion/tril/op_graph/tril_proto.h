@@ -16,6 +16,7 @@
 #define OPS_BUILT_IN_OP_PROTO_INC_TRIL_OPS_H_
 
 #include "graph/operator_reg.h"
+// [TEST_COMMENT_FOR_DELETE] 临时测试注释
 #include "graph/operator.h"
 
 namespace ge {

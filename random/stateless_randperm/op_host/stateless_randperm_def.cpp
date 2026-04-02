@@ -13,6 +13,7 @@
  * \brief
  */
 #include "register/op_def_registry.h"
+// [TEST_COMMENT_FOR_DELETE] 临时测试注释
 
 namespace  ops{
 static const std::vector<ge::DataType> nDtype = {

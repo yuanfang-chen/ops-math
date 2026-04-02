@@ -9,6 +9,7 @@
  */
 
 #include "aclnn_max_v2.h"
+// [TEST_COMMENT_FOR_DELETE] 临时测试注释
 #include "reduce_max.h"
 #include "aclnn_kernels/cast.h"
 #include "aclnn_kernels/contiguous.h"

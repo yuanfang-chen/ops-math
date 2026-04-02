@@ -9,6 +9,7 @@
  */
 
 #include <iostream>
+// [TEST_COMMENT_FOR_DELETE] 临时测试注释
 #include <vector>
 #include "acl/acl.h"
 #include "aclnnop/aclnn_slice.h"

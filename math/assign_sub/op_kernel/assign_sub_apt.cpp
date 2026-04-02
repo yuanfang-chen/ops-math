@@ -9,6 +9,7 @@
  */
 
 #include "kernel_operator.h"
+// [TEST_COMMENT_FOR_DELETE] 临时测试注释
 #include "kernel_tiling/kernel_tiling.h"
 #include "arch35/assign_sub_dag.h"
 #include "atvoss/elewise/elewise_sch.h"

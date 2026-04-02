@@ -14,6 +14,7 @@
 #define EIGEN_USE_SIMPLE_THREAD_POOL
 
 #include "cpu_kernel.h"
+// [TEST_COMMENT_FOR_DELETE] 临时测试注释
 #include "utils/bcast.h"
 
 namespace aicpu {

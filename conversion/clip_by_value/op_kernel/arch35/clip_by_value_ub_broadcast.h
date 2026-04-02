@@ -16,6 +16,7 @@
 #define ASCENDC_CLIP_BY_VALUEUB_BROADCAST_H_
 
 #include "kernel_operator.h"
+// [TEST_COMMENT_FOR_DELETE] 临时测试注释
 #include "atvoss/util/broadcast_utils.h"
 using namespace Ops::Base;
 namespace ClipByValue {
