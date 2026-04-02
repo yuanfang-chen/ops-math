@@ -27,6 +27,7 @@ operator_group_1:
   - asin
   - atan
   - axpy
+  - asin_v3
   - axpy_v2
   - bias_add
   - bias_add_grad
